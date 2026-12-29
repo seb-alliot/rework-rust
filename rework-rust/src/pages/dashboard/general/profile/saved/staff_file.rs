@@ -1,4 +1,4 @@
-//! What the bot answers about the career of a member of the staff.
+//! What is read about the career of a member of the staff.
 use runique::prelude::*;
 
 use super::{
@@ -6,8 +6,8 @@ use super::{
     scorecard::{Stats, Visibility},
 };
 
-/// `GET /api/dashboard/users/{id}/profile`: the staff file, each block emptied
-/// by the bot when the reader's role doesn't open it.
+/// `GET /api/dashboard/users/{id}/profile`: the staff file, each block empty
+/// when the reader's role doesn't open it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StaffAnswer {

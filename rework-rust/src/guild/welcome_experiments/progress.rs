@@ -1,4 +1,5 @@
 //! Starting a test, stopping it and keeping one version.
+use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -6,7 +7,6 @@ use runique::{
     },
     translation::tf,
 };
-use sea_orm::TransactionTrait;
 
 use super::{
     DRAFT, Doing, ExperimentInPath, RUNNING, STOPPED, answer_ok, enter, experiment_of, note,

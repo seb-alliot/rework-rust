@@ -39,6 +39,7 @@ use dashboard_frame::{
     visit::member_visit::{Visit, render_page},
 };
 use guild_core::user;
+use guild_staff::team::staff_profile;
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
@@ -123,11 +124,11 @@ async fn show(
     let member_id = asked_member.as_deref().unwrap_or(&session.user_id);
     let is_own = member_id == session.user_id;
 
-    let staff_file = format!("/api/dashboard/users/{member_id}/profile?guildId={id}");
+    let staff_file = staff_profile::read_as(engine, &visit.member, member_id);
     let (shell, zone, staff) = tokio::join!(
         page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
         visit.timezone(engine),
-        visit.ask_bot_at::<StaffAnswer>(&staff_file),
+        read_answer::<StaffAnswer>(staff_file),
     );
     let Some((shell, _)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -138,8 +139,8 @@ async fn show(
     let public = match staff {
         Some(_) => None,
         None => {
-            let address = format!("/api/public/profile/{member_id}");
-            visit.ask_bot_at::<CommunityProfile>(&address).await
+            let asked = user::public_profile::read_as(engine, Some(&session.user_id), member_id);
+            read_answer::<CommunityProfile>(asked).await
         }
     };
     let staff_member = staff.as_ref().map(|answer| &answer.staff_member);

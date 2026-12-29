@@ -4,12 +4,12 @@ mod requests;
 mod staff_life;
 mod surveillance;
 
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
+use runique::sea_orm::{PaginatorTrait, Select, TryGetableMany};
 use runique::{
     prelude::{serde_json::json, *},
     utils::aliases::ADb,
 };
-use sea_orm::{PaginatorTrait, Select, TryGetableMany};
 
 use super::{PREVIEWS, Preview, Severity, Subject, Task};
 use base_database::db::now;

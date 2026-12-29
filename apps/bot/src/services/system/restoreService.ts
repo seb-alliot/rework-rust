@@ -4,6 +4,7 @@ import { BackupData, RoleData, ChannelData, MemberData, EmojiData, StickerData ,
 import { fetchExternal } from '../../utils/http.js';
 import { restoreKotboConfig } from './kotboConfigBackup.js';
 import { LocalizedError } from '../../utils/userFacingError.js';
+import { forgetServerTask, serverTaskElsewhere, showServerTask } from './serverTasks.js';
 import { isHiddenChannel } from '../../utils/hiddenChannel.js';
 import { channelEdit, channelsInRestoreOrder, findExistingChannel, findExistingRole, restoredParentId, roleEdit } from './restorePlan.js';
 import { getEffectiveLocale } from '../../utils/i18n.js';
@@ -26,17 +27,16 @@ export interface ConflictResolution {
   applyToAll: boolean;
 }
 
-// Une restauration à la fois par serveur : deux en parallèle recréent rôles et salons en double.
+// Une restauration à la fois par serveur, ici ou depuis le site : deux en parallèle recréent rôles et salons en double.
 const restoring = new Set<string>();
+const TASK = 'restore';
+/** Une restauration dure des minutes sans rien compter : elle redit qu'elle continue. */
+const TOLD_AGAIN_MS = 60_000;
 
 export class RestoreInProgressError extends LocalizedError {
   constructor() {
     super((locale) => m.x11_restore_in_progress({}, { locale }));
   }
-}
-
-export function isRestoringBackup(guildId: string): boolean {
-  return restoring.has(guildId);
 }
 
 /**
@@ -51,7 +51,16 @@ export async function restoreBackup(
   if (restoring.has(guild.id)) throw new RestoreInProgressError();
   restoring.add(guild.id);
   try {
-    await runRestore(guild, backupData, options, interaction);
+    if (await serverTaskElsewhere(TASK, guild.id)) throw new RestoreInProgressError();
+    const tell = () => showServerTask(TASK, guild.id, { type: TASK, processed: 0, total: 0 });
+    await tell();
+    const telling = setInterval(() => void tell(), TOLD_AGAIN_MS);
+    try {
+      await runRestore(guild, backupData, options, interaction);
+    } finally {
+      clearInterval(telling);
+      await forgetServerTask(TASK, guild.id);
+    }
   } finally {
     restoring.delete(guild.id);
   }

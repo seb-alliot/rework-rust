@@ -1,5 +1,5 @@
 //! The keys the staff member made for their own tools.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{dates::day_or_dash, saved::ApiKey};

@@ -42,11 +42,14 @@ impl CategoryChannels {
             let subcategory = filled(saved.subcategory);
             let under = subcategory
                 .as_deref()
-                .map(|name| format!("/{}", urlencoding::encode(name)))
+                .map(|name| format!("/{}", runique::urlencoding::encode(name)))
                 .unwrap_or_default();
             Row {
                 channel: format!("#{}", name_of(&saved.channel_id)),
-                feed: format!("{feed}/{}{under}", urlencoding::encode(&saved.category)),
+                feed: format!(
+                    "{feed}/{}{under}",
+                    runique::urlencoding::encode(&saved.category)
+                ),
                 category: saved.category,
                 id: saved.id,
                 subcategory,

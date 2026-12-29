@@ -1,7 +1,6 @@
 //! What the page changes: its form, a line of the items in it, and the module put
-//! back on, which is up to the bot.
+//! back on.
 use runique::{
-    axum::{body::Body, http},
     http::request::Request as Page,
     prelude::{
         serde_json::{Map, Value, json},
@@ -68,13 +67,8 @@ pub async fn save(
 /// `PUT /drops`.
 async fn change_shared(visit: &Visit, sent: Map<String, Value>) -> Result<(), Refusal> {
     read_answer_or_why::<Value>(async {
-        let mut request = http::Request::new(Body::from(Value::Object(sent).to_string()));
-        *request.method_mut() = Method::PUT;
-        let json = HeaderValue::from_static("application/json");
-        request
-            .headers_mut()
-            .insert(http::header::CONTENT_TYPE, json);
-        settings_changes::save_settings(visit.engine(), Own(visit.member.clone()), request).await
+        let own = Own(visit.member.clone());
+        settings_changes::save_settings(visit.engine(), own, JsonBody(Value::Object(sent))).await
     })
     .await
     .map(|_| ())
@@ -120,7 +114,7 @@ pub async fn new_item(
 }
 
 /// `POST /drops/module/resume`: the module is on, but its own switch says otherwise.
-/// The bot puts it right.
+/// Turning it on again puts it right.
 pub async fn resume(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
@@ -131,16 +125,15 @@ pub async fn resume(
         history: request.get_query("history").map(str::to_string),
         ..Asked::default()
     };
-    let path = format!("/modules/{MODULE}");
-    let body = json!({ "status": "active" });
-    let answer = match visit.send_to_bot(Method::PUT, &path, &body).await {
-        Ok(answer) => answer,
-        Err(refusal) => {
-            let here = asked.address(visit.guild_id());
-            return Ok(refused(&request, told(refusal), &here).await);
-        }
+    let resumed = async {
+        let module = path_with("module_id", MODULE)?;
+        let body = JsonBody(json!({ "status": switch::ON }));
+        switch::switch_module(visit.engine(), visit.member.clone(), module, body).await
     };
-    switch::record_answer(&engine, &visit.member, answer).await?;
+    if let Err(refusal) = read_answer_or_why::<Value>(resumed).await {
+        let here = asked.address(visit.guild_id());
+        return Ok(refused(&request, told(refusal), &here).await);
+    }
     show_page_again(&engine, &visit, request, &asked).await
 }
 

@@ -353,7 +353,7 @@ async function authorName(ctx: SiteCtx, authorId: string): Promise<string | null
   return identities.get(authorId)?.displayName ?? null;
 }
 
-export async function renderCommentsSection(pageId: string, enabled: boolean, locale: SiteLocale): Promise<string> {
+async function renderCommentsSection(pageId: string, enabled: boolean, locale: SiteLocale): Promise<string> {
   const o = { locale };
   const comments = await prisma.siteComment.findMany({
     where: { pageId, status: 'VISIBLE' },
@@ -874,11 +874,6 @@ async function sitemapIndexResponse(req: SiteHttpRequest): Promise<SiteHttpRespo
 ${sites.map((s) => `<sitemap><loc>${xmlEscape(`${req.origin}/s/${s.slug}/sitemap.xml`)}</loc><lastmod>${s.updatedAt.toISOString().slice(0, 10)}</lastmod></sitemap>`).join('\n')}
 </sitemapindex>`;
   return plain(200, xml, 'application/xml; charset=utf-8', 'public, max-age=3600');
-}
-
-/** `robots.txt` du dashboard : tout reste indexable sauf les scripts de Cloudflare, le plan des sites est annoncé. */
-export function robotsTxt(origin: string): string {
-  return `User-agent: *\nAllow: /\nDisallow: /s/*/preview/\nDisallow: /s/*/me\nDisallow: /cdn-cgi/\n\nSitemap: ${origin}/s/sitemap.xml\n`;
 }
 
 function themeCssResponse(ctx: SiteCtx): SiteHttpResponse {

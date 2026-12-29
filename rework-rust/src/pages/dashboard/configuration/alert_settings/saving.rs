@@ -1,4 +1,5 @@
 //! What the page saves, and what it keeps of it in the journal.
+use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -7,7 +8,6 @@ use runique::{
     },
     success,
 };
-use sea_orm::ActiveValue::Unchanged;
 
 use super::{
     ALERT_FORM, FRAGMENT, PATH,

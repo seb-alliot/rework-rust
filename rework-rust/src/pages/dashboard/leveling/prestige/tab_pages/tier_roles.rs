@@ -1,4 +1,4 @@
-//! The Discord role of each tier: made, given and removed by the bot.
+//! The Discord role of each tier: made, given and removed in one click.
 use std::borrow::Cow;
 
 use runique::{http::request::Request as Page, prelude::*};
@@ -134,7 +134,7 @@ pub fn load<'a>(
             .iter()
             .map(|tier| tier.key.as_str())
             .chain(orphans.iter().map(|orphan| orphan.key))
-            .map(|key| (key, urlencoding::encode(key).into_owned()))
+            .map(|key| (key, runique::urlencoding::encode(key).into_owned()))
             .collect(),
         has_bare_tiers: bare > 0,
         provision_said: if bare == 0 {
@@ -190,7 +190,7 @@ pub fn load<'a>(
     }
 }
 
-/// Why the bot refused to touch the roles, by the word it uses in `error`.
+/// Why the roles weren't touched, by the word the route uses in `error`.
 pub fn reason_of(error: Option<&str>) -> String {
     text(match error {
         Some("missing_manage_roles") => "prg_roles_err_permission",

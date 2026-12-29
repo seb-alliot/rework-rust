@@ -9,7 +9,7 @@
 import type { Client } from 'discord.js';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
-import { departureCap, profileNameChange, shortenedExpiry } from './wellbeingProfilePolicy.js';
+import { departureCap, profileNameChange } from './wellbeingProfilePolicy.js';
 import { openWellbeing, sealWellbeing } from './wellbeingCrypto.js';
 
 /** Membres demandés à Discord en une fois. */
@@ -66,21 +66,3 @@ export async function reconcileProfileDepartures(client: Client, now: Date = new
   }
 }
 
-/**
- * Le propriétaire a baissé la durée réglée : chaque note du serveur est
- * ramenée à la nouvelle durée, préavis tenu, puis annoncée à nouveau.
- */
-export async function applyProfileRetention(guildId: string, retentionMonths: number, now: Date = new Date()): Promise<number> {
-  const notes = await prisma.wellbeingProfileNote.findMany({
-    where: { profile: { guildId } },
-    select: { id: true, createdAt: true, extendedAt: true, expiresAt: true, sensitive: true },
-  });
-  let changed = 0;
-  for (const note of notes) {
-    const expiresAt = shortenedExpiry(note, retentionMonths, now);
-    if (!expiresAt) continue;
-    await prisma.wellbeingProfileNote.update({ where: { id: note.id }, data: { expiresAt, purgeWarnedAt: null } });
-    changed += 1;
-  }
-  return changed;
-}

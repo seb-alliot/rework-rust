@@ -1,5 +1,5 @@
 //! `POST /dashboard/{guild_id}/news/articles/new` and `…/articles/{article_id}/save`:
-//! an article, new or not. The bot writes it (`/news`) and posts it on Discord.
+//! an article, new or not. `guild::news::articles` writes it and posts it on Discord.
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
@@ -25,7 +25,7 @@ pub struct ArticleContent {
 impl ArticleContent {
     pub const NAME: &'static str = "article_content";
 
-    /// What the bot reads.
+    /// What the route reads.
     pub fn body(&self) -> Value {
         let mut body = json!({ PUBLISHED: field_text(&self.form, PUBLISHED) == ON });
         for name in TEXTS {

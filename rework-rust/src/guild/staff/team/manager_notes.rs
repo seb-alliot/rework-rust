@@ -1,8 +1,5 @@
 //! `/staff/{staff_user_id}/notes`: what the managers wrote about a member
 //! of the staff. Only administrators read them, as only they write them.
-//!
-//! Writing a note stays with the bot: a report is copied to the staff's own
-//! server.
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
@@ -18,7 +15,7 @@ use guild_core::{
 
 #[derive(Deserialize)]
 pub struct NotesInPath {
-    staff_user_id: String,
+    pub staff_user_id: String,
 }
 
 /// `GET /staff/{staff_user_id}/notes`, the latest first, each with the line

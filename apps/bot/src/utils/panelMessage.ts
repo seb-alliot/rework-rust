@@ -28,12 +28,6 @@ export async function upsertPanelMessage(
   return (await channel.send(payload)).id;
 }
 
-export async function deletePanelMessage(channelId: string, messageId: string | null): Promise<void> {
-  if (!messageId) return;
-  const channel = await getClient().channels.fetch(channelId).catch(() => null);
-  if (channel?.isTextBased()) await channel.messages.delete(messageId).catch(() => null);
-}
-
 /** Le salon existe-t-il sur ce serveur ? Valide un salon choisi au dashboard. */
 export async function isGuildChannel(guildId: string, channelId: string): Promise<boolean> {
   if (!/^\d{15,25}$/.test(channelId)) return false;

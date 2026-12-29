@@ -34,9 +34,34 @@
 
   // ─── Utilitaires ────────────────────────────────────────────────────────
 
+  /**
+   * Le jeton CSRF du visiteur, connecté ou non. Redemandé avant chaque écriture :
+   * la session d'un visiteur ne dure que quelques minutes, la page bien plus.
+   */
+  function writeToken() {
+    return fetch(API + '/api/auth/session', { credentials: 'include', headers: { Accept: 'application/json' } })
+      .then(function (res) {
+        return res.json();
+      })
+      .then(function (session) {
+        return (session && session.csrfToken) || '';
+      })
+      .catch(function () {
+        return '';
+      });
+  }
+
   function request(method, url, body) {
+    if (method === 'GET') return send(method, url, body, '');
+    return writeToken().then(function (token) {
+      return send(method, url, body, token);
+    });
+  }
+
+  function send(method, url, body, token) {
     // Les erreurs arrivent dans la langue annoncée : celle de la page, pas celle du navigateur.
     var init = { method: method, credentials: 'include', headers: { Accept: 'application/json', 'Accept-Language': document.documentElement.lang || 'fr' } };
+    if (token) init.headers['X-CSRF-Token'] = token;
     if (body !== undefined) {
       init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(body);

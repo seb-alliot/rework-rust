@@ -1,6 +1,6 @@
 //! A member opening a page of a server: who they are, what the bot answers them,
 //! and the page sent back.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{
     axum::{
         body::Body,

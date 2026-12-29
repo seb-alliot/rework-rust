@@ -3,15 +3,11 @@
  * image d'activité d'un profil, flux RSS et actualités d'un serveur.
  */
 import { Hono } from 'hono';
-import type { Client } from 'discord.js';
-import type { Prisma } from '@prisma/client';
 import prisma from '../../../../utils/db.js';
 import { logger } from '../../../../utils/logger.js';
-import { generateRssXml } from '../../../../services/core/newsService.js';
-import { getDashboardUrl } from '../../../shared.js';
 import { SNOWFLAKE, fail, send } from './kit.js';
 
-export function createPublicMiscRouter(client: Client): Hono {
+export function createPublicMiscRouter(): Hono {
   const router = new Hono();
 
   router.get('/api/public/profile/:userId/activity-image', async (c) => {
@@ -58,33 +54,6 @@ export function createPublicMiscRouter(client: Client): Hono {
     } catch (err) {
       logger.error('PublicAPI', `Error generating activity image for ${userId}:`, err);
       return fail(c, err, 'Erreur lors de la génération du graphique', 'PublicAPI');
-    }
-  });
-
-  router.get('/api/public/rss/:guildId/:category?/:subcategory?', async (c) => {
-    const guildId = c.req.param('guildId');
-    if (!SNOWFLAKE.test(guildId)) return send(c, { error: 'ID de guilde invalide' }, 400);
-    const category = c.req.param('category') ?? c.req.query('category') ?? null;
-    const subcategory = c.req.param('subcategory') ?? c.req.query('subcategory') ?? null;
-    try {
-      const guild = await prisma.guild.findUnique({ where: { id: guildId }, select: { id: true } });
-      if (!guild) return send(c, { error: 'Guilde introuvable' }, 404);
-
-      const where: Prisma.NewsArticleWhereInput = { guildId, published: true };
-      if (category) where.category = { equals: category, mode: 'insensitive' };
-      if (subcategory) where.subcategory = { equals: subcategory, mode: 'insensitive' };
-      const articles = await prisma.newsArticle.findMany({ where, orderBy: { publishedAt: 'desc' } });
-
-      const discordGuild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
-      const guildName = discordGuild?.name ?? `Serveur ${guildId}`;
-      const rssXml = generateRssXml(guildName, guildId, getDashboardUrl(), process.env.VITE_API_URL || '', articles, category, subcategory);
-      return c.body(rssXml, 200, {
-        'Content-Type': 'application/rss+xml; charset=utf-8',
-        'Cache-Control': 'public, max-age=300',
-      });
-    } catch (err: unknown) {
-      logger.error('PublicAPI', `Error generating RSS for guild ${guildId}: ${err instanceof Error ? err.message : String(err)}`);
-      return send(c, { error: 'Erreur lors de la génération du flux RSS' }, 500);
     }
   });
 

@@ -13,8 +13,8 @@ mod texts;
 mod transcripts;
 mod writes;
 
-use chrono_tz::Tz;
 pub use routes::routes;
+use runique::chrono_tz::Tz;
 use runique::{
     axum::{extract::rejection::PathRejection, http::Uri, response::Redirect},
     http::request::Request as Page,

@@ -7,7 +7,6 @@ import { describe, it, expect } from 'bun:test';
 import {
   CONFESSION_MAX_LENGTH,
   checkConfession,
-  normalizeConfessionCooldown,
 } from '../../services/features/confessionPolicy.js';
 
 const NOW = Date.parse('2026-11-03T12:00:00Z');
@@ -59,20 +58,3 @@ describe('checkConfession', () => {
   });
 });
 
-describe('normalizeConfessionCooldown', () => {
-  it('garde une valeur entière dans les bornes', () => {
-    expect(normalizeConfessionCooldown(300)).toBe(300);
-  });
-
-  it('arrondit et borne entre 0 et 24 h', () => {
-    expect(normalizeConfessionCooldown(12.6)).toBe(13);
-    expect(normalizeConfessionCooldown(-5)).toBe(0);
-    expect(normalizeConfessionCooldown(999_999)).toBe(86_400);
-  });
-
-  it('rejette ce qui n\'est pas un nombre', () => {
-    expect(normalizeConfessionCooldown('60')).toBeNull();
-    expect(normalizeConfessionCooldown(Number.NaN)).toBeNull();
-    expect(normalizeConfessionCooldown(null)).toBeNull();
-  });
-});

@@ -2,25 +2,24 @@
 use runique::{
     http::request::Request as Page,
     prelude::{
-        serde_json::{Map, json},
+        serde_json::{Value, json},
         *,
     },
 };
 
 use super::{Done, answer, failure_text, name_of, words};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    staff::answers::{
-        answer_of_write, by_bot, encoded, from_bot, named, sent_fields, sent_form_and_values,
-    },
-    visit::member_visit::{OwnVisit, Visit},
+    staff::answers::{answer_of_write, named, sent_fields, sent_form_and_values},
+    visit::member_visit::Visit,
 };
 use guild_staff::{
     formulaires::{MemberClearances, MemberGrade, MemberPole, NewStaffMember, named_with},
-    team::{clearances, members},
+    organisation::pole_changes::pole_members,
+    team::{clearances, member_changes, members},
 };
 use tools::{
-    answers::route_answers::path_with,
+    answers::route_answers::{path_of, path_with},
     forms::htmx_forms::check_action,
     writing::translated_texts::{text, text_with},
 };
@@ -29,7 +28,7 @@ use tools::{
 /// one after the other.
 pub async fn add_member(
     Extension(engine): Extension<AEngine>,
-    OwnVisit(visit): OwnVisit,
+    visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     let done: Result<Done, Failure> = async {
@@ -39,17 +38,14 @@ pub async fn add_member(
             "" => id.clone(),
             name => name.to_owned(),
         };
-        by_bot(&visit, Method::POST, "/staff/members", body).await?;
-        let path = format!(
-            "/staff/members/{}/hierarchy-grade",
-            urlencoding::encode(&id)
-        );
+        let member = &visit.member;
+        let body = JsonBody(Value::Object(body));
+        answer_of_write(member_changes::add(visit.engine(), member.clone(), body)).await?;
         for (pole, grade) in named_with(&sent_fields(&request), "pole-") {
             let held = json!({ "hierarchyId": pole, "grade": grade });
-            let given = visit.send_to_bot(Method::POST, &path, &held).await;
-            if let Err(refusal) = given {
+            if let Err(refusal) = give_pole(&visit, &id, held).await {
                 // They are in the staff all the same: the page shows it.
-                return Ok(Done::failing(failure_text(&from_bot(refusal))));
+                return Ok(Done::failing(failure_text(&refusal)));
             }
         }
         let said = text_with("sx_toast_member_added", &[("name", &name)]);
@@ -59,19 +55,37 @@ pub async fn add_member(
     answer(&engine, &visit, request, done).await
 }
 
+async fn give_pole(visit: &Visit, user_id: &str, held: Value) -> Result<Value, Failure> {
+    answer_of_write(async {
+        let account = path_with("user_id", user_id)?;
+        let member = visit.member.clone();
+        pole_members::add(visit.engine(), member, account, JsonBody(held)).await
+    })
+    .await
+}
+
+async fn change(visit: &Visit, user_id: &str, body: Value) -> Result<Value, Failure> {
+    answer_of_write(async {
+        let account = path_with("user_id", user_id)?;
+        let member = visit.member.clone();
+        member_changes::change(visit.engine(), member, account, JsonBody(body)).await
+    })
+    .await
+}
+
 /// `POST /staff-management/members/{user_id}/grade/{way}`: to the grade above, `up`, or
 /// the one under.
 pub async fn shift_grade(
     Extension(engine): Extension<AEngine>,
-    OwnVisit(visit): OwnVisit,
+    visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     let done: Result<Done, Failure> = async {
         let (_, body) = sent_form_and_values::<MemberGrade>(&request).await?;
         let grade = words(&body, "grade").to_owned();
-        let path = format!("/staff/members/{}", encoded(&request, "user_id"));
-        by_bot(&visit, Method::PATCH, &path, body).await?;
-        let name = name_of(&visit, &named(&request, "user_id")).await;
+        let user_id = named(&request, "user_id");
+        change(&visit, &user_id, Value::Object(body)).await?;
+        let name = name_of(&visit, &user_id).await;
         let said = if named(&request, "way") == "up" {
             "sx_toast_promoted"
         } else {
@@ -105,7 +119,7 @@ pub async fn switch_tutor(
 /// or `remove`, which closes their file.
 pub async fn change_status(
     Extension(engine): Extension<AEngine>,
-    OwnVisit(visit): OwnVisit,
+    visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
@@ -113,10 +127,9 @@ pub async fn change_status(
     if !["suspend", "unsuspend", "remove"].contains(&status.as_str()) {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
-    let path = format!("/staff/members/{}", encoded(&request, "user_id"));
     let body = json!({ "action": status });
-    let changed = visit.send_to_bot(Method::PATCH, &path, &body).await;
-    let done = changed.map_err(from_bot).map(|_| {
+    let changed = change(&visit, &named(&request, "user_id"), body).await;
+    let done = changed.map(|_| {
         if status == "remove" {
             Done::quietly()
         } else {
@@ -129,14 +142,13 @@ pub async fn change_status(
 /// `POST /staff-management/members/{user_id}/poles`: a grade in a pole.
 pub async fn add_member_pole(
     Extension(engine): Extension<AEngine>,
-    OwnVisit(visit): OwnVisit,
+    visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     let done: Result<Done, Failure> = async {
         let (_, body) = sent_form_and_values::<MemberPole>(&request).await?;
-        let id = encoded(&request, "user_id");
-        let path = format!("/staff/members/{id}/hierarchy-grade");
-        by_bot(&visit, Method::POST, &path, body).await?;
+        let user_id = named(&request, "user_id");
+        give_pole(&visit, &user_id, Value::Object(body)).await?;
         Ok(Done::quietly().stays())
     }
     .await;
@@ -146,14 +158,18 @@ pub async fn add_member_pole(
 /// `POST /staff-management/members/{user_id}/poles/{pole_id}/delete`.
 pub async fn remove_member_pole(
     Extension(engine): Extension<AEngine>,
-    OwnVisit(visit): OwnVisit,
+    visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = encoded(&request, "user_id");
-    let pole = encoded(&request, "pole_id");
-    let path = format!("/staff/members/{id}/hierarchy-grade/{pole}");
-    let removed = by_bot(&visit, Method::DELETE, &path, Map::new()).await;
+    let removed = answer_of_write(async {
+        let place = path_of(json!({
+            "user_id": named(&request, "user_id"),
+            "pole_id": named(&request, "pole_id"),
+        }))?;
+        pole_members::remove(visit.engine(), visit.member.clone(), place).await
+    })
+    .await;
     let done = removed.map(|_| Done::quietly().stays());
     answer(&engine, &visit, request, done).await
 }

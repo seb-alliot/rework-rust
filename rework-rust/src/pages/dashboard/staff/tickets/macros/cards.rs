@@ -77,7 +77,7 @@ impl<'a> Card<'a> {
                 )
             },
             bar: (each.usage_count as f64 / most * 100.0).round(),
-            edit: format!("{tab}?macro={}", urlencoding::encode(&each.id)),
+            edit: format!("{tab}?macro={}", runique::urlencoding::encode(&each.id)),
             deletion: deletes.then(|| text_with("tmac_delete_desc", &[("name", &each.name)])),
         }
     }

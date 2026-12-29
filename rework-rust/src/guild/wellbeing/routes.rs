@@ -3,19 +3,24 @@ use runique::prelude::*;
 
 use super::status;
 use crate::{
-    cases::{case_follow_up, case_tasks, network_cases, network_referents},
-    oversight::{emergency_accesses, figures, journal_file},
-    people::{my_deadlines, profile_changes, profiles, team},
-    setup::{alert_preview, customization, customization_changes, help, settings},
+    cases::{
+        self, case_bin, case_changes, case_documents, case_follow_up, case_list, case_notes,
+        case_tasks, erasure, help_sent, network_cases, network_changes, network_referents,
+        new_case, opened_case, printing,
+    },
+    oversight::{emergency_accesses, emergency_requests, figures, journal_file},
+    people::{my_deadlines, person_file, profile_changes, profiles, team},
+    setup::{
+        alert_preview, cell_settings, closing, customization_changes, help, network_words,
+        report_panel, settings,
+    },
 };
-use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {
-        // Opening a case, and the changes the cell is warned of on Discord, stay with the bot.
         "/api/dashboard/guilds/{guild_id}/wellbeing/status" => get(status::read), name = "wellbeing_status",
-        "/api/dashboard/guilds/{guild_id}/wellbeing/config" => get(settings::read).put(forward_to_bot), name = "wellbeing_settings",
-        "/api/dashboard/guilds/{guild_id}/wellbeing/customization/sources" => get(customization::read_sources), name = "wellbeing_customization_sources",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/config" => get(settings::read).put(cell_settings::write), name = "wellbeing_settings",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/customization/sources" => get(network_words::read_sources), name = "wellbeing_customization_sources",
         "/api/dashboard/guilds/{guild_id}/wellbeing/customization" => put(customization_changes::save_customization), name = "wellbeing_customization",
         "/api/dashboard/guilds/{guild_id}/wellbeing/customization/import" => post(customization_changes::import), name = "wellbeing_customization_import",
         "/api/dashboard/guilds/{guild_id}/wellbeing/board-columns" => put(customization_changes::write_columns), name = "wellbeing_board_columns",
@@ -31,9 +36,29 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/wellbeing/profiles/{subject_user_id}/notes" => post(profile_changes::add_note), name = "wellbeing_profile_notes",
         "/api/dashboard/guilds/{guild_id}/wellbeing/profiles/{subject_user_id}/notes/{note_id}" => delete(profile_changes::remove_note), name = "wellbeing_profile_note",
         "/api/dashboard/guilds/{guild_id}/wellbeing/profiles/{subject_user_id}/notes/{note_id}/extend" => post(profile_changes::extend_note), name = "wellbeing_profile_note_extension",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/dissolution/cancel" => post(closing::cancel), name = "wellbeing_closing_cancelled",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/break-glass" => post(emergency_requests::ask), name = "wellbeing_emergency_request",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/break-glass/{log_id}/decide" => post(emergency_requests::decide), name = "wellbeing_emergency_decision",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/break-glass/{log_id}/end" => post(emergency_requests::end), name = "wellbeing_emergency_end",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/report-panel" => post(report_panel::publish), name = "wellbeing_report_panel",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/profiles/{subject_user_id}" => get(person_file::read), name = "wellbeing_profile",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases" => get(case_list::read).post(new_case::open), name = "wellbeing_cases",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/from-ticket" => post(new_case::from_ticket), name = "wellbeing_case_from_ticket",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}" => get(opened_case::read).patch(case_changes::change).delete(case_bin::throw_away), name = "wellbeing_case",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/restore" => post(case_bin::restore), name = "wellbeing_case_restored",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/export" => post(printing::export), name = "wellbeing_case_export",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/purge-request" => post(erasure::ask), name = "wellbeing_case_erasure_request",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/purge" => post(erasure::erase), name = "wellbeing_case_erasure",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/notes" => post(case_notes::add), name = "wellbeing_case_notes",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/notes/{note_id}" => patch(case_notes::correct), name = "wellbeing_case_note",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/attachments" => post(case_documents::add), name = "wellbeing_case_documents",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/attachments/{attachment_id}" => delete(case_documents::remove), name = "wellbeing_case_document",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/send-resources" => post(help_sent::send), name = "wellbeing_case_help",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/network-referent" => put(network_changes::entrust), name = "wellbeing_case_network_referent",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/network/cases/{case_id}/notes" => post(network_changes::add_note), name = "wellbeing_network_case_notes",
         "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/reporter-reply" => post(case_follow_up::reply), name = "wellbeing_reporter_reply",
         "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/extend" => post(case_follow_up::extend), name = "wellbeing_case_extension",
-        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/plan" => post(case_tasks::apply_plan), name = "wellbeing_case_plan",
+        "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/plan" => post(cases::apply_plan), name = "wellbeing_case_plan",
         "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/tasks" => post(case_tasks::add), name = "wellbeing_case_tasks",
         "/api/dashboard/guilds/{guild_id}/wellbeing/cases/{case_id}/tasks/{task_id}" => patch(case_tasks::change).delete(case_tasks::remove), name = "wellbeing_case_task",
         "/api/dashboard/guilds/{guild_id}/wellbeing/network/cases" => get(network_cases::read), name = "wellbeing_network_cases",

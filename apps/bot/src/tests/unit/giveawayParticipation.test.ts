@@ -26,7 +26,6 @@ const {
   evaluateParticipation,
   hasParticipationRules,
   normalizeBonusEntries,
-  normalizeThreshold,
 } = await import('../../services/features/giveawayConfigService');
 const { defaultAppearance } = await import('../../services/features/giveawayAppearance');
 
@@ -151,11 +150,3 @@ describe('bonusWeightFor', () => {
   });
 });
 
-describe('normalizeThreshold', () => {
-  test('borne la saisie et refuse ce qui n\'est pas un nombre', () => {
-    expect(normalizeThreshold(12.7, 100)).toBe(12);
-    expect(normalizeThreshold(-5, 100)).toBe(0);
-    expect(normalizeThreshold(500, 100)).toBe(100);
-    expect(normalizeThreshold('beaucoup', 100)).toBe(0);
-  });
-});

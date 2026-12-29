@@ -1,5 +1,5 @@
 //! A transcript read in place, and the messages a search found in it.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::bot_answers::{Hits, Summary};

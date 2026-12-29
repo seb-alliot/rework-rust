@@ -1,4 +1,4 @@
-//! What the page changes, all of it by the bot, which posts the menus on Discord.
+//! What the page changes: `guild::reaction_roles` writes the menus and posts them.
 use runique::{
     error,
     http::request::Request as Page,
@@ -11,11 +11,11 @@ use runique::{
 use super::{Asked, PATH, form::NewRow, roles, show, texts::TEXTS};
 use base_discord::server_content::server;
 use base_web::response::Failure;
-use dashboard_frame::{
-    community::bot_deeds::ask_bot,
-    visit::member_visit::{OwnVisit, Visit, render_page},
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
+use guild_reaction_roles::{
+    formulaires::{RoleMenu, free_button},
+    writes,
 };
-use guild_reaction_roles::formulaires::{RoleMenu, free_button};
 use tools::{
     discord::emojis::Emojis,
     forms::htmx_forms::{
@@ -35,7 +35,10 @@ pub async fn publish(
     request: Page,
 ) -> Result<Response, Failure> {
     let written = match menu_in(&visit, &request).await {
-        Ok(menu) => ask_bot(&visit, Method::POST, PATH, &menu).await,
+        Ok(menu) => {
+            let created = writes::create(&engine, &visit.member, &menu).await;
+            created.map(|_| Value::Null)
+        }
         Err(failure) => Err(failure),
     };
     let said = "reaction_roles_deploy_success";
@@ -53,12 +56,15 @@ pub async fn change_menu(
     if deed != "change" {
         check_action(&request).await?;
     }
-    let id = urlencoding::encode(request.get_path("menu_id").unwrap_or_default());
-    let path = format!("{PATH}/{id}");
+    let id = request.get_path("menu_id").unwrap_or_default();
+    let member = &visit.member;
     let (written, said, notified) = match deed {
         "change" => {
             let written = match menu_in(&visit, &request).await {
-                Ok(menu) => ask_bot(&visit, Method::PATCH, &path, &menu).await,
+                Ok(menu) => {
+                    let changed = writes::change(&engine, member, id, &menu).await;
+                    changed.map(|_| Value::Null)
+                }
                 Err(failure) => Err(failure),
             };
             (
@@ -68,12 +74,12 @@ pub async fn change_menu(
             )
         }
         "republish" => {
-            let path = format!("{path}/republish");
-            let written = ask_bot(&visit, Method::POST, &path, &json!({})).await;
+            let written = writes::republish(&engine, member, id).await;
             (written, "reaction_roles_republish_success", None)
         }
         "delete" => {
-            let written = ask_bot(&visit, Method::DELETE, &path, &json!({})).await;
+            let removed = writes::remove(&engine, member, id).await;
+            let written = removed.map(|()| Value::Null);
             (written, "reaction_roles_delete_success", None)
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),

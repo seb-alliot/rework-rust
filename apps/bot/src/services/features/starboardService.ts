@@ -769,15 +769,3 @@ export async function unblockStarboardEntry(
   return prisma.starboardEntry.findUnique({ where: { id: entry.id } });
 }
 
-/**
- * Membres tout juste exclus : leurs messages affichés quittent la une. Un par
- * un, pour ne pas déclencher le rate limit de Discord sur un membre prolifique.
- */
-export async function removeHighlightsOfAuthors(client: Client, guildId: string, authorIds: string[]): Promise<number> {
-  if (authorIds.length === 0) return 0;
-  const entries = await prisma.starboardEntry.findMany({
-    where: { guildId, authorId: { in: authorIds }, starMessageId: { not: null } },
-  });
-  for (const entry of entries) await removeEntry(client, entry, { keepRow: true, reason: 'GUARD' });
-  return entries.length;
-}

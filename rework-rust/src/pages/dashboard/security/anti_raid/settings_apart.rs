@@ -2,25 +2,21 @@
 //! moderation, and the invitation made from the page.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
     success,
 };
 
-use super::{
-    PATH,
-    actions::{answer, pass_on, tell_bot},
-    saved_settings::Saved,
-    settings,
-};
+use super::{PATH, actions::answer, saved_settings::Saved, settings};
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
-use guild_raid_protection as raid_protection;
+use guild_raid_protection::{
+    self as raid_protection,
+    invites::new_invitation,
+    transparency_channel::{self, Purpose},
+};
 use page_settings_cards::{Card, read_sent, settle_visible_parts};
 use tools::{
-    forms::htmx_forms::{is_from_htmx, refused, with_failure_message},
+    forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
     page::page_links::link_to,
     writing::translated_texts::{text, text_with},
 };
@@ -66,26 +62,27 @@ async fn save(engine: &AEngine, visit: &Visit, request: &Page) -> Result<(), Fai
     Ok(())
 }
 
-/// `POST /security/anti-raid/transparency/channel/{target}`: the bot makes a channel
-/// only it writes in, for the `recap` or for the public journal.
+/// `POST /security/anti-raid/transparency/channel/{target}`: a channel only the bot
+/// writes in, for the `recap` or for the public journal.
 pub async fn create_public_channel(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     let target = request.get_path("target").unwrap_or_default();
-    if !matches!(target, "recap" | "modlog") {
+    let Some(purpose) = Purpose::named(target) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
-    }
-    let body = json!({ "target": target });
-    let path = "/transparency/channel";
-    let answered = tell_bot(&visit, &request, Method::POST, path, &body).await;
-    let done = answered.map(|_| text("rsg_tr_created"));
+    };
+    let created = match check_action(&request).await {
+        Ok(()) => transparency_channel::create(&engine, &visit.member, purpose).await,
+        Err(why) => Err(why),
+    };
+    let done = created.map(|_| text("rsg_tr_created"));
     answer(&engine, &visit, request, "scams", done).await
 }
 
-/// `POST /security/anti-raid/invites/create`: the bot makes the invitation. The form
-/// stays filled, for another one alike.
+/// `POST /security/anti-raid/invites/create`: makes the invitation. The form stays
+/// filled, for another one alike.
 pub async fn create_invitation(
     OwnVisit(visit): OwnVisit,
     request: Page,
@@ -107,7 +104,7 @@ async fn invite(visit: &Visit, request: &Page) -> Result<String, Failure> {
     let saved = saved_settings(visit).await?;
     let card = settings::invitation(&saved.places());
     let body = read_sent(request, [&card], Vec::new()).await?;
-    let answer = pass_on(visit, Method::POST, "/invites", &Value::Object(body)).await?;
-    let url = answer["invite"]["url"].as_str().unwrap_or_default();
-    Ok(text_with("arx_invite_create_done", &[("url", url)]))
+    let engine = visit.engine();
+    let made = new_invitation::create(&engine.db, &visit.member, &Value::Object(body)).await?;
+    Ok(text_with("arx_invite_create_done", &[("url", &made.url)]))
 }

@@ -1,8 +1,8 @@
 //! Hiding the channels from those who haven't accepted the rules yet.
 use std::sync::{Mutex, PoisonError};
 
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
 
 use base_discord::{
     DiscordError,

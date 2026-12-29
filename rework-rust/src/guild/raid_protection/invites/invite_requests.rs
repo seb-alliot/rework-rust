@@ -49,7 +49,7 @@ pub struct ShownRequest<'a> {
     pub created_at: String,
 }
 
-fn request_as_json(request: &Model) -> ShownRequest<'_> {
+pub(super) fn request_as_json(request: &Model) -> ShownRequest<'_> {
     ShownRequest {
         id: &request.id,
         guild_id: &request.guild_id,

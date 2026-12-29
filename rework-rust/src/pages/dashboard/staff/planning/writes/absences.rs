@@ -4,7 +4,7 @@ use runique::{
     prelude::{serde_json::json, *},
 };
 
-use super::{Then, answer, clock_of, named, plan, planning_of, sent, set_status_by_bot};
+use super::{Planned, Then, answer, clock_of, named, plan, planning_of, sent, set_status};
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{staff::answers::answer_of_write, visit::member_visit::OwnVisit};
 use forms_planning::NewAbsence;
@@ -25,7 +25,7 @@ pub async fn add_absence(
     let clock = clock_of(&engine, &visit).await?;
     let user_id = visit.member.session.user_id.as_str();
     let body = form.body(user_id, &|time| clock.instant(time));
-    plan(&engine, &visit, request, "absences", vec![body]).await
+    plan(&engine, &visit, request, Planned::Absence, vec![body]).await
 }
 
 /// `POST /planning/absences/{item_id}/status/{status}`.
@@ -34,7 +34,7 @@ pub async fn set_absence_status(
     visit: OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    set_status_by_bot(engine, visit, request, "absences").await
+    set_status(engine, visit, request, Planned::Absence).await
 }
 
 /// `POST /planning/absences/{item_id}/delete`.

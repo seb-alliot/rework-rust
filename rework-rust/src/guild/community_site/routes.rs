@@ -1,7 +1,12 @@
 //! The addresses this crate answers.
 use runique::prelude::*;
 
-use super::{comments, images, old_addresses, pages, reports, staff_profile, state, visits};
+use super::{
+    comments,
+    forum::{board, removal, solution, staff_view, writing},
+    free_images, images, old_addresses, own_sites, page_comments, pages, relayed_messages, reports,
+    staff_profile, state, templates, ticket_opening, visits, votes,
+};
 use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
@@ -15,7 +20,21 @@ pub fn routes() -> Routes {
         "/api/site-admin/{guild_id}/comments" => get(comments::read), name = "site_comments",
         "/api/site-admin/{guild_id}/analytics" => get(visits::read), name = "site_visits",
         "/api/site-admin/{guild_id}/staff-profile" => get(staff_profile::read).put(staff_profile::save_profile), name = "site_staff_profile",
+        "/api/site-admin/{guild_id}/stock" => get(free_images::search), name = "site_free_images",
+        "/api/site-admin/{guild_id}/votes" => get(votes::read).post(forward_to_bot), name = "site_votes",
+        "/api/site-admin/{guild_id}/templates" => get(templates::read).post(forward_to_bot), name = "site_templates",
+        "/api/site-admin/{guild_id}/forum" => get(staff_view::read), name = "site_staff_forum",
+        "/api/site-editor/mine" => get(own_sites::read), name = "sites_written",
         "/api/site/redirect" => get(old_addresses::read), name = "site_redirect",
         "/api/site/{site_id}/report" => post(reports::add), name = "site_report",
+        "/api/site/{site_id}/pages/{page_id}/comments" => get(page_comments::read).post(page_comments::add), name = "site_page_comments",
+        "/api/site/{site_id}/forum/fragment/{kind}/{id}" => get(board::read), name = "site_forum_fragment",
+        "/api/site/{site_id}/forum/categories/{category_id}/topics" => post(writing::open_topic), name = "site_forum_new_topic",
+        "/api/site/{site_id}/forum/topics/{topic_id}/posts" => post(writing::answer), name = "site_forum_answer",
+        "/api/site/{site_id}/forum/topics/{topic_id}/accept" => post(solution::accept), name = "site_forum_solution",
+        "/api/site/{site_id}/forum/posts/{post_id}" => delete(removal::remove), name = "site_forum_post_removal",
+        "/api/site/{site_id}/tickets" => post(ticket_opening::open), name = "site_ticket_opening",
+        "/api/site/{site_id}/tickets/{ticket_id}/messages" => post(relayed_messages::answer_ticket), name = "site_ticket_answer",
+        "/api/site/{site_id}/applications/{application_id}/messages" => post(relayed_messages::answer_application), name = "site_application_answer",
     }
 }

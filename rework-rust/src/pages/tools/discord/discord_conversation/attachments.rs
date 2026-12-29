@@ -1,5 +1,5 @@
 //! What comes with a message: embeds, files, stickers and reactions.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

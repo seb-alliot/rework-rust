@@ -1,6 +1,6 @@
 //! `/api/user/*`, as the bot answers them.
+use runique::sea_orm::Condition;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use super::{
     access,

@@ -3,8 +3,8 @@
 //!
 //! "Report this site" reaches Kotbo's administrators, not the managers of
 //! the server. A suspended site is offline, and can't be published again until
-//! it is allowed back. Listing the sites names their servers from Discord: that
-//! stays with the bot.
+//! it is allowed back.
+mod listed_sites;
 mod reports;
 mod shared_templates;
 
@@ -12,7 +12,7 @@ use runique::prelude::{
     serde_json::{Value, json},
     *,
 };
-use sea_orm::TransactionTrait;
+use runique::sea_orm::TransactionTrait;
 
 use base_auth::signed_in::SignedIn;
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -25,6 +25,7 @@ use entities_websites::{
 };
 use guild_community_site::is_row_id;
 
+pub use listed_sites::{Search, read_sites};
 pub use reports::{decide_report, read_reports};
 pub use shared_templates::{hide_template, read_reported_templates};
 

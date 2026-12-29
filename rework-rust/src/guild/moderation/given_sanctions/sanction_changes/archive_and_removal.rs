@@ -1,25 +1,34 @@
 //! Archiving, closing to appeals and deleting several sanctions.
+use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::TransactionTrait;
 
 use super::{Change, bin::snapshot};
-use crate::MAX;
+use crate::{
+    MAX,
+    applied_sanctions::{Person, linked_accounts::with_their_groups},
+};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_web::response::Failure;
+use base_writing::sent_values::cut_text;
 use entities_sanctions::{
     sanction, sanction_deletion as deletion, sanction_evidence_file as evidence,
     sanction_report as report,
 };
 use guild_core::{access::InGuild, journal, network::data_server};
 
-/// Does `change` to the sanctions `ids`, and says how many it changed. Whoever
-/// calls it has gone through [`check_change`].
+/// Of why a sanction is archived, or closed to appeals.
+const LONGEST_REASON: usize = 500;
+
+/// Does `change` to the sanctions `ids`, to those given with them to linked accounts
+/// too, and says how many it changed. Whoever calls it has gone through
+/// [`super::check_change`].
 pub async fn change_many(
     engine: &AEngine,
     member: &InGuild,
     change: Change,
     ids: &[&str],
+    reason: Option<&str>,
 ) -> Result<u64, Failure> {
     let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
     if ids.is_empty() {
@@ -30,18 +39,20 @@ pub async fn change_many(
     }
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
+    let all = with_their_groups(db, &data_id, ids).await?;
+    let all: Vec<&str> = all.iter().map(String::as_str).collect();
+    let by = Person::from(member);
     let changed = if change == Change::Delete {
-        delete(db, member, &data_id, ids).await?
+        delete(db, &by, &data_id, &all).await?
     } else {
-        change_sanctions(db, member, &data_id, change, ids).await?
+        change_sanctions(db, &by, &data_id, change, &all, reason).await?
     };
-    note(
-        db,
-        member,
-        change.action(),
-        &format!("{changed} infraction(s) sur {} sélectionnée(s).", ids.len()),
-    )
-    .await;
+    let mut details = format!("{changed} infraction(s) sur {} sélectionnée(s).", ids.len());
+    if let Some(reason) = reason.filter(|reason| !reason.is_empty()) {
+        details.push_str(" Motif: ");
+        details.push_str(reason);
+    }
+    note(db, member, change.action(), &details).await;
     forget_server_at_once(engine, &member.guild_id).await;
     Ok(changed)
 }
@@ -57,14 +68,20 @@ pub(super) async fn note(db: &ADb, member: &InGuild, action: &str, details: &str
     journal::note(db, member, entry).await;
 }
 
-async fn change_sanctions(
+/// `reason` is for an archive or a lock only.
+pub(crate) async fn change_sanctions(
     db: &ADb,
-    member: &InGuild,
+    by: &Person,
     data_id: &str,
     change: Change,
     ids: &[&str],
+    reason: Option<&str>,
 ) -> Result<u64, DbErr> {
-    let by = member.session.user_id.clone();
+    let by = by.id.clone();
+    let reason = reason
+        .map(|reason| cut_text(reason.trim(), LONGEST_REASON))
+        .filter(|reason| !reason.is_empty())
+        .map(str::to_string);
     let mut changes = sanction::ActiveModel {
         updated_at: Set(now()),
         ..Default::default()
@@ -76,7 +93,7 @@ async fn change_sanctions(
         Change::Archive => {
             changes.archived_at = Set(Some(now()));
             changes.archived_by_user_id = Set(Some(by));
-            changes.archive_reason = Set(None);
+            changes.archive_reason = Set(reason);
             // One already archived keeps its date and who archived it.
             changed = changed.filter(sanction::Column::ArchivedAt.is_null());
         }
@@ -91,7 +108,7 @@ async fn change_sanctions(
             changes.appealable = Set(!is_locked);
             changes.appeal_locked_at = Set(is_locked.then(now));
             changes.appeal_locked_by_user_id = Set(is_locked.then_some(by));
-            changes.appeal_lock_reason = Set(None);
+            changes.appeal_lock_reason = Set(reason.filter(|_| is_locked));
         }
     }
     Ok(changed.set(changes).exec(db).await?.rows_affected)
@@ -99,9 +116,9 @@ async fn change_sanctions(
 
 /// Deletes the sanctions `ids`, each kept in the bin with what was attached to it:
 /// its reports and its evidence lose their link with it.
-pub(super) async fn delete(
+pub(crate) async fn delete(
     db: &ADb,
-    member: &InGuild,
+    by: &Person,
     data_id: &str,
     ids: &[&str],
 ) -> Result<u64, DbErr> {
@@ -139,8 +156,8 @@ pub(super) async fn delete(
         snapshot: Set(snapshot(sanction)),
         report_ids: Set(Some(reports.remove(&sanction.id).unwrap_or_default())),
         evidence_file_ids: Set(Some(files.remove(&sanction.id).unwrap_or_default())),
-        deleted_by_user_id: Set(member.session.user_id.clone()),
-        deleted_by_tag: Set(Some(member.session.username.clone())),
+        deleted_by_user_id: Set(by.id.clone()),
+        deleted_by_tag: Set(Some(by.tag.clone())),
         deleted_at: Set(now()),
         restored_at: Set(None),
     });

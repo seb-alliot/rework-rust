@@ -1,8 +1,10 @@
 //! What a step and the express setup both write.
 use runique::{
-    axum::http::Method,
     http::request::Request as Page,
-    prelude::{serde_json::json, *},
+    prelude::{
+        serde_json::{Map, json},
+        *,
+    },
 };
 
 use super::told;
@@ -25,7 +27,11 @@ pub async fn save_moderation(
 
 /// `POST …/greeting`: the arrivals are greeted, with the message sent or, without any,
 /// the one the setup offers.
-pub async fn save_greeting(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
+pub async fn save_greeting(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
     let form = accepted::<SetupGreeting>(&request, SetupGreeting::NAME).await?;
     let message = match form.message() {
         Some(message) => message.to_owned(),
@@ -34,8 +40,10 @@ pub async fn save_greeting(OwnVisit(visit): OwnVisit, request: Page) -> Result<R
             greeting_to_offer(&visit, language).await.map_err(told)?
         }
     };
-    let body = json!({ "welcomeEnabled": true, "welcomeMessage": message });
-    let saved = visit.send_to_bot(Method::PATCH, "/announcement", &body);
-    saved.await.map_err(told)?;
+    let settings = [
+        ("welcomeEnabled".to_string(), json!(true)),
+        ("welcomeMessage".to_string(), json!(message)),
+    ];
+    guild_welcome::save_messages(&engine, &visit.member, Map::from_iter(settings)).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }

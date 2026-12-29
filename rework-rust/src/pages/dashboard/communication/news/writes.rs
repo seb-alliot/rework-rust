@@ -1,22 +1,19 @@
-//! What the page changes. The bot writes the articles, as it posts them on Discord; what
-//! stays off Discord is written here (`guild::news::changes`).
-use runique::{
-    http::request::Request as Page,
-    prelude::{serde_json::Value, *},
-    success,
-};
+//! What the page changes. The rules are in `guild_news`.
+use runique::{http::request::Request as Page, prelude::*, success};
 
 use super::{Asked, CHANNELS_TAB, PATH, show};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    communication::answers::ask_bot,
+    communication::answers::written_by,
     visit::member_visit::{OwnVisit, Visit},
 };
+use guild_core::access::Own;
 use guild_news::{
-    changes,
+    articles, changes,
     formulaires::{ArticleContent, CategoryLink},
 };
 use tools::{
+    answers::route_answers::path_with,
     forms::htmx_forms::{
         check_action, is_from_htmx, leaving_for, moved_to, refused, telling_in_page, why_refused,
     },
@@ -30,7 +27,14 @@ pub async fn create_article(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let written = send_article(&visit, &request, Method::POST, PATH).await;
+    let written = match article_in(&request).await {
+        Ok(sent) => {
+            let member = Own(visit.member.clone());
+            written_by(articles::create(visit.engine(), member, sent)).await
+        }
+        Err(failure) => Err(failure),
+    };
+    let written = written.map(drop);
     answer(&engine, &visit, request, written, "", "news_toast_created").await
 }
 
@@ -46,8 +50,7 @@ pub async fn change_article(
         .to_string();
     let (written, said) = match request.get_path("deed") {
         Some("save") => {
-            let path = format!("{PATH}/{}", urlencoding::encode(&id));
-            let written = send_article(&visit, &request, Method::PATCH, &path).await;
+            let written = save_article(&visit, &request, &id).await;
             (written, "news_toast_updated")
         }
         Some("remove") => {
@@ -80,6 +83,7 @@ pub async fn link_category(
                 link.channel_id(),
             )
             .await
+            .map(drop)
         }
         Err(form) => Err(why_refused(form.forms())),
     };
@@ -102,18 +106,21 @@ pub async fn unlink_category(
     answer(&engine, &visit, request, written, CHANNELS_TAB, said).await
 }
 
-async fn send_article(
-    visit: &Visit,
-    request: &Page,
-    method: Method,
-    path: &str,
-) -> Result<(), Failure> {
+async fn save_article(visit: &Visit, request: &Page, id: &str) -> Result<(), Failure> {
+    let sent = article_in(request).await?;
+    let id = path_with("article_id", id)?;
+    let member = Own(visit.member.clone());
+    let changed = articles::change(visit.engine(), member, id, sent);
+    written_by(changed).await.map(drop)
+}
+
+/// The article written, as the routes read it.
+async fn article_in(request: &Page) -> Result<JsonBody, Failure> {
     let form = request.form::<ArticleContent>(ArticleContent::NAME);
-    let sent: Value = match ValidationForm::try_form(form, request).await {
-        Ok(form) => form.into_form().body(),
-        Err(form) => return Err(why_refused(form.forms())),
-    };
-    ask_bot(visit, method, path, &sent).await.map(|_| ())
+    match ValidationForm::try_form(form, request).await {
+        Ok(form) => Ok(JsonBody(form.into_form().body())),
+        Err(form) => Err(why_refused(form.forms())),
+    }
 }
 
 /// What a notification says beside the page, which says `said`; a removal has none.

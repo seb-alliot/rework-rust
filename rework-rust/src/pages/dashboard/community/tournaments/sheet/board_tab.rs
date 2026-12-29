@@ -1,5 +1,5 @@
 //! The board of the tournament, its draw and its next reading.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::*;
 
 use super::Known;

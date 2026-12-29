@@ -110,14 +110,6 @@ export async function creditEventBonus(eventId: string, bonusRp: number, userId:
   }).catch(() => null);
 }
 
-export async function listRankedEvents(guildId: string, limit = 25) {
-  return prismaRead.rankedEvent.findMany({
-    where: { guildId },
-    orderBy: { startsAt: 'desc' },
-    take: limit,
-  });
-}
-
 export type CreateRankedEventInput = {
   type: RankedEventType;
   name: string;

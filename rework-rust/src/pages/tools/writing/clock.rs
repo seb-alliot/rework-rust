@@ -1,6 +1,8 @@
 //! Days and hours on the server's clock, as the planning and other pages write them.
-use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, TimeDelta, TimeZone, Timelike};
-use chrono_tz::Tz;
+use runique::chrono::{
+    Datelike, NaiveDate, NaiveDateTime, NaiveTime, TimeDelta, TimeZone, Timelike,
+};
+use runique::chrono_tz::Tz;
 use runique::{
     prelude::{DateTime, Utc},
     translation::current_lang,

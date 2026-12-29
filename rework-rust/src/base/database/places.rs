@@ -1,6 +1,6 @@
 //! Writing the order of several rows at once.
 use runique::prelude::*;
-use sea_orm::UpdateMany;
+use runique::sea_orm::UpdateMany;
 use sea_query::CaseStatement;
 
 use super::db::now;

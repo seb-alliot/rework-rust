@@ -1,5 +1,5 @@
-//! The clans of the server, what they all share, and what the bot is doing to
-//! their members.
+//! The clans of the server, what they all share, and what is being done
+//! to their members.
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{

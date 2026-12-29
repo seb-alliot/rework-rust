@@ -17,10 +17,10 @@ pub struct TaskDetails {
     pub form: Forms,
 }
 
-/// The bounds the bot gives a boost, which lasts 31 days at most.
-const LEAST_MULTIPLIER: f64 = 1.1;
-const GREATEST_MULTIPLIER: f64 = 5.0;
-const LONGEST_BOOST: i32 = 31 * 24;
+/// The bounds of a boost, and the hours of the longest: 31 days.
+pub const LEAST_MULTIPLIER: f64 = 1.1;
+pub const GREATEST_MULTIPLIER: f64 = 5.0;
+pub const LONGEST_BOOST: i32 = 31 * 24;
 const USUAL_MULTIPLIER: f64 = 2.0;
 const USUAL_HOURS: i64 = 48;
 
@@ -110,7 +110,7 @@ impl TaskDetails {
         self.add_value(HOURS, &hours.to_string());
     }
 
-    /// What the bot is sent: only what a task of this kind has.
+    /// What is written: only what a task of this kind has.
     pub fn body(&self) -> Value {
         let kind = self.kind();
         let mut body = json!({

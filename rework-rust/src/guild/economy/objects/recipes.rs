@@ -5,7 +5,7 @@
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{self, Value};
 use runique::prelude::*;
-use sea_orm::{Condition, QueryTrait};
+use runique::sea_orm::{Condition, QueryTrait};
 
 use crate::{enter, formulaires::Ingredient};
 use base_web::response::Failure;

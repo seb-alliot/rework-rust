@@ -15,7 +15,7 @@ const BOT_PATIENCE: Duration = Duration::from_secs(4);
 /// For what the bot works out on demand.
 const LONG_PATIENCE: Duration = Duration::from_secs(30);
 
-fn api_of(guild_id: &str, path: &str) -> String {
+pub(super) fn api_of(guild_id: &str, path: &str) -> String {
     format!("/api/dashboard/guilds/{guild_id}{path}")
 }
 
@@ -66,16 +66,7 @@ impl Visit {
     /// The same for a page that tells the bot's refusals apart: the error says
     /// why, 504 when the bot takes too long.
     pub async fn ask_bot_or_why<T: DeserializeOwned>(&self, path: &str) -> Result<T, Refusal> {
-        self.ask_bot_of_or_why(self.guild_id(), path).await
-    }
-
-    /// The same of another server, whose bot checks what the member may read there.
-    pub async fn ask_bot_of_or_why<T: DeserializeOwned>(
-        &self,
-        guild_id: &str,
-        path: &str,
-    ) -> Result<T, Refusal> {
-        let path = api_of(guild_id, path);
+        let path = self.own_api(path);
         match tokio::time::timeout(BOT_PATIENCE, read_from_bot_or_why(&self.parts, &path)).await {
             Ok(Ok(answer)) => Ok(answer),
             Ok(Err(refusal)) => {

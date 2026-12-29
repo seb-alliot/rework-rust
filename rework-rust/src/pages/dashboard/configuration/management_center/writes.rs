@@ -161,7 +161,7 @@ async fn write_rights(engine: &AEngine, visit: &Visit, request: &Page) -> Result
     Ok(())
 }
 
-/// `POST /management/preset`: the bot turns a set of modules on.
+/// `POST /management/preset`: turns a set of modules on.
 pub async fn apply_preset(
     Extension(engine): Extension<AEngine>,
     asked: AskedPage,

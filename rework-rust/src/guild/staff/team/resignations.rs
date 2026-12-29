@@ -1,15 +1,15 @@
 //! `GET /staff/resignations`: who asked to leave the staff. Asking and
-//! deciding act on Discord and stay with the bot.
+//! deciding are in `resignation_changes`.
 use runique::prelude::Serialize;
 use runique::prelude::*;
-use sea_orm::{DerivePartialModel, QueryTrait};
+use runique::sea_orm::{DerivePartialModel, QueryTrait};
 
 use crate::enter;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
 use entities_team::{
     staff_member,
-    staff_resignation::{Column, Entity},
+    staff_resignation::{Column, Entity, Model},
 };
 use guild_core::{access::InGuild, network::data_server};
 
@@ -32,7 +32,33 @@ pub struct ListedResignation<'a> {
     pub ticket_channel_id: Option<&'a str>,
     pub created_at: IsoDate,
     pub updated_at: IsoDate,
+    #[serde(skip_serializing_if = "Option::is_none")]
     staff_member: Option<&'a StaffCard>,
+}
+
+impl<'a> ListedResignation<'a> {
+    fn of(resignation: &'a Model, staff_member: Option<&'a StaffCard>) -> Self {
+        Self {
+            id: &resignation.id,
+            guild_id: &resignation.guild_id,
+            staff_user_id: &resignation.staff_user_id,
+            reason: &resignation.reason,
+            status: resignation.status.db_value(),
+            decision_by_user_id: resignation.decision_by_user_id.as_deref(),
+            decision_note: resignation.decision_note.as_deref(),
+            decided_at: resignation.decided_at.map(IsoDate),
+            ticket_channel_id: resignation.ticket_channel_id.as_deref(),
+            created_at: IsoDate(resignation.created_at),
+            updated_at: IsoDate(resignation.updated_at),
+            staff_member,
+        }
+    }
+}
+
+impl<'a> From<&'a Model> for ListedResignation<'a> {
+    fn from(resignation: &'a Model) -> Self {
+        Self::of(resignation, None)
+    }
 }
 
 /// What a resignation shows of who asked.
@@ -86,19 +112,9 @@ pub async fn read(
 
     let resignations: Vec<_> = asked
         .iter()
-        .map(|resignation| ListedResignation {
-            id: &resignation.id,
-            guild_id: &resignation.guild_id,
-            staff_user_id: &resignation.staff_user_id,
-            reason: &resignation.reason,
-            status: resignation.status.db_value(),
-            decision_by_user_id: resignation.decision_by_user_id.as_deref(),
-            decision_note: resignation.decision_note.as_deref(),
-            decided_at: resignation.decided_at.map(IsoDate),
-            ticket_channel_id: resignation.ticket_channel_id.as_deref(),
-            created_at: IsoDate(resignation.created_at),
-            updated_at: IsoDate(resignation.updated_at),
-            staff_member: staff.get(resignation.staff_user_id.as_str()).copied(),
+        .map(|resignation| {
+            let who = staff.get(resignation.staff_user_id.as_str()).copied();
+            ListedResignation::of(resignation, who)
         })
         .collect();
     Ok(Json(ResignationsAnswer { resignations }).into_response())

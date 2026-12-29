@@ -1,9 +1,9 @@
 //! `/staff/warnings`: the warnings given to the staff, the latest first.
 //!
-//! Giving one stays with the bot: it tells the member, and may demote them.
+//! Giving one is in `new_measures`.
 use runique::prelude::serde_json::json;
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
 
 use crate::{DIRECTORY, enter, record_write, refused, section_closed};
 use base_cache::unknown_accounts;

@@ -37,7 +37,7 @@ pub struct Jailed {
 
 impl Jailed {
     /// `name`: the member's, or their id.
-    pub fn of(jail: Jail, name: String, zone: &chrono_tz::Tz) -> Self {
+    pub fn of(jail: Jail, name: String, zone: &runique::chrono_tz::Tz) -> Self {
         let source = JAIL_SOURCES
             .iter()
             .find(|(source, _)| *source == jail.source)
@@ -47,7 +47,7 @@ impl Jailed {
                     if label.contains('_') {
                         text(label)
                     } else {
-                        sea_orm::Iden::to_string(label)
+                        runique::sea_orm::Iden::to_string(label)
                     }
                 },
             );

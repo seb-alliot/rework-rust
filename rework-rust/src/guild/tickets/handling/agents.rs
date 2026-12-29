@@ -4,8 +4,8 @@ use runique::prelude::Serialize;
 use std::collections::BTreeSet;
 
 use runique::prelude::serde_json::Value;
+use runique::sea_orm::{Condition, QueryTrait};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{Condition, QueryTrait};
 
 use crate::enter;
 use base_cache::ticket_agents;
@@ -66,10 +66,10 @@ async fn treating_roles(db: &ADb, guild_id: &str) -> Result<BTreeSet<String>, Db
     Ok(roles)
 }
 
-/// The staff, without those who only belong to a branch that isn't staff:
+/// Who counts as staff: not those who only belong to a branch that isn't staff,
 /// volunteers, members of an association.
 // Bot: staffScope.ts, `staffOnly`.
-async fn staff_ids(db: &ADb, data_id: &str) -> Result<Vec<String>, DbErr> {
+pub(crate) fn is_staff(data_id: &str) -> Condition {
     let branches = |is_staff: bool| {
         hierarchy::Entity::find()
             .select_only()
@@ -88,21 +88,24 @@ async fn staff_ids(db: &ADb, data_id: &str) -> Result<Vec<String>, DbErr> {
         .column(grade_held::Column::StaffMemberId)
         .filter(grade_held::Column::HierarchyId.in_subquery(branches(true)))
         .into_query();
-    let is_staff = Condition::any()
+    Condition::any()
         .add(staff::Column::Grade.not_in_subquery(outside))
-        .add(staff::Column::Id.in_subquery(inside));
+        .add(staff::Column::Id.in_subquery(inside))
+}
+
+async fn staff_ids(db: &ADb, data_id: &str) -> Result<Vec<String>, DbErr> {
     staff::Entity::find()
         .select_only()
         .column(staff::Column::UserId)
         .filter(staff::Column::GuildId.eq(data_id))
-        .filter(is_staff)
+        .filter(is_staff(data_id))
         .into_tuple()
         .all(db)
         .await
 }
 
 /// How many tickets going on each one has taken.
-async fn loads(db: &ADb, data_id: &str) -> Result<HashMap<String, i64>, DbErr> {
+pub(crate) async fn loads(db: &ADb, data_id: &str) -> Result<HashMap<String, i64>, DbErr> {
     let rows: Vec<(String, i64)> = ticket::Entity::find()
         .select_only()
         .column(ticket::Column::ClaimedById)

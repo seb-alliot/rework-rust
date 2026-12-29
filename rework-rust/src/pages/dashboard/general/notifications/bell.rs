@@ -1,7 +1,7 @@
 //! `/dashboard/{guild_id}/notifications/bell`: the bell of the top bar as it is now, with
 //! what just came in. `notification_alerts.js` asks for it and announces the news.
-use chrono::TimeDelta;
-use chrono_tz::Tz;
+use runique::chrono::TimeDelta;
+use runique::chrono_tz::Tz;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::notification::safe_link;

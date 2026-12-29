@@ -58,17 +58,12 @@ pub async fn save_timezone(visit: Visit, request: Page) -> Result<Response, Fail
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
-/// `POST …/migration`: the bot, which found them, takes over what is kept. Answers how
+/// `POST …/migration`: takes over what is kept. Answers how
 /// many it did.
 pub async fn take_over(visit: Visit, request: Page) -> Result<Response, Failure> {
     let form = accepted::<TickedProposals>(&request, TickedProposals::NAME).await?;
-    let body = json!({ "keys": form.keys() });
-    let answer = visit
-        .send_to_bot(Method::POST, "/migration/apply", &body)
-        .await
-        .map_err(told)?;
-    let count = |name: &str| answer[name].as_array().map_or(0, Vec::len);
-    let (applied, skipped) = (count("applied"), count("skipped"));
+    let done = guild_bot_migration::take_over(&visit.engine(), &visit.member, form.keys()).await?;
+    let (applied, skipped) = (done.applied.len(), done.skipped.len());
     let counted = Json(json!({ "applied": applied })).into_response();
     let (applied, skipped_too) = (applied.to_string(), skipped.to_string());
     Ok(if skipped > 0 {
@@ -80,13 +75,10 @@ pub async fn take_over(visit: Visit, request: Page) -> Result<Response, Failure>
     })
 }
 
-/// `POST …/structure`: the bot lays out what was picked, and answers what it made.
+/// `POST …/structure`: lays out what was picked, and answers what was made.
 pub async fn build_structure(visit: Visit, request: Page) -> Result<Response, Failure> {
     let form = accepted::<ServerLayout>(&request, ServerLayout::NAME).await?;
-    let built = visit
-        .send_to_bot(Method::POST, "/server-template/apply", &form.sent())
-        .await
-        .map_err(told)?;
+    let built = guild_server_template::lay_out(&visit.engine(), &visit.member, form.sent()).await?;
     Ok(Json(built).into_response())
 }
 

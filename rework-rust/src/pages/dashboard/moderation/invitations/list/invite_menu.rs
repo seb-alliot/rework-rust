@@ -26,7 +26,11 @@ pub(super) struct MenuItem {
 pub(super) fn menu(invite: &Invite, details: String, names: String, at: &Where) -> Vec<MenuItem> {
     let code = &invite.code;
     let sends = |change: &str| {
-        let link = format!("{}/links/{}", at.address, urlencoding::encode(code));
+        let link = format!(
+            "{}/links/{}",
+            at.address,
+            runique::urlencoding::encode(code)
+        );
         Some(format!("{link}/{change}{}", at.query))
     };
     let mut items = vec![

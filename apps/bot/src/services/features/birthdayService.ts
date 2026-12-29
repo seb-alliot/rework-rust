@@ -159,7 +159,7 @@ export async function getBirthdayConfig(guildId: string): Promise<BirthdaySettin
 }
 
 /** Changer de salon de calendrier fait réécrire le message dans le nouveau. */
-export async function saveBirthdayConfig(guildId: string, patch: Partial<BirthdaySettings>): Promise<BirthdaySettings> {
+async function saveBirthdayConfig(guildId: string, patch: Partial<BirthdaySettings>): Promise<BirthdaySettings> {
   const data = 'calendarChannelId' in patch ? { ...patch, calendarKey: null } : patch;
   const row = await prisma.birthdayConfig.upsert({
     where: { guildId },
@@ -196,7 +196,7 @@ export async function findGiftItem(guildId: string, itemId: string): Promise<{ i
   return prisma.rpgItem.findFirst({ where: { id: itemId, ...giftItemScope(guildId) }, select: { id: true } });
 }
 
-export type BirthdayPatchRefusal = 'ROLE_MISSING' | 'GIFT_ROLE_REFUSED' | 'ITEM_MISSING' | 'CHANNEL_MISSING';
+type BirthdayPatchRefusal = 'ROLE_MISSING' | 'GIFT_ROLE_REFUSED' | 'ITEM_MISSING' | 'CHANNEL_MISSING';
 
 /** Texte des refus pour le MCP, et repli d'un dashboard qui ne connaîtrait pas le code. */
 export const BIRTHDAY_PATCH_REFUSALS: Record<BirthdayPatchRefusal, string> = {
@@ -310,7 +310,7 @@ export function giftButtonLabel(count: number, locale: BotLocale): string {
  * au message de test du dashboard : `test` retire le bouton de vœux et signale
  * l'essai.
  */
-export function buildAnnouncement(input: {
+function buildAnnouncement(input: {
   guild: Guild;
   members: GuildMember[];
   config: BirthdaySettings;

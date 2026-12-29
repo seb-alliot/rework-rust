@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { decideFormClosure, formClosure, parseClosesAt } from '../../services/features/formClosure.js';
+import { decideFormClosure, formClosure } from '../../services/features/formClosure.js';
 import { decideFormAvailability } from '../../services/staff/recruitmentFormAvailability.js';
 
 const now = new Date('2026-12-11T12:00:00Z');
@@ -45,13 +45,3 @@ describe('decideFormClosure', () => {
   });
 });
 
-describe('parseClosesAt', () => {
-  test('distingue inchangé, effacé, valide et invalide', () => {
-    expect(parseClosesAt(undefined)).toBeUndefined();
-    expect(parseClosesAt(null)).toBeNull();
-    expect(parseClosesAt('')).toBeNull();
-    expect(parseClosesAt(future.toISOString())).toEqual(future);
-    expect(parseClosesAt('demain')).toBe('invalid');
-    expect(parseClosesAt(42)).toBe('invalid');
-  });
-});

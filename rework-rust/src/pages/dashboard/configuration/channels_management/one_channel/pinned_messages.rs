@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use forms_channels_management::{PINNED_LIMITS, PinnedLimits};
-use guild_channels::management::sticky_messages;
+use guild_channels::management::pinned;
 use guild_core::access::Own;
 use tools::{
     answers::route_answers::read_answer,
@@ -93,10 +93,7 @@ struct ExampleEmbed {
 
 pub async fn load(visit: &Visit) -> Option<PinnedMessages> {
     let (answer, channels) = tokio::join!(
-        read_answer::<Answer>(sticky_messages::read(
-            visit.engine(),
-            Own(visit.member.clone())
-        )),
+        read_answer::<Answer>(pinned::read(visit.engine(), Own(visit.member.clone()))),
         server_choices::text_channels(visit),
     );
     let messages = answer?.stickies;

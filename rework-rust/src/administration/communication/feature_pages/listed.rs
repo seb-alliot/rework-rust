@@ -1,7 +1,7 @@
 //! The pages as the console lists them: their texts stay in the database, but
 //! for the drafts, whose list says what they lack, and for the page opened.
 use runique::prelude::{serde_json::Value, *};
-use sea_orm::{
+use runique::sea_orm::{
     Condition,
     sea_query::{CaseStatement, Expr, extension::postgres::PgExpr},
 };

@@ -1,9 +1,9 @@
-//! `POST /dashboard/{guild_id}/seasons`: a season, new or changed. The bot checks
-//! what goes across its fields and says why it refuses.
+//! `POST /dashboard/{guild_id}/seasons`: a season, new or changed. The route
+//! that writes it checks what goes across its fields.
 //!
 //! Its rewards are two lists of lines. Each line has its own numbered fields,
 //! `rewards_0_from`…: the page only draws those in use.
-use chrono::NaiveDate;
+use runique::chrono::NaiveDate;
 use runique::{
     prelude::{
         serde_json::{Map, Value, json},
@@ -21,9 +21,9 @@ pub struct SeasonDetails {
 /// The rewards for a rank, or for an amount of XP.
 pub struct PrizeList {
     pub name: &'static str,
-    /// What the bot calls the rank, or the XP.
+    /// What the route calls the rank, or the XP.
     from: &'static str,
-    /// The bot's own limits.
+    /// The limits of the route.
     pub most_lines: usize,
     highest: i64,
 }
@@ -150,7 +150,7 @@ impl SeasonDetails {
         self.cleaned(END)
     }
 
-    /// What the bot is sent, without the dates: the clock of the server says when
+    /// What the route is sent, without the dates: the clock of the server says when
     /// they are.
     pub fn body(&self) -> Map<String, Value> {
         let body = json!({

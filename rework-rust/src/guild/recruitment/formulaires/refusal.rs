@@ -1,7 +1,7 @@
 //! `POST /dashboard/{guild_id}/recruitment/candidatures/{candidature_id}/reject` and
 //! `…/fail`: why the candidate isn't kept, told to them. The bot (`recruitment.ts`)
 //! writes it, with who refused.
-use chrono::{Datelike, Months, TimeDelta};
+use runique::chrono::{Datelike, Months, TimeDelta};
 use runique::{
     prelude::{
         serde_json::{Value, json},

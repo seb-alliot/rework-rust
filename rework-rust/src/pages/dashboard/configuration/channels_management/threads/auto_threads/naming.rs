@@ -129,7 +129,7 @@ pub fn naming_address(visit: &Visit, id: &str) -> String {
 }
 
 pub(super) fn naming_list(here: &str, id: &str) -> String {
-    format!("{here}/rules/{}/naming", urlencoding::encode(id))
+    format!("{here}/rules/{}/naming", runique::urlencoding::encode(id))
 }
 
 /// What another one starts with.

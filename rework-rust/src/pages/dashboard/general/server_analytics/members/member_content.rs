@@ -3,11 +3,13 @@
 use runique::prelude::*;
 
 use dashboard_frame::visit::member_visit::Visit;
+use guild_analytics::conversation::posted_content;
 use server_analytics_frame::drawing::{
     chart_card::{SERIES, SERIES_NEUTRAL, written_number},
     parts::{Bar, Shares, bars, share_of},
 };
 use tools::{
+    answers::route_answers::{query_in, read_long_answer},
     figures::measures::PageTab,
     writing::translated_texts::{percent, text},
 };
@@ -49,7 +51,7 @@ struct Domain {
 #[derive(Serialize)]
 pub struct MemberContent {
     periods: Vec<PageTab>,
-    /// The bot didn't answer.
+    /// The statistics can't be read.
     has_failed: bool,
     is_empty: bool,
     facts: Vec<Fact>,
@@ -74,7 +76,10 @@ impl MemberContent {
             .find(|days| period == Some(*days))
             .unwrap_or(PERIODS[0].0);
         let asked = format!("/analytics/content?period={period}&userId={user_id}");
-        let answer = visit.ask_bot_to_work::<Answer>(&asked).await;
+        let answer = read_long_answer::<Answer>(async {
+            posted_content::read(visit.engine(), visit.member.clone(), query_in(&asked)?).await
+        })
+        .await;
         let has_failed = answer.is_none();
         let answer = answer.unwrap_or_default();
         let read = |key: &str| answer.totals.get(key).copied().unwrap_or_default();

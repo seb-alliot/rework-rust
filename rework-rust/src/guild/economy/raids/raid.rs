@@ -1,16 +1,16 @@
 //! `GET /economy/raid`: the bosses the whole server fights, the raid under way
 //! or how the last one went, and those before.
-use runique::axum::{body::Body, http};
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::QueryTrait;
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
-use sea_orm::QueryTrait;
+use sea_query::SelectStatement;
 use std::borrow::Cow;
 
 use super::{
     raid_answers::{
         AssaultCount, RaidAnswer, RaidContribution, RaidRecap, RaidState, TeamCounts, finished,
     },
-    raid_boss_changes::{SHIPPED, Shipped},
+    raid_boss_changes::{SHIPPED, Shipped, write_missing},
     raid_spells,
 };
 use crate::{
@@ -18,7 +18,6 @@ use crate::{
     formulaires::{TEAM_MODES, adventure::raid_spells::SPELLS},
     game_settings::settings,
 };
-use base_bot::relay::forward_to_bot;
 use base_database::whole_row::whole_row;
 use base_discord_people::present_members::{Known, known_members};
 use base_web::response::Failure;
@@ -69,7 +68,32 @@ impl Raids {
 }
 
 /// A member, the damage they dealt and how many times they struck.
-type Striker = (String, Option<i64>, i64);
+pub(crate) type Striker = (String, Option<i64>, i64);
+
+/// The teams that fought the raid `raid_id`, to look for their assaults.
+fn teams_of(raid_id: &str) -> SelectStatement {
+    team::Entity::find()
+        .select_only()
+        .column(team::Column::Id)
+        .filter(team::Column::RaidId.eq(raid_id))
+        .into_query()
+}
+
+/// Who struck the hardest in the raid `raid_id`.
+pub(crate) async fn strikers_of(db: &ADb, raid_id: &str) -> Result<Vec<Striker>, DbErr> {
+    assault::Entity::find()
+        .select_only()
+        .column(assault::Column::UserId)
+        .column_as(assault::Column::Damage.sum(), "damage")
+        .column_as(assault::Column::Id.count(), "assaults")
+        .filter(assault::Column::RaidTeamId.in_subquery(teams_of(raid_id)))
+        .group_by(assault::Column::UserId)
+        .order_by_desc(assault::Column::Damage.sum())
+        .limit(MOST_STRIKERS)
+        .into_tuple()
+        .all(db)
+        .await
+}
 
 /// How the raids were fought.
 struct Fights {
@@ -92,18 +116,11 @@ impl Fights {
         let teams = search!(team::Entity =>
             RaidId in (raid_ids), asc RemainingHealth, asc TeamName)
         .all(db);
-        let team_ids = || {
-            team::Entity::find()
-                .select_only()
-                .column(team::Column::Id)
-                .filter(team::Column::RaidId.eq(raids.detailed_id()))
-                .into_query()
-        };
         let assaults = assault::Entity::find()
             .select_only()
             .column(assault::Column::RaidTeamId)
             .column_as(assault::Column::Id.count(), "assaults")
-            .filter(assault::Column::RaidTeamId.in_subquery(team_ids()))
+            .filter(assault::Column::RaidTeamId.in_subquery(teams_of(raids.detailed_id())))
             .group_by(assault::Column::RaidTeamId)
             .into_tuple::<(String, i64)>()
             .all(db);
@@ -111,18 +128,7 @@ impl Fights {
             if raids.open.is_some() || raids.past.is_empty() {
                 return Ok(Vec::new());
             }
-            assault::Entity::find()
-                .select_only()
-                .column(assault::Column::UserId)
-                .column_as(assault::Column::Damage.sum(), "damage")
-                .column_as(assault::Column::Id.count(), "assaults")
-                .filter(assault::Column::RaidTeamId.in_subquery(team_ids()))
-                .group_by(assault::Column::UserId)
-                .order_by_desc(assault::Column::Damage.sum())
-                .limit(MOST_STRIKERS)
-                .into_tuple::<Striker>()
-                .all(db)
-                .await
+            strikers_of(db, raids.detailed_id()).await
         };
         let (teams, assaults, strikers) = tokio::try_join!(teams, assaults, strikers)?;
         Ok(Self {
@@ -147,27 +153,33 @@ impl Fights {
     }
 }
 
+async fn bosses_of(db: &ADb, data_id: &str) -> Result<Vec<boss::Model>, DbErr> {
+    search!(boss::Entity => GuildId eq data_id, asc Level, asc Name)
+        .all(db)
+        .await
+}
+
 /// `GET /economy/raid`: `{ bosses, spells, state, recap, history }`. A raid
 /// under way hides the recap of the one before.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let bosses = search!(boss::Entity =>
-        GuildId eq data_id.as_str(), asc Level, asc Name)
-    .all(db);
+    let bosses = bosses_of(db, &data_id);
     let raids = Raids::of_server(db, &data_id);
     let (bosses, raids) = tokio::try_join!(bosses, raids)?;
     let is_there = |shipped: &Shipped| bosses.iter().any(|boss| boss.name == shipped.name);
-    if !SHIPPED.iter().all(is_there) {
-        // The bot writes the missing ones.
-        return Ok(forward_to_bot(request).await);
-    }
+    // An empty page would look as if every boss had to be written by hand.
+    let bosses = if SHIPPED.iter().all(is_there) {
+        bosses
+    } else {
+        write_missing(db, &data_id).await?;
+        bosses_of(db, &data_id).await?
+    };
     let settings = settings::of_server(db, &data_id);
     let (fights, settings) = tokio::try_join!(Fights::of(db, &raids), settings)?;
 

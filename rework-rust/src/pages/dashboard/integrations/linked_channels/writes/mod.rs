@@ -1,15 +1,13 @@
-//! What the page has the bot change, which checks the rights by itself.
+//! What the page changes, through the routes of the bridges, which check the rights.
 mod links;
 mod members;
 
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Answer, LinkedChannelsPage, NAME, PART, PATH, WINDOW_TEXTS, load};
-use base_bot::relay::Refusal;
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use tools::{
-    answers::refusal_texts,
     forms::htmx_forms::{is_from_htmx, refused, saved_form, why_refused, with_failure_message},
     page::page_links::link_to,
     writing::kept_texts::kept_texts,
@@ -30,14 +28,10 @@ async fn sent_form<F: RuniqueForm>(request: &Page, name: &'static str) -> Result
     }
 }
 
-/// The link of the address, in the bot's API.
-fn path_of(request: &Page, end: &str) -> String {
+/// The link of the address.
+fn link_of(visit: &Visit, request: &Page) -> Path<(String, String)> {
     let id = request.get_path("link_id").unwrap_or_default();
-    format!("{PATH}/{}{end}", urlencoding::encode(id))
-}
-
-fn told(refusal: Refusal) -> Failure {
-    refusal_texts::refused_by_bot(refusal)
+    Path((visit.guild_id().to_string(), id.to_string()))
 }
 
 fn here(visit: &Visit) -> String {

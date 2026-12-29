@@ -2,9 +2,9 @@
 //! follows the members in difficulty. Administering the dashboard opens
 //! nothing here: only the owner says who is in the cell, and who directs it.
 //!
-//! What opens a case or a person's file, and the changes the cell is warned of
-//! on Discord, stay with the bot: the settings, a case and its notes, the
-//! emergency accesses, the export and the removal of a case.
+//! Each opening of a case or of a person's file is written down, and the cell is
+//! warned on Discord of what its owner chose.
+mod alerts;
 pub mod cases;
 pub mod formulaires;
 pub mod oversight;
@@ -15,8 +15,8 @@ pub mod status;
 
 pub use routes::routes;
 use runique::prelude::serde_json::json;
+use runique::sea_orm::Condition;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use base_cache::{shared_with_bot::forget_server_at_once, wellbeing_team};
 use base_database::db::now;
@@ -130,6 +130,17 @@ impl Cell {
         }
     }
 
+    /// The same, for who may read the cases: the team, or a director under an emergency
+    /// access. An old session opens none.
+    async fn enter_to_read(db: &ADb, member: InGuild) -> Result<Self, Failure> {
+        let cell = Self::enter(db, member).await?;
+        if !cell.reads_cases() {
+            return Err(closed("api.wellbeing_cases_closed"));
+        }
+        check_session(&cell.member)?;
+        Ok(cell)
+    }
+
     /// Whether `user_id` is in the team too: only they follow a case.
     async fn has_in_team(&self, user_id: &str) -> Result<bool, Failure> {
         let Some(config) = self.config.as_ref().filter(|config| config.enabled) else {
@@ -183,15 +194,48 @@ impl Cell {
     /// The cases of the server they may know of: neither those in the bin, nor
     /// one about them.
     fn visible_cases(&self) -> Condition {
+        self.cases_in(Place::Desk)
+    }
+
+    /// The same for those at `place`.
+    fn cases_in(&self, place: Place) -> Condition {
+        let deleted_at = case::Column::DeletedAt;
         Condition::all()
             .add(case::Column::GuildId.eq(self.guild_id()))
-            .add(case::Column::DeletedAt.is_null())
+            .add(match place {
+                Place::Desk => deleted_at.is_null(),
+                Place::Bin => deleted_at.is_not_null(),
+            })
             .add(
                 Condition::any()
                     .add(case::Column::SubjectUserId.is_null())
                     .add(case::Column::SubjectUserId.ne(self.user_id())),
             )
     }
+
+    /// What an emergency access opens: every case, one alone, or those of a member.
+    fn opened_by_emergency(&self) -> Condition {
+        let all = Condition::all();
+        let Some(access) = self.emergency.as_ref().filter(|_| !self.is_in_team) else {
+            return all;
+        };
+        let named = |id: &Option<String>| id.clone().filter(|id| !id.is_empty());
+        if let Some(case_id) = named(&access.case_id) {
+            all.add(case::Column::Id.eq(case_id))
+        } else if let Some(subject) = named(&access.subject_user_id) {
+            all.add(case::Column::SubjectUserId.eq(subject))
+        } else {
+            all
+        }
+    }
+}
+
+/// Where a case is.
+#[derive(Clone, Copy)]
+enum Place {
+    Desk,
+    /// Thrown away: the cell still puts it back.
+    Bin,
 }
 
 /// Refuses an old session: a computer left signed in for days doesn't open the

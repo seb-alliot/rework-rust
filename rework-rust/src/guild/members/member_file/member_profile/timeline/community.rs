@@ -1,6 +1,6 @@
 //! Suggestions, answers to forms, giveaways won and reputation.
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
 
 use super::{Actor, COMMUNITY, Event, Page, shortened};
 use crate::member_file::member_profile::summary::won_by;

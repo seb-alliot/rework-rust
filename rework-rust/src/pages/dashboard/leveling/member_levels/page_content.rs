@@ -29,6 +29,7 @@ use guild_leveling::{
     self as leveling,
     formulaires::{LevelSteps, LevelUpMessage, XpGains},
 };
+use page_clans::read_overview;
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::CountedTab,
@@ -157,7 +158,7 @@ pub(super) async fn show(
         match tab {
             Tab::Presets => page.presets = Some(presets::load(visit, config, &request).await),
             Tab::Gains => {
-                let clans = visit.ask_bot::<Clans>("/clans").await;
+                let clans = read_overview::<Clans>(visit).await;
                 let clock = match clock_of(&visit.engine(), visit).await {
                     Ok(clock) => clock,
                     Err(failure) => return failure.into_response(),

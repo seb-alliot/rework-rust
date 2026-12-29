@@ -1,6 +1,5 @@
-//! What the page changes. The settings, the events and the role of a tier are
-//! written here; the bot makes the roles and the channel, gives the roles, and
-//! moves the points of the members, which it announces.
+//! What the page changes: the settings, the events, the roles of the tiers and the
+//! points of the members, all through our own routes.
 mod place_and_switches;
 mod points;
 mod tab;

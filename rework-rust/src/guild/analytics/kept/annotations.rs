@@ -1,6 +1,7 @@
 //! `/analytics/annotations`: dated notes put on the curves ("tournament",
 //! "ad on X"). Whoever reads the statistics writes them.
-use chrono::NaiveDate;
+use runique::chrono::NaiveDate;
+use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -8,7 +9,6 @@ use runique::{
     },
     translation::{t, tf},
 };
-use sea_orm::TransactionTrait;
 
 use crate::{
     Asked, enter_to_read, enter_to_write,

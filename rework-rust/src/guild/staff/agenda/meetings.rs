@@ -1,11 +1,9 @@
-//! `/api/dashboard/guilds/{guild_id}/meetings`: the meetings of the staff.
-//!
-//! Planning, changing and canceling a meeting stay with the bot: it keeps
-//! the Discord event and the announcement in step.
+//! `/api/dashboard/guilds/{guild_id}/meetings`: the meetings of the staff, as they are
+//! read.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use sea_orm::DerivePartialModel;
+use runique::sea_orm::DerivePartialModel;
 
 use base_web::response::Failure;
 use entities_team::{staff_meeting as meeting, staff_meeting_presence as presence, staff_member};
@@ -18,7 +16,7 @@ use guild_core::{
 use guild_tutoring::by_owner;
 
 /// The module, and its section.
-const MEETINGS: &str = "meetings";
+pub(super) const MEETINGS: &str = "meetings";
 
 #[derive(Serialize)]
 pub struct MeetingsAnswer<'a> {

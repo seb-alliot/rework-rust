@@ -1,8 +1,10 @@
 //! `GET /welcome-thread`: the thread opened for a newcomer, the steps it
 //! goes through, the pages of its menu, and the role menus a step may carry.
-use runique::prelude::Serialize;
-use runique::prelude::*;
-use sea_orm::sea_query::OnConflict;
+use runique::sea_orm::sea_query::OnConflict;
+use runique::{
+    prelude::{serde_json::json, *},
+    utils::aliases::ADb,
+};
 
 use super::enter;
 use base_web::response::Failure;
@@ -10,7 +12,7 @@ use entities_community_life::reaction_role_menu as role_menu;
 use entities_servers::{
     welcome_menu_page as page, welcome_thread_config as thread, welcome_thread_step as step,
 };
-use guild_core::access::InGuild;
+use guild_core::access::{Doing, InGuild};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -33,19 +35,18 @@ struct ShownThread<'a> {
     pages: Vec<ShownPage<'a>>,
 }
 
-/// `GET /welcome-thread`. A server that never opened the page gets its line
-/// here, with the usual settings.
+/// `GET /welcome-thread`.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    enter(db, &member).await?;
+    enter(db, &member, Doing::Reading).await?;
     let guild_id = member.guild_id.as_str();
-    let (saved, steps, pages, role_menus) = tokio::try_join!(
-        search!(thread::Entity => GuildId eq guild_id).first(db),
-        search!(step::Entity => GuildId eq guild_id, asc Order).all(db),
-        search!(page::Entity => GuildId eq guild_id, asc Order).all(db),
+    let saved = settings_of(db, guild_id).await?;
+    let (steps, pages, role_menus) = tokio::try_join!(
+        steps_of(db, guild_id),
+        pages_of(db, guild_id),
         search!(role_menu::Entity => GuildId eq guild_id, desc CreatedAt)
             .into_select()
             .select_only()
@@ -53,35 +54,68 @@ pub async fn read(
             .into_tuple::<(String, String)>()
             .all(db),
     )?;
-    let saved = match saved {
-        Some(saved) => saved,
-        None => {
-            // Two requests may write the line at once: the second one changes
-            // nothing, and gets the line of the first.
-            thread::Entity::insert(thread::ActiveModel {
-                guild_id: Set(guild_id.to_string()),
-                ..Default::default()
-            })
-            .on_conflict(
-                OnConflict::column(thread::Column::GuildId)
-                    .update_column(thread::Column::GuildId)
-                    .to_owned(),
-            )
-            .exec_with_returning(db)
-            .await?
-        }
-    };
-
-    let config = ShownThread {
-        settings: shown_thread_settings(&saved),
-        steps: steps.iter().map(shown_step).collect(),
-        pages: pages.iter().map(shown_page).collect(),
-    };
+    let config = shown_thread(&saved, &steps, &pages);
     let role_menus = role_menus
         .into_iter()
         .map(|(id, title)| RoleMenu { id, title })
         .collect();
     Ok(Json(ConfigAnswer { config, role_menus }).into_response())
+}
+
+/// What a write answers: the thread as it is now, without the role menus.
+pub(super) async fn answer(db: &ADb, saved: &thread::Model) -> Result<Response, Failure> {
+    let guild_id = saved.guild_id.as_str();
+    let (steps, pages) = tokio::try_join!(steps_of(db, guild_id), pages_of(db, guild_id))?;
+    let config = shown_thread(saved, &steps, &pages);
+    Ok(Json(json!({ "config": config })).into_response())
+}
+
+/// The line of the server. One that never opened the page gets its own here, with the
+/// usual settings.
+pub(super) async fn settings_of(db: &ADb, guild_id: &str) -> Result<thread::Model, DbErr> {
+    if let Some(saved) = search!(thread::Entity => GuildId eq guild_id)
+        .first(db)
+        .await?
+    {
+        return Ok(saved);
+    }
+    // Two requests may write the line at once: the second one changes nothing, and
+    // gets the line of the first.
+    thread::Entity::insert(thread::ActiveModel {
+        guild_id: Set(guild_id.to_string()),
+        ..Default::default()
+    })
+    .on_conflict(
+        OnConflict::column(thread::Column::GuildId)
+            .update_column(thread::Column::GuildId)
+            .to_owned(),
+    )
+    .exec_with_returning(db)
+    .await
+}
+
+async fn steps_of(db: &ADb, guild_id: &str) -> Result<Vec<step::Model>, DbErr> {
+    search!(step::Entity => GuildId eq guild_id, asc Order)
+        .all(db)
+        .await
+}
+
+async fn pages_of(db: &ADb, guild_id: &str) -> Result<Vec<page::Model>, DbErr> {
+    search!(page::Entity => GuildId eq guild_id, asc Order)
+        .all(db)
+        .await
+}
+
+fn shown_thread<'a>(
+    saved: &'a thread::Model,
+    steps: &'a [step::Model],
+    pages: &'a [page::Model],
+) -> ShownThread<'a> {
+    ShownThread {
+        settings: shown_thread_settings(saved),
+        steps: steps.iter().map(shown_step).collect(),
+        pages: pages.iter().map(shown_page).collect(),
+    }
 }
 
 #[derive(Serialize)]

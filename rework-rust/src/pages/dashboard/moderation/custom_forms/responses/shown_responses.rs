@@ -1,5 +1,5 @@
 //! The responses as the page lists them, or put together.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

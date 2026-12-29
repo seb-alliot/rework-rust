@@ -1,7 +1,7 @@
 //! What the bot answers at `/invitations` and `/invitations/{code}`.
 use std::collections::HashMap;
 
-use chrono::{DateTime, Utc};
+use runique::chrono::{DateTime, Utc};
 use runique::prelude::*;
 
 #[derive(Deserialize, Default)]

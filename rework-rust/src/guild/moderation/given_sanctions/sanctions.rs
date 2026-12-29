@@ -37,35 +37,36 @@ pub async fn latest(db: &ADb, guild_id: &str) -> Result<Vec<ShownLatest>, DbErr>
         .limit(MAX)
         .all(db)
         .await?;
-    Ok(sanctions
-        .into_iter()
-        .map(|entry| {
-            let target = entry
-                .target_tag
-                .unwrap_or_else(|| tf("api.unnamed_user", &[&entry.target_user_id]));
-            let moderator = entry
-                .moderator_tag
-                .unwrap_or_else(|| tf("api.unnamed_moderator", &[&entry.moderator_user_id]));
-            ShownLatest {
-                id: entry.id,
-                kind: entry.kind,
-                status: entry.status,
-                target_user_id: entry.target_user_id,
-                target_tag: target,
-                moderator_user_id: entry.moderator_user_id,
-                moderator_tag: moderator,
-                reason: entry.reason,
-                duration_seconds: entry.duration_seconds,
-                weight: entry.weight,
-                expires_at: entry.expires_at.as_ref().map(iso_date),
-                created_at: iso_date(&entry.created_at),
-                resolved_at: entry.resolved_at.as_ref().map(iso_date),
-                resolution_note: entry.resolution_note,
-                archived_at: entry.archived_at.as_ref().map(iso_date),
-                archive_reason: entry.archive_reason,
-                appealable: entry.appealable,
-                appeal_lock_reason: entry.appeal_lock_reason,
-            }
-        })
-        .collect())
+    Ok(sanctions.into_iter().map(ShownLatest::from).collect())
+}
+
+impl From<sanction::Model> for ShownLatest {
+    fn from(entry: sanction::Model) -> Self {
+        let target = entry
+            .target_tag
+            .unwrap_or_else(|| tf("api.unnamed_user", &[&entry.target_user_id]));
+        let moderator = entry
+            .moderator_tag
+            .unwrap_or_else(|| tf("api.unnamed_moderator", &[&entry.moderator_user_id]));
+        Self {
+            id: entry.id,
+            kind: entry.kind,
+            status: entry.status,
+            target_user_id: entry.target_user_id,
+            target_tag: target,
+            moderator_user_id: entry.moderator_user_id,
+            moderator_tag: moderator,
+            reason: entry.reason,
+            duration_seconds: entry.duration_seconds,
+            weight: entry.weight,
+            expires_at: entry.expires_at.as_ref().map(iso_date),
+            created_at: iso_date(&entry.created_at),
+            resolved_at: entry.resolved_at.as_ref().map(iso_date),
+            resolution_note: entry.resolution_note,
+            archived_at: entry.archived_at.as_ref().map(iso_date),
+            archive_reason: entry.archive_reason,
+            appealable: entry.appealable,
+            appeal_lock_reason: entry.appeal_lock_reason,
+        }
+    }
 }

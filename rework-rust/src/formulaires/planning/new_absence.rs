@@ -1,5 +1,5 @@
 //! `POST /dashboard/{guild_id}/planning/new/absence`: when the member is away.
-use chrono::NaiveDateTime;
+use runique::chrono::NaiveDateTime;
 use runique::prelude::{
     serde_json::{Value, json},
     *,

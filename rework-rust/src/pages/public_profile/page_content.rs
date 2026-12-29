@@ -145,7 +145,7 @@ fn is_shown_avatar(url: &str) -> bool {
 
 /// As `boostMonths` of `packages/contracts/src/types/boosts.ts`.
 pub(super) fn months_since(since: &DateTime<Utc>) -> String {
-    use chrono::Datelike;
+    use runique::chrono::Datelike;
     let now = Utc::now();
     let months = (now.year() - since.year()) * 12 + now.month() as i32 - since.month() as i32;
     (months - i32::from(now.day() < since.day()))

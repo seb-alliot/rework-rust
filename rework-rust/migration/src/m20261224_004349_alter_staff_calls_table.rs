@@ -11,7 +11,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("staff_calls"))
-                    .add_column(ColumnDef::new(Alias::new("startNotifiedAt")).date_time().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("startNotifiedAt"))
+                            .date_time()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -19,7 +23,8 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_column(manager, "staff_calls", "startNotifiedAt").await?;
+        runique_cli::migration::runtime::drop_column(manager, "staff_calls", "startNotifiedAt")
+            .await?;
         Ok(())
     }
 }

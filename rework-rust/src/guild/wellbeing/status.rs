@@ -1,6 +1,6 @@
 //! `GET /wellbeing/status`: whether the server has a cell, and what the member
 //! may do there. The page opens on it.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::Serialize;
 use runique::prelude::*;
 

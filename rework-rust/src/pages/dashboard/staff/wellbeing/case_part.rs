@@ -18,7 +18,7 @@ use dashboard_frame::{
 };
 use guild_wellbeing as wellbeing;
 use tools::{
-    answers::route_answers::read_answer,
+    answers::route_answers::{path_with, query_in, read_answer, read_answer_or_why},
     writing::translated_texts::{Texts, texts},
 };
 
@@ -28,19 +28,18 @@ use tools::{
 struct CasePart<'a> {
     file: Option<CaseFile<'a>>,
     row: Option<Row<'a>>,
-    /// The bot asks the member to sign in again before it shows a case.
+    /// The member must sign in again before a case shows.
     must_sign_in_again: bool,
     text: Texts,
 }
 
-/// The case the script opens, read from the bot which writes the opening down.
+/// The case the script opens; its route writes the opening down.
 pub(super) async fn opened_case(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
     id: &str,
 ) -> Result<Response, Failure> {
-    let case = format!("/wellbeing/cases/{}", urlencoding::encode(id));
     let (state, zone, status, opened, resources) = tokio::join!(
         page_frame::load_state(engine, &visit.member),
         visit.timezone(engine),
@@ -48,7 +47,11 @@ pub(super) async fn opened_case(
             visit.engine(),
             visit.member.clone()
         )),
-        visit.ask_bot_or_why::<OpenedCase>(&case),
+        read_answer_or_why::<OpenedCase>(async {
+            let (case, wanted) = (path_with("case_id", id)?, query_in("/case")?);
+            let (engine, member) = (visit.engine(), visit.member.clone());
+            wellbeing::cases::opened_case::read(engine, member, case, wanted).await
+        }),
         read_answer::<Resources>(wellbeing::setup::help::read_resources(
             visit.engine(),
             visit.member.clone()

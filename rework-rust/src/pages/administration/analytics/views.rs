@@ -1,5 +1,5 @@
 //! The views of the page, and what is asked of them.
-use chrono::{Months, TimeDelta};
+use runique::chrono::{Months, TimeDelta};
 use runique::prelude::*;
 
 use super::{Asked, HEAD_TEXTS, ON, PERIODS, Page, USUAL_PERIOD};

@@ -4,16 +4,13 @@
 mod texts;
 pub mod writes;
 
-use chrono_tz::Tz;
-use runique::{
-    axum::{extract::Request, http::request::Parts},
-    prelude::*,
-    translation::current_lang,
-};
+use runique::chrono_tz::Tz;
+use runique::{axum::extract::Request, prelude::*, translation::t};
 
 use super::{is_plain, rendered};
-use base_bot::relay::{Refusal, read_from_bot_or_why};
+use base_web::{request::VisitorIp, response::Failure};
 use frontend::link_preview;
+use guild_tickets::outside_discord::shown::{self, FollowedMessage, OfferedType};
 use tools::writing::{
     kept_texts::kept_texts,
     local_dates::{LocalDate, Written},
@@ -36,45 +33,13 @@ pub struct TokenInPath {
     token: String,
 }
 
-/// `GET /api/public/tickets/{guild_id}/info`
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct SavedDesk {
-    guild_id: String,
-    guild_name: String,
-    icon_url: Option<String>,
-    enabled: bool,
-    title: String,
-    #[serde(default)]
-    description: String,
-    #[serde(default)]
-    ticket_types: Vec<Kind>,
-}
-
-#[derive(Deserialize, Serialize)]
+#[derive(Serialize)]
 struct Kind {
     id: String,
     name: String,
 }
 
-/// `GET /api/public/tickets/track/{token}`
-#[derive(Deserialize)]
-struct Tracked {
-    ticket: SavedTicket,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct SavedTicket {
-    guild_id: String,
-    guild_name: String,
-    #[serde(default)]
-    reason: Option<String>,
-    status: String,
-    #[serde(default)]
-    messages: Vec<SavedMessage>,
-}
-
+/// A message just sent, as its route gives it back.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct SavedMessage {
@@ -130,6 +95,27 @@ struct Message {
     at: LocalDate,
 }
 
+impl From<FollowedMessage> for Message {
+    fn from(followed: FollowedMessage) -> Self {
+        let at = followed.created_at.0.and_utc();
+        Self {
+            is_staff: followed.is_staff,
+            author: followed.author_name,
+            content: followed.content,
+            at: LocalDate::of(&at, Written::Precise, &ZONE),
+        }
+    }
+}
+
+impl From<OfferedType> for Kind {
+    fn from(offered: OfferedType) -> Self {
+        Self {
+            id: offered.id,
+            name: offered.name,
+        }
+    }
+}
+
 impl From<SavedMessage> for Message {
     fn from(saved: SavedMessage) -> Self {
         Self {
@@ -144,7 +130,7 @@ impl From<SavedMessage> for Message {
 /// `/support/{guild_id}`.
 pub async fn new_ticket(
     Path(GuildInPath { guild_id }): Path<GuildInPath>,
-    parts: Parts,
+    Extension(engine): Extension<AEngine>,
     request: Request,
 ) -> Response {
     if !is_plain(&guild_id) {
@@ -154,16 +140,15 @@ pub async fn new_ticket(
         Ok(preview) => return preview,
         Err(request) => request,
     };
-    let path = format!("/api/public/tickets/{guild_id}/info");
     let mut page = SupportPage::named("pub_ticket_new");
-    match read_from_bot_or_why::<SavedDesk>(&parts, &path).await {
+    match shown::desk(&engine, &guild_id).await {
         Ok(saved) => {
             page.subtitle = saved.title;
             page.desk = Some(Desk {
                 is_open: saved.enabled,
                 submits: format!("/support/{}/submit", saved.guild_id),
                 intro: saved.description,
-                kinds: saved.ticket_types,
+                kinds: saved.ticket_types.into_iter().map(Kind::from).collect(),
             });
             page.server = Some(Server {
                 id: saved.guild_id,
@@ -171,7 +156,7 @@ pub async fn new_ticket(
                 icon: saved.icon_url.unwrap_or_default(),
             });
         }
-        Err(refusal) => page.failure = why_not(refusal),
+        Err(failure) => page.failure = why_not(failure),
     }
     rendered(request, TEMPLATE, "support", &page).await
 }
@@ -179,7 +164,8 @@ pub async fn new_ticket(
 /// `/support/track/{token}`.
 pub async fn tracked_ticket(
     Path(TokenInPath { token }): Path<TokenInPath>,
-    parts: Parts,
+    Extension(engine): Extension<AEngine>,
+    visitor: VisitorIp,
     request: Request,
 ) -> Response {
     if !is_plain(&token) {
@@ -189,10 +175,15 @@ pub async fn tracked_ticket(
         Ok(preview) => return preview,
         Err(request) => request,
     };
-    let path = format!("/api/public/tickets/track/{token}");
     let mut page = SupportPage::named("pub_ticket_track_title");
-    match read_from_bot_or_why::<Tracked>(&parts, &path).await {
-        Ok(Tracked { ticket: saved }) => {
+    let read = if shown::may_read(&visitor) {
+        shown::followed(&engine, &token).await
+    } else {
+        let why = t("api.too_many_requests_later");
+        Err(Failure::refused(StatusCode::TOO_MANY_REQUESTS, &why))
+    };
+    match read {
+        Ok(saved) => {
             page.subtitle = page.title.clone();
             page.server = Some(Server {
                 id: saved.guild_id,
@@ -201,12 +192,12 @@ pub async fn tracked_ticket(
             });
             page.ticket = Some(Ticket {
                 replies: format!("/support/track/{token}/reply"),
-                reason: saved.reason.unwrap_or_default(),
-                status: ticket_state(saved.status),
+                reason: saved.reason,
+                status: ticket_state(saved.status.to_string()),
                 messages: saved.messages.into_iter().map(Message::from).collect(),
             });
         }
-        Err(refusal) => page.failure = why_not(refusal),
+        Err(failure) => page.failure = why_not(failure),
     }
     rendered(request, TEMPLATE, "support", &page).await
 }
@@ -225,10 +216,8 @@ impl SupportPage {
     }
 }
 
-/// The bot's own words are French: shown to who reads French only.
-fn why_not(refusal: Refusal) -> String {
-    refusal
-        .message
-        .filter(|_| current_lang().code() == "fr")
+fn why_not(failure: Failure) -> String {
+    failure
+        .said()
         .unwrap_or_else(|| text("pub_ticket_load_failed"))
 }

@@ -3,7 +3,7 @@ use runique::prelude::{
     serde_json::{Value, json},
     *,
 };
-use sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use super::{bad_request, enter, record_write};
 use base_database::places::numbered;

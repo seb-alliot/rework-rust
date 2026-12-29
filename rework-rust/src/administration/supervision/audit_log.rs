@@ -1,8 +1,8 @@
 //! `/api/admin/audit`: what the administrators did, on every server.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::{Condition, Order};
 use runique::{db::sql_dialect::like_pattern, prelude::*};
-use sea_orm::{Condition, Order};
 
 use base_database::{db::now, whole_row::whole_row};
 use base_web::response::Failure;
@@ -60,7 +60,7 @@ pub async fn read(
     let hours = asked.since_hours.trim().parse::<f64>();
     if let Some(hours) = hours.ok().filter(|hours| hours.is_finite() && *hours > 0.0) {
         // Further back than dates go: every line.
-        let since = chrono::TimeDelta::try_milliseconds((hours * 3_600_000.0) as i64)
+        let since = runique::chrono::TimeDelta::try_milliseconds((hours * 3_600_000.0) as i64)
             .and_then(|length| now().checked_sub_signed(length));
         if let Some(since) = since {
             lines = lines.filter(Column::CreatedAt.gte(since));

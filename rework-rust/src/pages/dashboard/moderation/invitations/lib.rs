@@ -102,7 +102,7 @@ impl Asked {
 
 fn address(here: &str, pairs: impl Iterator<Item = (String, String)>) -> String {
     let query: Vec<String> = pairs
-        .map(|(key, value)| format!("{key}={}", urlencoding::encode(&value)))
+        .map(|(key, value)| format!("{key}={}", runique::urlencoding::encode(&value)))
         .collect();
     if query.is_empty() {
         here.to_string()

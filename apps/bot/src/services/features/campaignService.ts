@@ -44,7 +44,7 @@ export type AudienceCriteria = Pick<
  * aucun critere, tout le serveur ressort - ce qui n'a de sens que pour une
  * diffusion en salon, et l'API refuse ce cas pour un envoi en MP.
  */
-export async function resolveAudience(guild: Guild, criteria: AudienceCriteria): Promise<GuildMember[]> {
+async function resolveAudience(guild: Guild, criteria: AudienceCriteria): Promise<GuildMember[]> {
   const members = await guild.members.fetch().catch(() => guild.members.cache);
   let pool = Array.from(members.values()).filter((member) => !member.user.bot);
 

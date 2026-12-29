@@ -1,6 +1,6 @@
 //! The messages the bot keeps in its logs, drawn as Discord does: the names their
 //! mentions stand for, and one message alone.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 

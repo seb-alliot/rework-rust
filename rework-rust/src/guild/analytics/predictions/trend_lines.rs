@@ -1,6 +1,6 @@
 //! The lines drawn through the days of a server, and how far its days stray
 //! from them.
-use chrono::NaiveDate;
+use runique::chrono::NaiveDate;
 
 use super::weekday_of;
 use crate::median;

@@ -68,7 +68,7 @@ struct Drifting {
     inactive_since: String,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Churn> {
     let answer: Answer = advanced::read(ask, "churn").await?;
     let onboarding = &answer.onboarding;

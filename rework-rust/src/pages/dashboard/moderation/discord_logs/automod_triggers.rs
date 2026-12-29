@@ -1,5 +1,5 @@
 //! What Discord's own AutoMod stopped: the rules of Kotbo and those of the server.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use dashboard_frame::visit::member_visit::Visit;

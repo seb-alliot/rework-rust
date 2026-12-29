@@ -1,5 +1,5 @@
 //! Every channel and role the modules were given.
-use sea_orm::DerivePartialModel;
+use runique::sea_orm::{self, DerivePartialModel};
 
 use super::CHANNELS_PAGE;
 use Target::{Channel, Role};

@@ -12,9 +12,10 @@ use super::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{member_servers::open_servers, visit::member_visit::render_page};
+use guild_community_site::own_sites;
 use page_site::reasons::refusal_text;
 use tools::{
-    answers::refusal_texts::refused_saying,
+    answers::{refusal_texts::refused_saying, route_answers::read_answer},
     forms::htmx_forms::{check_action, leaving_for, refused},
     writing::{
         kept_texts::kept_texts,
@@ -93,11 +94,14 @@ pub async fn show(
     request: Page,
 ) -> Response {
     let (saved, open) = tokio::join!(
-        member.read::<Saved>("/api/site-editor/mine"),
+        read_answer::<Saved>(own_sites::read(
+            Extension(engine.clone()),
+            member.signed_in()
+        )),
         open_servers(&engine, &member.session),
     );
     let saved = match saved {
-        Ok(saved) if !saved.sites.is_empty() => saved,
+        Some(saved) if !saved.sites.is_empty() => saved,
         _ => return nothing(),
     };
     let open = open.unwrap_or_default();
@@ -127,7 +131,7 @@ pub async fn create(
         let server = part_of_address(&request, "guild_id");
         let path = format!("/api/site-admin/{server}/pages");
         let page = json!({ "kind": kind, "title": text(title) });
-        let answer = member.send(Method::POST, &path, &page).await;
+        let answer = member.send_to_bot(Method::POST, &path, &page).await;
         let answer = answer.map_err(|refusal| {
             let says_why = refusal.message.is_some() || refusal.code.is_some();
             refused_saying(refusal, |refusal| {
@@ -158,11 +162,11 @@ pub async fn create(
 /// Who has no dashboard there edits from the former address. `open`: the servers whose
 /// dashboard they open.
 fn editor_of(guild_id: &str, page_id: &str, open: &[String]) -> String {
-    let page = urlencoding::encode(page_id);
+    let page = runique::urlencoding::encode(page_id);
     if open.iter().any(|id| id == guild_id) {
         format!("/dashboard/{guild_id}/site/edit/{page}")
     } else {
-        let server = urlencoding::encode(guild_id);
+        let server = runique::urlencoding::encode(guild_id);
         format!("/site/edit/{page}?guild={server}")
     }
 }

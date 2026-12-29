@@ -130,7 +130,10 @@ fn sources_of(ask: &Ask<'_>, category: &str) -> Vec<(&'static str, String)> {
             "staff",
             at(
                 "/analytics/insights/staff",
-                &format!("{period}&tz={}", urlencoding::encode(ask.zone.name())),
+                &format!(
+                    "{period}&tz={}",
+                    runique::urlencoding::encode(ask.zone.name())
+                ),
             ),
         )],
         _ => Vec::new(),
@@ -143,7 +146,7 @@ fn parts_of_open_view(ask: &Ask<'_>, section: &Section, view: &str) -> Vec<(&'st
     let settings = ask.settings;
     let (all, period) = (settings.query(), settings.period_query());
     let at = |path: &str, query: &str| format!("{}{path}?{query}", ask.api);
-    let zone = urlencoding::encode(ask.zone.name()).into_owned();
+    let zone = runique::urlencoding::encode(ask.zone.name()).into_owned();
     match view {
         "overview" | "messages" | "voice" => {
             let mut legacy = format!("{period}&tz={zone}");

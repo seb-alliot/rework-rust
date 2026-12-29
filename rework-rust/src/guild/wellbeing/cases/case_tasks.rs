@@ -1,13 +1,14 @@
-//! `/wellbeing/cases/{case_id}/tasks` and `/plan`: what the cell plans to do
-//! about a case.
-use chrono::TimeDelta;
-use runique::{http::request::Request as Page, prelude::*, translation::tf, utils::aliases::ADb};
-use sea_orm::{DatabaseTransaction, TransactionTrait};
+//! `/wellbeing/cases/{case_id}/tasks`: what the cell plans to do about a case.
+use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{http::request::Request as Page, prelude::*, utils::aliases::ADb};
 
-use super::case_record::{
-    Done, LockedCase, add_events, case_answer, context, locked, mark_case_active,
+use super::{
+    CaseInPath,
+    case_plans::{room, too_many},
+    case_record::{LockedCase, add_events, context, locked, mark_case_active},
+    whole_case::case_answer,
 };
-use crate::{Cell, formulaires::CaseTask, refused, sealed, setup::customization::steps_of_plan};
+use crate::{Cell, formulaires::CaseTask, refused, sealed};
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
@@ -18,13 +19,6 @@ use entities_support::wellbeing_case_task::{ActiveModel, Column, Entity};
 use form_shared::sent_columns::checked;
 use guild_core::access::{InGuild, Own};
 
-const MOST_TASKS: u64 = 30;
-
-#[derive(Deserialize)]
-pub struct CaseInPath {
-    case_id: String,
-}
-
 #[derive(Deserialize)]
 pub struct TaskInPath {
     case_id: String,
@@ -33,20 +27,6 @@ pub struct TaskInPath {
 
 fn bad_request(why: &str) -> Failure {
     refused(StatusCode::BAD_REQUEST, why)
-}
-
-fn too_many() -> Failure {
-    let why = tf("api.wellbeing_tasks_full", &[&MOST_TASKS.to_string()]);
-    Failure::refused(StatusCode::BAD_REQUEST, &why)
-}
-
-/// How many tasks the case may still take.
-async fn room(transaction: &DatabaseTransaction, case_id: &str) -> Result<u64, DbErr> {
-    let count = search!(Entity => CaseId eq case_id)
-        .into_select()
-        .count(transaction)
-        .await?;
-    Ok(MOST_TASKS.saturating_sub(count))
 }
 
 /// `POST /wellbeing/cases/{case_id}/tasks`: `{ label, assigneeId?, dueAt? }`.
@@ -142,54 +122,6 @@ async fn plan(
     transaction.commit().await?;
 
     case_answer(db, &case_id, StatusCode::CREATED, None).await
-}
-
-/// `POST /wellbeing/cases/{case_id}/plan`: `{ planId }`. The tasks of one of
-/// the cell's plans, as many as the case may still take.
-pub async fn apply_plan(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    Path(CaseInPath { case_id }): Path<CaseInPath>,
-    JsonBody(sent): JsonBody,
-) -> Result<Response, Failure> {
-    let db = &engine.db;
-    let cell = Cell::enter_as_team(db, member).await?;
-
-    let transaction = db.begin().await?;
-    locked(&transaction, &cell, &case_id).await?;
-    let plan = cut_text(text(sent.get("planId")), 32);
-    let steps = steps_of_plan(cell.config.as_ref(), plan)
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.wellbeing_plan_not_found"))?;
-    let room = room(&transaction, &case_id).await?;
-    let (at, sealed_with) = (now(), context(&case_id));
-    let mut tasks = Vec::new();
-    for step in steps.into_iter().take(room as usize) {
-        tasks.push(ActiveModel {
-            id: Set(Uuid::now_v7().to_string()),
-            case_id: Set(case_id.clone()),
-            label: Set(sealed(step.label, &sealed_with)?),
-            assignee_id: Set(None),
-            due_at: Set(step.due_days.map(|days| at + TimeDelta::days(days))),
-            done_at: Set(None),
-            done_by_id: Set(None),
-            created_by_id: Set(cell.user_id().to_owned()),
-            created_by_name: Set(cell.user_name().to_owned()),
-            created_at: Set(at),
-        });
-    }
-    let added = tasks.len();
-    if added == 0 {
-        return Err(too_many());
-    }
-    Entity::insert_many(tasks)
-        .exec_without_returning(&transaction)
-        .await?;
-    mark_case_active(&transaction, &case_id).await?;
-    let events: Vec<Done<'_>> = vec![("TASK_ADDED", None); added];
-    add_events(&transaction, &cell, &case_id, &events).await?;
-    transaction.commit().await?;
-
-    case_answer(db, &case_id, StatusCode::CREATED, Some(added)).await
 }
 
 fn task_not_found() -> Failure {

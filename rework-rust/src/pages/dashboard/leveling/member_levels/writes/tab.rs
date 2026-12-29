@@ -3,7 +3,7 @@ use runique::{
     axum::extract::rejection::PathRejection,
     http::request::Request as Page,
     prelude::{
-        serde_json::{Map, Value, json},
+        serde_json::{Map, Value},
         *,
     },
 };
@@ -16,12 +16,16 @@ use crate::{
     tab_pages::{import, presets},
 };
 use base_bot::relay::Refusal;
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
-use guild_core::modules::switch;
-use guild_leveling::formulaires::{LevelPreset, LevelSteps, LevelUpMessage, XpGains};
-use page_clans::change_settings;
+use guild_core::{access::Own, modules::switch};
+use guild_leveling::{
+    formulaires::{LevelPreset, LevelSteps, LevelUpMessage, XpGains},
+    settings_changes,
+};
+use page_clans::{change_settings, read_overview};
 use tools::{
+    answers::route_answers::read_long_answer_or_why,
     forms::htmx_forms::{
         check_action, is_from_htmx, refused, saved_form, saying_failed, why_refused,
         with_failure_message,
@@ -134,13 +138,15 @@ async fn preset_in(request: &Page) -> Result<Map<String, Value>, Failure> {
 
 /// `PATCH /leveling`: only what is sent changes.
 async fn change(visit: &Visit, sent: Map<String, Value>) -> Result<Value, Refusal> {
-    let sent = Value::Object(sent);
-    visit.send_to_bot(Method::PATCH, PATH, &sent).await
+    let sent = JsonBody(Value::Object(sent));
+    let member = Own(visit.member.clone());
+    // A new curve moves every member: longer than the other writes.
+    read_long_answer_or_why(settings_changes::change(visit.engine(), member, sent)).await
 }
 
 /// The bonus of the clan that won the season, once it is another one.
 async fn change_boost(visit: &Visit, sent: Map<String, Value>) -> Result<(), Refusal> {
-    let Some(saved) = visit.ask_bot::<Clans>("/clans").await else {
+    let Some(saved) = read_overview::<Clans>(visit).await else {
         return Err(StatusCode::BAD_GATEWAY.into());
     };
     let is_same = sent["clanRewardXpBoost"].as_bool() == Some(saved.clan_reward_xp_boost)
@@ -198,23 +204,17 @@ async fn show_page_again(
 }
 
 /// `POST /leveling/module/resume`: the module is on, but its settings say
-/// otherwise. The bot puts them right.
+/// otherwise. Turning it on again puts them right.
 pub async fn resume(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let path = format!("/modules/{MODULE}");
-    let body = json!({ "status": "active" });
-    let answer = match visit.send_to_bot(Method::PUT, &path, &body).await {
-        Ok(answer) => answer,
-        Err(refusal) => {
-            let here = Tab::Presets.address(visit.guild_id());
-            return Ok(refused(&request, told(refusal), &here).await);
-        }
-    };
-    switch::record_answer(&engine, &visit.member, answer).await?;
+    if let Err(failure) = switch::switch(&engine, &visit.member, MODULE, switch::ON).await {
+        let here = Tab::Presets.address(visit.guild_id());
+        return Ok(refused(&request, failure, &here).await);
+    }
     // The button is over every tab: the address says which one.
     let tab = Tab::named(request.get_query("tab"));
     show_page_again(&engine, &visit, request, tab, None).await

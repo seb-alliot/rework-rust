@@ -1,19 +1,25 @@
 //! `/api/dashboard/guilds/{guild_id}/appeals`: the sanctions members contest,
 //! the settings of the appeals, the members who may not appeal anymore and how
 //! often each moderator's sanctions are overturned.
-//!
-//! Deciding an appeal and asking its author for more stay with the bot: it
-//! writes to the member on Discord and lifts the sanction there.
 mod appeals;
 mod change_settings;
+pub mod contest_notice;
+pub mod decisions;
+pub mod member_messages;
+pub mod more_info;
+pub mod of_members;
+pub mod server_rules;
 mod settings;
+pub mod staff_changes;
+mod staff_message;
+pub mod wording;
 
 use runique::prelude::Serialize;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 pub use self::{
     appeals::{read, read_one},
-    change_settings::{save as save_settings, turns_module},
+    change_settings::save as save_settings,
     settings::read as read_settings,
 };
 use base_cache::shared_with_bot::forget_server_at_once;

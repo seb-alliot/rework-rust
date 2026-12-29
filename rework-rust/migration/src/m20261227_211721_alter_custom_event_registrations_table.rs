@@ -7,7 +7,12 @@ pub struct Migration;
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "custom_event_registrations", "custom_event_registrations_eventId_idx").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "custom_event_registrations",
+            "custom_event_registrations_eventId_idx",
+        )
+        .await?;
         Ok(())
     }
 

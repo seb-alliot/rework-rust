@@ -1,12 +1,12 @@
 //! Sanctions, reports, ban appeals, linked accounts and security checks.
 use std::borrow::Cow;
 
+use runique::sea_orm::DerivePartialModel;
 use runique::{
     prelude::*,
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use sea_orm::DerivePartialModel;
 
 use super::{Actor, Event, MODERATION, Page, shortened, span};
 use entities_protection::{

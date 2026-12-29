@@ -1,5 +1,5 @@
 //! The file opened: what its page and its tab show.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{Asked, PATH, WELLBEING, trend};
@@ -67,7 +67,7 @@ impl Case<'_> {
     }
 
     pub(super) fn sheet_of_invite(&self, code: &str) -> String {
-        let code = urlencoding::encode(code);
+        let code = runique::urlencoding::encode(code);
         link_to(
             self.visit.guild_id(),
             &format!("/invitations?invite={code}"),

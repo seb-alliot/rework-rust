@@ -30,8 +30,10 @@ use dashboard_frame::{
     visit::member_visit::{Visit, render_page},
 };
 use forms_billing::{PlanCheckout, SubscriptionTransfer};
+use guild_billing::{overview, status};
 use guild_core::user::views::Reachable;
 use tools::{
+    answers::route_answers::read_answer,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -73,10 +75,10 @@ struct BillingPage {
     checkout: Option<&'static str>,
     thanks: Option<Thanks>,
     grown: Option<Grown>,
-    /// The bot didn't say which servers the member pays for.
+    /// Which servers the member pays for couldn't be read.
     paid_failed: bool,
     paid: Option<PaidServers>,
-    /// `missing` when the bot didn't answer, `disabled` on an instance without
+    /// `missing` when the plan couldn't be read, `disabled` on an instance without
     /// Stripe, else `shown`.
     state: &'static str,
     current: Option<Current>,
@@ -126,8 +128,8 @@ pub async fn billing(
     let (shell, zone, status, overview) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
         visit.timezone(&engine),
-        visit.ask_bot::<Status>("/billing"),
-        visit.ask_bot_at::<Overview>("/api/dashboard/billing/overview"),
+        read_answer::<Status>(status::read_for(&engine, &visit.member)),
+        read_answer::<Overview>(overview::read_for(&engine, &visit.member.session)),
     );
     let Some((shell, _)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -191,14 +193,14 @@ pub async fn billing(
 }
 
 impl BillingPage {
-    /// What the bot says of the plan of the server.
+    /// What is known of the plan of the server.
     async fn fill(
         &mut self,
         engine: &AEngine,
         visit: &Visit,
         status: &Status,
         just_paid: bool,
-        zone: &chrono_tz::Tz,
+        zone: &runique::chrono_tz::Tz,
     ) -> Result<(), Failure> {
         let plan = if status.plan.is_empty() {
             FREE

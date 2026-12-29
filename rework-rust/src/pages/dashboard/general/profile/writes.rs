@@ -1,12 +1,8 @@
 //! What the page changes: the rank card, the notes of the managers, the member's
-//! resignation and their API keys. The notes and the resignation are written by the bot,
-//! which tells who has to know.
+//! resignation and their API keys.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::json, *},
     translation::t,
 };
 
@@ -14,17 +10,20 @@ use super::{InPath, PATH, is_member_id, show};
 use base_auth::signed_in::SignedIn;
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    communication::answers::{from_bot, written_by},
+    communication::answers::written_by,
     visit::{
         member_visit::{OwnVisit, Visit},
         opened_page::OpenedPage,
     },
 };
 use forms_user::{ManagerNote, RankCard, Resignation};
-use guild_core::{access::InGuild, user::rank_card};
+use guild_core::{
+    access::{InGuild, Own},
+    user::rank_card,
+};
 use guild_staff::{
     formulaires::NewApiKey,
-    team::{api_keys, manager_notes},
+    team::{api_keys, manager_notes, new_note, resignation_changes},
 };
 use tools::{
     answers::route_answers::{path_of, path_with},
@@ -61,16 +60,19 @@ pub async fn add_note(
     if !is_member_id(member_id) {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
-    let path = format!("/{member_id}/notes");
     let form = request.form::<ManagerNote>(ManagerNote::NAME);
     let written = match ValidationForm::try_form(form, &request).await {
         Ok(form) => {
-            let sent = form.into_form().sent();
-            send_to_staff(&visit, &request, &path, &sent).await
+            let sent = JsonBody(form.into_form().sent());
+            let about = path_with("staff_user_id", member_id)?;
+            match on_staff_server(&engine, &visit, &request).await {
+                Ok(member) => written_by(new_note::add(visit.engine(), member, about, sent)).await,
+                Err(failure) => Err(failure),
+            }
         }
         Err(form) => Err(why_refused(form.forms())),
     };
-    let written = written.map(|()| "pf_note_added");
+    let written = written.map(|_| "pf_note_added");
     answer(&engine, &visit, request, written, None).await
 }
 
@@ -106,12 +108,19 @@ pub async fn resign(
     let form = request.form::<Resignation>(Resignation::NAME);
     let written = match ValidationForm::try_form(form, &request).await {
         Ok(form) => {
-            let sent = json!({ "reason": form.into_form().reason() });
-            send_to_staff(&visit, &request, "/resignations", &sent).await
+            let sent = JsonBody(json!({ "reason": form.into_form().reason() }));
+            // Anyone in the staff resigns, whatever they may change.
+            match there(&engine, &visit, &request).await {
+                Ok(member) => {
+                    let asked = resignation_changes::ask(visit.engine(), Own(member), sent);
+                    written_by(asked).await
+                }
+                Err(failure) => Err(failure),
+            }
         }
         Err(form) => Err(why_refused(form.forms())),
     };
-    let written = written.map(|()| "pf_resignation_submitted");
+    let written = written.map(|_| "pf_resignation_submitted");
     answer(&engine, &visit, request, written, None).await
 }
 
@@ -162,38 +171,28 @@ fn staff_server<'a>(visit: &'a Visit, request: &'a Page) -> &'a str {
     named.unwrap_or_else(|| visit.guild_id())
 }
 
-/// The member on that server, for what its routes only let those who change the settings
-/// write.
+/// The member on that server.
+async fn there(engine: &AEngine, visit: &Visit, request: &Page) -> Result<InGuild, Failure> {
+    let server = staff_server(visit, request);
+    if server == visit.guild_id() {
+        return Ok(visit.member.clone());
+    }
+    visit.member.on_other_server(engine, server).await
+}
+
+/// The same, for what its routes only let those who change the settings write.
 async fn on_staff_server(
     engine: &AEngine,
     visit: &Visit,
     request: &Page,
 ) -> Result<InGuild, Failure> {
-    let server = staff_server(visit, request);
-    let member = if server == visit.guild_id() {
-        visit.member.clone()
-    } else {
-        visit.member.on_other_server(engine, server).await?
-    };
+    let member = there(engine, visit, request).await?;
     if member.access.can_manage_settings() {
         Ok(member)
     } else {
         let why = t("api.admins_only");
         Err(Failure::refused(StatusCode::FORBIDDEN, &why))
     }
-}
-
-/// The bot checks what the member may write there by itself.
-async fn send_to_staff(
-    visit: &Visit,
-    request: &Page,
-    path: &str,
-    sent: &Value,
-) -> Result<(), Failure> {
-    let server = staff_server(visit, request);
-    let path = format!("/api/dashboard/guilds/{server}/staff{path}");
-    let written = visit.send_to_bot_at(Method::POST, &path, sent).await;
-    written.map(|_| ()).map_err(from_bot)
 }
 
 /// The tab it was asked from once written, which says it; or why it was refused.

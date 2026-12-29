@@ -3,7 +3,7 @@
 mod calls;
 mod times;
 
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::*;
 
 use super::{

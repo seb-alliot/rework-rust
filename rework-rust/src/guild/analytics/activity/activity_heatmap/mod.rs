@@ -6,10 +6,10 @@
 //! to the time zone asked, the server's by default.
 mod usual_week;
 
-use chrono::{Datelike, LocalResult, NaiveDate, NaiveTime, TimeDelta, TimeZone, Timelike};
-use chrono_tz::Tz;
+use runique::chrono::{Datelike, LocalResult, NaiveDate, NaiveTime, TimeDelta, TimeZone, Timelike};
+use runique::chrono_tz::Tz;
+use runique::sea_orm::{Condition, DerivePartialModel};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{Condition, DerivePartialModel};
 use sea_query::{Asterisk, Func};
 
 use crate::{

@@ -1,18 +1,10 @@
-//! What the page changes. The settings are written here; the bot makes the role, and
-//! posts on Discord the panel and the announcement that is tried.
-use runique::{
-    http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    serde::de::IgnoredAny,
-};
+//! What the page changes. The rules are in `guild_birthdays`.
+use runique::{http::request::Request as Page, prelude::*, serde::de::IgnoredAny};
 
 use super::{ExtraMessage, Mark, PATH, member_marks, show};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    community::bot_deeds::{ask_bot, refused_by},
+    community::bot_deeds::{done_by, refused_by},
     visit::{
         member_visit::{OwnVisit, Visit, render_page},
         opened_page::OpenedPage,
@@ -20,6 +12,7 @@ use dashboard_frame::{
 };
 use guild_birthdays::{
     formulaires::{BirthdayPanel, BirthdaySettings, extra_message_field, free_field},
+    on_discord,
     settings_changes::{self, save_sent},
 };
 use tools::{
@@ -49,12 +42,8 @@ pub async fn save(
     let Some(form) = form_of(&request, tab) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    // The bot takes the request of the member when the calendar leaves a channel where
-    // it is posted.
-    let to_bot = |sent: &Value| visit.request_with(Method::PATCH, "/birthdays/config", sent);
-    let saved = save_sent(&engine, &visit.member, form, &request, to_bot);
-    let written = read_answer_or_why::<IgnoredAny>(saved).await;
-    let written = written.map(drop).map_err(refused_by);
+    let saved = save_sent(&engine, &visit.member, form, &request);
+    let written = done_by(saved).await.map(drop);
     let said = "api_ok_update_birthday_config";
     answer(&engine, &visit, request, written, said).await
 }
@@ -113,9 +102,8 @@ async fn tried(visit: &Visit, request: &Page) -> Result<(), Failure> {
     if sent["channelId"].is_null() {
         return Err(missing("bdy_test_needs_channel"));
     }
-    ask_bot(visit, Method::POST, "/birthdays/test", &sent)
-        .await
-        .map(drop)
+    let tried = on_discord::try_announcement(visit.engine(), visit.member.clone(), JsonBody(sent));
+    done_by(tried).await.map(drop)
 }
 
 /// `POST /birthdays/members/panel`: where the members write their date.
@@ -127,9 +115,9 @@ pub async fn post_panel(visit: Visit, request: Page) -> Response {
             if sent["channelId"].is_null() {
                 Err(missing("bdy_channel_placeholder"))
             } else {
-                ask_bot(&visit, Method::POST, "/birthdays/panel", &sent)
-                    .await
-                    .map(drop)
+                let member = visit.member.clone();
+                let posted = on_discord::post_panel(visit.engine(), member, JsonBody(sent));
+                done_by(posted).await.map(drop)
             }
         }
         Err(form) => Err(why_refused(form.forms())),
@@ -137,16 +125,15 @@ pub async fn post_panel(visit: Visit, request: Page) -> Response {
     leave_as_is(&visit, &request, written, "bdy_panel_posted").await
 }
 
-/// `POST /birthdays/rewards/role`: the bot makes the role of the day.
+/// `POST /birthdays/rewards/role`: makes the role of the day.
 pub async fn create_role(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     check_token(&request)?;
-    let written = ask_bot(&visit, Method::POST, "/birthdays/role", &json!({}))
-        .await
-        .map(drop);
+    let made = on_discord::create_role(visit.engine(), visit.member.clone());
+    let written = done_by(made).await.map(drop);
     answer(&engine, &visit, request, written, "bdy_role_created").await
 }
 

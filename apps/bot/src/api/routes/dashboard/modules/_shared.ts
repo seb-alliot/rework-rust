@@ -6,13 +6,6 @@
 import prisma from '../../../../utils/db.js';
 import { logger } from '../../../../utils/logger.js';
 import { type CommandAccessLevel, type DashboardPresetKey, type SeverityLevel } from '../../../shared.js';
-import { SanctionType } from '@prisma/client';
-
-export const PRESET_LABELS: Record<DashboardPresetKey, string> = {
-  general: 'Communauté générale',
-  gaming: 'Gaming/Esport',
-  dev: 'Dev/Tech',
-};
 
 export const PRESET_COMMAND_OVERRIDES: Record<DashboardPresetKey, Partial<Record<string, CommandAccessLevel>>> = {
   general: {},
@@ -28,88 +21,6 @@ export const _DEFAULT_SEVERITY_BY_MODULE = [
 ];
 
 export const _DEFAULT_MESSAGE_TEMPLATE = 'Bonjour {user}, ...';
-
-export type DashboardSanctionType = 'WARN' | 'KICK' | 'TIMEOUT' | 'TEMP_BAN' | 'BAN' | 'SOFTBAN';
-
-export function toSanctionType(value: DashboardSanctionType): SanctionType {
-  return value as SanctionType;
-}
-
-export function normalizeBrokenRulesPayload(value: string): string {
-  const trimmed = value.trim();
-  if (!trimmed) return '';
-
-  try {
-    const parsed = JSON.parse(trimmed);
-    if (!Array.isArray(parsed)) {
-      return trimmed;
-    }
-
-    const normalized = parsed
-      .map((entry) => {
-        if (!entry || typeof entry !== 'object') return null;
-
-        const snapshot = entry as Record<string, unknown>;
-        const id = typeof snapshot.id === 'string' ? snapshot.id.trim() : '';
-        if (!id) return null;
-
-        const title = typeof snapshot.title === 'string'
-          ? snapshot.title.trim()
-          : typeof snapshot.label === 'string'
-            ? snapshot.label.trim()
-            : '';
-
-        const description = typeof snapshot.description === 'string'
-          ? snapshot.description.trim()
-          : typeof snapshot.details === 'string'
-            ? snapshot.details.trim()
-            : '';
-
-        if (!title || !description) return null;
-
-        const emoji = typeof snapshot.emoji === 'string' && snapshot.emoji.trim() ? snapshot.emoji.trim() : null;
-        const sortOrder = typeof snapshot.sortOrder === 'number' && Number.isFinite(snapshot.sortOrder) ? snapshot.sortOrder : 0;
-
-        return {
-          id,
-          title,
-          description,
-          emoji,
-          sortOrder,
-        };
-      })
-      .filter((entry): entry is { id: string; title: string; description: string; emoji: string | null; sortOrder: number } => !!entry);
-
-    return normalized.length > 0 ? JSON.stringify(normalized) : trimmed;
-  } catch {
-    return trimmed;
-  }
-}
-
-export const buildModuleUpdatesForPreset = (presetKey: DashboardPresetKey) => {
-  if (presetKey === 'dev') {
-    return {
-      codePoliceEnabled: false,
-      autoNicknameModerationEnabled: false,
-      sanctionSyncEnabled: false,
-      translationEnabled: false,
-    };
-  }
-  if (presetKey === 'gaming') {
-    return {
-      codePoliceEnabled: true,
-      autoNicknameModerationEnabled: true,
-      sanctionSyncEnabled: true,
-      translationEnabled: true,
-    };
-  }
-  return {
-    codePoliceEnabled: false,
-    autoNicknameModerationEnabled: true,
-    sanctionSyncEnabled: false,
-    translationEnabled: true,
-  };
-};
 
 // Le builder canonique (et type) vit dans shared/core.ts. En garder une copie
 // ici avait fini par produire une forme de regle que

@@ -10,9 +10,11 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
+base_auth.workspace = true
 base_bot.workspace = true
 base_cache.workspace = true
 base_database.workspace = true
+base_discord.workspace = true
 base_discord_people.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
@@ -27,6 +29,4 @@ guild_recruitment_forms.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true
 reqwest.workspace = true

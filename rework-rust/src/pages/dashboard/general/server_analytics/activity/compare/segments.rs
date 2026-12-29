@@ -1,10 +1,14 @@
 //! The segments compared, as the address asks for them.
 use runique::prelude::*;
 
+use guild_analytics::activity::activity_by_day;
 use server_analytics_frame::{
     answers::Activity, drawing::chart_card::day_and_month, filters::Settings, overview::Ask,
 };
-use tools::writing::translated_texts::{text, text_with};
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    writing::translated_texts::{text, text_with},
+};
 
 pub(super) const LETTERS: [&str; 3] = ["A", "B", "C"];
 
@@ -82,8 +86,8 @@ pub(super) async fn read_segments(
                 ),
                 format!(
                     "startDate={}&endDate={}{filters}",
-                    urlencoding::encode(since),
-                    urlencoding::encode(until)
+                    runique::urlencoding::encode(since),
+                    runique::urlencoding::encode(until)
                 ),
             ),
         ]
@@ -114,7 +118,17 @@ pub(super) async fn read_segments(
         let path = paths.get(at);
         async move {
             match path {
-                Some(path) => ask.visit.ask_bot::<Activity>(path).await,
+                Some(path) => {
+                    read_answer::<Activity>(async {
+                        activity_by_day::read(
+                            ask.visit.engine(),
+                            ask.visit.member.clone(),
+                            query_in(path)?,
+                        )
+                        .await
+                    })
+                    .await
+                }
                 None => None,
             }
         }

@@ -8,7 +8,7 @@ use super::here;
 use crate::{PART, saved::Resource, setup::resources::Help, texts};
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    staff::answers::{by_bot, from_bot, sent_form_and_values},
+    staff::answers::{answer_of_write, from_bot, sent_form_and_values},
     visit::member_visit::{OwnVisit, render_page},
 };
 use guild_core::access::Own;
@@ -64,11 +64,16 @@ pub async fn save_resources(OwnVisit(visit): OwnVisit, request: Page) -> Result<
     ))
 }
 
-/// `POST /wellbeing/panel`: the bot posts the message in the channel.
+/// `POST /wellbeing/panel`: the message goes in the channel.
 pub async fn post_panel(OwnVisit(visit): OwnVisit, request: Page) -> Response {
     let sent = async {
         let (_, body) = sent_form_and_values::<HelpPanel>(&request).await?;
-        by_bot(&visit, Method::POST, "/wellbeing/report-panel", body).await
+        answer_of_write(async {
+            let (engine, member) = (visit.engine(), Own(visit.member.clone()));
+            wellbeing::setup::report_panel::publish(engine, member, JsonBody(Value::Object(body)))
+                .await
+        })
+        .await
     };
     match sent.await {
         Ok(_) if is_from_htmx(&request.headers) => with_failure_message(

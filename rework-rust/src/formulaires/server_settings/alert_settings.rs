@@ -2,7 +2,7 @@
 //! raises its alerts and what it reports
 //! (`pages::dashboard::configuration::alert_settings`).
 use runique::prelude::*;
-use sea_orm::ActiveValue::Unchanged;
+use runique::sea_orm::ActiveValue::Unchanged;
 
 use base_writing::format::discord_id_in;
 use entities_settings::dashboard_settings;

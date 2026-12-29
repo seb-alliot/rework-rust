@@ -1,9 +1,9 @@
-//! What the bot answers about the sales.
+//! What our routes answer about the sales.
 use runique::prelude::*;
 
 use crate::answer::Offer;
 
-/// `/lotteries/{id}/stats`, as the bot answers it.
+/// What `/lotteries/{id}/stats` answers.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Stats {
@@ -52,7 +52,7 @@ pub(super) struct PaidItem {
     pub(super) quantity: i64,
 }
 
-/// `/lotteries/{id}/members/{member}`, as the bot answers it.
+/// What `/lotteries/{id}/members/{member}` answers.
 #[derive(Deserialize)]
 pub(super) struct Sheet {
     pub(super) tickets: i64,

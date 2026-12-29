@@ -603,7 +603,7 @@ export function towerFloorLabel(floor: number, variant: string): string {
  * tranche selon leur poids : une même partie retombe toujours sur la même, et l'ascension du
  * jour est la même pour tous. -1 sans étage dessiné.
  */
-export function floorCardIndex(floors: readonly TowerLayout[], floor: number, seed = 0): number {
+function floorCardIndex(floors: readonly TowerLayout[], floor: number, seed = 0): number {
   const groups = towerFloorGroups(floors);
   if (groups.length === 0) return -1;
   const depth = Math.max(1, floor);

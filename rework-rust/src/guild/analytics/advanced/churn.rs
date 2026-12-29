@@ -1,7 +1,7 @@
 //! Who leaves, who is about to, and how the newcomers settle in.
-use chrono::{NaiveTime, TimeDelta};
+use runique::chrono::{NaiveTime, TimeDelta};
 use runique::prelude::*;
-use sea_orm::{Condition, ExprTrait, QueryTrait};
+use runique::sea_orm::{Condition, ExprTrait, QueryTrait};
 use sea_query::{Asterisk, Func, JoinType, Query as Statement};
 
 use super::{Reading, days_ago, key_days_ago, median, percent, profiles};

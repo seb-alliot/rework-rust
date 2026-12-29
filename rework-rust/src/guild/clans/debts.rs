@@ -3,7 +3,7 @@
 //! those bets would become free; `?engaged=1` clears it too.
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use sea_orm::TransactionTrait;
+use runique::sea_orm::TransactionTrait;
 
 use super::{bets::at_stake, enter, record_write};
 use base_web::response::Failure;

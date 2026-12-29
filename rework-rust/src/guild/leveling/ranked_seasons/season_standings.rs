@@ -1,12 +1,11 @@
 //! Where the members stand in a season: by what they earned since it opened
 //! while it runs, as it was written down once it ended.
-use chrono::NaiveDateTime;
+use runique::chrono::NaiveDateTime;
+use runique::sea_orm::{Condition, ConnectionTrait, JoinType, RelationDef};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{Condition, JoinType, RelationDef};
 use sea_query::{Func, Order};
 
 use base_cache::wellbeing_team;
-use base_database::db::now;
 use entities_measures::member_daily_stat as day;
 use entities_progression::{
     member_level as level, season_baseline as opening, season_snapshot as archived,
@@ -96,21 +95,29 @@ pub struct SeasonLine {
     pub voice_minutes: i64,
 }
 
-/// The first members of the season under way, with what they did in it.
-pub(crate) async fn under_way(
-    db: &ADb,
+/// A season under way, counted until `end`.
+pub(crate) struct Counted<'a> {
+    pub season_id: &'a str,
+    pub start: NaiveDateTime,
+    pub end: NaiveDateTime,
+}
+
+/// The first `most` members of the season under way, with what they did in it.
+pub(crate) async fn under_way<C: ConnectionTrait>(
+    db: &C,
     guild_id: &str,
     data_id: &str,
-    (season_id, start): (&str, NaiveDateTime),
+    counted: Counted<'_>,
     kept_out: &[String],
+    most: u64,
 ) -> Result<Vec<SeasonLine>, DbErr> {
-    let first: Vec<(String, i32, i32)> = taking_part(data_id, season_id, kept_out)
+    let first: Vec<(String, i32, i32)> = taking_part(data_id, counted.season_id, kept_out)
         .column(level::Column::UserId)
         .column(level::Column::Level)
         .expr_as(earned(), "earned")
         .order_by(earned(), Order::Desc)
         .order_by_asc(level::Column::UserId)
-        .limit(SHOWN)
+        .limit(most)
         .into_tuple()
         .all(db)
         .await?;
@@ -126,8 +133,8 @@ pub(crate) async fn under_way(
         .column_as(day::Column::VoiceMinutes.sum(), "voice")
         .filter(day::Column::GuildId.eq(guild_id))
         .filter(day::Column::UserId.is_in(first.iter().map(|(user_id, ..)| user_id.as_str())))
-        .filter(day::Column::DateKey.gte(start.format("%Y-%m-%d").to_string()))
-        .filter(day::Column::DateKey.lte(now().format("%Y-%m-%d").to_string()))
+        .filter(day::Column::DateKey.gte(day_of(&counted.start)))
+        .filter(day::Column::DateKey.lte(day_of(&counted.end)))
         .group_by(day::Column::UserId)
         .into_tuple()
         .all(db)
@@ -153,6 +160,33 @@ pub(crate) async fn under_way(
         .collect())
 }
 
+/// The day in UTC, as the figures of the members name it.
+fn day_of(date: &NaiveDateTime) -> String {
+    date.format("%Y-%m-%d").to_string()
+}
+
+/// The members who earned at least `least` in the season under way and what they
+/// earned, the first ones first.
+pub(crate) async fn above<C: ConnectionTrait>(
+    db: &C,
+    data_id: &str,
+    season_id: &str,
+    least: i64,
+    kept_out: &[String],
+) -> Result<Vec<(String, i32)>, DbErr> {
+    use sea_query::ExprTrait;
+
+    taking_part(data_id, season_id, kept_out)
+        .column(level::Column::UserId)
+        .expr_as(earned(), "earned")
+        .filter(earned().gte(least))
+        .order_by(earned(), Order::Desc)
+        .order_by_asc(level::Column::UserId)
+        .into_tuple()
+        .all(db)
+        .await
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ShownTotal {
@@ -161,8 +195,8 @@ pub struct ShownTotal {
 }
 
 /// How many take part in the season under way, and what they earned together.
-pub(crate) async fn totals(
-    db: &ADb,
+pub(crate) async fn totals<C: ConnectionTrait>(
+    db: &C,
     data_id: &str,
     season_id: &str,
     kept_out: &[String],

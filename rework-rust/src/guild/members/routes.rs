@@ -1,35 +1,64 @@
 //! The addresses this crate answers.
 use runique::prelude::*;
 
-use super::double_accounts;
 use crate::{
     directory::{ghost_members, identities, progression_export, search},
-    invites::invitations,
-    member_file::{member_profile, moderator_note, sheet_layout},
-    verification::{security_verification, verification_sign_in},
+    double_accounts::{self, evidence::suspects, sent_decisions, young_accounts},
+    invites::{invitation_links, invitation_sheet, invitations, purges},
+    member_file::{banner, case, member_profile, moderator_note, sheet_layout},
+    staff_actions::{self, bulk_roles},
+    verification::{
+        discord_answer, security_verification, settings_changes, start_message,
+        verification_sign_in, visitor_answers,
+    },
 };
-use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {
         "/api/dashboard/guilds/{guild_id}/members/search" => get(search::read), name = "members_search",
         "/api/dashboard/guilds/{guild_id}/members/identities" => get(identities::read), name = "members_identities",
+        "/api/dashboard/guilds/{guild_id}/members/{user_id}" => get(case::read), name = "member_case",
         "/api/dashboard/guilds/{guild_id}/members/{user_id}/summary" => get(member_profile::read_summary), name = "member_summary",
         "/api/dashboard/guilds/{guild_id}/members/{user_id}/timeline" => get(member_profile::read_timeline), name = "member_timeline",
         "/api/dashboard/guilds/{guild_id}/members/{user_id}/link" => post(double_accounts::link_member), name = "member_link",
         "/api/dashboard/guilds/{guild_id}/members/{user_id}/link/{target_id}" => delete(double_accounts::unlink_member), name = "member_unlink",
+        "/api/dashboard/guilds/{guild_id}/members/bulk-roles" => post(bulk_roles::send), name = "members_bulk_roles",
+        "/api/dashboard/guilds/{guild_id}/members/{user_id}/banner" => get(banner::read), name = "member_banner",
+        "/api/dashboard/guilds/{guild_id}/members/{user_id}/actions" => post(staff_actions::send), name = "member_actions",
         "/api/dashboard/guilds/{guild_id}/members/{user_id}/note" => patch(moderator_note::write), name = "member_note",
         "/api/dashboard/guilds/{guild_id}/member-case-layout" => get(sheet_layout::read).put(sheet_layout::save_layout), name = "member_sheet_layout",
         "/api/dashboard/guilds/{guild_id}/invitations" => get(invitations::read), name = "invitations",
+        "/api/dashboard/guilds/{guild_id}/invitations/suspended-inviters" => post(purges::send_suspension), name = "suspended_inviters",
+        "/api/dashboard/guilds/{guild_id}/invitations/inviters/{user_id}/purge" => post(purges::send_inviter_purge), name = "inviter_purge",
+        "/api/dashboard/guilds/{guild_id}/invitations/{code}" => get(invitation_sheet::read).delete(invitation_links::send_removal), name = "invitation",
+        "/api/dashboard/guilds/{guild_id}/invitations/{code}/source" => put(invitation_links::send_source), name = "invitation_source",
+        "/api/dashboard/guilds/{guild_id}/invitations/{code}/suspend" => put(invitation_links::send_suspension), name = "invitation_suspension",
+        "/api/dashboard/guilds/{guild_id}/invitations/{code}/purge" => post(purges::send_link_purge), name = "invitation_purge",
         "/api/dashboard/guilds/{guild_id}/invitations/suspended-inviters/{user_id}" => delete(invitations::restore_inviter), name = "suspended_inviter",
         "/api/dashboard/guilds/{guild_id}/exports/progression" => get(progression_export::read), name = "progression_export",
         "/api/dashboard/guilds/{guild_id}/linked-accounts" => get(double_accounts::read), name = "linked_accounts",
+        "/api/dashboard/guilds/{guild_id}/linked-accounts/{id}" => patch(sent_decisions::decide_link).delete(sent_decisions::remove_link), name = "linked_account",
+        "/api/dashboard/guilds/{guild_id}/linked-groups" => get(sent_decisions::read_groups), name = "linked_groups",
+        "/api/dashboard/guilds/{guild_id}/linked-groups/primary" => put(sent_decisions::send_main_account), name = "linked_group_primary",
+        "/api/dashboard/guilds/{guild_id}/detections" => get(suspects::read), name = "detections",
+        "/api/dashboard/guilds/{guild_id}/detections/{user_id}" => get(suspects::read_one), name = "detection",
+        "/api/dashboard/guilds/{guild_id}/detections/scan" => post(young_accounts::send), name = "detections_scan",
+        "/api/dashboard/guilds/{guild_id}/detections/{user_id}/link" => post(sent_decisions::link_detected), name = "detection_link",
+        "/api/dashboard/guilds/{guild_id}/detections/{user_id}/dismiss" => post(sent_decisions::dismiss_detected), name = "detection_dismiss",
         "/api/dashboard/guilds/{guild_id}/detections/{user_id}/restore" => post(double_accounts::restore), name = "detection_restore",
         "/api/dashboard/guilds/{guild_id}/ghost-members" => get(ghost_members::read), name = "ghost_members",
         "/api/dashboard/guilds/{guild_id}/ghost-members/config" => patch(ghost_members::configure), name = "ghost_members_config",
         "/api/dashboard/guilds/{guild_id}/ghost-members/recompute" => post(ghost_members::recompute), name = "ghost_members_recompute",
         "/api/dashboard/guilds/{guild_id}/ghost-members/runs" => get(ghost_members::read_runs), name = "ghost_members_runs",
-        "/api/dashboard/guilds/{guild_id}/verification" => get(security_verification::read).patch(forward_to_bot), name = "security_verification",
+        "/api/dashboard/guilds/{guild_id}/ghost-members/members" => get(ghost_members::read_members), name = "ghost_members_listed",
+        "/api/dashboard/guilds/{guild_id}/ghost-members/prune/preview" => post(ghost_members::send_preview), name = "ghost_members_prune_preview",
+        "/api/dashboard/guilds/{guild_id}/ghost-members/prune" => post(ghost_members::send_prune), name = "ghost_members_prune",
+        "/api/dashboard/guilds/{guild_id}/verification" => get(security_verification::read).patch(settings_changes::send), name = "security_verification",
+        "/api/verify/callback" => get(discord_answer::read), name = "verification_callback",
+        "/api/verify/{guild_id}/deploy" => post(start_message::send), name = "verification_start_message",
+        "/api/verify/{guild_id}/{token}" => get(visitor_answers::read), name = "verification_session",
+        "/api/verify/{guild_id}/{token}/captcha" => post(visitor_answers::send_captcha), name = "verification_captcha",
+        "/api/verify/{guild_id}/{token}/complete" => post(visitor_answers::send_token), name = "verification_complete",
         "/api/verify/{guild_id}/{token}/oauth" => get(verification_sign_in::start), name = "verification_sign_in",
     }
 }

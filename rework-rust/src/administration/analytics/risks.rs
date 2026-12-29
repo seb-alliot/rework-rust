@@ -1,8 +1,8 @@
 //! `GET /api/admin/analytics/risks`: the servers Kotbo may lose: a payment
 //! failed, an end asked, a trial ending, or nobody using it anymore.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
+use runique::sea_orm::QueryTrait;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::QueryTrait;
 use std::borrow::Cow;
 
 use super::{Admin, Names};

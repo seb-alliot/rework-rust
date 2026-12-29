@@ -8,8 +8,8 @@ import { getRaidProtectionConfig } from './raidProtectionService.js';
 
 /** Plafond d'invitations par serveur imposé par Discord. */
 export const DISCORD_INVITE_LIMIT = 1000;
-export const MAX_INVITE_AGE_SEC = 7 * 24 * 3600;
-export const MAX_INVITE_USES = 100;
+const MAX_INVITE_AGE_SEC = 7 * 24 * 3600;
+const MAX_INVITE_USES = 100;
 export const MAX_ALLOWED_USERS = 1000;
 const OVERVIEW_DAYS = 15;
 const DAY_MS = 24 * 3600 * 1000;

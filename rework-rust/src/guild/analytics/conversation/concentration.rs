@@ -1,10 +1,7 @@
 //! `GET /analytics/conversation/concentration`: whether a few members do
 //! everything, with the share of the most active, the Gini index and the
 //! Lorenz curve.
-use runique::{
-    axum::{body::Body, http},
-    prelude::{serde_json::json, *},
-};
+use runique::prelude::{serde_json::json, *};
 use sea_query::{Asterisk, Func, Order, Query as Statement, SelectStatement};
 
 use crate::{
@@ -14,7 +11,6 @@ use crate::{
     reading::{periods::Range, scope::Scope},
     rounded, share,
 };
-use base_bot::relay::forward_to_bot;
 use base_web::response::Failure;
 use guild_core::access::InGuild;
 
@@ -54,22 +50,17 @@ pub struct LorenzPoint {
     pub activity: f64,
 }
 
-/// `GET /analytics/conversation/concentration?metric=`. Filtered by role, tag
-/// or tenure, it is the bot's to answer.
+/// `GET /analytics/conversation/concentration?metric=`.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
     Query(asked): Query<Asked>,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_paid_analysis(db, &member).await?;
     let guild_id = member.guild_id.as_str();
     let range = Range::asked(&asked);
     let scope = Scope::asked(db, guild_id, &asked).await?;
-    if scope.is_by_group {
-        return Ok(forward_to_bot(request).await);
-    }
     let metric = Metric::asked(&asked);
     let cache_key = format!(
         "guild:{guild_id}:analytics:conversation:concentration:{}:{}",

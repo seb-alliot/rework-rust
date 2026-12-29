@@ -1,6 +1,6 @@
 //! `/members/{user_id}/messages`: what the member wrote, looked for on Discord by the bot
 //! in the channels the reader may read. Asked for by the section of the sheet.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{
     axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
 };
@@ -94,7 +94,12 @@ pub async fn member_messages(
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     let asked: Asked = request.query().unwrap_or_default();
-    let query = |offset: u32| format!("?q={}&offset={offset}", urlencoding::encode(&asked.q));
+    let query = |offset: u32| {
+        format!(
+            "?q={}&offset={offset}",
+            runique::urlencoding::encode(&asked.q)
+        )
+    };
     let path = format!(
         "{PATH}/{user_id}/messages{}",
         query(asked.offset.unwrap_or_default())

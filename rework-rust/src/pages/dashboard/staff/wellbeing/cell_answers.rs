@@ -1,4 +1,4 @@
-//! What the home of the cell reads, each part only for who the bot answers.
+//! What the home of the cell reads, each part only for who may read it.
 use runique::prelude::*;
 
 use super::SIGN_IN_AGAIN;
@@ -10,7 +10,10 @@ use crate::saved::{
 use base_bot::relay::Refusal;
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_wellbeing::{self as wellbeing, oversight::emergency_accesses, setup::alert_preview};
-use tools::{answers::route_answers::read_answer, forms::form_choices::Choice};
+use tools::{
+    answers::route_answers::{query_in, read_answer, read_answer_or_why},
+    forms::form_choices::Choice,
+};
 
 pub(super) struct CellAnswers {
     pub(super) cases: Option<Result<Cases, Refusal>>,
@@ -77,7 +80,11 @@ pub(super) async fn read_answers(visit: &Visit, status: &Status) -> CellAnswers 
         (team, signals, entrusted),
     ) = tokio::join!(
         when(status.has_case_access, async {
-            Some(visit.ask_bot_or_why::<Cases>("/wellbeing/cases").await)
+            let cases = read_answer_or_why::<Cases>(async {
+                let wanted = query_in("/cases")?;
+                wellbeing::cases::case_list::read(engine(), member(), wanted).await
+            });
+            Some(cases.await)
         }),
         when(
             status.is_team_member,
@@ -98,7 +105,7 @@ pub(super) async fn read_answers(visit: &Visit, status: &Status) -> CellAnswers 
         when(in_cell || sets, server_choices::text_channels(visit)),
         when(
             in_cell,
-            read_answer::<CustomSources>(wellbeing::setup::customization::read_sources(
+            read_answer::<CustomSources>(wellbeing::setup::network_words::read_sources(
                 engine(),
                 member(),
             )),
@@ -132,8 +139,8 @@ pub(super) async fn read_answers(visit: &Visit, status: &Status) -> CellAnswers 
 }
 
 /// What the page offers to who writes in the cases: the members of the cell a
-/// new case may be given to, and what waits above the cases. The bot answers
-/// the last two only once the cases are open to the member.
+/// new case may be given to, and what waits above the cases. The last two only
+/// answer once the cases are open to the member.
 async fn written_from(
     visit: &Visit,
     status: &Status,
@@ -164,8 +171,7 @@ async fn written_from(
     let (team, (signals, entrusted)) = tokio::join!(
         read_answer::<Team>(wellbeing::people::team::read(
             visit.engine(),
-            visit.member.clone(),
-            visit.request_to("/wellbeing/team")
+            visit.member.clone()
         )),
         waiting
     );

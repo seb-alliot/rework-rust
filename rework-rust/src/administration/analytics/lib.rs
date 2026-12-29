@@ -14,8 +14,8 @@ pub mod segments;
 pub mod servers;
 pub mod setup_funnel;
 
-use chrono::{Days, TimeDelta};
-use chrono_tz::Europe::Paris;
+use runique::chrono::{Days, TimeDelta};
+use runique::chrono_tz::Europe::Paris;
 use runique::{
     prelude::*,
     translation::{t, tf},

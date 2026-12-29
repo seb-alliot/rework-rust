@@ -1,7 +1,7 @@
 //! `/api/dashboard/guilds/{guild_id}/fun`: the small games played in the
 //! channels of a server, and the anonymous confessions.
 //!
-//! A new riddle is posted in its channel: the bot draws and posts it.
+//! A new riddle is posted in its channel.
 pub mod confessions;
 pub mod emoji_riddles;
 pub mod formulaires;
@@ -11,8 +11,8 @@ pub mod settings_changes;
 
 pub use routes::routes;
 use runique::prelude::Serialize;
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
 
 use base_web::response::Failure;
 use entities_community_life::fun_game_state::{ActiveModel, Entity, Model};
@@ -27,7 +27,7 @@ use guild_core::{
 /// The module, and its section.
 const FUN: &str = "fun";
 /// The number to guess is between 1 and this.
-const HIGHEST_NUMBER: u32 = 1000;
+const HIGHEST_NUMBER: usize = 1000;
 
 /// Refuses a server where the games are off, and a member whose role hides
 /// the section: hiding it in the menu isn't enough.
@@ -40,14 +40,17 @@ async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     }
 }
 
-/// A number to guess, drawn by the system; the middle one if it can't draw.
-fn number_to_guess() -> i32 {
+/// A number under `end`, drawn by the system; the middle one if it can't draw.
+fn one_below(end: usize) -> usize {
     let mut drawn = [0u8; 4];
-    let drawn = match getrandom::fill(&mut drawn) {
-        Ok(()) => u32::from_le_bytes(drawn) % HIGHEST_NUMBER,
-        Err(_) => HIGHEST_NUMBER / 2,
-    };
-    (drawn + 1) as i32
+    match getrandom::fill(&mut drawn) {
+        Ok(()) => u32::from_le_bytes(drawn) as usize % end.max(1),
+        Err(_) => end / 2,
+    }
+}
+
+fn number_to_guess() -> i32 {
+    (one_below(HIGHEST_NUMBER) + 1) as i32
 }
 
 /// Where the games of a server stand, started the first time they are read.

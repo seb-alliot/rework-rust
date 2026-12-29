@@ -77,7 +77,7 @@ struct Slot {
     value: f64,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>) -> Option<Heatmap> {
     let settings = ask.settings;
     let period = if settings.is_custom() {
@@ -87,7 +87,7 @@ pub async fn load(ask: &Ask<'_>) -> Option<Heatmap> {
     };
     let path = format!(
         "/analytics/heatmap?{period}&compare=1&tz={}",
-        urlencoding::encode(ask.zone.name())
+        runique::urlencoding::encode(ask.zone.name())
     );
     let answer = read_answer::<Answer>(async {
         activity_heatmap::read(

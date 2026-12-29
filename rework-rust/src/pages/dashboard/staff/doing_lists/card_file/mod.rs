@@ -3,7 +3,7 @@
 mod choices;
 mod links;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::{serde_json, *};
 
 use super::{

@@ -4,7 +4,10 @@ mod routes;
 
 use runique::prelude::*;
 
-use base_bot::{self as bot, relay::CALLED_BY_SERVICES};
+use base_bot::{
+    self as bot,
+    relay::{CALLED_BY_SERVICES, COUNTED_CLICKS},
+};
 use base_database::redis_db;
 use base_discord_people::identities;
 use base_settings::SETTINGS;
@@ -19,7 +22,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let config: RuniqueConfig = RuniqueConfig::from_env();
     // `PORT`: the dashboard's API and the hosts this server answers to.
-    let port = config.server.port;
+    let port = config.server.listen.port;
 
     let db_config = DatabaseConfig::from_env()?.build();
     let db = db_config.connect().await?;
@@ -58,7 +61,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_log(what_to_log)
         .statics()
         .middleware(|m| {
-            m.csrf_exempt(CALLED_BY_SERVICES.to_vec())
+            m.csrf_exempt([&CALLED_BY_SERVICES[..], &[COUNTED_CLICKS]].concat())
                 .with_lang(vec!["fr", "en"])
                 .with_csp(csp::config)
                 .with_trusted_proxies(proxies::config)

@@ -4,68 +4,51 @@
 //! their next points: moving thousands of them isn't what a slider is for.
 mod answers;
 
-use answers::settings_as_json;
+pub(super) use answers::settings_as_json;
 pub use answers::{ListedRole, SavedSettings, ShownSettings};
 use runique::prelude::serde_json::{Value, json};
-use runique::{
-    axum::{
-        body::{Body, to_bytes},
-        http,
-    },
-    prelude::*,
-};
-use sea_orm::{ActiveValue, ConnectionTrait, DatabaseTransaction, TransactionTrait};
+use runique::sea_orm::{ActiveValue, ConnectionTrait, DatabaseTransaction, TransactionTrait};
+use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{CaseStatement, ExprTrait};
 
 use super::{
-    Doing, enter,
+    Doing, PRESTIGE, enter,
     ladder::{self, Curve, Tier},
 };
 use crate::formulaires::RankingSettings;
-use base_bot::relay::forward_to_bot;
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::{create_or_change, now};
-use base_web::response::Failure;
+use base_database::db::{create_or_change, now, set_if_present};
+use base_web::{request::JsonBody, response::Failure};
 use entities_progression::{
     ranked_config::{ActiveModel, Column, Entity, Model},
     ranked_member as ranked, ranked_tier_role as tier_role,
 };
 use guild_core::{
     access::{InGuild, Own},
+    modules::switch,
     network::data_server,
 };
 
-/// The largest settings read: a ladder of a few dozen tiers.
-const LARGEST_BODY: usize = 256 * 1024;
-
+/// `PATCH`: `enabled` turns the module on or off with the settings.
 pub async fn change(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
-    request: http::Request<Body>,
+    JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     enter(&engine.db, &member, Doing::Writing).await?;
-
-    let (parts, body) = request.into_parts();
-    let Ok(body) = to_bytes(body, LARGEST_BODY).await else {
-        return Ok(StatusCode::PAYLOAD_TOO_LARGE.into_response());
-    };
-    // Read whatever the content type, as the bot does; nothing sent is `{}`.
-    let sent: Value = if body.trim_ascii().is_empty() {
-        json!({})
-    } else {
-        serde_json::from_slice(&body)?
-    };
-    // Turning the ranking on or off is turning its module: the bot's.
-    if sent.get("enabled").is_some_and(Value::is_boolean) {
-        let request = http::Request::from_parts(parts, Body::from(body));
-        return Ok(forward_to_bot(request).await);
+    let saved = save(&engine, &member, &sent).await?;
+    // Its answer doesn't matter: the settings are saved, and the module page tells
+    // why one can't be turned on.
+    if let Some(is_on) = sent.get("enabled").and_then(Value::as_bool) {
+        let switched = switch::change(&engine, &member.guild_id, PRESTIGE, is_on).await;
+        if switched.is_err() {
+            tracing::warn!(guild_id = %member.guild_id, "module prestige non basculé avec ses réglages");
+        }
     }
-
-    Ok(Json(save(&engine, &member, &sent).await?).into_response())
+    Ok(Json(saved).into_response())
 }
 
-/// Saves the settings `sent` holds, for the page: never `enabled`, which is the
-/// module's.
+/// Saves the settings `sent` holds, for the page, which has no switch for the module.
 pub async fn apply(
     engine: &AEngine,
     member: &InGuild,
@@ -84,11 +67,7 @@ async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<SavedS
     transaction.commit().await?;
 
     forget_ranking(engine, guild_id, &data_id).await;
-    let roles = tied_roles(db, guild_id)
-        .await?
-        .into_iter()
-        .map(|(tier_key, role_id)| ListedRole { tier_key, role_id })
-        .collect();
+    let roles = listed_roles(db, guild_id).await?;
     Ok(SavedSettings {
         config: settings_as_json(written.settings),
         ladder: written.ladder.into(),
@@ -119,6 +98,7 @@ pub(super) async fn write(
         .await?;
     let before = ladder::in_force(current.as_ref());
     let mut changes = changes_in(sent);
+    changes.enabled = set_if_present(sent.get("enabled").and_then(Value::as_bool));
     if let Some(curve) = curve_in(&changes, current.as_ref()) {
         changes.ladder = Set(Some(json!(ladder::generated(&curve))));
     }
@@ -191,7 +171,11 @@ const TIERS_AT_ONCE: usize = 1000;
 
 /// Writes on each member the tier their points give them, in one statement for a
 /// usual ladder. Gives how many changed.
-async fn spread<C: ConnectionTrait>(db: &C, data_id: &str, tiers: &[Tier]) -> Result<u64, DbErr> {
+pub(super) async fn spread<C: ConnectionTrait>(
+    db: &C,
+    data_id: &str,
+    tiers: &[Tier],
+) -> Result<u64, DbErr> {
     let mut changed = 0;
     for (index, batch) in tiers.chunks(TIERS_AT_ONCE).enumerate() {
         let Some(last) = batch.last() else {
@@ -224,7 +208,7 @@ async fn spread<C: ConnectionTrait>(db: &C, data_id: &str, tiers: &[Tier]) -> Re
 }
 
 /// The role tied to each tier, as `(tier, role)`.
-async fn tied_roles<C: ConnectionTrait>(
+pub(super) async fn tied_roles<C: ConnectionTrait>(
     db: &C,
     guild_id: &str,
 ) -> Result<Vec<(String, String)>, DbErr> {
@@ -235,6 +219,13 @@ async fn tied_roles<C: ConnectionTrait>(
         .into_tuple()
         .all(db)
         .await
+}
+
+/// The same, as the page reads it.
+pub(super) async fn listed_roles(db: &ADb, guild_id: &str) -> Result<Vec<ListedRole>, DbErr> {
+    let roles = tied_roles(db, guild_id).await?.into_iter();
+    let roles = roles.map(|(tier_key, role_id)| ListedRole { tier_key, role_id });
+    Ok(roles.collect())
 }
 
 /// Ties the roles of the tiers that are gone to the first free tier of the

@@ -5,6 +5,7 @@ use runique::prelude::HashSet;
 
 use super::{DANGEROUS, MOST_ROLES, PERMISSIONS, entities, holders, is_critical, names};
 use crate::security_audit::{
+    known_members::Members,
     reading::Read,
     report::{Fix, Payload, Report, Severity, listed},
 };
@@ -151,6 +152,10 @@ fn highest_of_bot(read: &Read) -> Option<(i64, Reverse<u64>)> {
 
 /// A powerful role nobody holds: giving it often goes unnoticed.
 pub(super) fn check_unused(read: &Read, report: &mut Report) {
+    // Without everybody, every role looks empty.
+    if read.known != Members::All {
+        return;
+    }
     let held: HashSet<&str> = read.members.iter().flat_map(Member::role_ids).collect();
     let roles: Vec<&Role> = read
         .server

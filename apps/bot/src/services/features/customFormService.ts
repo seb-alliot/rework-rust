@@ -37,7 +37,7 @@ export type CustomFormStructure = {
 // ============================================================================
 
 /** Recrutements du serveur : formulaires marqués recrutement + anciens formulaires dédiés. */
-export async function countRecruitmentForms(guildId: string): Promise<number> {
+async function countRecruitmentForms(guildId: string): Promise<number> {
   const [custom, legacy] = await Promise.all([
     prisma.customForm.count({ where: { guildId, isRecruitment: true } }),
     prisma.recruitmentForm.count({ where: { guildId } }),
@@ -163,7 +163,7 @@ export async function formClosedMessage(
  * lève jamais : `submitCustomForm` revérifie les limites à chaque réponse, cet
  * état ne sert qu'à l'affichage et aux liens publics.
  */
-export async function syncFormClosure(formId: string): Promise<void> {
+async function syncFormClosure(formId: string): Promise<void> {
   try {
     const form = await prisma.customForm.findUnique({
       where: { id: formId },

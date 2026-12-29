@@ -1,11 +1,11 @@
-//! Changes the report of a sanction already written. Writing one stays with the
-//! bot, which announces it on the staff server.
+//! Changes the report of a sanction already written.
 use std::collections::BTreeSet;
 
+use runique::sea_orm::{Condition, DerivePartialModel, TransactionTrait};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::{Condition, DerivePartialModel, TransactionTrait};
 
 use super::evidence_files::moderating;
+use crate::applied_sanctions::duration_label;
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_web::response::Failure;
@@ -17,10 +17,11 @@ use entities_sanctions::{
 };
 use guild_core::{access::InGuild, journal, network::data_server};
 
-/// What the bot adds to the reason of a sanction copied on a linked account.
-const COPIED: &str = "[Synchronisation DC] ";
+/// What is added to the reason of a sanction copied on a linked account, lately and
+/// before.
+const COPIED: [&str; 2] = ["[Comptes liés] ", "[Synchronisation DC] "];
 /// A sanction and its copies are given this close to each other.
-const COPIED_WITHIN: chrono::Duration = chrono::Duration::seconds(60);
+const COPIED_WITHIN: runique::chrono::Duration = runique::chrono::Duration::seconds(60);
 
 /// What the reports take from a sanction, and what tells its copies.
 #[derive(DerivePartialModel)]
@@ -34,6 +35,7 @@ struct Given {
     moderator_tag: Option<String>,
     reason: String,
     duration_seconds: Option<i32>,
+    group_id: Option<String>,
     created_at: NaiveDateTime,
 }
 
@@ -116,7 +118,11 @@ fn set_changed_columns(report: &mut ActiveModel, changes: Changes) {
 
 /// The same sanction, given to the linked accounts at the same time, has the same
 /// report: all of them are written, or none.
-async fn copy_to_linked_accounts(db: &ADb, data_id: &str, report: &Model) -> Result<(), DbErr> {
+pub(super) async fn copy_to_linked_accounts(
+    db: &ADb,
+    data_id: &str,
+    report: &Model,
+) -> Result<(), DbErr> {
     let Some(sanction_id) = report.sanction_id.as_deref() else {
         return Ok(());
     };
@@ -184,7 +190,7 @@ async fn copy_to_linked_accounts(db: &ADb, data_id: &str, report: &Model) -> Res
             member_reference: Set(copy.target_user_id),
             // It is the same sanction.
             sanction_type: Set(report.sanction_type.clone()),
-            sanction_duration_label: Set(copy.duration_seconds.and_then(length)),
+            sanction_duration_label: Set(copy.duration_seconds.and_then(duration_label)),
             created_by_user_id: Set(report.created_by_user_id.clone()),
             created_by_tag: Set(report.created_by_tag.clone()),
             ..Default::default()
@@ -201,33 +207,22 @@ async fn copy_to_linked_accounts(db: &ADb, data_id: &str, report: &Model) -> Res
     transaction.commit().await
 }
 
-/// As the bot writes a length in a report: `1j 2h 5m`.
-fn length(seconds: i32) -> Option<String> {
-    if seconds == 0 {
-        return None;
-    }
-    let parts = [
-        (seconds / 86_400, "j"),
-        (seconds % 86_400 / 3_600, "h"),
-        (seconds % 3_600 / 60, "m"),
-    ];
-    let parts = parts.into_iter().filter(|(count, _)| *count != 0);
-    let parts: Vec<String> = parts
-        .map(|(count, unit)| format!("{count}{unit}"))
-        .collect();
-    Some(if parts.is_empty() {
-        format!("{seconds}s")
-    } else {
-        parts.join(" ")
-    })
-}
-
 /// The copies of `sanction` on the accounts linked to the sanctioned one.
 async fn copies_of<C: ConnectionTrait>(
     db: &C,
     data_id: &str,
     sanction: &Given,
 ) -> Result<Vec<Given>, DbErr> {
+    // Given together, they carry the same group; those from before are told by what they
+    // have in common.
+    if let Some(group_id) = sanction.group_id.as_deref() {
+        return search!(sanction::Entity =>
+            GuildId eq data_id, GroupId eq group_id, Id ne sanction.id.as_str())
+        .into_select()
+        .into_partial_model()
+        .all(db)
+        .await;
+    }
     let others = linked_to(db, data_id, &sanction.target_user_id).await?;
     if others.is_empty() {
         return Ok(Vec::new());
@@ -244,7 +239,12 @@ async fn copies_of<C: ConnectionTrait>(
     .into_partial_model()
     .all(db)
     .await?;
-    let bare = |reason: &str| reason.replacen(COPIED, "", 1).trim().to_string();
+    let bare = |reason: &str| {
+        let bare = COPIED.iter().fold(reason.to_string(), |reason, copied| {
+            reason.replacen(copied, "", 1)
+        });
+        bare.trim().to_string()
+    };
     let reason = bare(&sanction.reason);
     copies.retain(|copy| {
         let other = bare(&copy.reason);

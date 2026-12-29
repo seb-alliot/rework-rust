@@ -1,6 +1,5 @@
 //! `GET /giveaways/config`: who runs the draws of a server, who may enter
-//! them and how they look. Saving them rewrites the announcements already
-//! on Discord, which the bot does.
+//! them and how they look.
 use std::borrow::Cow;
 
 use runique::prelude::Serialize;
@@ -71,7 +70,7 @@ pub struct ShownSettings<'a> {
 /// The settings a server has, and the language of its usual texts.
 pub(super) struct InForce {
     settings: Option<Model>,
-    french: bool,
+    pub(crate) french: bool,
 }
 
 impl InForce {

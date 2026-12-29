@@ -2,8 +2,8 @@
 //! what the staff corrects in a guild its players founded. In the game only
 //! its leader may touch it, who may be gone.
 use runique::prelude::serde_json::Value;
+use runique::sea_orm::{ActiveValue::Unchanged, DerivePartialModel};
 use runique::{db::sql_dialect::like_pattern, prelude::*, utils::aliases::ADb};
-use sea_orm::{ActiveValue::Unchanged, DerivePartialModel};
 
 use crate::{
     answer_of, enter, formulaires::PlayerGuild, record_write, refused, refused_by_bot,

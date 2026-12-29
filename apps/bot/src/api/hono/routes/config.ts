@@ -6,8 +6,7 @@ import {
 import { configRateLimiter } from '../../limiters.js';
 import { getCurrentInstance } from '../../../utils/instanceContext.js';
 import { rateLimit } from '../middleware/rateLimit.js';
-import crypto from 'node:crypto';
-import { customDomainForHost, refreshCustomDomains, traefikDynamicConfig } from '../../../services/system/customDomain.js';
+import { customDomainForHost } from '../../../services/system/customDomain.js';
 
 export const configRouter = new OpenAPIHono();
 
@@ -110,23 +109,4 @@ configRouter.openapi(brandingRoute, (c) => {
     isWhiteLabel: !inst.isDefault,
     guildId:      null,
   }, 200);
-});
-
-// ---------------------------------------------------------------------------
-// GET /api/internal/custom-domains/traefik
-// Lu par le fournisseur HTTP de Traefik (cf. docs/domaines-perso.md). Hors
-// documentation OpenAPI : ce n'est pas une route publique.
-// ---------------------------------------------------------------------------
-
-function sameSecret(given: string, expected: string): boolean {
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
-configRouter.get('/api/internal/custom-domains/traefik', async (c) => {
-  const expected = process.env.CUSTOM_DOMAIN_PROVIDER_TOKEN;
-  if (!expected || !sameSecret(c.req.query('token') ?? '', expected)) return c.json({ error: 'Not found' }, 404);
-  const domains = await refreshCustomDomains();
-  return c.json(traefikDynamicConfig(domains));
 });

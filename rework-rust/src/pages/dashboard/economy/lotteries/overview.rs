@@ -1,6 +1,6 @@
 //! What the last lotteries drawn took from the economy and gave back, and who
 //! plays the most.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{labels::Labels, sales::tickets_sold};

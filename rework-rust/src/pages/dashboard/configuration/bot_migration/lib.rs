@@ -8,12 +8,7 @@ mod routes;
 mod shown_plan;
 mod texts;
 
-use runique::{
-    axum::http::Method,
-    http::request::Request as Page,
-    prelude::{serde_json::json, *},
-    success,
-};
+use runique::{http::request::Request as Page, prelude::*, success};
 
 use base_web::response::Failure;
 use dashboard_frame::{
@@ -23,7 +18,6 @@ use dashboard_frame::{
 use forms_bot_migration::{BotExport, TickedProposals};
 use found_ids::{assign_ids, show_found_ids};
 use tools::{
-    answers::refusal_texts,
     forms::htmx_forms::{is_from_htmx, refused, saying_partly, why_refused, with_failure_message},
     page::page_links::link_to,
     writing::{
@@ -45,8 +39,6 @@ const FOUND_PART: &str = "pages/dashboard/configuration/_bot_migration_found_ids
 
 const PATH: &str = "/migration";
 
-// ── What the bot answers ────────────────────────────────────────────────────
-
 // ── What the page shows ─────────────────────────────────────────────────────
 
 /// What `pages/dashboard/configuration/bot_migration.html` shows.
@@ -54,7 +46,7 @@ const PATH: &str = "/migration";
 struct MigrationPage {
     address: String,
     setup: String,
-    /// The bot didn't answer, or refused: the page says the scan is unavailable.
+    /// The server couldn't be read: the page says the scan is unavailable.
     plan: Option<ShownPlan>,
     proposals: TickedProposals,
     export: BotExport,
@@ -69,7 +61,7 @@ pub async fn migration(
     show(&engine, &visit, request).await
 }
 
-/// `POST /migration/apply`: the bot, which found them, takes over what is ticked.
+/// `POST /migration/apply`: takes over what is ticked.
 pub async fn apply_proposals(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
@@ -81,17 +73,11 @@ pub async fn apply_proposals(
         Ok(form) => form.into_form(),
         Err(form) => return Ok(refused(&request, why_refused(form.forms()), &back).await),
     };
-    let path = format!("{PATH}/apply");
-    let body = json!({ "keys": form.keys() });
-    let answer = match visit.send_to_bot(Method::POST, &path, &body).await {
-        Ok(answer) => answer,
-        Err(refusal) => {
-            let failure = refusal_texts::refused_by_bot(refusal);
-            return Ok(refused(&request, failure, &back).await);
-        }
+    let done = match guild_bot_migration::take_over(&engine, &visit.member, form.keys()).await {
+        Ok(done) => done,
+        Err(failure) => return Ok(refused(&request, failure, &back).await),
     };
-    let count = |name: &str| answer[name].as_array().map_or(0, Vec::len);
-    let (applied, skipped) = (count("applied"), count("skipped"));
+    let (applied, skipped) = (done.applied.len(), done.skipped.len());
     let numbers = [
         ("applied", applied.to_string()),
         ("skipped", skipped.to_string()),
@@ -123,11 +109,30 @@ async fn show_page_again(
     Ok(say(show(engine, visit, request).await?, said))
 }
 
+/// What was found on the server; `None` when it can't be read. Also what the setup of a
+/// server shows.
+pub async fn read_plan(engine: &AEngine, visit: &Visit) -> Option<Plan> {
+    let plan = guild_bot_migration::plan_for(&engine.db, &visit.member).await;
+    let plan = plan.and_then(|plan| Ok(serde_json::from_value(plan)?));
+    match plan {
+        Ok(plan) => Some(plan),
+        Err(failure) => {
+            let why = failure.said();
+            tracing::warn!(
+                guild_id = visit.guild_id(),
+                ?why,
+                "reprise d'un autre bot illisible"
+            );
+            None
+        }
+    }
+}
+
 /// The page, or its part for htmx.
 async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response, Failure> {
     let id = visit.guild_id();
     let is_part = is_from_htmx(&request.headers);
-    let (plan, shell) = tokio::join!(visit.ask_bot::<Plan>(PATH), async {
+    let (plan, shell) = tokio::join!(read_plan(engine, visit), async {
         if is_part {
             return Ok(None);
         }

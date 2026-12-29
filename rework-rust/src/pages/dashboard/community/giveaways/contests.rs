@@ -1,5 +1,5 @@
 //! The contests of the server, running or over.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::saved::Contest;

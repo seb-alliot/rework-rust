@@ -2,7 +2,7 @@
 //! a newcomer, and the tests of several versions.
 use std::collections::HashMap;
 
-use chrono::{DateTime, Utc};
+use runique::chrono::{DateTime, Utc};
 use runique::prelude::*;
 
 /// `/announcement`.

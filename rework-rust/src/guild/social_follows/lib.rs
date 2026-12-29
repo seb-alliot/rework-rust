@@ -2,10 +2,11 @@
 //! channels, GitHub repositories and Hugging Face accounts whose news the bot
 //! posts on the server.
 //!
-//! Following stays with the bot: it asks each service whether the target
-//! exists, with the keys only it has.
+//! Following on YouTube, Twitch and GitHub stays with the bot: it asks each service
+//! whether the target exists, with the keys only it has.
 pub mod formulaires;
 pub mod hugging_face_changes;
+mod hugging_face_hub;
 mod routes;
 mod shown_follows;
 pub mod unfollowing;

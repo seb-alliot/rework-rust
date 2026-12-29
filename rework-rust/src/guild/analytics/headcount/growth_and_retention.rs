@@ -1,7 +1,7 @@
 //! `GET /analytics/growth-retention`: day by day, the members who came minus
 //! those who left, and the share of the server that was active.
 use runique::prelude::*;
-use sea_orm::DerivePartialModel;
+use runique::sea_orm::DerivePartialModel;
 
 use crate::{
     Asked, enter_paid_analysis,

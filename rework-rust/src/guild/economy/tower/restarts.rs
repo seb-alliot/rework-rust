@@ -2,7 +2,7 @@
 //! starting over, for good or for a new ranking.
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use sea_orm::{ExprTrait, TransactionTrait};
+use runique::sea_orm::{ExprTrait, TransactionTrait};
 use sea_query::{Func, extension::postgres::PgBinOper};
 
 use crate::{enter, record_write};

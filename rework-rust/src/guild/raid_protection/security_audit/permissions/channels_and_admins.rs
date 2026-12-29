@@ -101,6 +101,7 @@ pub(super) fn check_bot_place(read: &Read, report: &mut Report) {
 /// The people who administer the server: those out of the staff, and those who
 /// don't come any more.
 pub(super) fn check_admins(read: &Read, report: &mut Report) {
+    // None is known without all the members.
     if read.admins().next().is_none() {
         return;
     }

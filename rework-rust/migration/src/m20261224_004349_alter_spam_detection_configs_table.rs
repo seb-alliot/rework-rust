@@ -11,7 +11,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("spam_detection_configs"))
-                    .add_column(ColumnDef::new(Alias::new("publicMessageEnabled")).boolean().not_null().default(false))
+                    .add_column(
+                        ColumnDef::new(Alias::new("publicMessageEnabled"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -28,9 +33,19 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_column(manager, "spam_detection_configs", "publicMessage").await?;
+        runique_cli::migration::runtime::drop_column(
+            manager,
+            "spam_detection_configs",
+            "publicMessage",
+        )
+        .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "spam_detection_configs", "publicMessageEnabled").await?;
+        runique_cli::migration::runtime::drop_column(
+            manager,
+            "spam_detection_configs",
+            "publicMessageEnabled",
+        )
+        .await?;
         Ok(())
     }
 }

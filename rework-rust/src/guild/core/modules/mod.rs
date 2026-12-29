@@ -2,9 +2,12 @@
 //!
 //! `modules.json` is the registry of `packages/contracts` (`MODULE_REGISTRY`),
 //! with `free` for the modules of the free plan (`FREE_MODULES`).
-pub mod presets;
 pub mod states;
 pub mod switch;
+mod usage;
+mod written;
+
+pub use usage::read as read_usage;
 
 use runique::prelude::{Deserialize, HashMap, LazyLock, serde_json};
 

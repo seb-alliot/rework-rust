@@ -177,8 +177,8 @@ impl PartialEmoji {
     /// As an address names it.
     pub(crate) fn in_address(&self) -> String {
         match &self.id {
-            Some(id) => urlencoding::encode(&format!("{}:{id}", self.name)).into_owned(),
-            None => urlencoding::encode(&self.name).into_owned(),
+            Some(id) => runique::urlencoding::encode(&format!("{}:{id}", self.name)).into_owned(),
+            None => runique::urlencoding::encode(&self.name).into_owned(),
         }
     }
 }

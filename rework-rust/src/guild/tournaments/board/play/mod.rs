@@ -75,7 +75,7 @@ fn usual_places(members: &[Entrant]) -> Vec<i64> {
 }
 
 /// Whether `places` are 1 to `size`, each once.
-fn are_places(places: &[i64], size: usize) -> bool {
+pub fn are_places(places: &[i64], size: usize) -> bool {
     let each: HashSet<i64> = places.iter().copied().collect();
     places.len() == size
         && each.len() == size

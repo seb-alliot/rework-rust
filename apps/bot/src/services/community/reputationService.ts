@@ -305,18 +305,6 @@ export interface ReputationVoteFilter {
   limit?: number;
 }
 
-/** Retire un vote ou un ajustement du serveur. `null` quand il n'existe pas ou appartient à un autre serveur. */
-export async function deleteReputationVote(guildId: string, voteId: string) {
-  const vote = await prisma.reputationVote.findFirst({
-    where: { id: voteId, guildId },
-    select: { id: true, guildId: true, kind: true, value: true, giverId: true, receiverId: true, xpGranted: true, coinsGranted: true },
-  });
-  if (!vote) return null;
-  await prisma.reputationVote.delete({ where: { id: vote.id } });
-  broadcastDashboardStateChange(guildId, REPUTATION_REALTIME_REASON);
-  return vote;
-}
-
 // ── Gestion par le staff ─────────────────────────────────────────────────────
 
 export type AdjustReputationResult =
@@ -344,21 +332,6 @@ export async function adjustReputation(
   });
   broadcastDashboardStateChange(guildId, REPUTATION_REALTIME_REASON);
   return { success: true, before, after: before + amount };
-}
-
-/** Remet à zéro la réputation reçue par un membre. Les votes qu'il a donnés restent. Rend le nombre de lignes retirées. */
-export async function resetMemberReputation(guildId: string, userId: string): Promise<number> {
-  const { count } = await prisma.reputationVote.deleteMany({ where: { guildId, receiverId: userId } });
-  broadcastDashboardStateChange(guildId, REPUTATION_REALTIME_REASON);
-  return count;
-}
-
-/** Remet à zéro tout le serveur. Rend les membres qui avaient des points, pour leur retirer leurs paliers. */
-export async function resetGuildReputation(guildId: string): Promise<{ count: number; receiverIds: string[] }> {
-  const receivers = await prisma.reputationVote.groupBy({ by: ['receiverId'], where: { guildId } });
-  const { count } = await prisma.reputationVote.deleteMany({ where: { guildId } });
-  broadcastDashboardStateChange(guildId, REPUTATION_REALTIME_REASON);
-  return { count, receiverIds: receivers.map((row) => row.receiverId) };
 }
 
 export interface MemberReputationSummary {

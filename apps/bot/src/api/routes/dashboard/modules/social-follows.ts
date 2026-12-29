@@ -2,7 +2,6 @@ import { Hono } from 'hono';
 import type { Client } from 'discord.js';
 /** Routes dashboard du module `social-follows`. */
 import { type GithubRepoFailure, normalizeGithubBranch, normalizeGithubRepo, resolveGithubRepo } from '../../../../services/integrations/githubService.js';
-import { HF_KINDS, huggingFaceTargetExists, normalizeHuggingFaceTarget } from '../../../../services/integrations/huggingFaceService.js';
 import { getTwitchUserId, normalizeTwitchLogin } from '../../../../services/integrations/twitchService.js';
 import { resolveYoutubeChannel } from '../../../../services/integrations/youtubeService.js';
 import prisma from '../../../../utils/db.js';
@@ -17,7 +16,6 @@ import { auditUserOf, guildRoute, readBody, send } from '../../../hono/dashboard
  * qui suivrait cent dépôts l'épuiserait pour les autres.
  */
 const MAX_GITHUB_FOLLOWS = 15;
-const MAX_HUGGINGFACE_FOLLOWS = 25;
 const MAX_MESSAGE_LENGTH = 500;
 
 /** Seul `not_found` est imputable à la saisie : le reste vient de GitHub ou de notre jeton. */
@@ -236,60 +234,6 @@ export function createSocialFollowsRouter(client: Client) {
     } catch (err: unknown) {
       logger.error('SocialFollowsAPI', `Error adding github follow: ${errorMessage(err)}`);
       return send(c, { error: "Erreur lors de l'ajout du suivi GitHub" }, 500);
-    }
-  });
-
-  router.post(`${base}/social-follows/huggingface`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const auditUser = auditUserOf(c);
-    try {
-      const body = await readBody<{
-        kind: string;
-        target: string;
-        discordChannelId?: string | null;
-        mention?: string | null;
-        message?: string | null;
-      }>(c);
-      const kind = HF_KINDS.find((k) => k === body?.kind);
-      const parsed = body && kind ? normalizeHuggingFaceTarget(body.target ?? '', kind) : null;
-      if (!body || !parsed) {
-        return send(c, { error: 'Cible Hugging Face invalide : indique owner/nom, un auteur ou une URL du Hub' }, 400);
-      }
-
-      const where = { guildId_kind_target: { guildId, kind: parsed.kind, target: parsed.target } };
-      const existing = await prisma.huggingFaceFollow.findUnique({ where });
-      if (!existing && (await prisma.huggingFaceFollow.count({ where: { guildId } })) >= MAX_HUGGINGFACE_FOLLOWS) {
-        return send(c, { error: `Un serveur peut avoir au plus ${MAX_HUGGINGFACE_FOLLOWS} suivis Hugging Face` }, 400);
-      }
-      if (!existing && !(await huggingFaceTargetExists(parsed.kind, parsed.target))) {
-        return send(c, { error: 'Introuvable sur Hugging Face, ou privé' }, 400);
-      }
-
-      const settings = {
-        discordChannelId: body.discordChannelId || null,
-        mention: normalizeRoleMention(body.mention),
-        message: followMessage(body.message),
-      };
-      const follow = await prisma.huggingFaceFollow.upsert({
-        where,
-        create: { guildId, kind: parsed.kind, target: parsed.target, ...settings },
-        update: settings,
-      });
-
-      await pushAudit(guildId, {
-        user: auditUser,
-        action: 'Hugging Face Follow',
-        context: getGuildName(client, guildId),
-        module: 'Hugging Face',
-        eventType: 'Manuel',
-        details: `Suivi Hugging Face ${parsed.kind} "${parsed.target}" ajouté/mis à jour.`,
-        channelId: null
-      });
-
-      return send(c, follow);
-    } catch (err: unknown) {
-      logger.error('SocialFollowsAPI', `Error adding huggingface follow: ${errorMessage(err)}`);
-      return send(c, { error: "Erreur lors de l'ajout du suivi Hugging Face" }, 500);
     }
   });
 

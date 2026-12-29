@@ -87,7 +87,7 @@ impl Shield {
     }
 }
 
-/// The switches of emergency: their address at the bot, and their label.
+/// The switches of emergency: their address, and their label.
 const SWITCHES: [(&str, &str); 4] = [
     ("raidmode", "arx_raid_mode"),
     ("joinlock", "arx_join_lock"),

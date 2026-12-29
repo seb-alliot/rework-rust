@@ -170,7 +170,7 @@ impl<'a> Card<'a> {
             bar: (each.score() as f64 / most * 100.0).round(),
             enabled: each.enabled,
             switch_label: text_with("tkm2_toggle", &name),
-            edit: format!("{tab}&article={}", urlencoding::encode(&each.id)),
+            edit: format!("{tab}&article={}", runique::urlencoding::encode(&each.id)),
             deletion: deletes.then(|| text_with("kbl_delete_desc", &name)),
         }
     }

@@ -8,7 +8,7 @@ mod staff_dates;
 
 use std::{borrow::Cow, future::Future};
 
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::{ABSENCES, named_staff::Named};

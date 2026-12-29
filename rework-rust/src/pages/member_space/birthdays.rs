@@ -1,11 +1,11 @@
 //! The birthdays of the member, one a server.
-use runique::{axum::http::Method, http::request::Request as Page, prelude::*};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
-    member::{Member, answer, failed, nothing, part_of_address},
+    member::{Member, answer, failed, nothing},
     texts::TEXTS,
 };
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     economy::page_writes::{answer_of_write, sent_form_values},
     visit::member_visit::render_page,
@@ -13,7 +13,7 @@ use dashboard_frame::{
 use forms_user::BirthdayDate;
 use guild_core::user::birthdays;
 use tools::{
-    answers::{refusal_texts::refused_by_bot, route_answers::path_with},
+    answers::route_answers::{path_with, read_long_answer},
     forms::htmx_forms::check_token,
     writing::{
         clock::month_names,
@@ -23,7 +23,6 @@ use tools::{
 };
 
 const TEMPLATE: &str = "pages/member_space/_birthdays.html";
-const ALL: &str = "/api/user/me/birthdays";
 
 /// `GET /api/user/me/birthdays`
 #[derive(Deserialize)]
@@ -68,8 +67,12 @@ struct Shown {
 }
 
 /// `GET /me/birthdays`
-pub async fn show(member: Member, request: Page) -> Response {
-    let Ok(saved) = member.read::<Saved>(ALL).await else {
+pub async fn show(
+    Extension(engine): Extension<AEngine>,
+    member: Member,
+    request: Page,
+) -> Response {
+    let Some(saved) = saved_dates(engine, &member).await else {
         return nothing();
     };
     if saved.guilds.is_empty() {
@@ -78,17 +81,30 @@ pub async fn show(member: Member, request: Page) -> Response {
     drawn(request, saved)
 }
 
+async fn saved_dates(engine: AEngine, member: &Member) -> Option<Saved> {
+    read_long_answer(birthdays::read(Extension(engine), member.signed_in())).await
+}
+
 /// `POST /me/birthdays/{guild_id}/save`: the page takes the line of the server from the
 /// answer.
-pub async fn save(member: Member, request: Page) -> Response {
+pub async fn save(
+    Extension(engine): Extension<AEngine>,
+    member: Member,
+    request: Page,
+) -> Response {
     let written = async {
         let sent = sent_form_values::<BirthdayDate>(&request).await?;
-        let path = format!("{ALL}/{}", part_of_address(&request, "guild_id"));
-        let saved = member.send(Method::PUT, &path, &sent).await;
-        saved.map_err(refused_by_bot)
+        let server = path_with("guild_id", request.get_path("guild_id").unwrap_or_default())?;
+        answer_of_write(birthdays::save(
+            Extension(engine.clone()),
+            member.signed_in(),
+            server,
+            JsonBody(sent),
+        ))
+        .await
     };
     let written = written.await.map(|_| ());
-    written_then_drawn(member, request, written, "me_saved").await
+    written_then_drawn(engine, member, request, written, "me_saved").await
 }
 
 /// `POST /me/birthdays/{guild_id}/remove`
@@ -100,15 +116,16 @@ pub async fn remove(
     let written = async {
         check_token(&request)?;
         let server = path_with("guild_id", request.get_path("guild_id").unwrap_or_default())?;
-        let removed = birthdays::remove(Extension(engine), member.signed_in(), server);
+        let removed = birthdays::remove(Extension(engine.clone()), member.signed_in(), server);
         let removed = answer_of_write(removed).await;
         removed.map_err(|_| failed(StatusCode::BAD_REQUEST, "me_save_error"))
     };
     let written = written.await.map(|_| ());
-    written_then_drawn(member, request, written, "me_bday_removed").await
+    written_then_drawn(engine, member, request, written, "me_bday_removed").await
 }
 
 async fn written_then_drawn(
+    engine: AEngine,
     member: Member,
     request: Page,
     written: Result<(), Failure>,
@@ -116,8 +133,8 @@ async fn written_then_drawn(
 ) -> Response {
     let written = match written {
         Ok(()) => {
-            let saved = member.read::<Saved>(ALL).await;
-            saved.map_err(|status| failed(status, "common_error"))
+            let saved = saved_dates(engine, &member).await;
+            saved.ok_or_else(|| failed(StatusCode::BAD_GATEWAY, "common_error"))
         }
         Err(failure) => Err(failure),
     };

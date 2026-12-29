@@ -1,7 +1,7 @@
 //! `PATCH /reputation/config`: how many thanks a day, what they earn, who may
 //! give them and the roles the points bring.
+use runique::sea_orm::{ActiveValue, TransactionTrait};
 use runique::{prelude::*, translation::t};
-use sea_orm::{ActiveValue, TransactionTrait};
 
 use super::{
     REPUTATION,

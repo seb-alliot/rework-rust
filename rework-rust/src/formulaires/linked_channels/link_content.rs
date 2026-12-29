@@ -1,5 +1,5 @@
 //! `POST /dashboard/{guild_id}/channel-links/{link_id}`: the name of a link, and what
-//! goes from one channel to the others. The bot writes it: it keeps the links in memory.
+//! goes from one channel to the others.
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
@@ -32,7 +32,7 @@ const RELAYS: [(&str, &str); 7] = [
 impl LinkContent {
     pub const NAME: &'static str = "link_content";
 
-    /// What the bot's route reads: no name is `null`. Its `/link list` shows an empty
+    /// What the route reads: no name is `null`. Its `/link list` shows an empty
     /// one as it is, where it names a link that has none.
     pub fn body(&self) -> Value {
         let mut body = json!({ "name": id_sent(&self.form, "name") });

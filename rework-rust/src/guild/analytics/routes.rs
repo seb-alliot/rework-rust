@@ -4,16 +4,25 @@ use runique::prelude::*;
 use super::{advanced, predictions, pulse};
 use crate::{
     activity::{
-        activity_breakdown, activity_by_hour, activity_heatmap, activity_rankings, commands,
-        engagement, member_activity, period_comparison,
+        activity_breakdown, activity_by_day, activity_by_hour, activity_heatmap, activity_rankings,
+        commands, engagement, member_activity, period_comparison,
     },
-    channels::{category_sheet, channel_health, channel_tree},
-    conversation::{climate, concentration, response_times, rising_words},
+    channels::{category_sheet, channel_health, channel_sheet, channel_tree, role_menu_clicks},
+    conversation::{
+        climate, concentration, interactions, network, posted_content, response_times, rising_words,
+    },
     headcount::{
-        growth_and_retention, growth_sources, live_counts, members_overview, newcomer_cohorts,
+        arrival_funnel, boosts, growth_and_retention, growth_sources, invitations, life_cycle,
+        live_counts, members_overview, newcomer_cohorts,
     },
-    kept::{alerts, annotations, report_schedules, saved_views},
+    kept::{
+        alerts, annotations,
+        report_schedules::{self, sent_report},
+        saved_views, shared_report,
+    },
+    period_summary::whole,
     reading::{filter_choices, questions},
+    tagged_servers::{insights, sheet, wearers},
     team::{moderation_trends, staff_response},
 };
 
@@ -22,15 +31,13 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/members/live-counts" => get(live_counts::read), name = "members_live_counts",
         "/api/dashboard/guilds/{guild_id}/analytics/views" => get(saved_views::read).post(saved_views::save), name = "analytics_views",
         "/api/dashboard/guilds/{guild_id}/analytics/views/{id}" => delete(saved_views::remove), name = "analytics_view",
-        // The bot lists the notes: it puts Discord names on them.
         "/api/dashboard/guilds/{guild_id}/analytics/annotations" => post(annotations::add).get(annotations::read), name = "analytics_annotations",
         "/api/dashboard/guilds/{guild_id}/analytics/annotations/{id}" => delete(annotations::remove), name = "analytics_annotation",
         "/api/dashboard/guilds/{guild_id}/analytics/alerts" => get(alerts::read).post(alerts::add), name = "analytics_alerts",
         "/api/dashboard/guilds/{guild_id}/analytics/alerts/{id}" => put(alerts::change).delete(alerts::remove), name = "analytics_alert",
-        // `reports/{id}/test`, which sends one now, stays with the bot.
         "/api/dashboard/guilds/{guild_id}/analytics/reports" => get(report_schedules::read).post(report_schedules::add), name = "analytics_reports",
         "/api/dashboard/guilds/{guild_id}/analytics/reports/{id}" => put(report_schedules::change).delete(report_schedules::remove), name = "analytics_report",
-        // The statistics that need every member at once, with their roles or their status, stay with the bot.
+        "/api/dashboard/guilds/{guild_id}/analytics/reports/{id}/test" => post(sent_report::send), name = "analytics_report_test",
         "/api/dashboard/guilds/{guild_id}/analytics/heatmap" => get(activity_heatmap::read), name = "analytics_heatmap",
         "/api/dashboard/guilds/{guild_id}/analytics/weekly-comparison" => get(period_comparison::read), name = "analytics_period_comparison",
         "/api/dashboard/guilds/{guild_id}/analytics/growth-retention" => get(growth_and_retention::read), name = "analytics_growth",
@@ -38,6 +45,21 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/analytics/correlation" => get(member_activity::read_all), name = "analytics_correlation",
         "/api/dashboard/guilds/{guild_id}/analytics/insights/words" => get(rising_words::read), name = "analytics_rising_words",
         "/api/dashboard/guilds/{guild_id}/analytics/advanced" => get(advanced::read), name = "analytics_advanced",
+        "/api/dashboard/guilds/{guild_id}/analytics/content" => get(posted_content::read), name = "analytics_content",
+        "/api/dashboard/guilds/{guild_id}/analytics/activity" => get(activity_by_day::read), name = "analytics_by_day",
+        "/api/dashboard/guilds/{guild_id}/analytics/audience/funnel" => get(arrival_funnel::read), name = "analytics_funnel",
+        "/api/dashboard/guilds/{guild_id}/analytics/audience/lifecycle" => get(life_cycle::read), name = "analytics_lifecycle",
+        "/api/dashboard/guilds/{guild_id}/analytics/conversation/network" => get(network::read), name = "analytics_network",
+        "/api/dashboard/guilds/{guild_id}/analytics/reaction-roles/stats" => get(role_menu_clicks::read), name = "analytics_role_menus",
+        "/api/dashboard/guilds/{guild_id}/analytics/boosts" => get(boosts::read), name = "analytics_boosts",
+        "/api/dashboard/guilds/{guild_id}/analytics/server-tags" => get(wearers::read), name = "analytics_server_tags",
+        "/api/dashboard/guilds/{guild_id}/analytics/servers/{server_id}" => get(sheet::read), name = "analytics_tagged_server",
+        "/api/dashboard/guilds/{guild_id}/analytics/servers/{server_id}/insights" => get(insights::read), name = "analytics_tagged_server_insights",
+        "/api/dashboard/guilds/{guild_id}/analytics" => get(whole::read), name = "analytics",
+        "/api/dashboard/guilds/{guild_id}/analytics/invites" => get(invitations::read), name = "analytics_invites",
+        "/api/dashboard/guilds/{guild_id}/analytics/channels/{channel_id}" => get(channel_sheet::read), name = "analytics_channel",
+        "/api/dashboard/guilds/{guild_id}/analytics/interactions" => get(interactions::read), name = "analytics_interactions",
+        "/api/dashboard/guilds/{guild_id}/analytics/share" => post(shared_report::share), name = "analytics_share",
         "/api/dashboard/guilds/{guild_id}/analytics/activity/hourly" => get(activity_by_hour::read), name = "analytics_by_hour",
         "/api/dashboard/guilds/{guild_id}/analytics/activity/rankings" => get(activity_rankings::read), name = "analytics_rankings",
         "/api/dashboard/guilds/{guild_id}/analytics/activity/breakdown" => get(activity_breakdown::read), name = "analytics_breakdown",

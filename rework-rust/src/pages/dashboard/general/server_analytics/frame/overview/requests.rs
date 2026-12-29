@@ -1,5 +1,5 @@
-//! What the views ask the bot for.
-use chrono_tz::Tz;
+//! What the views read.
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::{
@@ -15,7 +15,7 @@ use guild_analytics::{
 };
 use tools::answers::route_answers::{query_in, read_answer};
 
-/// Where the bot is asked and what the card may do.
+/// Who reads, over what, and what the card may do.
 pub struct Ask<'a> {
     pub visit: &'a Visit,
     pub settings: &'a Settings,
@@ -62,7 +62,7 @@ pub async fn read_on_demand(ask: &Ask<'_>, needs: Needs) -> (Option<Hourly>, Opt
         if needs.hourly {
             let path = format!(
                 "/analytics/activity/hourly?{query}&tz={}",
-                urlencoding::encode(ask.zone.name())
+                runique::urlencoding::encode(ask.zone.name())
             );
             read_answer::<Hourly>(async {
                 activity_by_hour::read(
@@ -88,7 +88,6 @@ pub async fn read_on_demand(ask: &Ask<'_>, needs: Needs) -> (Option<Hourly>, Opt
                         ask.visit.engine(),
                         ask.visit.member.clone(),
                         query_in(&path)?,
-                        ask.visit.request_to(&path),
                     )
                     .await
                 })
@@ -119,17 +118,25 @@ pub async fn read_legacy_as<T: for<'de> Deserialize<'de>>(ask: &Ask<'_>) -> Opti
     .await
 }
 
-/// The bot's own answer, for what it alone knows: who holds the server's tag,
-/// and the members of each role.
-pub async fn read_legacy_of_bot(ask: &Ask<'_>) -> Option<Legacy> {
-    ask.visit.ask_bot(&legacy_path(ask)).await
+/// The same with who holds the server's tag, and the members of each role.
+pub async fn read_whole_legacy(ask: &Ask<'_>) -> Option<Legacy> {
+    let path = legacy_path(ask);
+    read_answer(async {
+        period_summary::whole::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&path)?,
+        )
+        .await
+    })
+    .await
 }
 
 fn legacy_path(ask: &Ask<'_>) -> String {
     let mut path = format!(
         "/analytics?{}&tz={}",
         ask.settings.period_query(),
-        urlencoding::encode(ask.zone.name())
+        runique::urlencoding::encode(ask.zone.name())
     );
     if !ask.settings.is_custom() && ask.settings.days() == 1 {
         path.push_str("&granularity=30");

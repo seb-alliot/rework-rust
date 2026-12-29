@@ -11,7 +11,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("welcome_configs"))
-                    .add_column(ColumnDef::new(Alias::new("welcomeLayout")).string().not_null().default("TEXT"))
+                    .add_column(
+                        ColumnDef::new(Alias::new("welcomeLayout"))
+                            .string()
+                            .not_null()
+                            .default("TEXT"),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -20,7 +25,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("welcome_configs"))
-                    .add_column(ColumnDef::new(Alias::new("welcomeCardBackground")).string().not_null().default("KOTBO"))
+                    .add_column(
+                        ColumnDef::new(Alias::new("welcomeCardBackground"))
+                            .string()
+                            .not_null()
+                            .default("KOTBO"),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -29,7 +39,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("welcome_configs"))
-                    .add_column(ColumnDef::new(Alias::new("welcomeCardColor")).string().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("welcomeCardColor"))
+                            .string()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -38,7 +52,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("welcome_configs"))
-                    .add_column(ColumnDef::new(Alias::new("welcomeExtraMessages")).array(ColumnType::Text).null().default("{}"))
+                    .add_column(
+                        ColumnDef::new(Alias::new("welcomeExtraMessages"))
+                            .array(ColumnType::Text)
+                            .null()
+                            .default("{}"),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -47,7 +66,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("welcome_configs"))
-                    .add_column(ColumnDef::new(Alias::new("welcomePingMember")).boolean().not_null().default(true))
+                    .add_column(
+                        ColumnDef::new(Alias::new("welcomePingMember"))
+                            .boolean()
+                            .not_null()
+                            .default(true),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -56,7 +80,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("welcome_configs"))
-                    .add_column(ColumnDef::new(Alias::new("welcomeButtons")).json().not_null().default(runique_cli::migration::runtime::text_default(manager, "[]")))
+                    .add_column(
+                        ColumnDef::new(Alias::new("welcomeButtons"))
+                            .json()
+                            .not_null()
+                            .default(runique_cli::migration::runtime::text_default(manager, "[]")),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -65,7 +94,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("welcome_configs"))
-                    .add_column(ColumnDef::new(Alias::new("welcomeDeleteOnLeave")).boolean().not_null().default(false))
+                    .add_column(
+                        ColumnDef::new(Alias::new("welcomeDeleteOnLeave"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -73,19 +107,46 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_column(manager, "welcome_configs", "welcomeDeleteOnLeave").await?;
+        runique_cli::migration::runtime::drop_column(
+            manager,
+            "welcome_configs",
+            "welcomeDeleteOnLeave",
+        )
+        .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "welcome_configs", "welcomeButtons").await?;
+        runique_cli::migration::runtime::drop_column(manager, "welcome_configs", "welcomeButtons")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "welcome_configs", "welcomePingMember").await?;
+        runique_cli::migration::runtime::drop_column(
+            manager,
+            "welcome_configs",
+            "welcomePingMember",
+        )
+        .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "welcome_configs", "welcomeExtraMessages").await?;
+        runique_cli::migration::runtime::drop_column(
+            manager,
+            "welcome_configs",
+            "welcomeExtraMessages",
+        )
+        .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "welcome_configs", "welcomeCardColor").await?;
+        runique_cli::migration::runtime::drop_column(
+            manager,
+            "welcome_configs",
+            "welcomeCardColor",
+        )
+        .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "welcome_configs", "welcomeCardBackground").await?;
+        runique_cli::migration::runtime::drop_column(
+            manager,
+            "welcome_configs",
+            "welcomeCardBackground",
+        )
+        .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "welcome_configs", "welcomeLayout").await?;
+        runique_cli::migration::runtime::drop_column(manager, "welcome_configs", "welcomeLayout")
+            .await?;
         Ok(())
     }
 }

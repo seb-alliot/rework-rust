@@ -1,7 +1,7 @@
 //! `POST …/channels-management/sticky`: a message the bot posts again to keep it the
 //! last of its channel. By hand: the bot posts it as it is saved, and says when
 //! Discord doesn't take it.
-use chrono::{NaiveDateTime, SecondsFormat};
+use runique::chrono::{NaiveDateTime, SecondsFormat};
 use runique::{
     prelude::{
         serde_json::{Value, json},

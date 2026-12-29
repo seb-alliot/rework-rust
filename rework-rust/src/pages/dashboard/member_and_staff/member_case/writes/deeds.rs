@@ -14,6 +14,7 @@ use super::{
 use crate::member_case::Tab;
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
+    community::bot_deeds::done_by,
     moderation::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit},
 };
@@ -22,9 +23,10 @@ use guild_members::{
     double_accounts,
     formulaires::{LinkedAccount, MemberAction, ModeratorNote},
     member_file::moderator_note,
+    staff_actions,
 };
 use guild_moderation::written_reports::report_changes;
-use guild_reputation::formulaires::PointsAdjustment;
+use guild_reputation::{formulaires::PointsAdjustment, staff_changes};
 use page_sanctions as sanctions;
 use tools::{
     answers::route_answers::{path_of, path_with, read_answer_or_why},
@@ -47,9 +49,8 @@ pub async fn moderate(
         Ok(form) => {
             let form = form.into_form();
             let kind = form.kind();
-            let path = format!("/members/{}/actions", place.id);
-            let done = visit.send_to_bot(Method::POST, &path, &form.body()).await;
-            done.map_err(from_bot).map(|answer| {
+            let done = staff_actions::act(&engine, &visit.member, &place.id, &form.body()).await;
+            done.map(|answer| {
                 let named = [("action", kind.as_str())];
                 // Done on Discord, but not kept in their record.
                 if answer["recordFailed"].as_bool().unwrap_or_default() {
@@ -72,10 +73,12 @@ pub async fn ask_verification(
     let Some(place) = Place::of(&visit, &request) else {
         return Ok(unknown());
     };
-    let path = format!("/members/{}/actions", place.id);
     let body = json!({ "type": "REQUEST_VERIFICATION", "reason": text("mcm_verif_reason") });
-    let written = ask_bot(&visit, &request, &path, &body).await;
-    let said = written.map(|()| Said::Done(text("mcm_verif_sent")));
+    let asked = async {
+        check_action(&request).await?;
+        staff_actions::act(&engine, &visit.member, &place.id, &body).await
+    };
+    let said = asked.await.map(|_| Said::Done(text("mcm_verif_sent")));
     answer(&engine, &visit, request, place, said).await
 }
 
@@ -89,13 +92,19 @@ pub async fn reset_reputation(
         return Ok(unknown());
     };
     let body = json!({ "scope": "member", "userId": place.id });
-    let written = ask_bot(&visit, &request, "/reputation/reset", &body).await;
+    let written = match check_action(&request).await {
+        Err(why) => Err(why),
+        Ok(()) => {
+            let member = visit.member.clone();
+            done_by(staff_changes::reset(visit.engine(), member, JsonBody(body))).await
+        }
+    };
     answer(
         &engine,
         &visit,
         request,
         place,
-        written.map(|()| Said::Nothing),
+        written.map(|_| Said::Nothing),
     )
     .await
 }
@@ -114,20 +123,13 @@ pub async fn adjust_reputation(
         Err(form) => Err(why_refused(form.forms())),
         Ok(form) => {
             let body = form.into_form().body_for(&place.id);
-            let path = "/reputation/adjustments";
-            let answer = visit.send_to_bot(Method::POST, path, &body).await;
-            answer
-                .map(|_| Said::Done(text("api_ok_adjust_reputation")))
-                .map_err(from_bot)
+            let member = visit.member.clone();
+            let given = staff_changes::adjust(visit.engine(), member, JsonBody(body));
+            let given = done_by(given).await;
+            given.map(|_| Said::Done(text("api_ok_adjust_reputation")))
         }
     };
     answer(&engine, &visit, request, place, written).await
-}
-
-async fn ask_bot(visit: &Visit, request: &Page, path: &str, body: &Value) -> Result<(), Failure> {
-    check_action(request).await?;
-    let answer = visit.send_to_bot(Method::POST, path, body).await;
-    answer.map(|_| ()).map_err(from_bot)
 }
 
 /// `POST /members/{user_id}/case/note`: what the moderators know of them.
@@ -224,7 +226,7 @@ pub async fn change_report(
     let changed = sanctions::change_report(&engine, &visit, &request).await;
     if let Ok(Some(sanction)) = &changed {
         place.tab = Some(Tab::Sanctions.id().to_string());
-        place.query = format!("sanction={}", urlencoding::encode(sanction));
+        place.query = format!("sanction={}", runique::urlencoding::encode(sanction));
     }
     let said = changed.map(|_| Said::Done(text("sc_report_updated")));
     answer(&engine, &visit, request, place, said).await

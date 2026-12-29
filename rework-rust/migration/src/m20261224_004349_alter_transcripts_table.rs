@@ -11,7 +11,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("transcripts"))
-                    .add_column(ColumnDef::new(Alias::new("kind")).string().not_null().default("messages"))
+                    .add_column(
+                        ColumnDef::new(Alias::new("kind"))
+                            .string()
+                            .not_null()
+                            .default("messages"),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -57,7 +62,12 @@ impl MigrationTrait for Migration {
                 .alter_table(
                     Table::alter()
                         .table(Alias::new("transcripts"))
-                        .add_column(ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()))
+                        .add_column(
+                            ColumnDef::new(Alias::new("updatedAt"))
+                                .date_time()
+                                .not_null()
+                                .default(Expr::current_timestamp()),
+                        )
                         .to_owned(),
                 )
                 .await?;
@@ -83,7 +93,13 @@ impl MigrationTrait for Migration {
         runique_cli::migration::runtime::rebuild_table(
             manager,
             "transcripts",
-            vec![ColumnDef::new(Alias::new("updatedAt")).date_time().not_null().default(Expr::current_timestamp()).to_owned()],
+            vec![
+                ColumnDef::new(Alias::new("updatedAt"))
+                    .date_time()
+                    .not_null()
+                    .default(Expr::current_timestamp())
+                    .to_owned(),
+            ],
         )
         .await?;
 
@@ -91,7 +107,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("transcripts"))
-                    .add_column(ColumnDef::new(Alias::new("revision")).integer().not_null().default(1))
+                    .add_column(
+                        ColumnDef::new(Alias::new("revision"))
+                            .integer()
+                            .not_null()
+                            .default(1),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -101,7 +122,12 @@ impl MigrationTrait for Migration {
                 .alter_table(
                     Table::alter()
                         .table(Alias::new("transcripts"))
-                        .add_column(ColumnDef::new(Alias::new("shareToken")).string().null().unique_key())
+                        .add_column(
+                            ColumnDef::new(Alias::new("shareToken"))
+                                .string()
+                                .null()
+                                .unique_key(),
+                        )
                         .to_owned(),
                 )
                 .await?;
@@ -118,7 +144,13 @@ impl MigrationTrait for Migration {
         runique_cli::migration::runtime::rebuild_table(
             manager,
             "transcripts",
-            vec![ColumnDef::new(Alias::new("shareToken")).string().null().unique_key().to_owned()],
+            vec![
+                ColumnDef::new(Alias::new("shareToken"))
+                    .string()
+                    .null()
+                    .unique_key()
+                    .to_owned(),
+            ],
         )
         .await?;
 
@@ -126,7 +158,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("transcripts"))
-                    .add_column(ColumnDef::new(Alias::new("shareExpiresAt")).date_time().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("shareExpiresAt"))
+                            .date_time()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -135,7 +171,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("transcripts"))
-                    .add_column(ColumnDef::new(Alias::new("shareRequireLogin")).boolean().not_null().default(false))
+                    .add_column(
+                        ColumnDef::new(Alias::new("shareRequireLogin"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -165,13 +206,25 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "transcripts", "transcripts_sourceId_idx").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "transcripts",
+            "transcripts_sourceId_idx",
+        )
+        .await?;
 
-        runique_cli::migration::runtime::drop_index(manager, "transcripts", "transcripts_guildId_kind_createdAt_idx").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "transcripts",
+            "transcripts_guildId_kind_createdAt_idx",
+        )
+        .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "transcripts", "shareRequireLogin").await?;
+        runique_cli::migration::runtime::drop_column(manager, "transcripts", "shareRequireLogin")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "transcripts", "shareExpiresAt").await?;
+        runique_cli::migration::runtime::drop_column(manager, "transcripts", "shareExpiresAt")
+            .await?;
 
         runique_cli::migration::runtime::drop_column(manager, "transcripts", "shareToken").await?;
 

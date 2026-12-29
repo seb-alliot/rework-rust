@@ -3,8 +3,8 @@
 //! even inside a network.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::Value;
+use runique::sea_orm::{ActiveValue, DerivePartialModel};
 use runique::{http::request::Request as Page, prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::{ActiveValue, DerivePartialModel};
 
 use super::{enter, record_write};
 use crate::formulaires::{DisciplineSettings, StaffPlaces};

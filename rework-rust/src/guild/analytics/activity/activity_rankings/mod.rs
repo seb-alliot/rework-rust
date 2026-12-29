@@ -3,10 +3,7 @@
 mod channel_ranking;
 mod ranking;
 
-use runique::{
-    axum::{body::Body, http},
-    prelude::*,
-};
+use runique::prelude::*;
 
 use super::counters::{Counter, Metric};
 use crate::{
@@ -16,7 +13,6 @@ use crate::{
         scope::Scope,
     },
 };
-use base_bot::relay::forward_to_bot;
 use base_web::response::Failure;
 use guild_core::access::InGuild;
 use ranking::{RankedItem, Ranking};
@@ -43,21 +39,16 @@ pub struct ShownRankings<'a> {
 }
 
 /// `GET /analytics/activity/rankings?dimension=&metric=&limit=&includeBots=`.
-/// Filtered by role, tag or tenure, it is the bot's to answer.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
     Query(mut asked): Query<Asked>,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_to_read(db, &member, &mut asked).await?;
     let guild_id = member.guild_id.as_str();
     let range = Range::asked(&asked);
     let scope = Scope::asked(db, guild_id, &asked).await?;
-    if scope.is_by_group {
-        return Ok(forward_to_bot(request).await);
-    }
     let metric = Metric::asked(&asked);
     let of_channels = text_asked(&asked, "dimension") == Some("channels");
     let dimension = if of_channels { "channels" } else { "members" };

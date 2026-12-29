@@ -1,6 +1,6 @@
 //! `POST /dashboard/{guild_id}/planning/new/task`: a task, with its day or left for
 //! later.
-use chrono::NaiveDateTime;
+use runique::chrono::NaiveDateTime;
 use runique::prelude::{
     serde_json::{Value, json},
     *,

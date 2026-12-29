@@ -3,6 +3,7 @@
 //! given; a mail relay hands over the messages sent to the server's address.
 //! The staff reads and answers them from the dashboard.
 mod received_mail;
+pub mod shown;
 mod web_form;
 
 use runique::{

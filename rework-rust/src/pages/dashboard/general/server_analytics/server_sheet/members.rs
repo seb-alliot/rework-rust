@@ -17,7 +17,7 @@ const SIMILAR: std::ops::Range<f64> = 0.85..1.15;
 
 #[derive(Serialize)]
 pub struct MembersTab {
-    /// `None` when the bot didn't answer.
+    /// `None` when it couldn't be read.
     figures: Option<Vec<Figure>>,
     /// Empty when nobody wears the tag any more.
     comparisons: Vec<Comparison>,

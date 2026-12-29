@@ -5,7 +5,7 @@ use runique::{
     axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
 };
 
-use super::{MODULE, PATH, builder_of, is_form_id, texts};
+use super::{MODULE, PATH, builder_of, is_form_id, saved_form, texts};
 use base_settings::SETTINGS;
 use base_web::response::Failure;
 use dashboard_frame::{
@@ -111,7 +111,7 @@ struct BuilderPage {
     is_off: bool,
     module: PageModule,
     forms: String,
-    /// `None` when the bot doesn't answer.
+    /// `None` when it can't be read.
     content: Option<Content>,
     text: &'static Texts,
 }
@@ -207,8 +207,7 @@ pub async fn save_content(OwnVisit(visit): OwnVisit, request: Page) -> Result<Re
         Ok(form) => form.into_form(),
         Err(form) => return Ok(refused(&request, why_refused(form.forms()), &back).await),
     };
-    let path = format!("/custom-forms/{id}");
-    match visit.send_to_bot(Method::PATCH, &path, &form.body()).await {
+    match saved_form::change(&visit, &id, form.body()).await {
         Err(refusal) => Ok(refused(&request, from_bot(refusal), &back).await),
         Ok(_) if is_from_htmx(&request.headers) => Ok(StatusCode::NO_CONTENT.into_response()),
         Ok(_) => Ok(Redirect::to(&back).into_response()),

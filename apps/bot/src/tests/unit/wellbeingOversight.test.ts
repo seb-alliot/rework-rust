@@ -9,14 +9,10 @@ import {
 import {
   CLOSED_CASE_RETENTION_DAYS,
   PURGE_NOTICE_DAYS,
-  PURGE_REQUEST_HOURS,
   casePurgeDate,
-  purgeApprovalError,
   purgeNoticeCutoff,
-  purgeRequestPending,
   purgeWarnedCutoff,
 } from '../../services/staff/wellbeingRetentionPolicy';
-import { wellbeingCellStats } from '../../services/staff/wellbeingWorkloadPolicy';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date('2026-11-25T12:00:00Z');
@@ -46,32 +42,6 @@ describe('effacement annoncé des dossiers fermés', () => {
     const text = alertText('PURGE_SOON', { actorId: '', caseCount: 3 });
     expect(text).toContain('3');
     expect(text).toContain('7');
-  });
-});
-
-describe('effacement anticipé à deux clés', () => {
-  const trashed = { deletedAt: daysAgo(2), purgeRequestedById: 'a', purgeRequestedAt: new Date(NOW.getTime() - 3_600_000) };
-
-  test('une autre personne de la cellule valide la demande', () => {
-    expect(purgeApprovalError(trashed, 'b', NOW)).toBeNull();
-  });
-
-  test("l'auteur de la demande ne la valide pas lui-même", () => {
-    expect(purgeApprovalError(trashed, 'a', NOW)).toBe('self');
-  });
-
-  test("une demande en cours ne peut pas être remplacée, une demande échue si", () => {
-    expect(purgeRequestPending(trashed, NOW)).toBe(true);
-    const old = new Date(NOW.getTime() - PURGE_REQUEST_HOURS * 3_600_000);
-    expect(purgeRequestPending({ ...trashed, purgeRequestedAt: old }, NOW)).toBe(false);
-    expect(purgeRequestPending({ ...trashed, purgeRequestedById: null, purgeRequestedAt: null }, NOW)).toBe(false);
-  });
-
-  test('rien à valider sans demande, hors corbeille ou après le délai', () => {
-    expect(purgeApprovalError({ ...trashed, purgeRequestedById: null, purgeRequestedAt: null }, 'b', NOW)).toBe('not_requested');
-    expect(purgeApprovalError({ ...trashed, deletedAt: null }, 'b', NOW)).toBe('not_trashed');
-    const old = new Date(NOW.getTime() - PURGE_REQUEST_HOURS * 3_600_000);
-    expect(purgeApprovalError({ ...trashed, purgeRequestedAt: old }, 'b', NOW)).toBe('expired');
   });
 });
 
@@ -107,41 +77,3 @@ describe('revue périodique des accès', () => {
   });
 });
 
-describe('bilan de la cellule', () => {
-  const at = (days: number) => daysAgo(days);
-  const cases = [
-    { status: 'OPEN', severity: 'CRITICAL', category: 'SIGNALEMENT', source: 'DISCORD', assigneeId: null, createdAt: at(2), events: [] },
-    {
-      status: 'MONITORING', severity: 'NORMAL', category: 'SOUTIEN', source: 'DISCORD', assigneeId: 'u1', createdAt: at(10),
-      events: [{ type: 'ASSIGNEE', toValue: 'u1', createdAt: new Date(at(10).getTime() + 4 * 3_600_000) }],
-    },
-    {
-      status: 'CLOSED', severity: 'HIGH', category: 'MEDIATION', source: 'DASHBOARD', assigneeId: 'u1', createdAt: at(50),
-      events: [{ type: 'STATUS', toValue: 'CLOSED', createdAt: at(5) }],
-    },
-  ];
-
-  test('compte ouverts et fermés sur trente jours, actifs et critiques sans référent', () => {
-    const stats = wellbeingCellStats(cases, NOW);
-    expect(stats.openedLast30).toBe(2);
-    expect(stats.closedLast30).toBe(1);
-    expect(stats.active).toBe(2);
-    expect(stats.criticalUnassigned).toBe(1);
-  });
-
-  test('répartit les dossiers actifs par catégorie', () => {
-    expect(wellbeingCellStats(cases, NOW).activeByCategory).toEqual({ SIGNALEMENT: 1, SOUTIEN: 1 });
-  });
-
-  test('délai médian de prise en charge des signalements, en heures', () => {
-    expect(wellbeingCellStats(cases, NOW).medianTriageHours).toBe(4);
-    expect(wellbeingCellStats([], NOW).medianTriageHours).toBeNull();
-  });
-
-  test('six mois glissants, du plus ancien au plus récent', () => {
-    const months = wellbeingCellStats(cases, NOW).months;
-    expect(months).toHaveLength(6);
-    expect(months[5]).toEqual({ month: '2026-11', opened: 2, closed: 1 });
-    expect(months[4]).toEqual({ month: '2026-10', opened: 1, closed: 0 });
-  });
-});

@@ -3,8 +3,8 @@
 //! Only its SHA-256 is kept: the key itself is given once, when it is made.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::TransactionTrait;
 use runique::{http::request::Request as Page, prelude::*};
-use sea_orm::TransactionTrait;
 
 use crate::{
     formulaires::{NewApiKey, usual_name},

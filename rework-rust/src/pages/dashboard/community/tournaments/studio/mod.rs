@@ -13,7 +13,7 @@ mod schema;
 mod settings;
 mod state;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{
     axum::extract::rejection::QueryRejection,
     prelude::{serde_json, *},

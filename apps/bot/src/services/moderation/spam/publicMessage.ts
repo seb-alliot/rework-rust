@@ -9,8 +9,6 @@ import * as m from '../../../lib/paraglide/messages.js';
 import type { BotLocale } from '../../../utils/i18n.js';
 import type { SpamAction } from './types.js';
 
-export const SPAM_PUBLIC_MESSAGE_MAX = 500;
-
 export type SpamPublicVars = { user: string; sanction: string; raison: string; duree: string };
 
 /** « 90 » → « 1 h 30 », « 45 » → « 45 min ». */

@@ -3,7 +3,6 @@
  * retirer, et quels détenteurs il ne peut pas sanctionner, avec la raison.
  * Sert l'écran « Hiérarchie » du dashboard et l'alerte de `/role info`.
  */
-import { PermissionFlagsBits, type Guild } from 'discord.js';
 
 /**
  * - `above_bot`   : placé au-dessus du rôle le plus haut de Kotbo ;
@@ -54,43 +53,3 @@ export type RoleHierarchyReport = {
   membersComplete: boolean;
 };
 
-export function analyzeRoleHierarchy(guild: Guild): RoleHierarchyReport {
-  const me = guild.members.me;
-  if (!me) {
-    return { bot: null, missing: { manageRoles: true, ban: true, kick: true, timeout: true }, blocked: [], unsanctionableMembers: 0, membersComplete: false };
-  }
-  const top = me.roles.highest;
-  const blocked: HierarchyBlockedRole[] = [];
-  for (const role of guild.roles.cache.values()) {
-    if (role.id === guild.id) continue;
-    const reasons = roleBlockReasons(role, top);
-    if (reasons.length === 0) continue;
-    blocked.push({
-      id: role.id,
-      name: role.name,
-      color: role.color,
-      position: role.position,
-      memberCount: role.members.size,
-      reasons,
-      blocksSanctions: role.position >= top.position && role.members.some((m) => m.id !== me.id),
-    });
-  }
-  blocked.sort((a, b) => b.position - a.position);
-
-  const unsanctionableMembers = guild.members.cache.filter(
-    (m) => m.id !== me.id && (m.id === guild.ownerId || m.roles.highest.position >= top.position),
-  ).size;
-
-  return {
-    bot: { roleId: top.id, roleName: top.name, position: top.position },
-    missing: {
-      manageRoles: !me.permissions.has(PermissionFlagsBits.ManageRoles),
-      ban: !me.permissions.has(PermissionFlagsBits.BanMembers),
-      kick: !me.permissions.has(PermissionFlagsBits.KickMembers),
-      timeout: !me.permissions.has(PermissionFlagsBits.ModerateMembers),
-    },
-    blocked,
-    unsanctionableMembers,
-    membersComplete: guild.members.cache.size >= guild.memberCount,
-  };
-}

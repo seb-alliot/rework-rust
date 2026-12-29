@@ -1,18 +1,9 @@
 //! What the bot records of the server's messages, and for how long.
 use runique::prelude::serde_json::{Value, json};
-use runique::{
-    axum::{
-        body::{Body, to_bytes},
-        extract::FromRequest,
-        http,
-    },
-    prelude::*,
-    translation::t,
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::check_write;
-use base_bot::relay::forward_to_bot;
+use base_bot::told::after_write::{MESSAGE_RECORDING, tell_bot_about};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::set_if_present;
 use base_web::{request::JsonBody, response::Failure};
@@ -23,8 +14,6 @@ use guild_core::{access::Own, save};
 
 const USUAL_DAYS: i32 = 90;
 const MOST_DAYS: f64 = 3650.0;
-/// The largest settings read: the identifiers of a server's channels.
-const LARGEST_BODY: usize = 64 * 1024;
 
 /// The settings of the recording.
 #[derive(Serialize)]
@@ -80,63 +69,39 @@ async fn settings(db: &ADb, guild_id: &str) -> Result<Recording, DbErr> {
     })
 }
 
-/// `PATCH /message-logs/config`. Turned on, the recording starts with the
-/// messages already on Discord, which only the bot can read: it then takes the
-/// whole request. So it does when it must forget the messages it remembers.
+/// `PATCH /message-logs/config`
 pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
-    request: http::Request<Body>,
+    JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
-    let (db, guild_id) = (&engine.db, member.guild_id.as_str());
-    check_write(db, &member, "api.messages_config_admins_only").await?;
-
-    let (parts, body) = request.into_parts();
-    let Ok(body) = to_bytes(body, LARGEST_BODY).await else {
-        return Ok(StatusCode::PAYLOAD_TOO_LARGE.into_response());
-    };
-    let copy = http::Request::from_parts(parts.clone(), Body::from(body.clone()));
-    let sent = match JsonBody::from_request(copy, &()).await {
-        Ok(JsonBody(sent)) => sent,
-        Err(refusal) => return Ok(refusal),
-    };
-    let is_for_bot = sent.get("enabled") == Some(&Value::Bool(true))
-        || sent.get("cacheEnabled") == Some(&Value::Bool(false));
-    if is_for_bot {
-        let request = http::Request::from_parts(parts, Body::from(body));
-        return Ok(forward_to_bot(request).await);
-    }
-    let changed = change(db, guild_id, &sent).await;
-    forget_server_at_once(&engine, guild_id).await;
-    Ok(Json(changed?).into_response())
+    check_write(&engine.db, &member, "api.messages_config_admins_only").await?;
+    let recording = change(&engine, &member.guild_id, &sent).await?;
+    Ok(Json(recording).into_response())
 }
 
-/// Stops the recording. Only the bot turns it on: it then reads what is already
-/// on Discord.
-pub async fn turn_off(engine: &AEngine, guild_id: &str) -> Result<(), DbErr> {
-    let changes = guild::ActiveModel {
-        message_logging_enabled: Set(false),
-        ..Default::default()
-    };
-    let saved = save(&engine.db, guild_id, changes).await;
-    forget_server_at_once(engine, guild_id).await;
-    saved.map(|_| ())
+/// Saves the settings `sent`, for whoever the caller let do it.
+pub async fn save_sent(engine: &AEngine, guild_id: &str, sent: &Value) -> Result<(), Failure> {
+    change(engine, guild_id, sent).await.map(|_| ())
 }
 
-/// Keeps the deleted and edited messages in the bot's memory. Only the bot stops
-/// it: it then forgets those it holds.
-pub async fn remember_deleted(engine: &AEngine, guild_id: &str) -> Result<(), DbErr> {
-    let changes = guild::ActiveModel {
-        message_cache_enabled: Set(true),
-        ..Default::default()
-    };
-    let saved = save(&engine.db, guild_id, changes).await;
-    forget_server_at_once(engine, guild_id).await;
-    saved.map(|_| ())
+/// Starts or stops the recording of the messages.
+pub async fn record(engine: &AEngine, guild_id: &str, is_on: bool) -> Result<(), Failure> {
+    save_sent(engine, guild_id, &json!({ "enabled": is_on })).await
+}
+
+/// Whether the bot holds the deleted and edited messages in its memory.
+pub async fn remember_deleted(
+    engine: &AEngine,
+    guild_id: &str,
+    is_on: bool,
+) -> Result<(), Failure> {
+    save_sent(engine, guild_id, &json!({ "cacheEnabled": is_on })).await
 }
 
 /// Changes the fields sent, and gives the settings back.
-async fn change(db: &ADb, guild_id: &str, sent: &Value) -> Result<Recording, Failure> {
+async fn change(engine: &AEngine, guild_id: &str, sent: &Value) -> Result<Recording, Failure> {
+    let db = &engine.db;
     let enabled = sent.get("enabled").and_then(Value::as_bool);
     let remembers = sent.get("cacheEnabled").and_then(Value::as_bool);
     let days = sent.get("retentionDays").and_then(Value::as_f64);
@@ -159,5 +124,11 @@ async fn change(db: &ADb, guild_id: &str, sent: &Value) -> Result<Recording, Fai
         ..Default::default()
     };
     save(db, guild_id, changes).await?;
+    forget_server_at_once(engine, guild_id).await;
+    let (starts, forgets) = (enabled == Some(true), remembers == Some(false));
+    if starts || forgets {
+        let about = json!({ "startsReading": starts, "forgetsDeleted": forgets });
+        tell_bot_about(guild_id, MESSAGE_RECORDING, about);
+    }
     Ok(settings(db, guild_id).await?)
 }

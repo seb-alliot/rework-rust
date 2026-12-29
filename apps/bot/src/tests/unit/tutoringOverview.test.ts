@@ -10,29 +10,7 @@ for (const dbPath of ['../../utils/db.ts', '../../utils/db.js']) {
   mock.module(path.resolve(__dirname, dbPath), () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb }));
 }
 
-const { itemAppliesTo, nextReportDue, reportReminderDue, tutoringReadiness, tutoringRole } = await import('../../services/staff/tutoringOverview.js');
-
-const period = { staffUserId: 'apprentice', mentorId: 'mentor' };
-
-describe('rôle sur un tutorat', () => {
-  test('le responsable a la main sur tous les tutorats', () => {
-    expect(tutoringRole({ isManager: true, staffId: null }, period)).toBe('manager');
-  });
-
-  test('le tuteur et le tutoré sont reconnus', () => {
-    expect(tutoringRole({ isManager: false, staffId: 'mentor' }, period)).toBe('mentor');
-    expect(tutoringRole({ isManager: false, staffId: 'apprentice' }, period)).toBe('apprentice');
-  });
-
-  test("un autre membre du staff n'y a pas accès", () => {
-    expect(tutoringRole({ isManager: false, staffId: 'someone' }, period)).toBeNull();
-    expect(tutoringRole({ isManager: false, staffId: null }, period)).toBeNull();
-  });
-
-  test("un tutorat sans tuteur ne donne pas la main à qui n'a pas de fiche staff", () => {
-    expect(tutoringRole({ isManager: false, staffId: null }, { staffUserId: 'apprentice', mentorId: null })).toBeNull();
-  });
-});
+const { itemAppliesTo, nextReportDue, reportReminderDue, tutoringReadiness } = await import('../../services/staff/tutoringOverview.js');
 
 describe('objectifs applicables', () => {
   test('commun, propre à la hiérarchie, propre au grade', () => {

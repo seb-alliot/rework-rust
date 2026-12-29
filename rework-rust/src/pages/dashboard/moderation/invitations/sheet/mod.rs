@@ -8,7 +8,7 @@ mod resume;
 mod timing;
 mod views;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
@@ -23,7 +23,10 @@ use dashboard_frame::{
     visit::member_visit::Visit,
 };
 use facts::{badges, facts};
-use guild_members::formulaires::LONGEST_SOURCE;
+use guild_members::{
+    formulaires::LONGEST_SOURCE,
+    invites::invitation_sheet::{Period, sheet_of},
+};
 use people::{LATEST_JOINS, People, people};
 use resume::{Resume, resume_of};
 use timing::{TimingView, timing};
@@ -85,13 +88,8 @@ impl Sheet {
             .and_then(|wanted| DAYS.iter().find(|each| **each == wanted))
             .copied()
             .unwrap_or("30");
-        let path = format!(
-            "/invitations/{}?days={days}&tz={}",
-            urlencoding::encode(at.code),
-            urlencoding::encode(at.zone.name())
-        );
         let id = visit.guild_id();
-        let (details, server) = tokio::join!(visit.ask_bot::<Details>(&path), server(id));
+        let (details, server) = tokio::join!(details_of(visit, days, at), server(id));
         let icon = server
             .ok()
             .and_then(|server| image_url("icons", id, server.as_ref().as_ref()?.icon.as_deref()));
@@ -191,6 +189,19 @@ impl Sheet {
         }
         sheet
     }
+}
+
+/// `None` when they can't be read.
+async fn details_of(visit: &Visit, days: &str, at: &Opened<'_>) -> Option<Details> {
+    let engine = visit.engine().0;
+    let period = Period::of(days, at.zone.name());
+    let sheet = sheet_of(&engine.db, &visit.member, at.code, &period).await;
+    let sheet = sheet
+        .inspect_err(|why| tracing::warn!(?why, "fiche d'une invitation non lue"))
+        .ok()?;
+    serde_json::from_value(sheet)
+        .inspect_err(|error| tracing::error!(%error, "fiche d'une invitation illisible"))
+        .ok()
 }
 
 fn day_links(at: &Opened, open: &str) -> Vec<FilterLink> {

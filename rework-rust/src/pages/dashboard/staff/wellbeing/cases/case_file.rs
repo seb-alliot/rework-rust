@@ -1,6 +1,6 @@
 //! A case opened: what it is, where it stands, and what the cell may change of
-//! it. Read one case at a time, since the bot writes down who opened what.
-use chrono_tz::Tz;
+//! it. Read one case at a time, since its route writes down who opened what.
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 use std::borrow::Cow;
 
@@ -19,8 +19,8 @@ use tools::{
 
 /// A closed case is erased after this long, and the cell is told this long
 /// before, as the bot counts them.
-const KEPT_ONCE_CLOSED: chrono::Duration = chrono::Duration::days(365);
-const ERASED_SOON: chrono::Duration = chrono::Duration::days(7);
+const KEPT_ONCE_CLOSED: runique::chrono::Duration = runique::chrono::Duration::days(365);
+const ERASED_SOON: runique::chrono::Duration = runique::chrono::Duration::days(7);
 
 /// As `wb_case_file` of `components/wellbeing/case_file.html` takes it.
 #[derive(Serialize)]
@@ -148,7 +148,7 @@ impl<'a> CaseFile<'a> {
         let category = labels::category(held.custom, &case.category);
         let created = day(&case.created_at, held.zone);
         let here = link_to(guild_id, "/wellbeing");
-        let here = format!("{here}/cases/{}", urlencoding::encode(&case.id));
+        let here = format!("{here}/cases/{}", runique::urlencoding::encode(&case.id));
         let status = status_pill(&case.status, case);
         let severity = severity_pill(&case.severity, case);
         let statuses = labels::STATUSES.into_iter();

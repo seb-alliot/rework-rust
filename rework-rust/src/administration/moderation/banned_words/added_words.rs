@@ -4,7 +4,7 @@ use runique::prelude::{
     serde_json::{Value, json},
     *,
 };
-use sea_orm::{ConnectionTrait, TransactionTrait};
+use runique::sea_orm::{ConnectionTrait, TransactionTrait};
 use sea_query::CaseStatement;
 
 use super::{TARGET, category_in, listed, normalised, refused};

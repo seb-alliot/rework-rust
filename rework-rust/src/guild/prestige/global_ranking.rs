@@ -1,8 +1,8 @@
 //! `GET /ranked/global`: the members with the most prestige points over every
 //! server that takes part, themselves included unless they left it.
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::QueryTrait;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::QueryTrait;
 use sea_query::Order;
 
 use super::{Doing, enter, ladder, leaderboard::PICTURE};
@@ -21,7 +21,7 @@ use guild_core::{
 
 /// Where the bot and this server keep it, and for how many seconds: it reads
 /// every server.
-const KEPT_UNDER: &str = "ranked:global_leaderboard";
+pub(super) const KEPT_UNDER: &str = "ranked:global_leaderboard";
 const KEPT_SECONDS: u64 = 300;
 const MOST_KEPT: u64 = 100;
 const USUAL_SHOWN: usize = 25;

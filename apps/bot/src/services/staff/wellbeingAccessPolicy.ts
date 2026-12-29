@@ -5,7 +5,6 @@
  * d'audit doit donc dire qui a été ajouté ou retiré, pas seulement combien :
  * sinon un ajout discret de soi-même à l'équipe passerait inaperçu.
  */
-import { DEFAULT_ALERT_EVENTS } from './wellbeingAlertPolicy.js';
 import { DAY_MS } from './wellbeingPolicyShared.js';
 import { E } from '../../utils/emojis.js';
 import type { BotLocale } from '../../utils/i18n.js';
@@ -32,12 +31,6 @@ export interface WellbeingAccessLists {
   profileRetentionMonths?: number;
 }
 
-export interface WellbeingActor {
-  userId: string;
-  roleIds: ReadonlySet<string>;
-  isOwner: boolean;
-}
-
 export interface WellbeingAccess {
   isTeamMember: boolean;
   /** Propriétaire, ou membre ou rôle désigné : peut déclencher un accès d'urgence. */
@@ -49,32 +42,6 @@ export interface WellbeingAccess {
   canWriteCases: boolean;
 }
 
-function listed(userIds: readonly string[], roleIds: readonly string[], actor: WellbeingActor): boolean {
-  return userIds.includes(actor.userId) || roleIds.some((id) => actor.roleIds.has(id));
-}
-
-/**
- * Droits d'une personne sur la cellule. Être administrateur du dashboard n'y
- * entre pas : sinon tout admin pourrait lire les dossiers par accès d'urgence,
- * sans que le propriétaire puisse l'en empêcher.
- */
-export function resolveWellbeingAccess(
-  config: WellbeingAccessLists | null,
-  actor: WellbeingActor,
-  hasActiveBreakGlass: boolean,
-): WellbeingAccess {
-  const enabled = config?.enabled === true;
-  const isTeamMember = !!config && config.enabled && listed(config.teamUserIds, config.teamRoleIds, actor);
-  const isDirector = actor.isOwner || (!!config && listed(config.directorUserIds, config.directorRoleIds, actor));
-  return {
-    isTeamMember,
-    isDirector,
-    canConfigure: actor.isOwner,
-    canReadCases: enabled && (isTeamMember || (isDirector && hasActiveBreakGlass)),
-    canWriteCases: isTeamMember,
-  };
-}
-
 export function idListChange(before: readonly string[], after: readonly string[]): { added: string[]; removed: string[] } {
   return {
     added: after.filter((id) => !before.includes(id)),
@@ -82,107 +49,10 @@ export function idListChange(before: readonly string[], after: readonly string[]
   };
 }
 
-function listLine(label: string, before: readonly string[], after: readonly string[], nameOf: (id: string) => string): string | null {
-  const { added, removed } = idListChange(before, after);
-  const parts = [...added.map((id) => `+${nameOf(id)}`), ...removed.map((id) => `-${nameOf(id)}`)];
-  return parts.length > 0 ? `${label} : ${parts.join(', ')}` : null;
-}
-
-/** Ligne d'audit d'une modification de configuration. `nameOf` traduit un id de rôle ou de membre en nom lisible. */
-export function describeConfigChange(
-  before: WellbeingAccessLists | null,
-  after: WellbeingAccessLists,
-  nameOf: (id: string) => string,
-): string {
-  const prev: WellbeingAccessLists = before ?? {
-    enabled: false,
-    requireReason: true,
-    teamRoleIds: [],
-    teamUserIds: [],
-    directorRoleIds: [],
-    directorUserIds: [],
-  };
-  const alertsOf = (lists: WellbeingAccessLists) => JSON.stringify([
-    lists.alertChannelId ?? null,
-    lists.alertUserIds ?? [],
-    lists.alertEvents ?? DEFAULT_ALERT_EVENTS,
-  ]);
-  const lines = [
-    prev.enabled !== after.enabled ? `Cellule ${after.enabled ? 'activée' : 'désactivée'}` : null,
-    listLine('Équipe', [...prev.teamRoleIds, ...prev.teamUserIds], [...after.teamRoleIds, ...after.teamUserIds], nameOf),
-    listLine('Direction', [...prev.directorRoleIds, ...prev.directorUserIds], [...after.directorRoleIds, ...after.directorUserIds], nameOf),
-    prev.requireReason !== after.requireReason ? `Motif d'accès d'urgence : ${after.requireReason ? 'obligatoire' : 'facultatif'}` : null,
-    alertsOf(prev) !== alertsOf(after) ? 'Alertes modifiées' : null,
-    (prev.breakGlassApproval ?? false) !== (after.breakGlassApproval ?? false)
-      ? `Seconde validation de l'accès d'urgence : ${after.breakGlassApproval ? 'exigée' : 'retirée'}` : null,
-    (prev.reportEnabled ?? false) !== (after.reportEnabled ?? false)
-      ? `Signalements Discord : ${after.reportEnabled ? 'ouverts' : 'fermés'}` : null,
-    (prev.staleCriticalDays ?? 7) !== (after.staleCriticalDays ?? 7)
-      ? `Relance des dossiers critiques : ${after.staleCriticalDays ? `${after.staleCriticalDays} jour(s)` : 'désactivée'}` : null,
-    (prev.crisisProtocol ?? true) !== (after.crisisProtocol ?? true)
-      ? `Protocole de crise : ${after.crisisProtocol ?? true ? 'activé' : 'désactivé'}` : null,
-    (prev.followUpDays ?? 30) !== (after.followUpDays ?? 30)
-      ? `Prise de nouvelles après clôture : ${after.followUpDays ? `${after.followUpDays} jour(s)` : 'désactivée'}` : null,
-    (prev.sanctionSignal ?? false) !== (after.sanctionSignal ?? false)
-      ? `Signal aux modérateurs : ${after.sanctionSignal ? 'activé' : 'désactivé'}` : null,
-    (prev.distressWatch ?? false) !== (after.distressWatch ?? false)
-      ? `Repérage des mots de détresse : ${after.distressWatch ? 'activé' : 'désactivé'}` : null,
-    (prev.networkPool ?? false) !== (after.networkPool ?? false)
-      ? `Référents du réseau : ${after.networkPool ? 'partagés' : 'plus partagés'}` : null,
-    // À la création de la cellule, la durée par défaut n'est pas un changement.
-    prev.profileRetentionMonths !== undefined && after.profileRetentionMonths !== undefined
-      && prev.profileRetentionMonths !== after.profileRetentionMonths
-      ? `Conservation des fiches : ${after.profileRetentionMonths} mois` : null,
-  ].filter((line): line is string => line !== null);
-  return lines.length > 0 ? lines.join(' · ') : 'Aucun changement';
-}
-
 // ── Accès d'urgence ────────────────────────────────────────────────────────
-
-/** Durée d'un accès d'urgence validé. */
-export const BREAK_GLASS_HOURS = 2;
-/** Délai laissé à une seconde personne pour valider une demande. */
-export const BREAK_GLASS_REQUEST_HOURS = 24;
 
 export function isBreakGlassActive(log: { status: string; expiresAt: Date }, now: Date): boolean {
   return log.status === 'APPROVED' && log.expiresAt.getTime() > now.getTime();
-}
-
-/**
- * Raison de refuser la décision sur une demande, ou `null`. `canDecide` : la
- * personne est de la direction ou de la cellule.
- */
-export function decideBreakGlassError(
-  log: { status: string; actorId: string; expiresAt: Date },
-  decider: { userId: string; canDecide: boolean },
-  now: Date,
-): 'forbidden' | 'self' | 'closed' | null {
-  if (!decider.canDecide) return 'forbidden';
-  if (decider.userId === log.actorId) return 'self';
-  if (log.status !== 'PENDING' || log.expiresAt.getTime() <= now.getTime()) return 'closed';
-  return null;
-}
-
-/**
- * Raison de refuser la fin anticipée d'un accès (ou l'annulation d'une
- * demande), ou `null`. L'auteur arrête le sien ; la cellule et le
- * propriétaire révoquent celui des autres, pas un pair de la direction.
- */
-export function endBreakGlassError(
-  log: { status: string; actorId: string; expiresAt: Date },
-  ender: { userId: string; isTeamMember: boolean; isOwner: boolean },
-  now: Date,
-): 'forbidden' | 'closed' | null {
-  if (ender.userId !== log.actorId && !ender.isTeamMember && !ender.isOwner) return 'forbidden';
-  if (!['APPROVED', 'PENDING'].includes(log.status) || log.expiresAt.getTime() <= now.getTime()) return 'closed';
-  return null;
-}
-
-/** Filtre des dossiers lisibles sous un accès d'urgence ciblé. */
-export function breakGlassScope(log: { caseId: string | null; subjectUserId: string | null }): { id?: string; subjectUserId?: string } {
-  if (log.caseId) return { id: log.caseId };
-  if (log.subjectUserId) return { subjectUserId: log.subjectUserId };
-  return {};
 }
 
 /** Module inscrit au journal d'audit pour les gestes de la cellule. */
@@ -293,12 +163,6 @@ export function accessReviewMessage(
 /** Ancienneté maximale de la connexion au dashboard pour lire les dossiers. */
 export const WELLBEING_SESSION_MAX_HOURS = 12;
 
-/** Connexion trop ancienne, ou de date inconnue : il faut se reconnecter. */
-export function wellbeingSessionExpired(sessionCreatedAt: number | undefined, now: number): boolean {
-  if (sessionCreatedAt === undefined) return true;
-  return now - sessionCreatedAt >= WELLBEING_SESSION_MAX_HOURS * 60 * 60 * 1000;
-}
-
 // ── Membres de la cellule ──────────────────────────────────────────────────
 
 /** Membres de la cellule parmi les membres du serveur : désignés, ou par rôle. */
@@ -335,17 +199,8 @@ export function shouldLoadAllMembers(state: {
 /** Une désactivation de la cellule n'a d'effet qu'après ce délai, annoncé à la cellule. */
 export const DISSOLUTION_DELAY_HOURS = 24;
 
-export function dissolutionDate(now: Date): Date {
-  return new Date(now.getTime() + DISSOLUTION_DELAY_HOURS * 60 * 60 * 1000);
-}
-
 export function dissolutionDue(at: Date | null, now: Date): boolean {
   return !!at && at.getTime() <= now.getTime();
-}
-
-/** Plus personne dans la cellule : c'est une dissolution, soumise au même délai. */
-export function emptiesComposition(lists: Pick<WellbeingAccessLists, 'teamUserIds' | 'teamRoleIds'>): boolean {
-  return lists.teamUserIds.length === 0 && lists.teamRoleIds.length === 0;
 }
 
 // ── Journal exportable ─────────────────────────────────────────────────────

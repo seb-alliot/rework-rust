@@ -1,29 +1,22 @@
 //! The members the rules touch today.
-use runique::{
-    http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, from_value, json},
-        *,
-    },
-};
+use runique::{http::request::Request as Page, prelude::*};
 
-use super::Answer;
 use crate::{
     Asked, TAB,
     labels::{action_label, trigger_label},
     show,
     writes::{rules_in, sent_field},
 };
-use base_bot::presence;
 use base_web::response::Failure;
 use dashboard_frame::{
-    security::{
-        answers::{from_bot, in_place_of},
-        filter_tabs::filter_page,
-    },
+    security::{answers::in_place_of, filter_tabs::filter_page},
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
 use form_shared::{settings_parts::field_text, why_refused};
+use guild_automod::tag_automod::{
+    check_write,
+    server_scan::{Draft, Found, Match, apply_to_all, scan},
+};
 use tools::{
     forms::htmx_forms::{check_action, is_from_htmx, refused, with_failure_message},
     writing::{
@@ -33,19 +26,6 @@ use tools::{
 };
 
 const SCAN: &str = "pages/dashboard/security/_tag_scan.html";
-
-#[derive(Default, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub(super) struct Match {
-    user_id: String,
-    username: String,
-    display_name: String,
-    avatar_url: String,
-    pub(super) tag: Option<String>,
-    rule_name: Option<String>,
-    trigger: Option<String>,
-    action: Option<String>,
-}
 
 /// What `_tag_scan.html` shows.
 #[derive(Serialize)]
@@ -67,7 +47,7 @@ struct Scan {
 #[derive(Serialize)]
 struct Count {
     label: String,
-    value: u64,
+    value: usize,
 }
 
 #[derive(Serialize)]
@@ -87,10 +67,10 @@ struct Applies {
 }
 
 impl Scan {
-    fn of(place: &'static str, found: Option<Answer>, touched: fn(&Match) -> Touched) -> Self {
+    fn of(place: &'static str, found: Option<Found>, touched: fn(&Match) -> Touched) -> Self {
         let has_failed = found.is_none();
         let found = found.unwrap_or_default();
-        let count = |label: &str, value: u64| Count {
+        let count = |label: &str, value: usize| Count {
             label: text(label),
             value,
         };
@@ -100,7 +80,7 @@ impl Scan {
             counts: vec![
                 count("tam_wiz_prev_scanned", found.scanned),
                 count("tam_wiz_prev_with_tag", found.with_tag),
-                count("tam_wiz_prev_matching", found.total as u64),
+                count("tam_wiz_prev_matching", found.total),
             ],
             nobody: String::new(),
             note: String::new(),
@@ -122,31 +102,19 @@ pub async fn scan_server(OwnVisit(visit): OwnVisit, request: Page) -> Result<Res
         return Ok(Redirect::to(&filter_page(visit.guild_id(), TAB)).into_response());
     }
     let found = match check_action(&request).await {
-        Ok(()) => match scanned(&visit, &json!({})).await {
-            Ok(found) => Some(found),
-            // Not "nobody": the bot looked at no one.
-            Err(why) if presence::is_silent() => {
-                let page = filter_page(visit.guild_id(), TAB);
-                return Ok(refused(&request, why, &page).await);
-            }
-            Err(_) => None,
-        },
+        Ok(()) => scanned(&visit, None).await.ok(),
         Err(_) => None,
     };
     let total = found.as_ref().map_or(0, |found| found.total);
     let is_testing = sent_field(&request, "testing") == "1";
     let mut scan = Scan::of("tag-scan-result", found, |member| {
-        let trigger = member.trigger.as_deref().map(trigger_label);
-        let why = member.rule_name.clone().or(trigger).unwrap_or_default();
+        let rule = member.rule_name.clone();
+        let why = rule.unwrap_or_else(|| trigger_label(member.trigger));
         Touched {
             name: member.display_name.clone(),
             avatar: member.avatar_url.clone(),
-            about: format!("{} · {why}", member.tag.as_deref().unwrap_or_default()),
-            action: member
-                .action
-                .as_deref()
-                .map(action_label)
-                .unwrap_or_default(),
+            about: format!("{} · {why}", member.tag),
+            action: action_label(member.action),
         }
     });
     if total == 0 {
@@ -170,20 +138,16 @@ pub async fn apply_to_server(
 ) -> Result<Response, Failure> {
     let page = filter_page(visit.guild_id(), TAB);
     let started = match check_action(&request).await {
-        Ok(()) => visit
-            .send_to_bot(Method::POST, "/tag-automod/rescan", &json!({}))
-            .await
-            .map_err(from_bot),
+        Ok(()) => started(&engine, &visit).await,
         Err(why) => Err(why),
     };
-    let started = match started {
-        Ok(started) => started,
+    let count = match started {
+        Ok(count) => count,
         Err(why) => return Ok(refused(&request, why, &page).await),
     };
     if !is_from_htmx(&request.headers) {
         return Ok(Redirect::to(&page).into_response());
     }
-    let count = started.get("count").and_then(Value::as_u64).unwrap_or(0);
     let said = text_with("tam_scan_started", &[("count", &count.to_string())]);
     let parts = show(&engine, &visit, request, Asked::default()).await?;
     Ok(with_failure_message(parts, &said))
@@ -203,11 +167,7 @@ pub async fn preview_rule(OwnVisit(visit): OwnVisit, request: Page) -> Result<Re
     let mut scan = Scan::of("tag-preview", found, |member| Touched {
         name: member.display_name.clone(),
         avatar: member.avatar_url.clone(),
-        about: format!(
-            "@{} · {}",
-            member.username,
-            member.tag.as_deref().unwrap_or_default()
-        ),
+        about: format!("@{} · {}", member.username, member.tag),
         action: String::new(),
     });
     if has_any {
@@ -230,7 +190,7 @@ pub async fn preview_rule(OwnVisit(visit): OwnVisit, request: Page) -> Result<Re
     Ok(fragment)
 }
 
-async fn previewed(visit: &Visit, request: &Page) -> Result<Answer, Failure> {
+async fn previewed(visit: &Visit, request: &Page) -> Result<Found, Failure> {
     let mut scans = Vec::new();
     for mut rule in rules_in(request)? {
         if field_text(rule.forms(), "name").is_empty() {
@@ -240,23 +200,27 @@ async fn previewed(visit: &Visit, request: &Page) -> Result<Answer, Failure> {
             Ok(rule) => rule,
             Err(rule) => return Err(why_refused(rule.forms())),
         };
-        scans.push(scanned(visit, &json!({ "draft": rule.draft() })).await?);
+        scans.push(scanned(visit, Some(&rule.draft()?)).await?);
     }
     Ok(merged(scans))
 }
 
-/// Asks the bot, once what was sent is checked.
-pub(super) async fn scanned(visit: &Visit, body: &Value) -> Result<Answer, Failure> {
-    let answer = visit
-        .send_to_bot(Method::POST, "/tag-automod/scan", body)
-        .await
-        .map_err(from_bot)?;
-    Ok(from_value(answer)?)
+/// Applies the settings; gives how many members they touch.
+async fn started(engine: &AEngine, visit: &Visit) -> Result<usize, Failure> {
+    check_write(&engine.db, &visit.member).await?;
+    apply_to_all(engine, &visit.member).await
+}
+
+/// Who the settings touch, or the rule `draft` alone.
+async fn scanned(visit: &Visit, draft: Option<&Draft>) -> Result<Found, Failure> {
+    let Extension(engine) = visit.engine();
+    check_write(&engine.db, &visit.member).await?;
+    scan(&engine, visit.guild_id(), draft).await
 }
 
 /// The scans of several tags as one: a member aimed at twice counts once.
-fn merged(scans: Vec<Answer>) -> Answer {
-    let mut all = Answer::default();
+fn merged(scans: Vec<Found>) -> Found {
+    let mut all = Found::default();
     for scan in scans {
         all.scanned = all.scanned.max(scan.scanned);
         all.with_tag = all.with_tag.max(scan.with_tag);

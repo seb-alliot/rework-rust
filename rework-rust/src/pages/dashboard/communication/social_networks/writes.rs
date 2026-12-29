@@ -1,13 +1,13 @@
-//! What the page changes. The bot follows: it asks each network whether the account
-//! exists, with the keys only it has. The settings of what is already followed at
-//! Hugging Face, and what is no longer followed, are written by `guild::social_follows`.
+//! What the page changes. The bot follows on YouTube, Twitch and GitHub: it asks each
+//! whether the account exists, with the keys only it has. What is followed at Hugging Face,
+//! and what is no longer followed, are written by `guild::social_follows`.
 use runique::{
     http::request::Request as Page,
     prelude::{serde_json::Value, *},
 };
 
 use super::{GITHUB, HUGGING_FACE, Network, network_in, show};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     communication::answers::{ask_bot, written_by},
     visit::member_visit::{OwnVisit, Visit},
@@ -27,8 +27,8 @@ use tools::{
     writing::translated_texts::text,
 };
 
-/// `POST /social-networks/{tab}/follows/save`: the bot finds a follow by its name, new
-/// or not.
+/// `POST /social-networks/{tab}/follows/save`: a follow is found by its name, new or
+/// not.
 pub async fn save_follow(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
@@ -37,7 +37,7 @@ pub async fn save_follow(
     let Some(network) = network_in(&request) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let written = write_follow(&engine, &visit, &request, network).await;
+    let written = write_follow(&visit, &request, network).await;
     answer(&engine, &visit, request, network, written).await
 }
 
@@ -54,12 +54,7 @@ pub async fn unfollow(
     answer(&engine, &visit, request, network, written).await
 }
 
-async fn write_follow(
-    engine: &AEngine,
-    visit: &Visit,
-    request: &Page,
-    network: &Network,
-) -> Result<Value, Failure> {
+async fn write_follow(visit: &Visit, request: &Page, network: &Network) -> Result<Value, Failure> {
     let is_hugging_face = network.name == HUGGING_FACE;
     let sent = if is_hugging_face {
         let form = accepted::<HuggingFaceFollow>(request, HuggingFaceFollow::NAME).await?;
@@ -74,10 +69,9 @@ async fn write_follow(
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     }
     if is_hugging_face {
-        let changed = hugging_face_changes::change(engine, &visit.member, &sent).await?;
-        if let Some(follow) = changed {
-            return Ok(follow);
-        }
+        let member = Own(visit.member.clone());
+        let saved = hugging_face_changes::save(visit.engine(), member, JsonBody(sent));
+        return written_by(saved).await;
     }
     let path = format!("/social-follows/{}", network.name);
     ask_bot(visit, Method::POST, &path, &sent).await

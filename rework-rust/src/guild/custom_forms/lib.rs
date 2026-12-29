@@ -1,14 +1,16 @@
 //! `/api/dashboard/guilds/{guild_id}/custom-forms`: the forms a server writes
 //! for its members, its candidates, its ban appeals and its events.
 //!
-//! The forms are kept on the server whose data the member's uses. Changing or
-//! removing one redraws the recruitment panels on Discord: those two routes stay
-//! with the bot.
+//! The forms are kept on the server whose data the member's uses.
+pub mod answered;
 pub mod appearance;
+mod closure;
+mod form_changes;
 mod form_writes;
 pub mod formulaires;
 mod listed_form;
 pub mod public_form;
+mod recruitment_flow;
 mod routes;
 mod shown_form;
 pub mod submissions;
@@ -21,7 +23,7 @@ use entities_questionnaires::{custom_form as form, custom_form_submission as ans
 use entities_team::staff_hierarchy as pole;
 use form_writes::{ShownPole, pole_of};
 use guild_core::{
-    access::InGuild,
+    access::{Doing, InGuild},
     features::sections::{self, Sections},
     network::data_server,
 };
@@ -29,6 +31,7 @@ use guild_core::{
 use listed_form::Listed;
 use shown_form::without_content;
 
+pub use form_changes::{change, remove};
 pub use form_writes::{create, duplicate};
 pub use routes::routes;
 pub use shown_form::{ShownForm, form_as_json};
@@ -46,12 +49,6 @@ const MOST_ON_FREE_PLAN: u64 = 3;
 
 const NAMED_ON_FREE_PLAN: &str = "bot.x10_freequota_label_custom_forms";
 
-#[derive(Clone, Copy)]
-enum Doing {
-    Reading,
-    Writing,
-}
-
 /// Refuses a server where the module is off, and what the member may not do
 /// there. Gives the server whose data theirs uses, where the forms are kept.
 async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<String, Failure> {
@@ -62,6 +59,9 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<String, Failu
                 return Err(sections::closed(CUSTOM_FORMS));
             }
             Doing::Writing if !sections.rights(CUSTOM_FORMS).can_configure => {
+                return Err(sections::admins_only());
+            }
+            Doing::Removing if !sections.rights(CUSTOM_FORMS).can_delete => {
                 return Err(sections::admins_only());
             }
             _ => {}

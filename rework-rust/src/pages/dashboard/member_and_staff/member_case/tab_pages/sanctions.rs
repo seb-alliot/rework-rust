@@ -127,7 +127,10 @@ impl SanctionsTab {
                     reader: &reader,
                     wants_edit: asked.edit.is_some(),
                     closes_to: here.clone(),
-                    opened: format!("{here}?sanction={}", urlencoding::encode(&sanction.id)),
+                    opened: format!(
+                        "{here}?sanction={}",
+                        runique::urlencoding::encode(&sanction.id)
+                    ),
                 };
                 let dossier = Dossier::ask(case.visit, case.files, opening, case.zone);
                 // Its form is sent from this tab.
@@ -144,8 +147,12 @@ impl SanctionsTab {
                     date: day(Some(&sanction.created_at), case.zone),
                     by: given_by(sanction, others_in_group(&file.sanctions, sanction)),
                     reason: sanction.reason.clone(),
-                    report: report_of(&sanction.id)
-                        .map(|_| format!("{here}?sanction={}", urlencoding::encode(&sanction.id))),
+                    report: report_of(&sanction.id).map(|_| {
+                        format!(
+                            "{here}?sanction={}",
+                            runique::urlencoding::encode(&sanction.id)
+                        )
+                    }),
                 })
                 .collect(),
             dossier,

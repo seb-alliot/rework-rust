@@ -1,8 +1,8 @@
 //! `/staff/{staff_user_id}/clearances`: how far a member of the staff is
 //! trusted, in general and in each pole.
 use runique::prelude::serde_json::{Map, Value, json};
+use runique::sea_orm::TransactionTrait;
 use runique::{http::request::Request as Page, prelude::*};
-use sea_orm::TransactionTrait;
 
 use crate::{account_in, enter, formulaires::MemberClearances, record_write, refused};
 use base_web::{request::JsonBody, response::Failure};

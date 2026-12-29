@@ -37,7 +37,7 @@ struct AskedOnce {
 }
 
 impl Boosts {
-    pub(super) fn of(boost: &Boost, zone: &chrono_tz::Tz) -> Self {
+    pub(super) fn of(boost: &Boost, zone: &runique::chrono_tz::Tz) -> Self {
         let periods = boost.periods.iter().map(|period| BoostedFor {
             start: LocalDate::of(&period.start, Written::Precise, zone),
             end: LocalDate::or(

@@ -1,7 +1,7 @@
 //! `GET /reputation/votes`: every thanks, and the points the staff gave or
 //! took.
+use runique::sea_orm::{Condition, DerivePartialModel};
 use runique::{prelude::*, translation::t};
-use sea_orm::{Condition, DerivePartialModel};
 
 use super::{PICTURE, REPUTATION, start_of};
 use base_discord_people::identities;

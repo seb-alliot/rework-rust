@@ -1,4 +1,4 @@
-//! What the bot answers about the sites and their reports.
+//! What our routes answer about the sites and their reports.
 use runique::prelude::*;
 
 use super::page_content::Count;

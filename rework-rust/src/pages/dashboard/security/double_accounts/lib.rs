@@ -105,7 +105,8 @@ impl Asked {
         let pairs = status.into_iter().chain(self.filters.pairs());
         let pairs = pairs.filter_map(|(name, value)| Some((name, value.as_deref()?)));
         let pairs = pairs.filter(|(_, value)| !value.is_empty());
-        let pairs = pairs.map(|(name, value)| format!("{name}={}", urlencoding::encode(value)));
+        let pairs =
+            pairs.map(|(name, value)| format!("{name}={}", runique::urlencoding::encode(value)));
         pairs.collect::<Vec<_>>().join("&")
     }
 

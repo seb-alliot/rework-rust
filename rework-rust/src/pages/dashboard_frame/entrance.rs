@@ -38,7 +38,7 @@ pub fn turned_away(refusal: Response, uri: &Uri) -> Response {
             let asked = uri
                 .path_and_query()
                 .map_or(uri.path(), |asked| asked.as_str());
-            let back = urlencoding::encode(asked);
+            let back = runique::urlencoding::encode(asked);
             Redirect::to(&format!("/login?returnTo={back}")).into_response()
         }
         StatusCode::FORBIDDEN => Redirect::to(SERVERS).into_response(),

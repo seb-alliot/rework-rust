@@ -2,12 +2,12 @@
 //! history: no one is told, and nothing happens on Discord.
 mod imported_row;
 
+use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     prelude::{serde_json::Value, *},
     translation::t,
     utils::aliases::ADb,
 };
-use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
@@ -17,7 +17,7 @@ use entities_sanctions::sanction::SanctionType;
 use entities_servers::member_profile as profile;
 use entities_settings::dashboard_audit_log as log;
 use guild_core::{access::InGuild, journal, language, network::data_server};
-use imported_row::{Known, Row};
+use imported_row::{Known, Place, Row};
 use sea_query::{ExprTrait, OnConflict};
 
 const MOST_ROWS: usize = 1000;
@@ -27,7 +27,8 @@ const MOST_ROWS: usize = 1000;
 pub struct Imported {
     pub added: usize,
     pub already_there: usize,
-    pub refused: usize,
+    /// The place of each in the file, and why.
+    pub refused: Vec<(usize, String)>,
 }
 
 /// Adds `rows`, kept by `source` when it is named: the ones the server already has
@@ -51,26 +52,35 @@ pub async fn add(
     let lang = language::spoken_on(db, &member.guild_id).await;
 
     let mut imported = Imported::default();
-    let read: Vec<Row> = rows
-        .iter()
-        .filter_map(|sent| Row::of(sent, member, lang))
-        .collect();
-    imported.refused = rows.len() - read.len();
+    let mut read = Vec::with_capacity(rows.len());
+    for (index, sent) in rows.iter().enumerate() {
+        match Row::of((index, sent), member, lang) {
+            Ok(row) => read.push(row),
+            Err(why) => imported.refused.push((index, why)),
+        }
+    }
     let readable = read.len();
     let mut known = Known::of(db, &data_id, &read).await?;
     let new: Vec<Row> = read.into_iter().filter(|row| known.is_new(row)).collect();
     imported.already_there = readable - new.len();
 
-    let added = match Row::add_all(db, &new, &data_id, source, lang).await {
+    let place = Place {
+        guild_id: &member.guild_id,
+        data_id: &data_id,
+        source,
+        lang,
+    };
+    let added = match Row::add_all(db, &new, &place).await {
         Ok(()) => new,
         // One bad row refuses them all: each is then tried on its own.
         Err(error) => {
             tracing::warn!(%error, "import groupé refusé, sanctions ajoutées une par une");
             let mut added = Vec::with_capacity(new.len());
             for row in new {
-                if let Err(error) = row.add(db, &data_id, source, lang).await {
+                if let Err(error) = row.add(db, &place).await {
                     tracing::warn!(%error, "sanction non importée");
-                    imported.refused += 1;
+                    let why = t("api.unknown_error").into_owned();
+                    imported.refused.push((row.index, why));
                 } else {
                     added.push(row);
                 }
@@ -91,7 +101,9 @@ pub async fn add(
     };
     let details = format!(
         "{} sanction(s) importée(s){from}, {} doublon(s) ignoré(s), {} erreur(s).",
-        imported.added, imported.already_there, imported.refused
+        imported.added,
+        imported.already_there,
+        imported.refused.len()
     );
     let entry = journal::Entry {
         module: "Sanctions",
@@ -188,7 +200,7 @@ async fn count(
         (stat::Column::TimeoutsCount, timeouts),
         (stat::Column::BansCount, bans),
     ];
-    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let day = runique::chrono::Local::now().format("%Y-%m-%d").to_string();
     let row = stat::ActiveModel {
         guild_id: Set(guild_id.to_string()),
         date_key: Set(day),

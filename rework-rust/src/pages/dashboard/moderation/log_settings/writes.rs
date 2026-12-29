@@ -1,5 +1,4 @@
-//! What the page changes. The bot saves what it holds in its memory, checks the
-//! channels on Discord and writes there.
+//! What the page changes.
 //!
 //! What is saved as it is picked is drawn again even when it is refused, as it was;
 //! the forms with a button keep what the member wrote.
@@ -14,17 +13,14 @@ use runique::{
 
 use super::{PATH, Part, capture, drawn, saved::settings_of, server_channels::ServerChannels};
 use base_web::{request::JsonBody, response::Failure};
-use dashboard_frame::{
-    moderation::answers::from_bot,
-    visit::member_visit::{OwnVisit, Visit},
-};
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use guild_core::features::sections;
 use guild_discord_logs::{
-    EVENT_TYPES, formulaires::FAMILIES, publication_settings::PublicationSettings,
+    EVENT_TYPES, changes, formulaires::FAMILIES, publication_settings::PublicationSettings,
 };
 use guild_settings as settings;
 use tools::{
-    answers::{refusal_texts::refusal_text, route_answers::read_long_answer_or_say},
+    answers::route_answers::read_long_answer_or_say,
     forms::htmx_forms::{
         check_token, is_from_htmx, refused, saved_form, saying_failed, sent_field,
         with_failure_message,
@@ -63,7 +59,7 @@ pub async fn save_families(
     save_publication(&engine, &visit, request, &body, Part::Channels).await
 }
 
-/// Only what differs from what is `saved`: the bot names it in the journal.
+/// Only what differs from what is `saved`: the journal names it.
 fn changed_display(request: &Page, saved: Option<&PublicationSettings>) -> Value {
     let mut body = json!({});
     let format = sent_field(request, "format");
@@ -90,9 +86,18 @@ async fn save_publication(
     body: &Value,
     part: Part,
 ) -> Result<Response, Failure> {
-    match visit.send_to_bot(Method::PUT, "/logs/settings", body).await {
+    match changes::publication::save(engine, &visit.member, body).await {
         Ok(_) => answered(engine, visit, request, part, "lg_display_saved").await,
-        Err(refusal) => put_back(engine, visit, request, part, &refusal_text(refusal)).await,
+        Err(why) => {
+            put_back(
+                engine,
+                visit,
+                request,
+                part,
+                &why.said().unwrap_or_else(|| text("api_err_server")),
+            )
+            .await
+        }
     }
 }
 
@@ -159,32 +164,35 @@ pub async fn save_types(
             })
         })
         .collect();
-    let (path, body) = ("/logs/event-configs", json!({ "configs": configs }));
-    match visit.send_to_bot(Method::PUT, path, &body).await {
+    let sent = json!({ "configs": configs });
+    match changes::events::save(&engine, &visit.member, &sent).await {
         Ok(_) => answered(&engine, &visit, request, Part::Types, "lg_events_saved").await,
-        Err(refusal) => {
+        Err(why) => {
             let back = link_to(visit.guild_id(), PATH);
-            Ok(refused(&request, from_bot(refusal), &back).await)
+            Ok(refused(&request, why, &back).await)
         }
     }
 }
 
 /// `POST /logs/settings/types/test`: a message where the logs of this kind go. The
 /// page stays as it is.
-pub async fn try_type(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
+pub async fn try_type(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
     check_token(&request)?;
     let asked = sent_field(&request, "type");
     let Some(kind) = EVENT_TYPES.iter().find(|kind| **kind == asked) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let back = link_to(visit.guild_id(), PATH);
-    let path = format!("/logs/event-configs/{kind}/test");
-    let sent = match visit.send_to_bot(Method::POST, &path, &json!({})).await {
-        Ok(sent) => sent,
-        Err(refusal) => return Ok(refused(&request, from_bot(refusal), &back).await),
+    let channel_id = match changes::trial::try_out(&engine, &visit.member, kind).await {
+        Ok(channel_id) => channel_id,
+        Err(why) => return Ok(refused(&request, why, &back).await),
     };
     let server = ServerChannels::ask(&visit).await;
-    let channel = server.label(sent["channelId"].as_str().unwrap_or_default());
+    let channel = server.label(&channel_id);
     let said = text_with("lg_test_sent", &[("channel", &channel)]);
     if is_from_htmx(&request.headers) {
         let nothing = StatusCode::NO_CONTENT.into_response();
@@ -204,12 +212,12 @@ pub async fn save_capture(
     if !visit.member.access.can_manage_settings() {
         return Err(sections::admins_only());
     }
-    let (path, body) = ("/audit-events/config", capture::body(&request));
-    match visit.send_to_bot(Method::PATCH, path, &body).await {
+    let sent = capture::body(&request);
+    match changes::kept_changes::save(&engine.db, &visit.member, &sent).await {
         Ok(_) => answered(&engine, &visit, request, Part::Capture, "audit_saved").await,
-        Err(refusal) => {
+        Err(why) => {
             let back = link_to(visit.guild_id(), PATH);
-            Ok(refused(&request, from_bot(refusal), &back).await)
+            Ok(refused(&request, why, &back).await)
         }
     }
 }

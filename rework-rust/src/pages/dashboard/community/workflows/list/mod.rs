@@ -7,8 +7,8 @@ mod runs;
 
 use std::collections::HashMap;
 
-use chrono::{DateTime, Duration, Utc};
-use chrono_tz::Tz;
+use runique::chrono::{DateTime, Duration, Utc};
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use catalog::catalog_text;
@@ -96,10 +96,10 @@ fn runs_path(run_status: &str, run_workflow: &str, before: Option<&str>) -> Stri
     let mut path = format!("/workflows/executions?take={RUNS_PAGE}");
     let asked = [("status", run_status), ("workflowId", run_workflow)];
     for (name, value) in asked.into_iter().filter(|(_, value)| !value.is_empty()) {
-        path.extend(["&", name, "=", &urlencoding::encode(value)]);
+        path.extend(["&", name, "=", &runique::urlencoding::encode(value)]);
     }
     if let Some(before) = before {
-        path.extend(["&before=", &urlencoding::encode(before)]);
+        path.extend(["&before=", &runique::urlencoding::encode(before)]);
     }
     path
 }
@@ -208,7 +208,10 @@ pub async fn load(visit: &Visit, asked: &Asked, here: &str, zone: &Tz) -> Option
             let here = address(run_status, run_workflow);
             let mark = if here.contains('?') { '&' } else { '?' };
             let before = run.started_at.to_rfc3339();
-            format!("{here}{mark}before={}", urlencoding::encode(&before))
+            format!(
+                "{here}{mark}before={}",
+                runique::urlencoding::encode(&before)
+            )
         }),
         rows: runs
             .into_iter()

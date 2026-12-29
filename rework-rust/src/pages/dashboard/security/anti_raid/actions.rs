@@ -1,11 +1,8 @@
-//! What the buttons of the anti-raid do at once. The bot does nearly all of it:
-//! it locks the server, posts its messages and keeps the images in its memory.
+//! What the buttons of the anti-raid do at once. The bot keeps the images in its memory:
+//! what is about them goes through it.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
     success,
 };
 
@@ -16,6 +13,13 @@ use dashboard_frame::{
     visit::member_visit::{OwnVisit, Visit},
 };
 use forms_shield_panel::ShieldPanel;
+use guild_core::access::InGuild;
+use guild_raid_protection::{
+    emergency::{self, Lock},
+    incidents,
+    invites::{quarantine, request_decisions},
+    jail, shield as shield_level,
+};
 use page_settings_cards::setting_text;
 use tools::{
     forms::htmx_forms::{
@@ -34,21 +38,20 @@ pub async fn set_shield_level(
     request: Page,
 ) -> Result<Response, Failure> {
     let level = sent_field(&request, "level").to_string();
-    let body = json!({ "level": level.parse::<i64>().unwrap_or_default() });
-    let answered = tell_bot(&visit, &request, Method::POST, "/shield", &body).await;
-    let done = answered.map(|answer| {
+    let changed = match check_action(&request).await {
+        Ok(()) => {
+            let level = level.parse().unwrap_or_default();
+            shield_level::set_level(&engine, &visit.member, level).await
+        }
+        Err(why) => Err(why),
+    };
+    let done = changed.map(|changed| {
         let with_level = |name: &str| text_with(name, &[("level", &level)]);
-        let warnings = answer.get("warnings").and_then(Value::as_array);
-        let warnings: Vec<&str> = warnings
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .collect();
-        if warnings.is_empty() {
+        if changed.warnings.is_empty() {
             with_level("shc_level_applied")
         } else {
             let partly = with_level("shc_level_applied_partial");
-            format!("{partly}\n{}", warnings.join(","))
+            format!("{partly}\n{}", changed.warnings.join(","))
         }
     });
     answer(&engine, &visit, request, "detection", done).await
@@ -61,25 +64,25 @@ pub async fn publish_shield_panel(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let done = publish(&visit, &request).await;
+    let done = publish(&engine, &visit, &request).await;
     answer(&engine, &visit, request, "detection", done).await
 }
 
-async fn publish(visit: &Visit, request: &Page) -> Result<String, Failure> {
-    let (body, said) = if sent_field(request, "create").is_empty() {
+async fn publish(engine: &AEngine, visit: &Visit, request: &Page) -> Result<String, Failure> {
+    let (chosen, said) = if sent_field(request, "create").is_empty() {
         let form = request.form::<ShieldPanel>(ShieldPanel::NAME);
         let form = match ValidationForm::try_form(form, request).await {
             Ok(form) => form,
             Err(form) => return Err(why_refused(form.forms())),
         };
         let channel = form.cleaned::<String>("shield_panel_channel_id");
-        (json!({ "channelId": channel }), "slp_published")
+        (Some(channel.unwrap_or_default()), "slp_published")
     } else {
         // The button of the same form, whose channel is then left empty.
         check_token(request)?;
-        (json!({ "create": true }), "shc_channel_created_published")
+        (None, "shc_channel_created_published")
     };
-    pass_on(visit, Method::POST, "/shield/panel", &body).await?;
+    shield_level::publish_panel(engine, &visit.member, chosen.as_deref()).await?;
     Ok(text(said))
 }
 
@@ -89,8 +92,11 @@ pub async fn create_shield_status(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let answered = tell_bot(&visit, &request, Method::POST, "/shield/status", &json!({})).await;
-    let done = answered.map(|_| text("shc_status_channel_created"));
+    let created = match check_action(&request).await {
+        Ok(()) => shield_level::create_status(&engine, &visit.member).await,
+        Err(why) => Err(why),
+    };
+    let done = created.map(|_| text("shc_status_channel_created"));
     answer(&engine, &visit, request, "detection", done).await
 }
 
@@ -106,11 +112,35 @@ pub async fn switch_emergency(
     let Some(said) = switched(control, is_on) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let path = format!("/{control}");
-    let body = json!({ "active": is_on });
-    let answered = tell_bot(&visit, &request, Method::POST, &path, &body).await;
-    let done = answered.map(|_| said);
+    let done = match check_action(&request).await {
+        Ok(()) => switch(&engine, &visit.member, control, is_on).await,
+        Err(why) => Err(why),
+    };
+    let done = done.map(|()| said);
     answer(&engine, &visit, request, "detection", done).await
+}
+
+async fn switch(
+    engine: &AEngine,
+    member: &InGuild,
+    control: &str,
+    is_on: bool,
+) -> Result<(), Failure> {
+    let lock = match control {
+        "raidmode" => {
+            return emergency::switch_raid_mode(engine, member, is_on)
+                .await
+                .map(drop);
+        }
+        "invite-emergency" => {
+            let switched = emergency::switch_invite_emergency(engine, member, is_on).await;
+            return switched.map(drop);
+        }
+        "dmlock" => Lock::PrivateMessages,
+        _ => Lock::Arrivals,
+    };
+    let switched = emergency::switch_lock(engine, member, lock, is_on, None).await;
+    switched.map(drop)
 }
 
 /// `POST /security/anti-raid/jail/provision`: makes the role of the jail and its
@@ -120,89 +150,93 @@ pub async fn provision_jail(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let done = provision(&visit, &request).await;
+    let done = provision(&engine, &visit, &request).await;
     answer(&engine, &visit, request, "jail", done).await
 }
 
-async fn provision(visit: &Visit, request: &Page) -> Result<String, Failure> {
+async fn provision(engine: &AEngine, visit: &Visit, request: &Page) -> Result<String, Failure> {
+    check_action(request).await?;
     let Some(settings) = Saved::read(visit).await else {
         let why = text("arx_config_unavailable");
         return Err(Failure::refused(StatusCode::BAD_GATEWAY, &why));
     };
     let is_missing = setting_text(&settings.answer.config, "jailChannelId").is_empty();
-    let body = json!({ "createChannel": is_missing });
-    let answer = tell_bot(visit, request, Method::POST, "/jail/provision", &body).await?;
-    let count = count_in(&answer, "channelsUpdated");
+    let made = jail::set_up(engine, &visit.member, is_missing).await?;
+    let count = made.channels_updated.to_string();
     Ok(text_with("ar_jail_role_ready", &[("count", &count)]))
 }
 
-/// `POST /security/anti-raid/reports/{report_id}`: the bot closes the message of the
-/// staff and tells who reported.
+/// `POST /security/anti-raid/reports/{report_id}`
 pub async fn decide_report(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     let is_resolved = sent_field(&request, "resolved") == "true";
-    let path = format!("/reports/{}/decision", id_in_path(&request, "report_id"));
-    let body = json!({ "resolved": is_resolved });
-    let answered = tell_bot(&visit, &request, Method::POST, &path, &body).await;
+    let report_id = request.get_path("report_id").unwrap_or_default();
+    let decided = match check_action(&request).await {
+        Ok(()) => incidents::decide(&engine, &visit.member, report_id, is_resolved).await,
+        Err(why) => Err(why),
+    };
     let said = if is_resolved {
         "ar_report_resolved"
     } else {
         "ar_report_rejected"
     };
-    let done = answered.map(|_| text(said));
+    let done = decided.map(|_| text(said));
     answer(&engine, &visit, request, "queues", done).await
 }
 
-/// `POST /security/anti-raid/invite-requests/{request_id}`: the bot makes the
-/// invite and tells the member.
+/// `POST /security/anti-raid/invite-requests/{request_id}`
 pub async fn decide_invite(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     let is_approved = sent_field(&request, "approved") == "true";
-    let path = format!(
-        "/invite-requests/{}/decision",
-        id_in_path(&request, "request_id")
-    );
-    let body = json!({ "approved": is_approved });
-    let answered = tell_bot(&visit, &request, Method::POST, &path, &body).await;
+    let request_id = request.get_path("request_id").unwrap_or_default();
+    let decided = match check_action(&request).await {
+        Ok(()) => request_decisions::decide(&engine, &visit.member, request_id, is_approved).await,
+        Err(why) => Err(why),
+    };
     let said = if is_approved {
         "ar_invite_approved"
     } else {
         "ar_request_rejected"
     };
-    let done = answered.map(|_| text(said));
+    let done = decided.map(|_| text(said));
     answer(&engine, &visit, request, "queues", done).await
 }
 
 /// `POST /security/anti-raid/lineage/{user_id}/quarantine`: those a member invited,
 /// counted first, then touched with `apply`.
-pub async fn quarantine(
+pub async fn quarantine_lineage(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     let is_applied = sent_field(&request, "apply") == "true";
-    let path = format!("/lineage/{}/quarantine", id_in_path(&request, "user_id"));
-    let body = json!({ "dryRun": !is_applied });
-    let answered = tell_bot(&visit, &request, Method::POST, &path, &body).await;
-    let result = match answered {
-        Ok(mut answer) => answer["result"].take(),
+    let user_id = request.get_path("user_id").unwrap_or_default();
+    let asked = quarantine::Asked {
+        is_applied,
+        ..Default::default()
+    };
+    let done = match check_action(&request).await {
+        Ok(()) => quarantine::quarantine(&engine, &visit.member, user_id, asked).await,
+        Err(why) => Err(why),
+    };
+    let outcome = match done {
+        Ok(outcome) => outcome,
         Err(why) => return answer(&engine, &visit, request, "queues", Err(why)).await,
     };
     if is_applied {
-        let applied = count_in(&result, "applied");
-        let skipped = count_in(&result, "skipped");
+        let applied = outcome.applied.to_string();
+        let skipped = outcome.skipped.to_string();
         let counts = [("applied", applied.as_str()), ("skipped", &skipped)];
         let said = text_with("ar_quarantine_applied", &counts);
         return answer(&engine, &visit, request, "queues", Ok(said)).await;
     }
-    let touched = result.get("targets").and_then(Value::as_array);
-    let touched = Some(touched.map_or(0, Vec::len));
+    let touched = Some(outcome.targets.len());
     let asked = Asked::sent(&request);
     show(&engine, &visit, request, "queues", asked, touched).await
 }
@@ -234,12 +268,7 @@ pub(super) async fn pass_on(
 
 /// The identifier `name` of the address, for the address of the bot.
 pub(super) fn id_in_path(request: &Page, name: &str) -> String {
-    urlencoding::encode(request.get_path(name).unwrap_or_default()).into_owned()
-}
-
-fn count_in(answer: &Value, name: &str) -> String {
-    let count = answer.get(name).and_then(Value::as_i64);
-    count.unwrap_or_default().to_string()
+    runique::urlencoding::encode(request.get_path(name).unwrap_or_default()).into_owned()
 }
 
 /// The page once a button of `tab` did what it had to, with what there is to say, if

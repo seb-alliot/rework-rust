@@ -1,19 +1,31 @@
 //! The jail of a server: whether it has one, and with
 //! `GET /raid-protection/jail/members` the members kept there, the latest
-//! first.
-//!
-//! Setting the jail up stays with the bot: it creates the role and hides the
-//! channels on Discord.
-use runique::prelude::Serialize;
-use runique::{prelude::*, utils::aliases::ADb};
+//! first. `POST /raid-protection/jail/provision` sets it up.
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::t,
+    utils::aliases::ADb,
+};
 
 use super::{Doing, enter};
+use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::read_column;
-use base_discord::server_content::server;
-use base_web::response::Failure;
+use base_discord::{
+    rights::{
+        permissions::{MANAGE_CHANNELS, MANAGE_ROLES},
+        reach::BotReach,
+    },
+    server_content::server,
+};
+use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
 use entities_protection::{member_jail as jail, raid_protection_config as settings};
-use guild_core::{access::Own, network::data_server};
+use guild_core::{
+    access::{InGuild, Own},
+    journal,
+    network::data_server,
+};
+use guild_moderation::applied_sanctions::jail::setup::{self, SetUp};
 
 /// The page shows the latest only.
 const MOST_MEMBERS: u64 = 200;
@@ -38,6 +50,42 @@ pub async fn is_set_up(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
             .as_ref()
             .is_some_and(|server| server.roles.iter().any(|role| role.id == role_id))
     }))
+}
+
+/// `{ createChannel }`
+pub async fn send_set_up(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    JsonBody(sent): JsonBody,
+) -> Result<Response, Failure> {
+    let with_channel = sent.get("createChannel").and_then(Value::as_bool);
+    let made = set_up(&engine, &member, with_channel == Some(true)).await?;
+    Ok(Json(made).into_response())
+}
+
+/// Makes the role of the jail, and its channel when it is asked for, or puts them right.
+pub async fn set_up(
+    engine: &AEngine,
+    member: &InGuild,
+    with_channel: bool,
+) -> Result<SetUp, Failure> {
+    let db = &engine.db;
+    enter(db, member, Doing::Writing).await?;
+    let guild_id = member.guild_id.as_str();
+    let reach = BotReach::on(guild_id).await?;
+    if !(reach.has(MANAGE_ROLES) && reach.has(MANAGE_CHANNELS)) {
+        let why = t("api.jail_bot_rights_missing");
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    }
+    let made = setup::set_up(db, guild_id, with_channel).await?;
+    forget_server_at_once(engine, guild_id).await;
+    let details = format!(
+        "Rôle {}, {} salon(s) masqué(s)",
+        made.role_id, made.channels_updated
+    );
+    let action = "Rôle Jail provisionné";
+    journal::note_by_hand(db, member, "Kotbo Vision", action, &details).await;
+    Ok(made)
 }
 
 #[derive(Serialize)]

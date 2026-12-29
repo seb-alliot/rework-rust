@@ -1,7 +1,7 @@
 //! The Discord servers of a member and of the bot.
 use std::time::Duration;
 
-use runique::prelude::{Arc, Deserialize, LazyLock, tracing};
+use runique::prelude::{Arc, Deserialize, Deserializer, LazyLock, tracing};
 
 use base_discord::{
     DiscordError,
@@ -29,6 +29,14 @@ pub struct Guild {
     pub owner: bool,
     #[serde(default, deserialize_with = "permissions::written")]
     permissions: u128,
+    /// Whether Discord lists it to everyone.
+    #[serde(default, rename = "features", deserialize_with = "discoverable")]
+    pub is_discoverable: bool,
+}
+
+fn discoverable<'de, D: Deserializer<'de>>(features: D) -> Result<bool, D::Error> {
+    let features = Vec::<String>::deserialize(features)?;
+    Ok(features.iter().any(|feature| feature == "DISCOVERABLE"))
 }
 
 impl Guild {

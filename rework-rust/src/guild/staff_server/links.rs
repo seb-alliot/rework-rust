@@ -1,8 +1,8 @@
 //! `…/staff-server/{link_id}`: changing the link between a community's server
 //! and its staff's, and undoing it. Either end may do both.
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::serde_json::{Map, Value, json, to_value};
+use runique::sea_orm::{ActiveValue, TransactionTrait};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::{ActiveValue, TransactionTrait};
 
 use super::{
     enter_to_configure, enter_to_remove,
@@ -107,7 +107,7 @@ pub async fn change(
 
     forget_ends(&engine, &changed.main_guild_id, &staff_id).await;
     tell_followed(&engine, &staff_id, followed).await;
-    Ok(link_answer(db, &changed).await?)
+    Ok(Json(link_value(db, &changed).await?).into_response())
 }
 
 /// `DELETE /staff-server/{link_id}`.
@@ -133,15 +133,15 @@ pub async fn remove(
 }
 
 /// The bot keeps the links of a server for a while.
-async fn forget_ends(engine: &AEngine, main_id: &str, staff_id: &str) {
+pub(super) async fn forget_ends(engine: &AEngine, main_id: &str, staff_id: &str) {
     tokio::join!(
         forget_server_at_once(engine, main_id),
         forget_server_at_once(engine, staff_id),
     );
 }
 
-/// Answers with a link, its role mappings and the hierarchy it is about.
-async fn link_answer(db: &ADb, link: &link::Model) -> Result<Response, DbErr> {
+/// A link as answered, with its role mappings and the hierarchy it is about.
+pub(super) async fn link_value(db: &ADb, link: &link::Model) -> Result<Value, Failure> {
     let mappings = search!(mapping::Entity => LinkId eq link.id.as_str(), asc Id).all(db);
     let of_link = async {
         match link.hierarchy_id.as_deref() {
@@ -155,7 +155,7 @@ async fn link_answer(db: &ADb, link: &link::Model) -> Result<Response, DbErr> {
         role_mappings: mappings.iter().map(ShownMapping::from).collect(),
         hierarchy: hierarchy.as_ref().map(ShownHierarchy::from),
     };
-    Ok(Json(link).into_response())
+    Ok(to_value(link)?)
 }
 
 #[derive(Serialize)]

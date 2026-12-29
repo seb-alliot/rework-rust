@@ -1,5 +1,5 @@
 //! How long the members stay.
-use chrono::NaiveDate;
+use runique::chrono::NaiveDate;
 use runique::prelude::*;
 
 use super::{USUAL_EMPTY, bot_answers::Cohort};

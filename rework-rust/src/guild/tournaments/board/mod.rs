@@ -19,7 +19,9 @@ pub use self::{
     build::build,
     flow::Node,
     lobbies::{HEATS, POINTS},
+    play::are_places,
     shared_text::SharedText,
+    swiss::round_count as swiss_rounds,
 };
 
 fn is_false(value: &bool) -> bool {
@@ -222,7 +224,17 @@ impl Board {
             .collect()
     }
 
-    /// The match at that place; `None` for one that no longer exists.
+    /// The match at that place; `None` for one that isn't there.
+    pub fn find(&self, phase: i32, stage: &str, round: i32, position: i32) -> Option<&Match> {
+        let phase = self.phases.get(usize::try_from(phase).ok()?)?;
+        let stage = phase.stages.iter().find(|one| one.id == stage)?;
+        let round = usize::try_from(round).ok()?.checked_sub(1)?;
+        let position = usize::try_from(position).ok()?;
+        let mut matches = stage.rounds.get(round)?.iter();
+        matches.find(|one| one.position == position)
+    }
+
+    /// The same, to change it; `None` for one that no longer exists.
     pub fn match_at(
         &mut self,
         phase: i32,

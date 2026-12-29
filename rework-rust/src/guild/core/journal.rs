@@ -10,6 +10,9 @@ use entities_settings::dashboard_audit_log::{self, Column};
 
 /// What the bot writes as the module of what happens on Discord itself.
 const DISCORD_EVENT: &str = "Discord";
+/// The module of what is done to the staff.
+const STAFF: &str = "Staff Management";
+const GRADES_READ: u64 = 20;
 
 /// An entry of either journal, as the dashboard lists it.
 #[derive(Serialize)]
@@ -57,6 +60,20 @@ impl From<dashboard_audit_log::Model> for Written {
             channel_id: entry.channel_id,
         }
     }
+}
+
+/// The last changes of grade of the account `user_id` in the staff.
+pub async fn grades_of(db: &ADb, guild_id: &str, user_id: &str) -> Result<Vec<Written>, DbErr> {
+    let entries = search!(dashboard_audit_log::Entity =>
+        GuildId eq guild_id,
+        Module eq STAFF,
+        Action icontains "grade",
+        Details contains user_id,
+        desc DateIso)
+    .limit(GRADES_READ)
+    .all(db)
+    .await?;
+    Ok(entries.into_iter().map(Written::from).collect())
 }
 
 /// The latest entries of both journals, Discord's and the dashboard's.

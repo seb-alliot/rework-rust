@@ -1,5 +1,5 @@
 //! A campaign and its messages, as they are kept.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use tools::writing::translated_texts::{day_and_time, number, text, text_with};

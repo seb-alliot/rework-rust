@@ -23,10 +23,13 @@ use dashboard_frame::visit::{
     server_clock::clock_of,
 };
 use forms_channels_management::{AccessToTempChannels, PinnedMessage, TrapChannel};
-use guild_channels::threads::{
-    auto_threads::{Doing, enter},
-    thread_drafts::{self, Making},
-    thread_rows,
+use guild_channels::{
+    management::pinned::{self, Saved},
+    threads::{
+        auto_threads::{self, Doing, enter},
+        thread_drafts::{self, Making},
+        thread_panels, thread_rows,
+    },
 };
 use tools::{
     forms::htmx_forms::{
@@ -77,20 +80,22 @@ pub async fn save_settings(
         Ok(body) => body,
         Err(failure) => return Ok(refused(&request, failure, &back).await),
     };
+    if tab == Tab::Pinned {
+        let saved = match pinned::save(&engine, &visit.member, &body).await {
+            Ok(saved) => saved,
+            Err(failure) => return Ok(refused(&request, failure, &back).await),
+        };
+        return finish(&engine, &visit, request, tab, &asked, |part| {
+            say_whether_posted(part, &saved)
+        })
+        .await;
+    }
     let makes_trap = body.get("createHoneypotChannel").is_some();
-    let (method, path) = if tab == Tab::Pinned {
-        (Method::POST, format!("{PATH}/sticky"))
-    } else {
-        (Method::PATCH, PATH.to_string())
-    };
-    let answer = match ask(&visit, method, &path, body).await {
+    let answer = match ask(&visit, Method::PATCH, PATH, body).await {
         Ok(answer) => answer,
         Err(failure) => return Ok(refused(&request, failure, &back).await),
     };
     finish(&engine, &visit, request, tab, &asked, |part| {
-        if tab == Tab::Pinned {
-            return say_whether_posted(part, &answer);
-        }
         if let Some(notices) = said_by_the_bot::notices(&answer) {
             return saying_for_information(part, &notices);
         }
@@ -103,28 +108,26 @@ pub async fn save_settings(
 }
 
 /// A pinned message is saved even when Discord doesn't take it.
-fn say_whether_posted(part: Response, answer: &Value) -> Response {
-    let rejection = answer["rejection"].as_str().unwrap_or_default();
-    if !rejection.is_empty() {
-        let why = text_with("api_err_tv_sticky_json_invalid", &[("detail", rejection)]);
-        return saying_failed(part, &why);
+fn say_whether_posted(part: Response, saved: &Saved) -> Response {
+    if !saved.rejection.is_empty() {
+        let detail = [("detail", saved.rejection.as_str())];
+        return saying_failed(part, &text_with("api_err_tv_sticky_json_invalid", &detail));
     }
-    if answer["posted"].as_bool() == Some(true) {
+    if saved.posted {
         saved_form(part)
     } else {
         saying_failed(part, &text("cm_sticky_saved_not_posted"))
     }
 }
 
-/// Has the bot save `settings` in the configuration `id`, with its rows as they are
-/// kept: it checks all of it and writes the journal, once. Nothing is done when nothing
-/// changed since it was last saved.
+/// Saves `settings` in the configuration `id`, with its rows as they are kept. Nothing is
+/// done, the journal included, when nothing changed since it was last saved.
 pub(super) async fn save_config(
     engine: &AEngine,
     visit: &Visit,
     id: &str,
     mut settings: Settings,
-) -> Result<Value, Failure> {
+) -> Result<(), Failure> {
     let guild_id = visit.guild_id();
     let _turn = thread_rows::wait_for_turn(guild_id, id).await;
     let config = rows::config(visit, id).await?;
@@ -132,23 +135,23 @@ pub(super) async fn save_config(
     if are_those_of(&settings, &config)
         && !thread_rows::have_changed(engine, guild_id, id, &rules).await?
     {
-        return Ok(Value::Null);
+        return Ok(());
     }
     settings.insert("namingRules".to_string(), rules.into());
-    let path = format!("/auto-thread/configs/{}", urlencoding::encode(id));
-    let answer = ask(visit, Method::PUT, &path, Value::Object(settings)).await?;
+    let settings = Value::Object(settings);
+    auto_threads::saving::replace(engine, &visit.member, id, &settings).await?;
     thread_rows::settle_parent(engine, guild_id, id).await;
-    Ok(answer)
+    Ok(())
 }
 
-/// The same for the panel `id`, whose message the bot then writes again. The new
-/// buttons, still drafts, come with it.
+/// The same for the panel `id`, whose message is then written again. The new
+/// buttons, still drafts, come with it. Tells why its message couldn't be.
 pub(super) async fn save_buttons_and_panel(
     engine: &AEngine,
     visit: &Visit,
     id: &str,
     mut settings: Settings,
-) -> Result<Value, Failure> {
+) -> Result<Option<String>, Failure> {
     let guild_id = visit.guild_id();
     let _turn = thread_rows::wait_for_turn(guild_id, id).await;
     let panel = rows::saved_panel(visit, id).await?;
@@ -158,17 +161,17 @@ pub(super) async fn save_buttons_and_panel(
         && are_those_of(&settings, &panel)
         && !thread_rows::have_changed(engine, guild_id, id, &buttons).await?
     {
-        return Ok(Value::Null);
+        return Ok(None);
     }
     let buttons = rows::with_draft_buttons(buttons, &added);
     settings.insert("buttons".to_string(), buttons.into());
-    let path = format!("/auto-thread/panels/{}", urlencoding::encode(id));
-    let answer = ask(visit, Method::PUT, &path, Value::Object(settings)).await?;
+    let settings = Value::Object(settings);
+    let saved = thread_panels::published::save(engine, &visit.member, id, &settings).await?;
     thread_rows::settle_parent(engine, guild_id, id).await;
     for button in added {
         forget_saved(engine, visit, Making::Button, &button.id).await;
     }
-    Ok(answer)
+    Ok(saved.not_published)
 }
 
 /// The counters of the server's own have forms of their own (`rows/counters.rs`): the

@@ -1,8 +1,5 @@
 //! The reports of the sanctions.
-use runique::{
-    http::request::Request as Page,
-    prelude::{serde_json::json, *},
-};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Place, answer, in_path, sent_field};
 use crate::{
@@ -10,16 +7,16 @@ use crate::{
     saved::{Report, Saved},
 };
 use base_web::response::Failure;
-use dashboard_frame::{
-    security::answers::from_bot,
-    visit::member_visit::{OwnVisit, Visit},
+use base_writing::sent_values::date_in;
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use guild_moderation::written_reports::{
+    new_report::{self, Written},
+    report_changes,
 };
-use guild_moderation::written_reports::report_changes;
 use state_answer::read_state;
 use tools::{forms::htmx_forms::check_token, writing::translated_texts::text};
 
-/// `POST /security/sanctions/list/{sanction_id}/report`: the bot writes it, and
-/// announces it on the staff server. It checks who may.
+/// `POST /security/sanctions/list/{sanction_id}/report`
 pub async fn create_report(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
@@ -27,32 +24,37 @@ pub async fn create_report(
 ) -> Result<Response, Failure> {
     let sanction = in_path(&request, "sanction_id");
     let place = Place::of(&request).opening(&sanction);
-    let created = create(&visit, &request, &sanction).await;
+    report_changes::check(&engine.db, &visit.member).await?;
+    let created = create(&engine, &visit, &request, &sanction).await;
     answer(&engine, &visit, request, place, created.map(|()| None)).await
 }
 
-async fn create(visit: &Visit, request: &Page, sanction: &str) -> Result<(), Failure> {
+async fn create(
+    engine: &AEngine,
+    visit: &Visit,
+    request: &Page,
+    sanction: &str,
+) -> Result<(), Failure> {
     check_token(request)?;
     let state = state(visit).await?;
-    let picked = picked_rules(
+    let mut picked = picked_rules(
         request,
         None,
         &rules::enabled_rules(&state.regulation_rules),
     );
-    let notes = sent_field(request, "additionalNotes");
-    let body = json!({
-        "sanctionId": sanction,
-        "incidentAt": sent_field(request, "incidentAt"),
-        "sanctionDurationLabel": sent_field(request, "sanctionDurationLabel").trim(),
-        "brokenRules": rules_text(&picked),
-        "detailedReason": sent_field(request, "detailedReason").trim(),
-        "evidenceLinks": links(request),
-        "additionalNotes": (!notes.is_empty()).then_some(notes),
-    });
-    visit
-        .send_to_bot(Method::POST, "/sanctions/reports", &body)
-        .await
-        .map_err(from_bot)?;
+    keep_whole(&mut picked);
+    let notes = sent_field(request, "additionalNotes").trim();
+    let written = Written {
+        incident_at: date_in(sent_field(request, "incidentAt")),
+        duration_label: sent_field(request, "sanctionDurationLabel")
+            .trim()
+            .to_string(),
+        broken_rules: rules_text(&picked),
+        detailed_reason: sent_field(request, "detailedReason").trim().to_string(),
+        evidence_links: links(request),
+        additional_notes: (!notes.is_empty()).then(|| notes.to_string()),
+    };
+    new_report::write(engine, &visit.member, sanction, written).await?;
     Ok(())
 }
 
@@ -84,12 +86,7 @@ pub async fn change_report(
     let report = state.sanction_reports.iter().find(|report| report.id == id);
     let offered = rules::enabled_rules(&state.regulation_rules);
     let mut picked = picked_rules(request, report, &offered);
-    // As the bot keeps them: an article without a description goes when others have
-    // one.
-    let is_whole = |rule: &ShownRule| !rule.label.is_empty() && !rule.details.is_empty();
-    if picked.iter().any(is_whole) {
-        picked.retain(is_whole);
-    }
+    keep_whole(&mut picked);
     let notes = sent_field(request, "additionalNotes").trim();
     let changes = report_changes::Changes {
         broken_rules: rules_text(&picked),
@@ -99,6 +96,14 @@ pub async fn change_report(
     };
     report_changes::change(engine, &visit.member, &id, changes).await?;
     Ok(report.and_then(|report| report.sanction_id.clone()))
+}
+
+/// An article without a description goes when others have one.
+fn keep_whole(picked: &mut Vec<ShownRule>) {
+    let is_whole = |rule: &ShownRule| !rule.label.is_empty() && !rule.details.is_empty();
+    if picked.iter().any(is_whole) {
+        picked.retain(is_whole);
+    }
 }
 
 async fn state(visit: &Visit) -> Result<Saved, Failure> {

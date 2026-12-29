@@ -2,7 +2,7 @@
 use std::ops::AddAssign;
 
 use runique::prelude::*;
-use sea_orm::IdenStatic;
+use runique::sea_orm::IdenStatic;
 
 use crate::{rounded, share};
 use entities_protection::aegis_hourly_stat as stat;

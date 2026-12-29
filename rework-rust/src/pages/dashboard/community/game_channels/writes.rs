@@ -1,16 +1,12 @@
-//! What the page changes. All is written here but the riddle that starts again and the
-//! channel it moves to: the bot posts it.
+//! What the page changes, saved by the rules of `guild::fun`.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::json, *},
     serde::de::IgnoredAny,
 };
 
 use super::{Asked, PATH, Tab, show};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     community::bot_deeds::refused_by,
     visit::{member_visit::Visit, opened_page::OpenedPage},
@@ -45,17 +41,10 @@ pub async fn save_settings(
     let form = request.form::<FunSettings>(FunSettings::NAME);
     let written = match ValidationForm::try_form(form, &request).await {
         Ok(form) => {
-            // The bot takes it when a riddle is to be posted.
-            let for_bot = visit.request_with(Method::PATCH, PATH, &form.for_bot());
-            read_answer_or_why::<IgnoredAny>(settings_changes::save(
-                &engine,
-                &visit.member,
-                form,
-                for_bot,
-            ))
-            .await
-            .map(drop)
-            .map_err(refused_by)
+            read_answer_or_why::<IgnoredAny>(settings_changes::save(&engine, &visit.member, form))
+                .await
+                .map(drop)
+                .map_err(refused_by)
         }
         Err(form) => Err(why_refused(form.forms())),
     };
@@ -70,23 +59,16 @@ pub async fn switch_given_riddles(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let is_on = request.get_path("state") == Some("on");
-    let written = change(&visit, json!({ "funEmojiRiddleUseDefaults": is_on })).await;
-    answer(&engine, &visit, request, written, SAVED).await
-}
-
-/// `PATCH /fun`. The request is the one of the member: the route hands it over to the
-/// bot when a riddle is to be posted.
-async fn change(visit: &Visit, sent: Value) -> Result<(), Failure> {
-    let request = visit.request_with(Method::PATCH, PATH, &sent);
-    let member = visit.member.clone();
-    read_answer_or_why::<IgnoredAny>(settings_changes::save_settings(
+    let sent = JsonBody(json!({ "funEmojiRiddleUseDefaults": is_on }));
+    let written = read_answer_or_why::<IgnoredAny>(settings_changes::save_settings(
         visit.engine(),
-        member,
-        request,
+        visit.member.clone(),
+        sent,
     ))
     .await
     .map(drop)
-    .map_err(refused_by)
+    .map_err(refused_by);
+    answer(&engine, &visit, request, written, SAVED).await
 }
 
 /// `POST /fun/games/{game}/restart`
@@ -111,10 +93,7 @@ pub async fn restart(
             ["fun_reset_wordchain_toast", "api_ok_reset_word_chain_game"],
         ),
         Some("emoji-riddle") => (
-            visit
-                .send_to_bot(Method::POST, "/fun/emoji-riddle/reset", &json!({}))
-                .await
-                .map(|_| IgnoredAny),
+            read_answer_or_why::<IgnoredAny>(restarts::emoji_riddle(own, member)).await,
             [
                 "fun_reset_emojiriddle_toast",
                 "api_ok_reset_emoji_riddle_game",

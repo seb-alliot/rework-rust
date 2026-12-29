@@ -1,5 +1,5 @@
 //! What the member did over the last thirty days, against the thirty before.
-use chrono::Days as DaysOf;
+use runique::chrono::Days as DaysOf;
 use runique::prelude::*;
 
 use super::Case;

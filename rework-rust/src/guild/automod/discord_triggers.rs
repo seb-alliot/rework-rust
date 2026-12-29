@@ -61,7 +61,7 @@ pub async fn between(
     (from, to): (DateTime<Utc>, DateTime<Utc>),
     most: u64,
 ) -> Result<Vec<Model>, DbErr> {
-    let oldest = now() - chrono::TimeDelta::days(MOST_DAYS);
+    let oldest = now() - runique::chrono::TimeDelta::days(MOST_DAYS);
     search!(Entity =>
         GuildId eq guild_id,
         CreatedAt gte from.naive_utc().max(oldest),
@@ -144,7 +144,7 @@ pub async fn read(
     let days = asked_number(&asked.days, USUAL_DAYS, MOST_DAYS);
     let page = asked_number(&asked.limit, USUAL_PAGE, LARGEST_PAGE);
     let offset = leading_number(&asked.offset).unwrap_or(0);
-    let start = now() - chrono::TimeDelta::days(days);
+    let start = now() - runique::chrono::TimeDelta::days(days);
 
     let events = triggers_since(guild_id, start, &asked)
         .order_by_desc(Column::CreatedAt)

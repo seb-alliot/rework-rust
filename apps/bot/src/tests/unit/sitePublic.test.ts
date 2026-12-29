@@ -3,12 +3,11 @@
  * mesure d'audience.
  */
 import { describe, expect, test } from 'bun:test';
-import { pickLocale, robotsTxt, siteCsp } from '../../services/site/sitePages.js';
+import { pickLocale, siteCsp } from '../../services/site/sitePages.js';
 import { buildSnippet, searchTerms } from '../../services/site/siteSearch.js';
 import { createPreviewToken, verifyPreviewToken } from '../../services/site/sitePreview.js';
 import { deviceOf, isBotUserAgent, isSiteJoinSource, referrerHost, retentionOf } from '../../services/site/siteAnalyticsService.js';
 import { renderSiteShell, renderThemeCss, safeBannerUrl, safeJson } from '../../services/site/siteLayout.js';
-import { legacyRedirectEnabled } from '../../services/site/siteRedirects.js';
 import { canReadSite, type SiteRecord } from '../../services/site/siteService.js';
 
 describe('CSP du site', () => {
@@ -22,14 +21,6 @@ describe('CSP du site', () => {
 
   test('seule la page d’intégration accepte d’être encadrée', () => {
     expect(siteCsp('abc', 'https://api.kotbo.fr', true)).toContain('frame-ancestors *');
-  });
-});
-
-describe('redirection des anciennes pages', () => {
-  test('active par défaut, coupée seulement par un refus explicite', () => {
-    expect(legacyRedirectEnabled({ settings: {} })).toBe(true);
-    expect(legacyRedirectEnabled({ settings: { legacyRedirect: true } })).toBe(true);
-    expect(legacyRedirectEnabled({ settings: { legacyRedirect: false } })).toBe(false);
   });
 });
 
@@ -94,10 +85,6 @@ describe('divers', () => {
     expect(safeJson({ a: '</script><script>alert(1)</script>' })).not.toContain('</script>');
   });
 
-  test('robots.txt annonce le plan des sites', () => {
-    expect(robotsTxt('https://dash.kotbo.fr')).toContain('Sitemap: https://dash.kotbo.fr/s/sitemap.xml');
-    expect(robotsTxt('https://dash.kotbo.fr')).toContain('Disallow: /cdn-cgi/');
-  });
 });
 
 describe('gabarit', () => {

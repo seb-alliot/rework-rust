@@ -182,7 +182,7 @@ fn filters_of(case: &Case<'_>, wanted: &str) -> Vec<CountedTab> {
 }
 
 impl Change {
-    fn of(change: &PastValue, zone: &chrono_tz::Tz) -> Self {
+    fn of(change: &PastValue, zone: &runique::chrono_tz::Tz) -> Self {
         let known = FOLLOWED.iter().find(|(name, ..)| *name == change.field);
         let is_avatar = change.field == "avatar";
         let value = |value: &Option<String>| {

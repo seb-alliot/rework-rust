@@ -1,5 +1,5 @@
 //! The newcomers who got a version.
-use chrono::NaiveDate;
+use runique::chrono::NaiveDate;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::DAYS_FOLLOWED;

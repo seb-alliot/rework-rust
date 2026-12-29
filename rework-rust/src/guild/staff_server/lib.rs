@@ -1,21 +1,21 @@
 //! `/api/dashboard/guilds/{guild_id}/staff-server`: the server the staff
 //! works on, linked to the community's, and which role of one stands for
 //! which role of the other.
-//!
-//! Linking a server and giving its roles out again stay with the bot: they
-//! grant roles on Discord.
 pub mod channels;
 pub mod formulaires;
 pub mod inherited_plan;
 pub mod linked_servers;
 pub mod links;
+mod matching_roles;
+pub mod new_link;
 pub mod role_mappings;
+pub mod role_sync;
 mod routes;
 mod shown_link;
 
 pub use routes::routes;
+use runique::sea_orm::Condition;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use base_web::response::Failure;
 use entities_team::staff_server_link as link;

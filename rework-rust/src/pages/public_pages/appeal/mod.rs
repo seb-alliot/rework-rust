@@ -1,22 +1,24 @@
 //! `/appeal/{guild_id}`: where a sanctioned member asks the staff to think
-//! again. The bot says what they may contest, and takes their appeal.
-mod bot_answers;
+//! again.
+mod answers;
 mod page_content;
 mod shown_parts;
 mod texts;
 pub mod writes;
 
 use runique::{
-    axum::{extract::Request, http::request::Parts},
-    prelude::*,
+    axum::extract::Request,
+    prelude::{serde_json::from_value, *},
+    utils::aliases::ADb,
 };
 
 use super::{Visitor, rendered};
-use base_auth::signed_in::SignedIn;
-use base_bot::relay::read_from_bot;
+use answers::Appeals;
+use base_auth::{session::Session, signed_in::SignedIn};
+use base_web::response::Failure;
 use base_writing::format::is_discord_id;
-use bot_answers::Appeals;
 use frontend::link_preview;
+use guild_moderation::ban_appeals::of_members;
 use page_content::{Content, Done};
 use tools::writing::{
     kept_texts::kept_texts,
@@ -63,6 +65,7 @@ pub async fn public_appeal(
     Path(InPath { guild_id }): Path<InPath>,
     Query(asked): Query<Asked>,
     member: Result<SignedIn, Response>,
+    Extension(engine): Extension<AEngine>,
     request: Request,
 ) -> Response {
     let request = match link_preview(request).await {
@@ -72,25 +75,23 @@ pub async fn public_appeal(
     if !is_discord_id(&guild_id) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let (parts, body) = request.into_parts();
     let picked = Vec::from_iter(asked.sanction);
-    let page = AppealPage::read(&parts, guild_id, member, &picked, Done::Nothing).await;
-    rendered(Request::from_parts(parts, body), TEMPLATE, "appeal", &page).await
+    let page = AppealPage::read(&engine.db, guild_id, member, &picked, Done::Nothing).await;
+    rendered(request, TEMPLATE, "appeal", &page).await
 }
 
 impl AppealPage {
     async fn read(
-        parts: &Parts,
+        db: &ADb,
         guild_id: String,
         member: Result<SignedIn, Response>,
         picked: &[String],
         done: Done,
     ) -> Self {
-        let visitor = member.ok().map(|SignedIn(session)| Visitor::of(&session));
-        let path = format!("/api/public/appeal/{guild_id}");
-        let appeals = read_from_bot::<Appeals>(parts, &path).await;
-        let content = appeals
-            .ok()
+        let session = member.ok().map(|SignedIn(session)| session);
+        let visitor = session.as_deref().map(Visitor::of);
+        let content = appeals_of(db, &guild_id, session.as_deref())
+            .await
             .map(|appeals| Content::of(appeals, visitor.as_ref(), picked, done));
         Self {
             title: content.as_ref().map_or_else(
@@ -105,4 +106,19 @@ impl AppealPage {
             text: kept_texts(texts::TEXTS),
         }
     }
+}
+
+/// `None` when the server takes no appeal, or can't be read for now.
+async fn appeals_of(db: &ADb, guild_id: &str, member: Option<&Session>) -> Option<Appeals> {
+    let shown = match of_members::shown(db, guild_id, member).await {
+        Ok(shown) => shown,
+        Err(Failure::Refused(..)) => return None,
+        Err(error) => {
+            tracing::error!(?error, guild_id, "appels du serveur non lus");
+            return None;
+        }
+    };
+    from_value(shown)
+        .inspect_err(|error| tracing::error!(%error, guild_id, "appels du serveur illisibles"))
+        .ok()
 }

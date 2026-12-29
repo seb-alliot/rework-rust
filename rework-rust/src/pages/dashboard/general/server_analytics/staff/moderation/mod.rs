@@ -51,7 +51,7 @@ pub struct Moderation {
 /// What the address says of the AutoMod's window.
 pub type Asked = automod_triggers::Asked;
 
-/// `None` when the bot didn't answer the old reading.
+/// `None` when it couldn't be read the old reading.
 pub async fn load(
     ask: &Ask<'_>,
     asked: &Asked,

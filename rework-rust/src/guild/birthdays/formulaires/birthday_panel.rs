@@ -1,5 +1,5 @@
 //! `POST /dashboard/{guild_id}/birthdays/members/panel`: the message under which the
-//! members write their date. The bot posts it: no row holds it.
+//! members write their date. No row holds it.
 use runique::prelude::{
     serde_json::{Value, json},
     *,

@@ -18,7 +18,7 @@ import { LocalizedError } from '../../utils/userFacingError.js';
 import * as m from '../../lib/paraglide/messages.js';
 import type { BotLocale } from '../../utils/i18n.js';
 import { resolveGuildLocale } from '../../utils/i18n.js';
-import { deletePanelMessage, isGuildChannel, upsertPanelMessage } from '../../utils/panelMessage.js';
+import { upsertPanelMessage } from '../../utils/panelMessage.js';
 
 export type StaffListGrade = { name: string; discordRoleId: string | null; userIds: string[] };
 
@@ -80,38 +80,6 @@ export async function publishStaffListPanel(panelId: string, force = false): Pro
 
   const messageId = await upsertPanelMessage(panel.channelId, panel.messageId, { ...v2(container), allowedMentions: { parse: [] } });
   return prisma.staffListPanel.update({ where: { id: panel.id }, data: { messageId, renderHash } });
-}
-
-export async function saveStaffListPanel(
-  guildId: string,
-  body: { channelId?: unknown; title?: unknown; hierarchyId?: unknown },
-  panelId?: string,
-): Promise<StaffListPanel> {
-  const title = typeof body.title === 'string' ? body.title.trim().slice(0, 100) : '';
-  if (!title) throw new LocalizedError((locale) => m.x9_stafflist_err_title({}, { locale }));
-
-  const channelId = typeof body.channelId === 'string' ? body.channelId.trim() : '';
-  if (!(await isGuildChannel(guildId, channelId))) throw new LocalizedError((locale) => m.x9_reminder_err_channel({}, { locale }));
-
-  const hierarchyId = typeof body.hierarchyId === 'string' && body.hierarchyId ? body.hierarchyId : null;
-  if (hierarchyId && !(await prisma.staffHierarchy.findFirst({ where: { id: hierarchyId, guildId }, select: { id: true } }))) {
-    throw new LocalizedError((locale) => m.x9_stafflist_err_hierarchy({}, { locale }));
-  }
-
-  let panel: StaffListPanel;
-  if (panelId) {
-    const existing = await prisma.staffListPanel.findFirst({ where: { id: panelId, guildId } });
-    if (!existing) throw new LocalizedError((locale) => m.x9_stafflist_err_panel_not_found({}, { locale }));
-    const moved = existing.channelId !== channelId;
-    if (moved) await deletePanelMessage(existing.channelId, existing.messageId);
-    panel = await prisma.staffListPanel.update({
-      where: { id: panelId },
-      data: { title, channelId, hierarchyId, ...(moved ? { messageId: null } : {}) },
-    });
-  } else {
-    panel = await prisma.staffListPanel.create({ data: { guildId, channelId, title, hierarchyId } });
-  }
-  return publishStaffListPanel(panel.id, true);
 }
 
 /** Balayage periodique : les panneaux des serveurs tenus par ce processus. */

@@ -1,17 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { DEFAULT_ALERT_EVENTS, WELLBEING_ALERT_EVENTS, alertText } from '../../services/staff/wellbeingAlertPolicy';
 import {
-  CRISIS_PROTOCOL_TASKS,
-  CRISIS_REVIEW_HOURS,
-  crisisProtocolDue,
-  crisisTaskDrafts,
-  followUpDate,
-  ticketCaseSummary,
-} from '../../services/staff/wellbeingCasePolicy';
-import {
   MAX_REPORTER_MESSAGES,
-  REPORT_PANEL_TEMPLATES,
-  cleanPanelTemplate,
   cleanResources,
   reporterCanWrite,
   resourcesForLocale,
@@ -19,8 +9,6 @@ import {
 } from '../../services/staff/wellbeingReportPolicy';
 import {
   REFERENT_OVERLOAD_ACTIVE,
-  referentLoad,
-  suggestAssignee,
   weeklyDigestText,
   weeklyDue,
 } from '../../services/staff/wellbeingWorkloadPolicy';
@@ -31,33 +19,7 @@ import {
 } from '../../services/staff/wellbeingWatchPolicy';
 
 const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
 const NOW = new Date('2026-11-25T12:00:00Z');
-
-describe('protocole de crise', () => {
-  test("s'applique quand un dossier devient critique, une seule fois", () => {
-    expect(crisisProtocolDue(null, 'CRITICAL', { enabled: true, applied: false })).toBe(true);
-    expect(crisisProtocolDue('HIGH', 'CRITICAL', { enabled: true, applied: false })).toBe(true);
-    expect(crisisProtocolDue('CRITICAL', 'CRITICAL', { enabled: true, applied: false })).toBe(false);
-    expect(crisisProtocolDue('HIGH', 'CRITICAL', { enabled: true, applied: true })).toBe(false);
-    expect(crisisProtocolDue(null, 'HIGH', { enabled: true, applied: false })).toBe(false);
-  });
-
-  test('reste coupé si la cellule ne le veut pas', () => {
-    expect(crisisProtocolDue(null, 'CRITICAL', { enabled: false, applied: false })).toBe(false);
-  });
-
-  test('chaque étape a une échéance, la première dans la journée', () => {
-    const drafts = crisisTaskDrafts(NOW);
-    expect(drafts).toHaveLength(CRISIS_PROTOCOL_TASKS.length);
-    expect(drafts[0]!.dueAt.getTime() - NOW.getTime()).toBeLessThanOrEqual(DAY);
-    for (const draft of drafts) {
-      expect(draft.label.length).toBeGreaterThan(0);
-      expect(draft.dueAt.getTime()).toBeGreaterThan(NOW.getTime());
-    }
-    expect(CRISIS_REVIEW_HOURS).toBe(48);
-  });
-});
 
 describe('ressources par langue', () => {
   const resources = cleanResources([
@@ -83,15 +45,6 @@ describe('ressources par langue', () => {
 });
 
 describe('prise de nouvelles après clôture', () => {
-  test('un dossier résolu est rappelé après le délai choisi', () => {
-    expect(followUpDate(NOW, 30, 'RESOLVED')?.getTime()).toBe(NOW.getTime() + 30 * DAY);
-  });
-
-  test("ni un autre motif, ni un délai nul, ne programment de rappel", () => {
-    expect(followUpDate(NOW, 30, 'REFERRED')).toBeNull();
-    expect(followUpDate(NOW, 30, null)).toBeNull();
-    expect(followUpDate(NOW, 0, 'RESOLVED')).toBeNull();
-  });
 
   test("le rappel ne dit rien du dossier", () => {
     const text = alertText('REMINDER', { actorId: '', reminder: 'follow_up', days: 30 });
@@ -117,31 +70,6 @@ describe('fil anonyme avec le signaleur', () => {
     const text = alertText('REPORT', { actorId: '', followUp: true });
     expect(text).not.toContain('<@');
     expect(text).toContain('message');
-  });
-});
-
-describe('modèles du message permanent', () => {
-  test('un modèle connu est gardé', () => {
-    for (const template of REPORT_PANEL_TEMPLATES) expect(cleanPanelTemplate(template)).toBe(template);
-  });
-
-  test('un modèle inconnu ou absent devient le modèle par défaut', () => {
-    expect(cleanPanelTemplate('inconnu')).toBe('listening');
-    expect(cleanPanelTemplate(undefined)).toBe('listening');
-    expect(cleanPanelTemplate(3)).toBe('listening');
-  });
-
-  test('le modèle par défaut vient en premier', () => {
-    expect(REPORT_PANEL_TEMPLATES[0]).toBe('listening');
-  });
-});
-
-describe('transfert d’un ticket', () => {
-  test('le résumé reprend le motif et la description, dans la limite', () => {
-    const summary = ticketCaseSummary({ reason: 'Harcèlement', description: 'x'.repeat(5000), ticketTypeLabel: 'Aide', username: 'alice' });
-    expect(summary.startsWith('Ticket « Aide » ouvert par alice')).toBe(true);
-    expect(summary).toContain('Harcèlement');
-    expect(summary.length).toBeLessThanOrEqual(4000);
   });
 });
 
@@ -187,28 +115,6 @@ describe('mots de détresse', () => {
 });
 
 describe('charge des référents', () => {
-  const cases = [
-    ...Array.from({ length: REFERENT_OVERLOAD_ACTIVE }, () => ({ status: 'OPEN', severity: 'NORMAL', assigneeId: 'a' })),
-    { status: 'OPEN', severity: 'CRITICAL', assigneeId: 'b' },
-    { status: 'CLOSED', severity: 'CRITICAL', assigneeId: 'b' },
-    { status: 'OPEN', severity: 'LOW', assigneeId: null },
-  ];
-
-  test('compte les dossiers actifs de chaque membre, ceux sans dossier compris', () => {
-    const load = referentLoad(cases, ['a', 'b', 'c']);
-    expect(load).toEqual([
-      { userId: 'a', active: REFERENT_OVERLOAD_ACTIVE, critical: 0, overloaded: true },
-      { userId: 'b', active: 1, critical: 1, overloaded: false },
-      { userId: 'c', active: 0, critical: 0, overloaded: false },
-    ]);
-  });
-
-  test('propose le membre le moins chargé, hors personnes écartées', () => {
-    const load = referentLoad(cases, ['a', 'b', 'c']);
-    expect(suggestAssignee(load, [])).toBe('c');
-    expect(suggestAssignee(load, ['c'])).toBe('b');
-    expect(suggestAssignee(load.filter((l) => l.userId === 'a'), [])).toBeNull();
-  });
 
   test('le résumé du lundi prévient un référent surchargé', () => {
     const text = weeklyDigestText('Serveur', { assigned: REFERENT_OVERLOAD_ACTIVE, reviewsThisWeek: 0, triage: 0, criticalUnassigned: 0 });

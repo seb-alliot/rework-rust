@@ -1,6 +1,6 @@
 //! `POST /dashboard/{guild_id}/planning/new/server_event`: an event of the server, on
 //! Discord too (`guild::events::creation::create`).
-use chrono::NaiveDateTime;
+use runique::chrono::NaiveDateTime;
 use runique::prelude::{
     serde_json::{Value, json},
     *,

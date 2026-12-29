@@ -1,5 +1,5 @@
 //! `POST /dashboard/{guild_id}/channel-links`: links a channel with those of other
-//! servers. The bot writes the link, its webhooks and the channels to create.
+//! servers.
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
@@ -21,7 +21,7 @@ pub struct NewChannelLink {
 impl NewChannelLink {
     pub const NAME: &'static str = "new_channel_link";
 
-    /// What the bot's route reads. A channel that only sends needs others that only
+    /// What the route reads. A channel that only sends needs others that only
     /// receive.
     pub fn body(&self) -> Value {
         let own_mode = field_text(&self.form, "ownerMode");

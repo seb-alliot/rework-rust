@@ -185,10 +185,10 @@ impl Risk {
             _ => ("danger", "mcm_risk_critical"),
         };
         let joined = case.profile().and_then(|profile| profile.guild_joined_at);
-        let age = joined.map_or(chrono::Duration::zero(), |date| Utc::now() - date);
+        let age = joined.map_or(runique::chrono::Duration::zero(), |date| Utc::now() - date);
         let seniority = SENIORITY
             .iter()
-            .find(|(days, _)| age > chrono::Duration::days(*days))
+            .find(|(days, _)| age > runique::chrono::Duration::days(*days))
             .map_or("mcm_seniority_newcomer", |(_, name)| *name);
         Self {
             score,

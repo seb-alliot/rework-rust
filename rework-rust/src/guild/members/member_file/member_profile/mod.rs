@@ -8,8 +8,8 @@ mod statistics;
 mod summary;
 mod timeline;
 
-use chrono::NaiveDate;
-use chrono_tz::Tz;
+use runique::chrono::NaiveDate;
+use runique::chrono_tz::Tz;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use self::timeline::Asked;

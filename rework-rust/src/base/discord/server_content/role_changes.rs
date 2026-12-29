@@ -1,7 +1,7 @@
 //! Roles made, changed, placed and removed.
 use reqwest::Method;
 use runique::{
-    prelude::{Deserialize, Serialize},
+    prelude::{Deserialize, Serialize, serde_json::json},
     serde::Serializer,
 };
 
@@ -65,6 +65,14 @@ pub async fn edit(
 ) -> Result<(), DiscordError> {
     let path = path_of(guild_id, role_id).await?;
     change(Method::PATCH, &path, settings, reason).await?;
+    Ok(())
+}
+
+/// Takes the picture or the emoji off a role.
+pub async fn undecorate(guild_id: &str, role_id: &str, reason: &str) -> Result<(), DiscordError> {
+    let path = path_of(guild_id, role_id).await?;
+    let bare = json!({ "icon": null, "unicode_emoji": null });
+    change(Method::PATCH, &path, &bare, reason).await?;
     Ok(())
 }
 

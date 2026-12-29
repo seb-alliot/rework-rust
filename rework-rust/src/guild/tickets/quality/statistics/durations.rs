@@ -1,6 +1,6 @@
 //! The averages and the shares.
-use chrono::{NaiveDate, NaiveTime, Offset, TimeDelta, TimeZone};
-use chrono_tz::Tz;
+use runique::chrono::{NaiveDate, NaiveTime, Offset, TimeDelta, TimeZone};
+use runique::chrono_tz::Tz;
 use runique::prelude::{Serialize, *};
 
 /// The day of an instant in the reader's time zone.

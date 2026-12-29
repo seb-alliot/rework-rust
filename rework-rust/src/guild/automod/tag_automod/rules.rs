@@ -6,7 +6,7 @@ use runique::{
     translation::{t, tf},
 };
 
-use sea_orm::Condition;
+use runique::sea_orm::Condition;
 use sea_query::CaseStatement;
 
 use super::{note, tell_changed};

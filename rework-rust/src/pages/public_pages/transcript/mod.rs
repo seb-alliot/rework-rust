@@ -1,17 +1,21 @@
 //! `/transcripts/{transcript_id}`: the record of a closed ticket, for who took
-//! part in it or runs the server. The bot tells who may read it and signs the
-//! link of its content: a recent one is drawn here, an old one is a whole page
+//! part in it or runs the server, through a signed link: a recent one is drawn here, an old one is a whole page
 //! shown in a frame.
 mod texts;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::serde_json::{self, Value};
-use runique::{axum::extract::Request, prelude::*};
+use runique::{
+    axum::{extract::Request, http::HeaderMap},
+    prelude::*,
+};
 
 use super::{is_plain, rendered};
-use base_bot::relay::read_from_bot;
+use base_auth::signed_in::SignedIn;
 use frontend::link_preview;
+use guild_tickets::records::{signed_transcript, transcript_access};
 use tools::{
+    answers::route_answers::{path_with, query_in, read_answer, read_answer_or_why},
     discord::discord_conversation::{Conversation, ShownMessage},
     writing::{
         kept_texts::kept_texts,
@@ -21,8 +25,6 @@ use tools::{
 
 const TEMPLATE: &str = "pages/transcript.html";
 const JSON_FORMAT: &str = "json";
-/// Where the signed content is served.
-const CONTENT: &str = "/api/public/transcripts/";
 
 /// What the script says.
 const SAID: &[&str] = &["d7_ts_show_more", "d7_ts_summary", "sev_deleted_badge"];
@@ -70,6 +72,7 @@ struct Record {
 
 pub async fn transcript(
     Path(InPath { transcript_id }): Path<InPath>,
+    Extension(engine): Extension<AEngine>,
     request: Request,
 ) -> Response {
     let request = match link_preview(request).await {
@@ -79,13 +82,17 @@ pub async fn transcript(
     if !is_plain(&transcript_id) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let (parts, body) = request.into_parts();
+    let (mut parts, body) = request.into_parts();
     let refused = |name: &str| TranscriptPage {
         refusal: Some(text(name)),
         ..TranscriptPage::default()
     };
-    let access_path = format!("{CONTENT}{transcript_id}/access");
-    let mut shown = match read_from_bot::<Access>(&parts, &access_path).await {
+    let member = SignedIn::from_request_parts(&mut parts, &()).await;
+    let access = read_answer_or_why::<Access>(async {
+        let path = path_with("transcript_id", &transcript_id)?;
+        transcript_access::read(Extension(engine.clone()), path, member).await
+    });
+    let mut shown = match access.await.map_err(|refusal| refusal.status) {
         Err(StatusCode::UNAUTHORIZED) => TranscriptPage {
             sign_in: Some(format!(
                 "/api/auth/discord/login?returnTo=/transcripts/{transcript_id}"
@@ -95,18 +102,18 @@ pub async fn transcript(
         Err(StatusCode::FORBIDDEN) => refused("d7_ts_no_access"),
         Err(StatusCode::NOT_FOUND) => refused("d7_ts_not_found"),
         Err(_) => refused("d7_ts_load_fail"),
-        // The link is the bot's: followed only where the content is served.
-        Ok(access) if !access.signed_url.starts_with(CONTENT) => refused("d7_ts_load_fail"),
         Ok(access) if access.format.as_deref() == Some(JSON_FORMAT) => {
-            match read_from_bot::<Value>(&parts, &access.signed_url).await {
-                Ok(kept) => match Record::of(kept) {
-                    Some(record) => TranscriptPage {
-                        record: Some(record),
-                        ..TranscriptPage::default()
-                    },
-                    None => refused("d7_ts_load_error"),
+            let kept = read_answer::<Value>(async {
+                let path = path_with("transcript_id", &transcript_id)?;
+                let signed = query_in(&access.signed_url)?;
+                signed_transcript::read(Extension(engine), path, signed, HeaderMap::new()).await
+            });
+            match kept.await.and_then(Record::of) {
+                Some(record) => TranscriptPage {
+                    record: Some(record),
+                    ..TranscriptPage::default()
                 },
-                Err(_) => refused("d7_ts_load_error"),
+                None => refused("d7_ts_load_error"),
             }
         }
         Ok(access) => TranscriptPage {

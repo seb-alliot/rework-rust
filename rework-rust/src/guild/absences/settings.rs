@@ -2,8 +2,8 @@
 //! announced, and which levels of the staff manage them. `…/absences/approval`:
 //! whether they have to be approved.
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, translation::t};
-use sea_orm::TransactionTrait;
 
 use super::{Doing, enter, note, told};
 use base_database::db::{create_or_change, now, set_if_present};

@@ -103,7 +103,7 @@ impl Asked {
             ("staffId", &self.staff),
         ] {
             if !value.is_empty() {
-                let _ = write!(path, "&{key}={}", urlencoding::encode(value));
+                let _ = write!(path, "&{key}={}", runique::urlencoding::encode(value));
             }
         }
         path
@@ -140,7 +140,7 @@ impl Links<'_> {
         ]
         .into_iter()
         .filter(|(_, value, usual)| value != usual)
-        .map(|(key, value, _)| format!("{key}={}", urlencoding::encode(value)))
+        .map(|(key, value, _)| format!("{key}={}", runique::urlencoding::encode(value)))
         .collect();
         let page = link_to(self.guild_id, self.path);
         if kept.is_empty() {

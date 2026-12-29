@@ -13,19 +13,18 @@ use super::{
     templates::{TEMPLATE_CHANGED, keep_twin, rename_twin},
 };
 use crate::{
-    PATH,
     known::settings_in,
     saved::{Presets, SavedSettings},
 };
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    community::bot_deeds::{ask_bot, refused_by},
+    community::bot_deeds::{done_by, refused_by},
     visit::member_visit::{OwnVisit, Visit},
 };
 use guild_core::access::Own;
 use guild_giveaways::{
     formulaires::{SavedConfiguration, renamed_field},
-    saved_settings, settings,
+    saved_settings, settings, settings_changes,
 };
 use tools::{
     answers::route_answers::{path_with, read_answer, read_answer_or_why},
@@ -198,7 +197,7 @@ async fn apply_and_keep(
         return Err(not_saved("giv_cfg_preset_error_name"));
     }
     let applied = apply(visit, sent).await?;
-    // What the bot really wrote is kept, not what the form held: a text brought back
+    // What was really written is kept, not what the form held: a text brought back
     // to the usual one isn't a choice of the server.
     let kept = json!({ "name": name, "settings": applied.config });
     let kept = match over {
@@ -232,15 +231,16 @@ async fn restore_settings(
         // saving is also about to be lost.
         add_saved(visit, json!({ "name": backup, "settings": sent })).await?;
     }
-    // Only theirs leave: the bot writes the keys it gets.
+    // Only theirs leave: what isn't sent stays.
     apply(visit, &preset["settings"]).await?;
     Ok(preset["name"].as_str().unwrap_or_default().to_string())
 }
 
-/// `PUT /giveaways/config`, by the bot.
+/// `PUT /giveaways/config`
 async fn apply(visit: &Visit, sent: &Value) -> Result<SavedSettings, Failure> {
-    let path = format!("{PATH}/config");
-    let mut applied = ask_bot(visit, Method::PUT, &path, sent).await?;
+    let member = visit.member.clone();
+    let applied = settings_changes::save(visit.engine(), member, JsonBody(sent.clone()));
+    let mut applied = done_by(applied).await?;
     if !applied["config"].is_object() {
         return Err(not_saved("giv_cfg_error_save"));
     }

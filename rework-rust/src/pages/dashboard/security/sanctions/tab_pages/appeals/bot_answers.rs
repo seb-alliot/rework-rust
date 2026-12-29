@@ -1,7 +1,7 @@
 //! What the bot answers about the appeals.
 use std::collections::HashMap;
 
-use chrono::{DateTime, Utc};
+use runique::chrono::{DateTime, Utc};
 use runique::prelude::{
     serde_json::{self, Value},
     *,

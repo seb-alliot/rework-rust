@@ -68,6 +68,6 @@ pub fn expired_oauth_cookies() -> Vec<String> {
 /// Keeps `value` in the browser for that long.
 pub fn build_cookie(name: &str, value: &str, seconds: u32) -> String {
     let secure = if is_dev() { "" } else { "; Secure" };
-    let value = urlencoding::encode(value);
+    let value = runique::urlencoding::encode(value);
     format!("{name}={value}; Path=/; HttpOnly{secure}; SameSite=Lax; Max-Age={seconds}")
 }

@@ -1,0 +1,150 @@
+//! `POST /giveaways/{giveaway_id}/end`: the winners are drawn at once, paid, and named
+//! where the draw is held; or first shown to the staff, when it has its word.
+use runique::{
+    prelude::{serde_json::json, *},
+    utils::aliases::ADb,
+};
+
+use super::{
+    DrawInPath, announcement, announcement::Over, draw_of, drawing::winners_among, look::Look,
+    mentions, prizes, refused, say, write_over,
+};
+use base_bot::told::business_events::{BusinessEvent, announce};
+use base_database::db::now;
+use base_discord::server_content::server;
+use base_web::response::Failure;
+use entities_community_life::giveaway::{ActiveModel, Column, Entity, Model};
+use guild_core::{access::Own, mirrored_events};
+
+/// `POST /giveaways/{giveaway_id}/end`
+pub async fn end(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    Path(DrawInPath { giveaway_id }): Path<DrawInPath>,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let guild_id = member.guild_id.as_str();
+    let draw = draw_of(db, &member, &giveaway_id).await?;
+    if draw.ended {
+        return Err(refused(StatusCode::CONFLICT, "api.giveaway_already_ended"));
+    }
+    let server = server::server(guild_id).await?;
+    let Some(server) = &*server else {
+        return Err(refused(StatusCode::NOT_FOUND, "api.guild_not_found"));
+    };
+    let look = Look::read(&engine, guild_id, &draw).await?;
+    let entrants = draw.participants.clone().unwrap_or_default();
+    let most = usize::try_from(draw.winner_count).unwrap_or(0);
+    let winners = winners_among(&engine, guild_id, &draw, &look, entrants, most).await?;
+
+    // The bot ends the draws whose time has come: only the first of the two goes on.
+    if close(db, &draw, &winners).await? {
+        let ended = Ended {
+            engine: engine.clone(),
+            guild_id: guild_id.to_string(),
+            server: server.name.clone(),
+            draw,
+            look,
+            winners,
+        };
+        // Set apart: a page closed meanwhile must not cut the prizes halfway.
+        if let Err(error) = tokio::spawn(ended.follow_up()).await {
+            tracing::error!(%error, "suite du giveaway interrompue");
+        }
+    }
+    Ok(Json(json!({ "success": true })).into_response())
+}
+
+/// Ends the draw with its winners, in one write; `false` when it was already over.
+async fn close(db: &ADb, draw: &Model, winners: &[String]) -> Result<bool, DbErr> {
+    let winners = Set(Some(winners.to_vec()));
+    let ended = ActiveModel {
+        ended: Set(true),
+        updated_at: Set(now()),
+        ..Default::default()
+    };
+    let ended = if draw.need_validation {
+        ActiveModel {
+            validation_status: Set("PENDING".to_string()),
+            pending_winners: winners,
+            ..ended
+        }
+    } else {
+        ActiveModel {
+            validation_status: Set("APPROVED".to_string()),
+            winners,
+            ..ended
+        }
+    };
+    let closed = Entity::update_many()
+        .set(ended)
+        .filter(Column::Id.eq(draw.id.as_str()))
+        .filter(Column::Ended.eq(false))
+        .exec(db)
+        .await?;
+    Ok(closed.rows_affected > 0)
+}
+
+/// A draw just ended.
+struct Ended {
+    engine: AEngine,
+    guild_id: String,
+    server: String,
+    draw: Model,
+    look: Look,
+    winners: Vec<String>,
+}
+
+impl Ended {
+    async fn follow_up(self) {
+        let (draw, look, guild_id) = (&self.draw, &self.look, self.guild_id.as_str());
+        mirrored_events::remove(guild_id, draw.discord_event_id.as_deref()).await;
+        let named = if self.winners.is_empty() {
+            look.lang.get("bot.gvw_no_entrant").into_owned()
+        } else {
+            mentions(&self.winners)
+        };
+        if draw.need_validation {
+            let told = Over {
+                color: "embedColorPending",
+                label: "bot.gvw_label_winners_pending",
+                winners: &named,
+                buttons: announcement::decision_buttons(draw, look, "bot.gvw_btn_approve_many"),
+            };
+            write_over(draw, announcement::over(draw, look, told)).await;
+            let text = look.lang.get("bot.gvw_announce_pending");
+            let text = text
+                .replace("{prize}", &draw.prize)
+                .replace("{winners}", &named);
+            say(&draw.channel_id, &text).await;
+            self.tell_workflows();
+            return;
+        }
+
+        prizes::give_out(&self.engine, guild_id, draw, &self.winners).await;
+        let told = Over {
+            color: "embedColorEnded",
+            label: "bot.gvw_label_winners",
+            winners: &named,
+            buttons: vec![announcement::ended_button(draw, look)],
+        };
+        write_over(draw, announcement::over(draw, look, told)).await;
+        self.tell_workflows();
+        if let Some(text) = announcement::result(draw, look, &self.winners, &self.server) {
+            say(&draw.channel_id, &text).await;
+        }
+    }
+
+    /// Even while the staff has yet to accept the winners: the draw is over.
+    fn tell_workflows(&self) {
+        let count = |ids: usize| i64::try_from(ids).unwrap_or(i64::MAX);
+        let event = BusinessEvent::GiveawayEnded {
+            giveaway_id: self.draw.id.clone(),
+            prize: self.draw.prize.clone(),
+            channel_id: self.draw.channel_id.clone(),
+            participant_count: count(self.draw.participants.as_ref().map_or(0, Vec::len)),
+            winner_count: count(self.winners.len()),
+        };
+        announce(&self.guild_id, &event);
+    }
+}

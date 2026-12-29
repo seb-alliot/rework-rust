@@ -1,7 +1,5 @@
-//! What the page changes. A form is written and copied here; its settings, its
-//! removal and the messages of the recruitment change what Discord shows: the bot
-//! does them.
-use chrono_tz::Tz;
+//! What the page changes: the forms, and the messages where the recruitment is announced.
+use runique::chrono_tz::Tz;
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -13,7 +11,7 @@ use runique::{
 use super::{
     address_of, builder_of,
     cards::{Forms as ListedForms, Step},
-    is_form_id, show, texts,
+    is_form_id, saved_form, show, texts,
 };
 use base_bot::relay::Refusal;
 use base_web::{request::JsonBody, response::Failure};
@@ -26,14 +24,14 @@ use guild_custom_forms::{
     self as custom_forms,
     formulaires::{FormSetting, MOST_STEPS, NewForm, RecruitmentSteps, StatusPanel},
 };
+use guild_recruitment::panel_changes;
 use tools::writing::clock::Clock;
 use tools::{
-    answers::route_answers::{path_with, query_in, read_answer, read_answer_or_why},
-    forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused, why_refused},
-    writing::{
-        kept_texts::kept_texts,
-        translated_texts::{Texts, text_with},
+    answers::route_answers::{
+        path_with, query_in, read_answer, read_answer_or_why, read_long_answer_or_why,
     },
+    forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused, why_refused},
+    writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
 
 const STEP: &str = "pages/dashboard/moderation/_custom_form_step.html";
@@ -189,8 +187,7 @@ async fn change(
     let Some(id) = form_in(&request) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let path = format!("/custom-forms/{id}");
-    let changed = visit.send_to_bot(Method::PATCH, &path, body).await;
+    let changed = saved_form::change(visit, &id, body.clone()).await;
     answer(engine, visit, request, changed).await
 }
 
@@ -205,30 +202,11 @@ pub async fn change_form(
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let changed = match request.get_path("change") {
-        Some("duplicate") => copy(&visit, &id).await,
-        Some("delete") => {
-            let path = format!("/custom-forms/{id}");
-            visit.send_to_bot(Method::DELETE, &path, &json!({})).await
-        }
+        Some("duplicate") => saved_form::copy(&visit, &id).await,
+        Some("delete") => saved_form::remove(&visit, &id).await,
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     answer(&engine, &visit, request, changed).await
-}
-
-async fn copy(visit: &Visit, id: &str) -> Result<Value, Refusal> {
-    let copied: Value = read_answer_or_why(async {
-        let path = path_with("form_id", id)?;
-        custom_forms::read_one(visit.engine(), visit.member.clone(), path).await
-    })
-    .await?;
-    let name = copied["form"]["name"].as_str().unwrap_or_default();
-    let sent = json!({ "name": text_with("cf_copy_name", &[("name", name)]) });
-    read_answer_or_why(async {
-        let path = path_with("form_id", id)?;
-        let member = Own(visit.member.clone());
-        custom_forms::duplicate(visit.engine(), member, path, JsonBody(sent)).await
-    })
-    .await
 }
 
 /// `POST /forms/panels`, for a new message, and `/forms/panels/{panel}`.
@@ -252,11 +230,20 @@ pub async fn save_panel(
             return Ok(refused(&request, why_refused(form.forms()), &back).await);
         }
     };
-    let (method, path) = match request.get_path("panel") {
-        Some(id) => (Method::PATCH, panel_at(id)),
-        None => (Method::POST, "/recruitment/panels".to_string()),
-    };
-    let saved = visit.send_to_bot(method, &path, &form.body()).await;
+    let body = form.body();
+    let panel = request.get_path("panel").map(str::to_owned);
+    let saved = read_long_answer_or_why(async {
+        let (engine, member) = (visit.engine(), Own(visit.member.clone()));
+        let body = JsonBody(body);
+        match panel {
+            Some(id) => {
+                let panel = path_with("panel_id", &id)?;
+                panel_changes::change(engine, member, panel, body).await
+            }
+            None => panel_changes::add(engine, member, body).await,
+        }
+    });
+    let saved = saved.await;
     answer(&engine, &visit, request, saved).await
 }
 
@@ -267,13 +254,13 @@ pub async fn remove_panel(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let path = panel_at(request.get_path("panel").unwrap_or_default());
-    let removed = visit.send_to_bot(Method::DELETE, &path, &json!({})).await;
+    let id = request.get_path("panel").unwrap_or_default().to_owned();
+    let removed = read_long_answer_or_why(async {
+        let panel = path_with("panel_id", &id)?;
+        panel_changes::remove(visit.engine(), Own(visit.member.clone()), panel).await
+    });
+    let removed = removed.await;
     answer(&engine, &visit, request, removed).await
-}
-
-fn panel_at(id: &str) -> String {
-    format!("/recruitment/panels/{}", urlencoding::encode(id))
 }
 
 /// The page once it is written, or why it isn't.

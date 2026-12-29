@@ -1,6 +1,6 @@
 //! Dates said by how far they are, and how long things lasted.
-use chrono::{Datelike, Months, TimeDelta};
-use chrono_tz::Tz;
+use runique::chrono::{Datelike, Months, TimeDelta};
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use tools::writing::translated_texts::{date_and_time, day, number, text_with};

@@ -51,7 +51,7 @@ pub(super) fn category_form(
         path: match edited {
             Some(category) => format!(
                 "/forum/categories/{}/change",
-                urlencoding::encode(&category.id)
+                runique::urlencoding::encode(&category.id)
             ),
             None => "/forum/categories/add".to_string(),
         },

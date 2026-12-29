@@ -161,7 +161,7 @@ fn groups<'a>(answer: &'a Answer, known: &Known) -> Vec<Group<'a>> {
 
 impl<'a> Card<'a> {
     fn of(fish: &'a Fish, known: &Known) -> Self {
-        let key = urlencoding::encode(&fish.key);
+        let key = runique::urlencoding::encode(&fish.key);
         let address = format!("{}/fish/{key}", known.home);
         let coins = format!("+{} {}", number(fish.value), known.config.currency_name);
         Self {

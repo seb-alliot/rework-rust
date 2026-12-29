@@ -1,15 +1,16 @@
 //! `/raid-protection/vision`: the images the server forbids, grouped in
 //! lists, those waiting for the staff to judge, and what was blocked.
 //!
-//! Every write stays with the bot: it keeps the catalogue in memory to
-//! compare each image posted against it.
+//! The lists and their images are written by the bot, which keeps the catalogue in memory
+//! to compare each image posted against it. A review is decided here.
 mod answers;
+pub mod review_decisions;
 
 pub use answers::{
     BlocksAnswer, ImagesAnswer, ShownBlock, ShownImage, ShownList, ShownReview, ShownVision,
 };
 use runique::prelude::*;
-use sea_orm::{Condition, DerivePartialModel};
+use runique::sea_orm::{Condition, DerivePartialModel};
 use sea_query::{Asterisk, Func};
 
 use crate::{Doing, enter};

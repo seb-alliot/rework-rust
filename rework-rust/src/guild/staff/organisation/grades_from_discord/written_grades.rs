@@ -1,7 +1,7 @@
 //! Writing the grades the Discord roles give, and keeping them for the yearly
 //! review.
 use runique::prelude::*;
-use sea_orm::TryInsertResult;
+use runique::sea_orm::TryInsertResult;
 use sea_query::CaseStatement;
 
 use base_database::db::now;
@@ -83,13 +83,13 @@ pub(super) async fn bring_in<C: ConnectionTrait>(
 /// Kept for the yearly review, with the grades themselves.
 pub(super) async fn record<'a, C: ConnectionTrait>(
     db: &C,
-    data_id: &str,
+    guild_id: &str,
     written: impl Iterator<Item = &'a Change<'a>>,
 ) -> Result<(), DbErr> {
     let rows: Vec<_> = written
         .map(|written| change::ActiveModel {
             id: Set(Uuid::now_v7().to_string()),
-            guild_id: Set(data_id.to_string()),
+            guild_id: Set(guild_id.to_string()),
             user_id: Set(written.user_id.to_string()),
             hierarchy_id: Set(Some(written.pole_id.to_string())),
             from_grade: Set(written.place.map(|(_, grade)| grade.to_string())),

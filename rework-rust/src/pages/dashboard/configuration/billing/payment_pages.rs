@@ -1,5 +1,5 @@
 //! What the buttons open: the pages of Stripe where a plan is paid or changed.
-//! The bot, which talks to Stripe, makes their address.
+//! The bot makes the address where a plan is paid, and moves a subscription.
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -13,6 +13,7 @@ use base_bot::relay::Refusal;
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::OwnVisit;
 use forms_billing::{PlanCheckout, SubscriptionTransfer};
+use guild_billing::portal;
 use tools::{
     answers::refusal_texts,
     forms::htmx_forms::{check_action, leaving_for, refused, why_refused, with_failure_message},
@@ -36,26 +37,26 @@ pub async fn buy_plan(OwnVisit(visit): OwnVisit, request: Page) -> Result<Respon
 }
 
 /// `POST /billing/portal`: the subscription of the server.
-pub async fn open_portal(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
-    check_action(&request).await?;
-    let answer = visit
-        .send_to_bot(Method::POST, "/billing/portal", &json!({}))
-        .await;
-    let address = address_in(answer, "bill_err_portal");
-    open_payment_page(&request, address, visit.guild_id()).await
-}
-
-/// `POST /billing/owned/{server_id}/portal`: the subscription the member pays on
-/// another server, perhaps one they left. The bot checks it is theirs.
-pub async fn open_owned_portal(
+pub async fn open_portal(
+    Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let server = urlencoding::encode(request.get_path("server_id").unwrap_or_default());
-    let path = format!("/api/dashboard/billing/owned/{server}/portal");
-    let answer = visit.send_to_bot_at(Method::POST, &path, &json!({})).await;
-    let address = address_in(answer, "bill_err_portal");
+    let address = portal::address_of_server(&engine, &visit.member).await;
+    open_payment_page(&request, address, visit.guild_id()).await
+}
+
+/// `POST /billing/owned/{server_id}/portal`: the subscription the member pays on
+/// another server, perhaps one they left.
+pub async fn open_owned_portal(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
+    check_action(&request).await?;
+    let server_id = request.get_path("server_id").unwrap_or_default();
+    let address = portal::address_of_owned(&engine, &visit.member.session, server_id).await;
     open_payment_page(&request, address, visit.guild_id()).await
 }
 

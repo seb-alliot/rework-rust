@@ -1,18 +1,23 @@
 //! The tab « Suivi »: the cases of the member the cell follows, and its notes on
-//! them. The bot traces each reading: what a case or a file holds is only asked on
+//! them. Each reading leaves a trace: what a case or a file holds is only asked on
 //! a click, and drawn alone.
 mod bot_answers;
 mod opened_part;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{http::request::Request as Page, prelude::*};
 
 use crate::member_case::{Case, PATH, WELLBEING};
 use base_writing::format::is_discord_id;
 use bot_answers::{Cases, Note};
 use dashboard_frame::visit::member_visit::Visit;
+use guild_wellbeing::cases::case_list;
 use opened_part::{Content, asks_to_sign_in};
-use tools::{page::page_links::link_to, writing::local_dates::LocalDate};
+use tools::{
+    answers::route_answers::{query_in, read_answer_or_why},
+    page::page_links::link_to,
+    writing::local_dates::LocalDate,
+};
 
 pub use opened_part::{add_note, open_case, open_notes};
 
@@ -63,8 +68,12 @@ fn shown_notes(notes: Vec<Note>, zone: &Tz) -> Vec<ShownNote> {
 
 impl Wellbeing {
     pub async fn ask(case: &Case<'_>, may_write: bool) -> Self {
-        let path = format!("/{WELLBEING}/cases?subjectUserId={}", case.id);
-        let answer = case.visit.ask_bot_or_why::<Cases>(&path).await;
+        let answer = read_answer_or_why::<Cases>(async {
+            let wanted = query_in(&format!("/cases?subjectUserId={}", case.id))?;
+            let (engine, member) = (case.visit.engine(), case.visit.member.clone());
+            case_list::read(engine, member, wanted).await
+        });
+        let answer = answer.await;
         Self {
             may_write,
             is_own: case.visit.member.session.user_id == case.id,
@@ -74,7 +83,7 @@ impl Wellbeing {
             ),
             here: case.tab(WELLBEING),
             must_sign_in: matches!(&answer, Err(refusal) if asks_to_sign_in(refusal)),
-            // As a member without a case: the bot refuses who isn't in the cell.
+            // As a member without a case, for who isn't in the cell.
             cases: answer
                 .map(|answer| answer.cases)
                 .unwrap_or_default()

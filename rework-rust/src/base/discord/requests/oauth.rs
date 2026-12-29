@@ -1,6 +1,9 @@
 //! Signing in with Discord (OAuth2).
 use reqwest::Url;
-use runique::{prelude::Deserialize, serde::de::DeserializeOwned};
+use runique::{
+    prelude::{Deserialize, serde_json::Value},
+    serde::de::DeserializeOwned,
+};
 
 use super::api::{HTTP, read};
 use crate::DiscordError;
@@ -76,6 +79,16 @@ pub async fn exchange(code: &str, verifier: &str) -> Result<Tokens, DiscordError
     .await
 }
 
+/// The same for a sign-in asked without a verifier, which came back to `return_address`.
+pub async fn exchange_from(code: &str, return_address: &str) -> Result<Tokens, DiscordError> {
+    request_tokens(&[
+        ("grant_type", "authorization_code"),
+        ("code", code),
+        ("redirect_uri", return_address),
+    ])
+    .await
+}
+
 pub async fn renew(refresh_token: &str) -> Result<Tokens, DiscordError> {
     request_tokens(&[
         ("grant_type", "refresh_token"),
@@ -98,4 +111,21 @@ pub(super) async fn request_tokens<T: DeserializeOwned>(
 
 pub async fn signed_in_user(access_token: &str) -> Result<User, DiscordError> {
     read(HTTP.get(ME_URL).bearer_auth(access_token).send().await?).await
+}
+
+/// What Discord says of the member's own account, as it writes it.
+pub async fn own_account(access_token: &str) -> Result<Value, DiscordError> {
+    read(HTTP.get(ME_URL).bearer_auth(access_token).send().await?).await
+}
+
+/// The accounts elsewhere the member linked to theirs, as Discord writes them.
+pub async fn own_connections(access_token: &str) -> Result<Value, DiscordError> {
+    let address = format!("{ME_URL}/connections");
+    read(HTTP.get(address).bearer_auth(access_token).send().await?).await
+}
+
+/// The servers the member is on, as Discord writes them.
+pub async fn own_servers(access_token: &str) -> Result<Value, DiscordError> {
+    let address = format!("{ME_URL}/guilds");
+    read(HTTP.get(address).bearer_auth(access_token).send().await?).await
 }

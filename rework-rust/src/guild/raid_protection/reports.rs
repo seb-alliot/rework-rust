@@ -1,6 +1,5 @@
 //! `/raid-protection/reports`: the members reported by others, and what the
-//! staff made of each report. The bot decides them: it closes the message of the
-//! staff and tells who reported.
+//! staff made of each report. They are decided in `incidents`.
 use runique::prelude::Serialize;
 use runique::prelude::*;
 
@@ -58,7 +57,7 @@ pub struct ShownReport<'a> {
     pub created_at: String,
 }
 
-fn report_as_json(report: &Model) -> ShownReport<'_> {
+pub(crate) fn report_as_json(report: &Model) -> ShownReport<'_> {
     ShownReport {
         id: &report.id,
         guild_id: &report.guild_id,

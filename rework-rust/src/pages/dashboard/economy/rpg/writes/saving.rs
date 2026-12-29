@@ -76,9 +76,12 @@ async fn save_game_object(visit: &Visit, request: &Page, what: &str) -> Done {
                 Some(Value::Array(floors)) => floors.into_iter().map(boss_name).collect(),
                 _ => Value::Array(Vec::new()),
             };
-            // The bot answers as long as the server has none of the shipped creatures.
-            let sent = visit.request_with(Method::POST, "/economy/dungeons", &body);
-            answer_of_write(dungeon_changes::save_dungeon(engine, member, sent)).await?;
+            answer_of_write(dungeon_changes::save_dungeon(
+                engine,
+                member,
+                JsonBody(body),
+            ))
+            .await?;
             Said::of("api_ok_save_rpg_dungeon")
         }
         _ => {

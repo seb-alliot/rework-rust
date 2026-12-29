@@ -3,20 +3,24 @@
 //!
 //! The bot keeps the lists in memory and copies them to Discord's AutoMod: it
 //! is told after each write.
-use runique::prelude::Serialize;
+use runique::sea_orm::SqlErr;
 use runique::{
-    prelude::*,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use sea_orm::SqlErr;
 
 use base_bot::told::after_write::{self, tell_bot};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{now, read_column};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::{cut_text, text};
 use entities_protection::banned_word::{self, Column, Entity};
 use entities_servers::guild;
+use forms_nicknames::{CATEGORIES, LONGEST_WORD, is_reserved};
 use guild_core::{
     access::{Doing, InGuild, Own},
     features::sections::{self, Sections},
@@ -56,18 +60,72 @@ pub async fn read(
     .into_response())
 }
 
+#[derive(Deserialize)]
+pub struct WordInPath {
+    word_id: String,
+}
+
+/// `POST /banned-words`
+pub async fn send_word(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    JsonBody(sent): JsonBody,
+) -> Result<Response, Failure> {
+    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    check_write(&engine.db, &member).await?;
+    // Lower case may be longer: the cut comes after.
+    let word = text(sent.get("word")).to_lowercase();
+    let word = cut_text(&word, LONGEST_WORD);
+    if word.is_empty() {
+        return Err(refused("api.banned_word_missing"));
+    }
+    if is_reserved(word) {
+        return Err(refused("api.banned_word_reserved"));
+    }
+    let asked = text(sent.get("category"));
+    let category = CATEGORIES.into_iter().find(|known| *known == asked);
+    let id = add(&engine, &member, word, category.unwrap_or(CATEGORIES[0])).await?;
+    Ok((StatusCode::CREATED, Json(json!({ "ok": true, "id": id }))).into_response())
+}
+
+/// `PATCH /banned-words/{word_id}`
+pub async fn send_switch(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    Path(WordInPath { word_id }): Path<WordInPath>,
+    JsonBody(sent): JsonBody,
+) -> Result<Response, Failure> {
+    check_write(&engine.db, &member).await?;
+    let Some(is_enabled) = sent.get("enabled").and_then(Value::as_bool) else {
+        let why = tf("api.field_not_switch", &["enabled"]);
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    };
+    switch(&engine, &member, &word_id, is_enabled).await?;
+    Ok(Json(json!({ "ok": true })).into_response())
+}
+
+/// `DELETE /banned-words/{word_id}`
+pub async fn send_removal(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    Path(WordInPath { word_id }): Path<WordInPath>,
+) -> Result<Response, Failure> {
+    remove(&engine, &member, &word_id).await?;
+    Ok(Json(json!({ "ok": true })).into_response())
+}
+
 /// Refuses a member who may not write the list.
 pub async fn check_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     enter(db, member, Doing::Writing).await
 }
 
-/// Adds `word`, in lower case, to the list of the server.
+/// Adds `word`, in lower case, to the list of the server, and gives its identifier.
 pub async fn add(
     engine: &AEngine,
     member: &InGuild,
     word: &str,
     category: &str,
-) -> Result<(), Failure> {
+) -> Result<String, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
     let already = search!(Entity => GuildId eq data_id.as_str(), Word eq word).count(db);
@@ -80,7 +138,7 @@ pub async fn add(
         return Err(already_there());
     }
 
-    banned_word::ActiveModel {
+    let added = banned_word::ActiveModel {
         guild_id: Set(Some(data_id)),
         word: Set(word.to_string()),
         category: Set(category.to_string()),
@@ -104,7 +162,7 @@ pub async fn add(
         channel_id: None,
     };
     journal::note(db, member, entry).await;
-    Ok(())
+    Ok(added.id)
 }
 
 /// Turns the word `word_id` on or off.

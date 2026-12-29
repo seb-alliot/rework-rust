@@ -1,16 +1,23 @@
-//! `/api/dashboard/guilds/{guild_id}/lotteries/{lottery_id}`: deleting a
-//! draft, and noting that a prize the staff hands over itself was given.
+//! `/api/dashboard/guilds/{guild_id}/lotteries`: the lotteries and their figures, read,
+//! written, published, drawn and called off, with their prizes and the requests to
+//! take part.
 //!
-//! The lotteries and their figures are read here too, and their drafts
-//! written. Everything else stays with the bot: it publishes and draws on
-//! Discord, and keeps the announcement of an open lottery up to date.
+//! The bot sells the tickets, draws those whose time has come and tries
+//! again to give the prizes that wait.
+mod announcement;
+pub mod cancelling;
 pub mod drafts;
+pub mod drawing;
 pub mod formulaires;
 pub mod listing;
 mod look;
 pub mod member_purchases;
+mod open_changes;
 pub mod overview;
+pub mod prize_payout;
 pub mod public_page;
+pub mod publishing;
+pub mod requests;
 mod routes;
 pub mod sales;
 mod stored;
@@ -57,6 +64,11 @@ fn refused_with(status: StatusCode, code: &str, why: &str) -> Failure {
 
 fn refused(code: &str, why: &str) -> Failure {
     refused_with(StatusCode::CONFLICT, code, why)
+}
+
+/// The refusal the pages know as `code`.
+fn conflict(code: &str) -> Failure {
+    Failure::named(StatusCode::CONFLICT, code, &[])
 }
 
 /// What each member played is for those who manage the server.

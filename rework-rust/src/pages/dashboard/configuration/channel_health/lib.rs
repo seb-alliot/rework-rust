@@ -220,7 +220,7 @@ impl HealthPage {
         tab: Tab,
         answer: Answer,
         Analysed { runs, analysis }: Analysed,
-        zone: &chrono_tz::Tz,
+        zone: &runique::chrono_tz::Tz,
     ) {
         let config = link_to(id, &Tab::Config.path());
         let action = link_to(id, &tab.path());

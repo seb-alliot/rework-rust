@@ -1,9 +1,9 @@
 //! The curve of a period: by day, by half hour for a single day, by week
 //! beyond three months.
-use chrono::{Datelike, NaiveDate};
-use chrono_tz::Tz;
+use runique::chrono::{Datelike, NaiveDate};
+use runique::chrono_tz::Tz;
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
 
 use super::{super::rounded, period::Period};
 use crate::{

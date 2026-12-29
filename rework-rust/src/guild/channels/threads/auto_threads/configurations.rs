@@ -1,11 +1,11 @@
 //! The configurations of a server, read and shown.
 use runique::prelude::Serialize;
+use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{serde_json::Value, *},
     translation::t,
     utils::aliases::ADb,
 };
-use sea_orm::TransactionTrait;
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;

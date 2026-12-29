@@ -1,6 +1,6 @@
 //! The order of the grades, and the members that follow.
 use runique::prelude::{serde_json::json, *};
-use sea_orm::{Condition, DatabaseTransaction, TransactionTrait};
+use runique::sea_orm::{Condition, DatabaseTransaction, TransactionTrait};
 
 use super::{bad_request, not_found};
 use crate::{enter, organisation::roles::RoleAnswer, record_write};

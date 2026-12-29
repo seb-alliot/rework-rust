@@ -1,23 +1,20 @@
 //! Who plays.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::json, *},
 };
 
-use super::{answer_here, id_in, named, tournament_path};
+use super::{answer_here, named_in, who};
 use crate::{PATH, show};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    community::bot_deeds::ask_bot,
-    visit::{
-        member_visit::{OwnVisit, Visit},
-        opened_page::OpenedPage,
-    },
+    community::bot_deeds::done_by,
+    visit::{member_visit::OwnVisit, opened_page::OpenedPage},
 };
-use guild_tournaments::formulaires::{EntrantChange, PastedNames};
+use guild_tournaments::{
+    entrants,
+    formulaires::{EntrantChange, PastedNames},
+};
 use tools::forms::{
     htmx_forms::{check_action, check_token, is_from_htmx, refused, saying_failed, why_refused},
     htmx_places::placed_in,
@@ -29,8 +26,11 @@ pub async fn add_entrant(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let path = format!("{}/entrants", tournament_path(&id_in(&request)?));
-    let written = send_entrant(&visit, &request, Method::POST, &path).await;
+    let path = named_in(&request)?;
+    let written = match sent_entrant(&request).await {
+        Ok(sent) => done_by(entrants::add(visit.engine(), who(&visit), path, sent)).await,
+        Err(failure) => Err(failure),
+    };
     let said = "api_ok_tournament_entrant_add";
     answer_here(&engine, &visit, request, written, said).await
 }
@@ -41,10 +41,19 @@ pub async fn paste_entrants(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let path = format!("{}/entrants/bulk", tournament_path(&id_in(&request)?));
+    let path = named_in(&request)?;
     let form = request.form::<PastedNames>(PastedNames::NAME);
     let written = match ValidationForm::try_form(form, &request).await {
-        Ok(form) => ask_bot(&visit, Method::POST, &path, &form.into_form().body()).await,
+        Ok(form) => {
+            let sent = JsonBody(form.into_form().body());
+            done_by(entrants::add_several(
+                visit.engine(),
+                who(&visit),
+                path,
+                sent,
+            ))
+            .await
+        }
         Err(form) => Err(why_refused(form.forms())),
     };
     let said = "api_ok_tournament_entrants_added";
@@ -67,9 +76,10 @@ pub async fn order_entrants(
         .map(str::trim)
         .filter(|id| !id.is_empty())
         .collect();
-    let path = format!("{}/entrants/order", tournament_path(&id_in(&request)?));
-    let sent = json!({ "entrantIds": ids });
-    let Err(failure) = ask_bot(&visit, Method::PUT, &path, &sent).await else {
+    let path = named_in(&request)?;
+    let sent = JsonBody(json!({ "entrantIds": ids }));
+    let written = done_by(entrants::order(visit.engine(), who(&visit), path, sent)).await;
+    let Err(failure) = written else {
         if is_from_htmx(&request.headers) {
             return Ok(StatusCode::NO_CONTENT.into_response());
         }
@@ -97,9 +107,9 @@ pub async fn admit(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let path = format!("{}/entrants", tournament_path(&id_in(&request)?));
-    let sent = json!({ "userId": request.get_path("user_id") });
-    let written = ask_bot(&visit, Method::POST, &path, &sent).await;
+    let path = named_in(&request)?;
+    let sent = JsonBody(json!({ "userId": request.get_path("user_id") }));
+    let written = done_by(entrants::add(visit.engine(), who(&visit), path, sent)).await;
     let said = "api_ok_tournament_entrant_add";
     answer_here(&engine, &visit, request, written, said).await
 }
@@ -111,8 +121,11 @@ pub async fn change_entrant(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let path = entrant_in(&request)?;
-    let written = send_entrant(&visit, &request, Method::PATCH, &path).await;
+    let path = named_in(&request)?;
+    let written = match sent_entrant(&request).await {
+        Ok(sent) => done_by(entrants::change(visit.engine(), who(&visit), path, sent)).await,
+        Err(failure) => Err(failure),
+    };
     let said = "api_ok_tournament_entrant_update";
     answer_here(&engine, &visit, request, written, said).await
 }
@@ -125,29 +138,24 @@ pub async fn settle_entrant(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let path = entrant_in(&request)?;
-    let (method, path, sent, said) = match request.get_path("deed") {
+    let path = named_in(&request)?;
+    let (here, member) = (visit.engine(), who(&visit));
+    let withdrawn = |gives_up: bool| JsonBody(json!({ "withdrawn": gives_up }));
+    let (written, said) = match request.get_path("deed") {
         Some("withdraw") => (
-            Method::PUT,
-            format!("{path}/withdrawn"),
-            json!({ "withdrawn": true }),
+            done_by(entrants::withdraw(here, member, path, withdrawn(true))).await,
             "api_ok_tournament_withdrawn",
         ),
         Some("reinstate") => (
-            Method::PUT,
-            format!("{path}/withdrawn"),
-            json!({ "withdrawn": false }),
+            done_by(entrants::withdraw(here, member, path, withdrawn(false))).await,
             "api_ok_tournament_reinstated",
         ),
         Some("remove") => (
-            Method::DELETE,
-            path,
-            json!({}),
+            done_by(entrants::remove(here, member, path)).await,
             "api_ok_tournament_entrant_remove",
         ),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    let written = ask_bot(&visit, method, &path, &sent).await;
     answer_here(&engine, &visit, request, written, said).await
 }
 
@@ -157,8 +165,19 @@ pub async fn add_player(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let path = format!("{}/members", entrant_in(&request)?);
-    let written = send_entrant(&visit, &request, Method::POST, &path).await;
+    let path = named_in(&request)?;
+    let written = match sent_entrant(&request).await {
+        Ok(sent) => {
+            done_by(entrants::add_player(
+                visit.engine(),
+                who(&visit),
+                path,
+                sent,
+            ))
+            .await
+        }
+        Err(failure) => Err(failure),
+    };
     let said = "api_ok_tournament_entrant_update";
     answer_here(&engine, &visit, request, written, said).await
 }
@@ -170,30 +189,17 @@ pub async fn remove_player(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let player = named(&request, "user_id");
-    let path = format!("{}/members/{player}", entrant_in(&request)?);
-    let written = ask_bot(&visit, Method::DELETE, &path, &json!({})).await;
+    let path = named_in(&request)?;
+    let written = done_by(entrants::remove_player(visit.engine(), who(&visit), path)).await;
     let said = "api_ok_tournament_entrant_update";
     answer_here(&engine, &visit, request, written, said).await
 }
 
-async fn send_entrant(
-    visit: &Visit,
-    request: &Page,
-    method: Method,
-    path: &str,
-) -> Result<Value, Failure> {
+/// The member or the name the form gives.
+async fn sent_entrant(request: &Page) -> Result<JsonBody, Failure> {
     let form = request.form::<EntrantChange>(EntrantChange::NAME);
     match ValidationForm::try_form(form, request).await {
-        Ok(form) => ask_bot(visit, method, path, &form.into_form().body()).await,
+        Ok(form) => Ok(JsonBody(form.into_form().body())),
         Err(form) => Err(why_refused(form.forms())),
     }
-}
-
-fn entrant_in(request: &Page) -> Result<String, Failure> {
-    let entrant = named(request, "entrant_id");
-    Ok(format!(
-        "{}/entrants/{entrant}",
-        tournament_path(&id_in(request)?)
-    ))
 }

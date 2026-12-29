@@ -11,8 +11,14 @@ use crate::{
 };
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use form_shared::settings_parts::{ON, field_text};
-use guild_leveling::formulaires::{LevelSteps, RoleReward};
+use guild_core::access::Own;
+use guild_leveling::{
+    formulaires::{LevelSteps, RoleReward},
+    levels::role_catch_up,
+};
+use page_clans::read_overview;
 use tools::{
+    answers::route_answers::read_answer,
     forms::{form_choices::Choice, shown_choices::Slider},
     writing::{
         kept_texts::kept_texts,
@@ -143,6 +149,15 @@ pub struct RewardRow {
     is_gone: bool,
 }
 
+/// How far the roles given again are.
+pub async fn read_resync_now(visit: &Visit) -> Option<RoleResync> {
+    read_answer(role_catch_up::read(
+        visit.engine(),
+        Own(visit.member.clone()),
+    ))
+    .await
+}
+
 /// `sent`: the form that was refused.
 pub async fn load(
     visit: &Visit,
@@ -153,8 +168,8 @@ pub async fn load(
     let config = &answer.config;
     let (roles, clans, resync) = tokio::join!(
         server_choices::roles(visit),
-        visit.ask_bot::<Clans>("/clans"),
-        visit.ask_bot::<RoleResync>("/leveling/role-resync"),
+        read_overview::<Clans>(visit),
+        read_resync_now(visit),
     );
     let known = roles.as_deref();
     let names_of_roles = known.unwrap_or_default().iter();

@@ -1,8 +1,8 @@
 //! `POST /economy/titles`, `DELETE /economy/titles/{title_id}` and its
 //! `/owners`: the titles of a server, and who is given one.
 use runique::prelude::serde_json::Value;
+use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
-use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 
 use crate::{answer_of, enter, formulaires::Title, many_rows::update_each, record_write, refused};
 use base_database::{db::now, whole_row::whole_row};
@@ -192,7 +192,7 @@ pub async fn give(
     .on_conflict_do_nothing_on([owned::Column::ProfileId, owned::Column::TitleId])
     .exec_with_returning_many(&transaction)
     .await?;
-    if !matches!(added, sea_orm::TryInsertResult::Inserted(added) if !added.is_empty()) {
+    if !matches!(added, runique::sea_orm::TryInsertResult::Inserted(added) if !added.is_empty()) {
         return Err(refused(
             StatusCode::CONFLICT,
             "api.game_title_already_owned",

@@ -9,7 +9,7 @@ import * as m from '../../lib/paraglide/messages.js';
 /**
  * Gets or creates the Fun Game State for a guild.
  */
-export async function getOrCreateFunGameState(guildId: string) {
+async function getOrCreateFunGameState(guildId: string) {
   let state = await prisma.funGameState.findUnique({
     where: { guildId }
   });
@@ -348,7 +348,7 @@ export async function handleWordChainMessage(message: Message, guildId: string, 
  * Rébus fournis avec Kotbo : ils font tourner le jeu sans aucune saisie, et
  * s'ajoutent à ceux du staff tant que `funEmojiRiddleUseDefaults` est actif.
  */
-export const DEFAULT_EMOJI_RIDDLES: { emojis: string; answers: string[] }[] = [
+const DEFAULT_EMOJI_RIDDLES: { emojis: string; answers: string[] }[] = [
   { emojis: '🦁👑', answers: ['le roi lion', 'roi lion'] },
   { emojis: '🕷️👨', answers: ['spider-man', 'spiderman'] },
   { emojis: '🧊👸❄️', answers: ['la reine des neiges', 'reine des neiges', 'frozen'] },
@@ -365,7 +365,7 @@ export const DEFAULT_EMOJI_RIDDLES: { emojis: string; answers: string[] }[] = [
 
 // Lettres de toutes les écritures : un rébus du staff peut attendre une
 // réponse en cyrillique ou en japonais, qu'un filtre a-z viderait.
-export function normalizeAnswer(value: string): string {
+function normalizeAnswer(value: string): string {
   return stripAccents(value)
     .toLowerCase()
     .replace(/[^\p{L}\p{N} ]/gu, '')
@@ -397,7 +397,7 @@ async function pickEmojiRiddle(guildId: string, currentEmojis: string | null): P
 /**
  * Génère un nouveau rébus emoji.
  */
-export async function resetEmojiRiddle(guildId: string) {
+async function resetEmojiRiddle(guildId: string) {
   const current = await prisma.funGameState.findUnique({ where: { guildId }, select: { emojiRiddleEmojis: true } });
   const riddle = await pickEmojiRiddle(guildId, current?.emojiRiddleEmojis ?? null);
   return prisma.funGameState.upsert({
@@ -419,7 +419,7 @@ export async function resetEmojiRiddle(guildId: string) {
  * Publie le rébus en cours dans son salon : l'indice n'est stocké qu'en base,
  * les joueurs ne le voient que par ce message.
  */
-export async function announceEmojiRiddle(client: Client, channelId: string, emojis: string, locale?: BotLocale) {
+async function announceEmojiRiddle(client: Client, channelId: string, emojis: string, locale?: BotLocale) {
   const channel = await client.channels.fetch(channelId).catch(() => null);
   if (!channel?.isSendable()) return;
   const guild = 'guild' in channel ? channel.guild : null;

@@ -1,24 +1,17 @@
 import { Hono, type Context } from 'hono';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import type { Client } from 'discord.js';
+import { ButtonBuilder, ButtonStyle, type Client } from 'discord.js';
 import { NOTIFICATION_KINDS, type NotificationSeverity } from '@kotbo/contracts';
+import { kotboEventBus, type KotboEventMap, type KotboEventName } from '@kotbo/core';
 import { validateGraph, type WorkflowGraph } from '@kotbo/shared';
 import { broadcastDashboardStateChange } from '../../shared.js';
 import { workflowActorRefusal } from '../../shared/workflowActorGuard.js';
 import { collectSaveWarnings, inspectGraphForSave, type WorkflowWarning } from '../../../services/features/workflow/workflowService.js';
-import { syncMemberClanFromDcLink } from '../../../services/community/clanService.js';
-import { invalidateBannedWordsCache } from '../../../services/moderation/bannedWordsService.js';
-import { onLabelsChanged } from '../../../services/moderation/dc/learning.js';
-import { invalidateEmojiBans } from '../../../services/moderation/emojiBanService.js';
-import { invalidateTagAutomod } from '../../../services/moderation/tagAutomod/tagAutomodService.js';
-import { invalidateVisionCache } from '../../../services/moderation/visionService.js';
-import { invalidateNetworkScope } from '../../../services/network/networkScope.js';
 import { sendDmNow } from '../../../services/notifications/notifyService.js';
-import { retireCustomBotIfIneligible } from '../../../services/system/customBotRetire.js';
-import { invalidatePlan } from '../../../services/system/planService.js';
+import { refreshAchievementsInBackground } from '../../../services/progression/achievementService.js';
 import { cache } from '../../../utils/cache.js';
-import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
+import { AFTER_WRITE, isDiscordId } from './afterRustWrite.js';
 
 /**
  * Routes appelées par le serveur Rust (`rework-rust`), jamais par un navigateur.
@@ -50,8 +43,21 @@ const LIVE_UPDATE_REASONS = new Set([
   'clans_updated',
   'nickname_moderation_updated',
   'role_access_updated',
+  'tournament_updated',
+  'clan_bets_updated',
+  'meetings_updated',
+  'sanctions_updated',
+  'starboard_updated',
+  'suggestions_updated',
+  'audit_logs_updated',
+  'absence_decided',
+  'member_banned',
+  'member_kicked',
+  'member_timeout',
+  'member_warned',
+  'dashboard_state_changed',
 ]);
-const DISCORD_ID = /^\d{15,25}$/;
+const EVENT_NAME = /^[a-z]+(?::[a-z_-]+)+$/;
 const LOG = 'InternalAPI';
 
 function isFromRustServer(given: string | undefined): boolean {
@@ -68,8 +74,24 @@ function isSeverity(value: unknown): value is NotificationSeverity {
   return typeof value === 'string' && SEVERITIES.includes(value);
 }
 
-function isDiscordId(value: unknown): value is string {
-  return typeof value === 'string' && DISCORD_ID.test(value);
+const BUTTON_STYLES = {
+  PRIMARY: ButtonStyle.Primary,
+  SECONDARY: ButtonStyle.Secondary,
+  SUCCESS: ButtonStyle.Success,
+  DANGER: ButtonStyle.Danger,
+} as const;
+
+/** Les boutons d'un MP, auxquels ce processus répond ; `null` si l'un d'eux est illisible. */
+function parseButtons(raw: unknown): ButtonBuilder[] | null {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw)) return null;
+  const buttons: ButtonBuilder[] = [];
+  for (const item of raw as unknown[]) {
+    const { customId, label, style } = (item ?? {}) as Record<string, unknown>;
+    if (typeof customId !== 'string' || typeof label !== 'string' || typeof style !== 'string' || !Object.hasOwn(BUTTON_STYLES, style)) return null;
+    buttons.push(new ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(BUTTON_STYLES[style as keyof typeof BUTTON_STYLES]));
+  }
+  return buttons;
 }
 
 /** Un graphe reçu n'a aucune garantie de forme : on n'en garde que les nœuds et les fils. */
@@ -78,61 +100,6 @@ function parseGraph(raw: unknown): WorkflowGraph | null {
   const candidate = raw as { nodes?: unknown; edges?: unknown };
   if (!Array.isArray(candidate.nodes) || !Array.isArray(candidate.edges)) return null;
   return { nodes: candidate.nodes, edges: candidate.edges } as WorkflowGraph;
-}
-
-/**
- * Ce que ce processus refait après une écriture du serveur Rust, par nom de
- * donnée : ce que la route du dashboard faisait ici après la même écriture.
- * Porter un module en Rust y ajoute une ligne, pas une route.
- */
-const AFTER_WRITE: Record<string, (client: Client, guildId: string, about: Record<string, unknown>) => Promise<void>> = {
-  banned_words: afterBannedWordsWrite,
-  // Décisions du staff sur les doubles comptes : poids et modèles sont réappris.
-  detection_decisions: async (_client, guildId) => onLabelsChanged(guildId),
-  linked_accounts: afterAccountsLinked,
-  emoji_bans: async (_client, guildId) => {
-    invalidateEmojiBans(guildId);
-    broadcastDashboardStateChange(guildId, 'emoji_bans_updated');
-  },
-  tag_automod: async (_client, guildId) => {
-    invalidateTagAutomod(guildId);
-    broadcastDashboardStateChange(guildId, 'tag_automod_updated');
-  },
-  // Listes et images de Kotbo Vision : le catalogue du serveur est relu.
-  vision_catalogue: async (_client, guildId) => invalidateVisionCache(guildId),
-  // Un serveur a rejoint ou quitté un réseau : les portées gardées en mémoire sont relues.
-  network_scope: async () => invalidateNetworkScope(),
-  plan: afterPlanChanged,
-};
-
-/** L'offre d'un serveur a changé : modules et commandes suivent, le bot perso s'arrête s'il n'est plus compris. */
-async function afterPlanChanged(_client: Client, guildId: string): Promise<void> {
-  await invalidatePlan(guildId);
-  await retireCustomBotIfIneligible(guildId);
-}
-
-/** Deux comptes reliés partagent le même clan : seul ce processus touche aux rôles Discord. */
-async function afterAccountsLinked(_client: Client, guildId: string, about: Record<string, unknown>): Promise<void> {
-  const { user1Id, user2Id } = about;
-  if (!isDiscordId(user1Id) || !isDiscordId(user2Id)) throw new Error('Comptes liés illisibles.');
-  await syncMemberClanFromDcLink(guildId, user1Id, user2Id);
-}
-
-/** La liste gardée en mémoire est relue, les pages ouvertes prévenues, AutoMod recopié. */
-async function afterBannedWordsWrite(client: Client, guildId: string): Promise<void> {
-  invalidateBannedWordsCache(guildId);
-  broadcastDashboardStateChange(guildId, 'banned_words_updated');
-  const guild = await prisma.guild.findUnique({
-    where: { id: guildId },
-    select: { nickModDiscordAutoModSync: true },
-  });
-  if (!guild?.nickModDiscordAutoModSync) return;
-  // Sans attendre Discord, comme la route du dashboard.
-  void import('../../../services/moderation/autoModService.js')
-    .then(({ syncDiscordAutoModProfileRule }) => syncDiscordAutoModProfileRule(client, guildId))
-    .catch((err) => {
-      logger.error(LOG, `Synchronisation AutoMod Pseudos impossible pour ${guildId} :`, err);
-    });
 }
 
 async function readJson(c: Context): Promise<Record<string, unknown>> {
@@ -169,18 +136,19 @@ export function createInternalRouter(client: Client) {
     return c.body(null, 204);
   });
 
-  // POST /api/internal/notifications/deliver : { guildId, userId, kind, title, message, severity, link }
+  // POST /api/internal/notifications/deliver : { guildId, userId, kind, title, message, severity, link, buttons? }
   // Le MP d'une notification obligatoire ou urgente, que le serveur Rust a déjà
   // écrite dans la boîte. Un MP refusé (MP fermés) n'est pas une erreur : 204.
   router.post('/api/internal/notifications/deliver', async (c) => {
-    const { guildId, userId, kind, title, message, severity, link } = await readJson(c);
-    if (!isDiscordId(guildId) || !isDiscordId(userId) || typeof kind !== 'string' || !Object.hasOwn(NOTIFICATION_KINDS, kind)
+    const { guildId, userId, kind, title, message, severity, link, buttons: rawButtons } = await readJson(c);
+    const buttons = parseButtons(rawButtons);
+    if (!buttons || !isDiscordId(guildId) || !isDiscordId(userId) || typeof kind !== 'string' || !Object.hasOwn(NOTIFICATION_KINDS, kind)
       || typeof title !== 'string' || typeof message !== 'string' || !isSeverity(severity)
       || (link !== null && link !== undefined && typeof link !== 'string')) {
       return c.json({ error: 'Notification illisible.' }, 400);
     }
     try {
-      await sendDmNow(userId, { guildId, kind, title, message, severity, link: link ?? null });
+      await sendDmNow(userId, { guildId, kind, title, message, severity, link: link ?? null }, buttons);
       return c.body(null, 204);
     } catch (err) {
       logger.error(LOG, `MP de la notification « ${kind} » impossible :`, err);
@@ -202,6 +170,23 @@ export function createInternalRouter(client: Client) {
       logger.error(LOG, `Suite de l'écriture « ${String(what)} » impossible :`, err);
       return c.json({ error: 'Suite impossible.' }, 500);
     }
+  });
+
+  // POST /api/internal/events/announce : { event, payload }
+  // Un événement métier né d'une écriture faite en Rust. Les automatisations, les
+  // quêtes et les succès l'écoutent sur le bus de ce processus, comme s'il venait d'ici.
+  router.post('/api/internal/events/announce', async (c) => {
+    const { event, payload } = await readJson(c);
+    if (typeof event !== 'string' || !EVENT_NAME.test(event) || !payload || typeof payload !== 'object'
+      || !isDiscordId((payload as Record<string, unknown>).guildId)) {
+      return c.json({ error: 'Événement illisible.' }, 400);
+    }
+    const name = event as KotboEventName;
+    kotboEventBus.publish(name, payload as KotboEventMap[typeof name]);
+    // Une montée de niveau fait aussi relire les succès du membre, comme `levelingService`.
+    const { userId } = payload as Record<string, unknown>;
+    if (name === 'level:up' && isDiscordId(userId)) refreshAchievementsInBackground(userId);
+    return c.body(null, 204);
   });
 
   // POST /api/internal/tag-automod/check-pattern : { pattern }

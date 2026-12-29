@@ -1,15 +1,11 @@
-//! What the page changes. The bot removes from Discord the links and those they
-//! brought; the rest is only in the database.
+//! What the page changes.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
 };
 
 use super::{Asked, address_of, is_invite_code, show, tab_named};
-use base_bot::relay::Refusal;
+
 use base_web::response::Failure;
 use dashboard_frame::{
     moderation::answers::from_bot,
@@ -18,7 +14,10 @@ use dashboard_frame::{
 use guild_core::access::Own;
 use guild_members::{
     formulaires::{InviteSource, SuspendedInviter},
-    invites::{invitation_links, invitations},
+    invites::{
+        invitation_links, invitations,
+        purges::{self, Purged},
+    },
 };
 use tools::{
     answers::route_answers::{path_with, read_answer_or_why},
@@ -74,13 +73,13 @@ pub async fn change_link(
             let named = invitation_links::name_source(&engine, &visit.member, &code, name).await;
             // The field it was written in is closed.
             asked.0.retain(|(name, _)| name != "source");
-            named.map(|()| said)
+            named.map(|_| said)
         }
         Some(change @ ("suspend" | "restore")) => {
             let is_suspended = change == "suspend";
             invitation_links::suspend(&engine, &visit.member, &code, is_suspended)
                 .await
-                .map(|()| {
+                .map(|_| {
                     text(if is_suspended {
                         "iv_invite_suspended"
                     } else {
@@ -88,18 +87,12 @@ pub async fn change_link(
                     })
                 })
         }
-        Some("purge") => {
-            let path = format!("/invitations/{code}/purge");
-            let purged = visit.send_to_bot(Method::POST, &path, &json!({})).await;
-            purged
-                .map(|answer| purge_said("iv_purge_done", &answer))
-                .map_err(from_bot)
-        }
-        Some("delete") => {
-            let path = format!("/invitations/{code}");
-            let deleted = visit.send_to_bot(Method::DELETE, &path, &json!({})).await;
-            deleted.map(|_| text("iv_invite_deleted")).map_err(from_bot)
-        }
+        Some("purge") => purges::purge_link(&engine, &visit.member, &code)
+            .await
+            .map(|purged| purge_said("iv_purge_done", purged)),
+        Some("delete") => invitation_links::remove(&engine, &visit.member, &code)
+            .await
+            .map(|_| text("iv_invite_deleted")),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     match changed {
@@ -109,9 +102,8 @@ pub async fn change_link(
 }
 
 /// How many members a purge removed.
-fn purge_said(name: &str, answer: &Value) -> String {
-    let count = answer["purgedCount"].as_i64().unwrap_or_default();
-    text_with(name, &[("count", &count.to_string())])
+fn purge_said(name: &str, purged: Purged) -> String {
+    text_with(name, &[("count", &purged.purged_count.to_string())])
 }
 
 /// `POST /invitations/inviters/{user_id}/{change}`: `purge` or `restore`.
@@ -124,27 +116,23 @@ pub async fn change_inviter(
     check_action(&request).await?;
     let (tab, asked) = page_asked(asked);
     let user_id = request.get_path("user_id").unwrap_or_default().to_string();
-    let changed: Result<String, Refusal> = match request.get_path("change") {
-        Some("purge") => {
-            let path = format!(
-                "/invitations/inviters/{}/purge",
-                urlencoding::encode(&user_id)
-            );
-            let purged = visit.send_to_bot(Method::POST, &path, &json!({})).await;
-            purged.map(|answer| purge_said("iv_cascade_done", &answer))
-        }
+    let changed = match request.get_path("change") {
+        Some("purge") => purges::purge_inviter(&engine, &visit.member, &user_id)
+            .await
+            .map(|purged| purge_said("iv_cascade_done", purged)),
         Some("restore") => read_answer_or_why::<Value>(async {
             let path = path_with("user_id", &user_id)?;
             let member = Own(visit.member.clone());
             invitations::restore_inviter(visit.engine(), member, path).await
         })
         .await
-        .map(|_| text("iv_inviter_restored")),
+        .map(|_| text("iv_inviter_restored"))
+        .map_err(from_bot),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     match changed {
         Ok(said) => show_page_again(&engine, &visit, request, tab, asked, &said).await,
-        Err(refusal) => refuse(&visit, &request, tab, &asked, from_bot(refusal)).await,
+        Err(why) => refuse(&visit, &request, tab, &asked, why).await,
     }
 }
 
@@ -162,19 +150,16 @@ pub async fn suspend_inviter(
         Ok(form) => form.into_form(),
         Err(form) => return show(&engine, &visit, request, tab, asked, Some(form)).await,
     };
-    let path = "/invitations/suspended-inviters";
-    let answer = match visit.send_to_bot(Method::POST, path, &form.body()).await {
-        Ok(answer) => answer,
-        Err(refusal) => {
-            return refuse(&visit, &request, tab, &asked, from_bot(refusal)).await;
-        }
+    let suspended = purges::suspend_inviter(&engine, &visit.member, &form.body()).await;
+    let purged = match suspended {
+        Ok((_, purged)) => purged,
+        Err(why) => return refuse(&visit, &request, tab, &asked, why).await,
     };
     let said = text("iv_inviter_suspended");
-    let purge = &answer["cascade"];
-    if purge.is_null() {
+    let Some(purged) = purged else {
         return show_page_again(&engine, &visit, request, tab, asked, &said).await;
-    }
-    let said = format!("{said} {}", purge_said("iv_cascade_purge_toast", purge));
+    };
+    let said = format!("{said} {}", purge_said("iv_cascade_purge_toast", purged));
     if !is_from_htmx(&request.headers) {
         return show_page_again(&engine, &visit, request, tab, asked, &said).await;
     }

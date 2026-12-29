@@ -70,7 +70,7 @@ export interface SeasonStanding {
   voiceMinutes: number;
 }
 
-export type SeasonInputError = SeasonScheduleError | SeasonRewardError | SeasonTierError | 'BAD_TOP_ROLE' | 'BAD_ANNOUNCE_CHANNEL';
+type SeasonInputError = SeasonScheduleError | SeasonRewardError | SeasonTierError | 'BAD_TOP_ROLE' | 'BAD_ANNOUNCE_CHANNEL';
 export type StartSeasonResult = 'started' | 'not_found' | 'another_active';
 
 interface SeasonInput {

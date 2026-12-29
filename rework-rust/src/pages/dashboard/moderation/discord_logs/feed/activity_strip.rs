@@ -1,5 +1,5 @@
 //! The strip above the list: how much happened, and the period to pick.
-use chrono::{Datelike, TimeDelta};
+use runique::chrono::{Datelike, TimeDelta};
 use runique::prelude::*;
 
 use super::{

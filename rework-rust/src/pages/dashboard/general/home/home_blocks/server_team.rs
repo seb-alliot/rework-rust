@@ -1,7 +1,7 @@
 //! The blocks of the home page about the staff and what they do: absences and
 //! meetings, the last changes, the notifications left to read, the staff's own
 //! server.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::serde_json;
 use runique::prelude::*;
 

@@ -57,7 +57,7 @@ for (const suffix of ['../../services/community/reputationRewards.ts', '../../se
   mock.module(path.resolve(__dirname, suffix), () => completeModuleMock(rewardsPath, rewards));
 }
 
-const { recordRep, revokeRep, adjustRep, resetMemberRep, resetGuildRep } = await import('../../services/community/reputationActions.js');
+const { recordRep, adjustRep } = await import('../../services/community/reputationActions.js');
 
 const client = {} as Client;
 const DAY_MS = 86_400_000;
@@ -208,40 +208,6 @@ describe('recordRep, garde-fous', () => {
   });
 });
 
-describe('revokeRep', () => {
-  test('retire le vote puis les paliers que le receveur ne remplit plus', async () => {
-    deleted = { id: 'v1', guildId: 'g', kind: 'VOTE', giverId: 'a', receiverId: 'b', xpGranted: 0, coinsGranted: 0 };
-    expect(await revokeRep(client, 'g', 'v1')).toEqual(deleted as never);
-    expect(service.receivedTotal.mock.calls[0]).toEqual(['g', 'b', mockDb]);
-    expect(tiers.applyReputationLoss.mock.calls[0]).toEqual([client, 'g', 'b', 4]);
-  });
-
-  test('reprend au receveur les gains versés pour ce vote', async () => {
-    deleted = { id: 'v1', guildId: 'g', kind: 'VOTE', giverId: 'a', receiverId: 'b', xpGranted: 20, coinsGranted: 50 };
-    await revokeRep(client, 'g', 'v1');
-    expect(rewards.reclaimRepRewards.mock.calls[0]).toEqual([client, 'g', 'b', { xp: 20, coins: 50 }]);
-  });
-
-  test('annuler un retrait du staff fait remonter le total : les paliers sont rendus', async () => {
-    deleted = { id: 'v2', guildId: 'g', kind: 'ADJUSTMENT', value: -3, giverId: 's', receiverId: 'b', xpGranted: 0, coinsGranted: 0 };
-    await revokeRep(client, 'g', 'v2');
-    expect(tiers.applyReputationGain.mock.calls[0]).toEqual([client, 'g', 'b', 1, 4, { announce: false }]);
-    expect(tiers.applyReputationLoss).not.toHaveBeenCalled();
-  });
-
-  test('un échec de la reprise ne fait pas échouer le retrait', async () => {
-    deleted = { id: 'v1', guildId: 'g', kind: 'VOTE', giverId: 'a', receiverId: 'b', xpGranted: 20, coinsGranted: 0 };
-    rewards.reclaimRepRewards.mockImplementationOnce(async () => { throw new Error('leveling'); });
-    expect(await revokeRep(client, 'g', 'v1')).toEqual(deleted as never);
-    expect(tiers.applyReputationLoss).toHaveBeenCalledTimes(1);
-  });
-
-  test('vote introuvable : rien d\'autre', async () => {
-    expect(await revokeRep(client, 'g', 'absent')).toBeNull();
-    expect(tiers.applyReputationLoss).not.toHaveBeenCalled();
-  });
-});
-
 describe('adjustRep', () => {
   test('un ajout applique les paliers du membre, de l\'ancien au nouveau total, sans annonce', async () => {
     const result = await adjustRep(client, { guildId: 'g', staffId: 's', userId: 'b', amount: 5, reason: 'aide' });
@@ -265,15 +231,3 @@ describe('adjustRep', () => {
   });
 });
 
-describe('remises à zéro', () => {
-  test('un membre : ses paliers repartent', async () => {
-    expect(await resetMemberRep(client, 'g', 'b')).toBe(3);
-    expect(tiers.applyReputationLoss.mock.calls[0]).toEqual([client, 'g', 'b', 0]);
-  });
-
-  test('le serveur : les paliers de chaque membre qui avait des points repartent', async () => {
-    expect(await resetGuildRep(client, 'g')).toEqual({ count: 5, members: 2 });
-    await flush();
-    expect(tiers.applyReputationLoss.mock.calls.map((call) => call[2])).toEqual(['b', 'c']);
-  });
-});

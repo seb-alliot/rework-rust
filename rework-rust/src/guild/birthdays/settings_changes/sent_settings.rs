@@ -101,7 +101,7 @@ fn color(sent: &Value) -> Result<Option<String>, Failure> {
 
 /// The settings sent, the others left as they are. The first wrong one, in
 /// this order, is the one told.
-pub(super) fn changes_in(sent: &Value) -> Result<config::ActiveModel, Failure> {
+pub(crate) fn changes_in(sent: &Value) -> Result<config::ActiveModel, Failure> {
     let changes = config::ActiveModel {
         channel_id: set_if_sent(sent, "channelId", |sent| channel("channel_id", sent))?,
         role_id: set_if_sent(sent, "roleId", |sent| role("role_id", sent))?,
@@ -140,15 +140,14 @@ pub(super) fn changes_in(sent: &Value) -> Result<config::ActiveModel, Failure> {
     }
 }
 
-/// Whether the calendar, moved to `channel_id`, leaves a channel where its message is
-/// posted.
-pub(super) fn leaves_a_calendar(before: Option<&config::Model>, channel_id: Option<&str>) -> bool {
-    let is_set = |id: &Option<String>| id.as_deref().is_some_and(|id| !id.is_empty());
-    before.is_some_and(|before| {
-        before.calendar_channel_id.as_deref() != channel_id
-            && is_set(&before.calendar_channel_id)
-            && is_set(&before.calendar_message_id)
-    })
+/// The channel and the message a calendar moved to `channel_id` leaves behind.
+pub(super) fn left_behind(
+    before: Option<&config::Model>,
+    channel_id: Option<&str>,
+) -> Option<(String, String)> {
+    let before = before.filter(|before| before.calendar_channel_id.as_deref() != channel_id)?;
+    let set = |id: &Option<String>| id.clone().filter(|id| !id.is_empty());
+    set(&before.calendar_channel_id).zip(set(&before.calendar_message_id))
 }
 
 /// Refuses a role, a channel or an item the server doesn't have, and a role to

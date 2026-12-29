@@ -1,5 +1,5 @@
 //! The file of a member: their points and how they moved.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

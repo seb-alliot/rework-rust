@@ -58,12 +58,24 @@ const SCOPES: [&str; 2] = ["MEMBER", "TEAM"];
 const WINDOW_HOURS: (i64, i64) = (1, 720);
 const SECONDS_IN_HOUR: i64 = 3600;
 
-/// When the window running now closes. Windows are counted from the Unix
-/// epoch, so every quest of the same length closes at the same time.
-fn window_end(window_hours: i32, now: DateTime<Utc>) -> NaiveDateTime {
+/// The number of the window running now, and how many seconds one lasts.
+/// Windows are counted from the Unix epoch, so every quest of the same length
+/// closes at the same time.
+fn window_of(window_hours: i32, now: DateTime<Utc>) -> (i64, i64) {
     let hours = i64::from(window_hours).clamp(WINDOW_HOURS.0, WINDOW_HOURS.1);
     let span = hours * SECONDS_IN_HOUR;
-    let end = (now.timestamp().div_euclid(span) + 1) * span;
+    (now.timestamp().div_euclid(span), span)
+}
+
+/// The window running now, as the progress of the teams names it.
+pub(crate) fn window_key(window_hours: i32, now: DateTime<Utc>) -> String {
+    window_of(window_hours, now).0.to_string()
+}
+
+/// When the window running now closes.
+pub(crate) fn window_end(window_hours: i32, now: DateTime<Utc>) -> NaiveDateTime {
+    let (number, span) = window_of(window_hours, now);
+    let end = (number + 1) * span;
     DateTime::from_timestamp(end, 0).map_or(now.naive_utc(), |end| end.naive_utc())
 }
 

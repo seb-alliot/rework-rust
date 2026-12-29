@@ -1,6 +1,7 @@
 //! Drawing the seeds, swapping them, and the scores.
 use std::collections::HashMap;
 
+use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -8,7 +9,6 @@ use runique::{
     },
     translation::Lang,
 };
-use sea_orm::TransactionTrait;
 
 use super::{
     bracket, changed,
@@ -17,7 +17,7 @@ use super::{
 };
 use crate::{EventInPath, kind_of};
 use base_database::{db::now, places::numbered};
-use base_security::crypto::random_bytes;
+use base_security::crypto::shuffled;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::number;
 use entities_community_life::{
@@ -56,18 +56,6 @@ fn match_key(path: &MatchInPath, lang: &Lang) -> Result<(i32, i32), Failure> {
         (Some(round), Some(position)) if is_stage(&path.stage) => Ok((round, position)),
         _ => Err(refused(&lang.get("bot.x6_tourn_match_not_found"))),
     }
-}
-
-/// The same list in a drawn order.
-fn shuffled<T>(mut list: Vec<T>) -> Vec<T> {
-    for last in (1..list.len()).rev() {
-        let Some(drawn) = random_bytes::<8>() else {
-            break;
-        };
-        let other = usize::try_from(u64::from_le_bytes(drawn) % (last as u64 + 1)).unwrap_or(0);
-        list.swap(last, other);
-    }
-    list
 }
 
 /// `POST …/tournament/generate`: `{ shuffle? }`. Sets the seeds and starts

@@ -14,9 +14,8 @@ base_discord.workspace = true
 base_web.workspace = true
 dashboard_frame.workspace = true
 forms_embed_builder.workspace = true
+guild_embed_builder.workspace = true
 tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true

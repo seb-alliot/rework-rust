@@ -1,10 +1,16 @@
 //! `GET /triggers`: the automatic answers of a server, what the workflows
 //! replaced. They are read whether the workflows run or not.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::{
+    prelude::{
+        Serialize,
+        serde_json::{Value, json},
+        *,
+    },
+    utils::aliases::ADb,
+};
 
 use super::WORKFLOWS;
+use base_discord::{DiscordError, server_content::expressions};
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_automations::auto_response::{Entity, Model};
@@ -49,7 +55,7 @@ pub struct ShownAnswer<'a> {
     pub created_at: String,
 }
 
-fn answer_as_json(answer: &Model) -> ShownAnswer<'_> {
+pub(super) fn answer_as_json(answer: &Model) -> ShownAnswer<'_> {
     ShownAnswer {
         id: &answer.id,
         guild_id: &answer.guild_id,
@@ -95,12 +101,7 @@ pub async fn read(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let rights = Sections::of_any_module(db, &member)
-        .await?
-        .rights(WORKFLOWS);
-    if !member.access.can_manage_settings() && !rights.can_view {
-        return Err(sections::closed(WORKFLOWS));
-    }
+    check_seen(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
     let answers = search!(Entity => GuildId eq data_id, desc CreatedAt)
@@ -108,4 +109,38 @@ pub async fn read(
         .await?;
     let list: Vec<_> = answers.iter().map(answer_as_json).collect();
     Ok(Json(ListAnswer { list }).into_response())
+}
+
+/// `GET /triggers/emojis`: those of the server, for the reactions. None when the bot
+/// can't see it.
+pub async fn read_emojis(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+) -> Result<Response, Failure> {
+    check_seen(&engine.db, &member).await?;
+    let emojis = match expressions::emojis(&member.guild_id).await {
+        Err(DiscordError::Refused(403 | 404)) => Vec::new(),
+        emojis => emojis?,
+    };
+    let emojis: Vec<Value> = emojis
+        .iter()
+        .map(|emoji| {
+            json!({
+                "id": emoji.id,
+                "name": emoji.name,
+                "animated": emoji.animated,
+                "url": emoji.address(),
+            })
+        })
+        .collect();
+    Ok(Json(json!({ "emojis": emojis })).into_response())
+}
+
+async fn check_seen(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    let rights = Sections::of_any_module(db, member).await?.rights(WORKFLOWS);
+    if member.access.can_manage_settings() || rights.can_view {
+        Ok(())
+    } else {
+        Err(sections::closed(WORKFLOWS))
+    }
 }

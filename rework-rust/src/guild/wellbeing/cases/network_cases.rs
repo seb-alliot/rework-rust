@@ -1,31 +1,28 @@
 //! `GET /wellbeing/network/cases` and `…/{case_id}`: the cases other servers
 //! of the network entrust to the member. Both cells must share, and the member
 //! still be in theirs: it is checked each time.
-use chrono::TimeDelta;
+use runique::sea_orm::QueryTrait;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{QueryTrait, TransactionTrait};
 use sea_query::SelectStatement;
 
 use super::{
-    case_record::{add_events, context},
+    CaseInPath,
+    case_record::context,
+    openings::viewed,
     shown_case::{ShownNote, opened},
 };
-use crate::{Cell, JOURNAL, check_session, readable_text, refused};
-use base_database::db::now;
+use crate::{Cell, JOURNAL, alerts, check_session, readable_text, refused};
 use base_discord::server_content::server;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
 use entities_support::{
-    guild_network_member as network, wellbeing_case as case, wellbeing_case_event as event,
-    wellbeing_case_note as note, wellbeing_config as config,
+    guild_network_member as network, wellbeing_case as case, wellbeing_case_note as note,
+    wellbeing_config as config,
 };
 use guild_core::{access::InGuild, journal};
 
-/// What the history of a case says of a reading, and of one from the network.
-const VIEWED: &str = "VIEWED";
-const FROM_NETWORK: &str = "NETWORK";
-/// Someone who opens a case again within this many minutes isn't written twice.
-const SAME_VIEW: i64 = 15;
+/// What the history of a case says of a reading, or of a note, from the network.
+pub(super) const FROM_NETWORK: &str = "NETWORK";
 
 /// The servers of the network of `guild_id`, itself included; none outside a
 /// network.
@@ -175,9 +172,32 @@ async fn entrusted(
     .await
 }
 
-#[derive(Deserialize)]
-pub struct CaseInPath {
-    case_id: String,
+/// The case `case_id` entrusted to the member, and the name of its server. Every condition is
+/// checked again: a cell that stops sharing closes it at once.
+// Bot: wellbeingNetwork.ts, `networkReferentCaseRefs`.
+pub(super) async fn entrusted_case(
+    db: &ADb,
+    cell: &Cell,
+    case_id: &str,
+) -> Result<(case::Model, String), Failure> {
+    let not_shared = || refused(StatusCode::NOT_FOUND, "api.wellbeing_case_not_shared");
+    let others = sharing_with(db, cell).await?;
+    if others.is_empty() {
+        return Err(not_shared());
+    }
+    let case = search!(case::Entity =>
+        Id eq case_id, NetworkReferentId eq cell.user_id(),
+        NetworkReferentGuildId eq cell.guild_id(), GuildId in (others), DeletedAt isnull)
+    .first(db)
+    .await?
+    // Never one about them.
+    .filter(|case| case.subject_user_id.as_deref() != Some(cell.user_id()))
+    .ok_or_else(not_shared)?;
+    let server = server::server(&case.guild_id).await?;
+    // The bot left the server: its cell shares nothing more.
+    let server = (*server).as_ref().ok_or_else(not_shared)?;
+    let name = server.name.clone();
+    Ok((case, name))
 }
 
 /// `GET /wellbeing/network/cases/{case_id}`: what the referent reads and writes
@@ -191,32 +211,11 @@ pub async fn read_one(
     let db = &engine.db;
     check_session(&member)?;
     let cell = Cell::enter(db, member).await?;
-    let not_shared = || refused(StatusCode::NOT_FOUND, "api.wellbeing_case_not_shared");
-    let others = sharing_with(db, &cell).await?;
-    if others.is_empty() {
-        return Err(not_shared());
-    }
-    let case = search!(case::Entity =>
-        Id eq case_id.as_str(), NetworkReferentId eq cell.user_id(),
-        NetworkReferentGuildId eq cell.guild_id(), GuildId in (others), DeletedAt isnull)
-    .first(db)
-    .await?
-    // Never one about them.
-    .filter(|case| case.subject_user_id.as_deref() != Some(cell.user_id()))
-    .ok_or_else(not_shared)?;
-    let server = server::server(&case.guild_id).await?;
-    // The bot left the server: its cell shares nothing more.
-    let Some(server) = &*server else {
-        return Err(not_shared());
-    };
+    let (case, server_name) = entrusted_case(db, &cell, &case_id).await?;
 
-    if viewed(db, &cell, &case_id).await? {
+    if viewed(db, &cell, &case_id, Some(FROM_NETWORK)).await? {
         // The journal of the server of the case says who read it, and from where.
-        let home = server::server(cell.guild_id()).await?;
-        let home = (*home).as_ref().map_or_else(
-            || format!("Serveur {}", cell.guild_id()),
-            |home| home.name.clone(),
-        );
+        let home = alerts::server_name(cell.guild_id()).await;
         let details =
             format!("Référent du réseau : dossier {case_id} ouvert depuis la cellule de {home}.");
         let entry = journal::Entry {
@@ -226,8 +225,7 @@ pub async fn read_one(
             kind: "Sécurité",
             channel_id: None,
         };
-        let context = server.name.clone();
-        journal::note_in(db, &cell.member, &case.guild_id, entry, context).await;
+        journal::note_in(db, &cell.member, &case.guild_id, entry, server_name.clone()).await;
     }
 
     let notes = search!(note::Entity => CaseId eq case_id.as_str(), asc CreatedAt)
@@ -236,7 +234,7 @@ pub async fn read_one(
     let (of_server, of_case) = (case.guild_id.as_str(), context(&case_id));
     let item = SharedCase {
         id: &case.id,
-        guild_name: &server.name,
+        guild_name: &server_name,
         title: opened(&case.title, of_server),
         subject_name: opened(&case.subject_name, of_server),
         summary: opened(&case.summary, of_server),
@@ -270,32 +268,4 @@ struct SharedCase<'a> {
     status: &'a str,
     updated_at: IsoDate,
     notes: Vec<ShownNote<'a>>,
-}
-
-/// Writes in the history of the case that the member opened it, unless they
-/// just did. Whether it was written.
-async fn viewed(db: &ADb, cell: &Cell, case_id: &str) -> Result<bool, DbErr> {
-    let transaction = db.begin().await?;
-    // Locked: two readings at once would both be written, from the same line.
-    case::Entity::find_by_id(case_id)
-        .select_only()
-        .column(case::Column::Id)
-        .lock_exclusive()
-        .into_tuple::<String>()
-        .one(&transaction)
-        .await?;
-    let lately = search!(event::Entity =>
-        CaseId eq case_id,
-        Kind eq VIEWED,
-        ActorId eq cell.user_id(),
-        CreatedAt gt now() - TimeDelta::minutes(SAME_VIEW))
-    .into_select()
-    .count(&transaction)
-    .await?;
-    if lately > 0 {
-        return Ok(false);
-    }
-    add_events(&transaction, cell, case_id, &[(VIEWED, Some(FROM_NETWORK))]).await?;
-    transaction.commit().await?;
-    Ok(true)
 }

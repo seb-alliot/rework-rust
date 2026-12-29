@@ -79,7 +79,7 @@ struct TopUser {
     uses: String,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Commands> {
     let settings = ask.settings;
     let path = format!("/analytics/commands/stats?{}", settings.period_query());

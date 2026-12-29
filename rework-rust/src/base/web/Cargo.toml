@@ -17,5 +17,4 @@ base_writing.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-sea-orm.workspace = true
 reqwest.workspace = true

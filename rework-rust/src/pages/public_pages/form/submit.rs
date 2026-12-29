@@ -1,6 +1,5 @@
-//! `POST /form/{form_id}/submit`: the answers, which the bot keeps and tells the staff of.
+//! `POST /form/{form_id}/submit`: the answers.
 use runique::{
-    axum::http::{Method, request::Parts},
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
@@ -9,16 +8,14 @@ use runique::{
 };
 
 use super::{InPath, of_theme, read, texts::TEXTS};
-use base_bot::relay::send_to_bot;
-use base_web::response::Failure;
+use base_auth::signed_in::SignedIn;
+use base_web::{request::VisitorIp, response::Failure};
 use dashboard_frame::{economy::page_writes::sent_form_values, visit::member_visit::render_page};
 use forms_user::FormAnswers;
-use tools::{
-    answers::refusal_texts::refused_by_bot,
-    writing::{
-        kept_texts::kept_texts,
-        translated_texts::{Texts, text},
-    },
+use guild_custom_forms::answered;
+use tools::writing::{
+    kept_texts::kept_texts,
+    translated_texts::{Texts, text},
 };
 
 const TEMPLATE: &str = "pages/public_form/_sent.html";
@@ -33,19 +30,14 @@ struct Sent {
 pub async fn submit(
     Extension(engine): Extension<AEngine>,
     Path(InPath { form_id }): Path<InPath>,
-    parts: Parts,
+    member: Result<SignedIn, Response>,
+    ip: VisitorIp,
     request: Page,
 ) -> Result<Response, Failure> {
     let missing = || Failure::refused(StatusCode::NOT_FOUND, &text("pfm_not_found"));
-    let form = read(engine, &form_id).await.ok_or_else(missing)?;
+    let form = read(engine.clone(), &form_id).await.ok_or_else(missing)?;
     let mut sent = sent_form_values::<FormAnswers>(&request).await?;
     let answers = sent["answers"].take();
-    let kind = if form.form_type.as_deref() == Some("custom") {
-        "custom-forms"
-    } else {
-        "forms"
-    };
-    let path = format!("/api/public/{kind}/{form_id}/submit");
     let body = json!({
         // The questions with these ids are also told apart from the answers.
         "discordId": written(&answers, "discord_id"),
@@ -53,9 +45,12 @@ pub async fn submit(
         "username": written(&answers, "discord_username"),
         "data": answers,
     });
-    send_to_bot(&parts, Method::POST, &path, &body)
-        .await
-        .map_err(refused_by_bot)?;
+    let visitor = member.ok().map(|SignedIn(session)| session);
+    if form.form_type.as_deref() == Some("custom") {
+        answered::take_custom(&engine, &form_id, &ip, visitor, &body).await?;
+    } else {
+        answered::take_former(&engine, &form_id, &ip, visitor, &body).await?;
+    }
     let confirmation = of_theme(&form.theme, "confirmationText");
     let shown = Sent {
         confirmation: confirmation.unwrap_or_else(|| text("pfm_sent_desc")),

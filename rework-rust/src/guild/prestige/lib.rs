@@ -1,10 +1,10 @@
 //! `/api/dashboard/guilds/{guild_id}/ranked`: the prestige ranking of a
 //! server.
 //!
-//! Its settings, its events, its ranking, and what a ladder or the loss of
-//! points for inactivity would change, are answered here, as is the role each
-//! tier gives. Making these roles and giving them stay with the bot, which writes
-//! on Discord; so does the page as a whole, which shows how far that writing went.
+//! Its settings, its events, its ranking, the role each tier gives, and what a
+//! ladder or the loss of points for inactivity would change. The bot counts the
+//! points the members earn, and runs the daily pass that takes some.
+pub mod announcement_channel;
 pub mod change_settings;
 pub mod events;
 pub mod formulaires;
@@ -13,8 +13,13 @@ pub mod inactivity_decay;
 mod ladder;
 pub mod ladder_impact;
 pub mod leaderboard;
+pub mod member_points;
 pub mod member_sheet;
+pub mod overview;
+pub mod public_ranking;
 mod routes;
+pub mod season_closing;
+mod tier_announcement;
 pub mod tier_roles;
 
 pub use routes::routes;

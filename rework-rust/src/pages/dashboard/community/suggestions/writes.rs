@@ -1,25 +1,27 @@
-//! What the page changes: by the bot, which edits its messages on Discord, but for the
-//! doing lists a suggestion is pinned in.
+//! What the page changes. The rules are in `guild_suggestions`.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
 };
 
 use super::{Asked, MODULE, PATH, show};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    community::bot_deeds::ask_bot,
+    community::bot_deeds::done_by,
     staff::answers::{answer_of_write, named},
     visit::{
         member_visit::{OwnVisit, Visit},
         opened_page::OpenedPage,
     },
 };
-use guild_suggestions::formulaires::{SuggestionDecision, SuggestionSettings};
+use guild_core::access::Own;
+use guild_suggestions::{
+    decisions,
+    formulaires::{SuggestionDecision, SuggestionSettings},
+    settings_changes, staff_actions,
+};
 use tools::{
+    answers::route_answers::path_with,
     forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
     writing::translated_texts::{text, text_with},
 };
@@ -37,8 +39,9 @@ pub async fn save_settings(
     let written = match ValidationForm::try_form(form, &request).await {
         Ok(form) => {
             let sent = Value::Object(form.into_form().settings());
-            let path = format!("{PATH}/config");
-            ask_bot(&visit, Method::PATCH, &path, &sent).await.map(drop)
+            let member = visit.member.clone();
+            let saved = settings_changes::save(visit.engine(), member, JsonBody(sent));
+            done_by(saved).await.map(drop)
         }
         Err(form) => Err(why_refused(form.forms())),
     };
@@ -52,17 +55,17 @@ pub async fn change_suggestion(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request.get_path("suggestion_id").unwrap_or_default();
-    let path = format!("{PATH}/{}", urlencoding::encode(id));
+    let id = named(&request, "suggestion_id");
     let (written, said) = match request.get_path("deed") {
         Some("decide") => {
             let form = request.form::<SuggestionDecision>(SuggestionDecision::NAME);
             let written = match ValidationForm::try_form(form, &request).await {
                 Ok(form) => {
                     let sent = form.into_form().body();
-                    ask_bot(&visit, Method::POST, &format!("{path}/resolve"), &sent)
-                        .await
-                        .map(drop)
+                    let member = Own(visit.member.clone());
+                    let id = path_with("suggestion_id", &id)?;
+                    let decided = decisions::resolve(visit.engine(), member, id, JsonBody(sent));
+                    done_by(decided).await.map(drop)
                 }
                 Err(form) => Err(why_refused(form.forms())),
             };
@@ -70,9 +73,9 @@ pub async fn change_suggestion(
         }
         Some("delete") => {
             check_action(&request).await?;
-            let written = ask_bot(&visit, Method::DELETE, &path, &json!({}))
-                .await
-                .map(drop);
+            let id = path_with("suggestion_id", &id)?;
+            let removed = staff_actions::remove(visit.engine(), visit.member.clone(), id);
+            let written = done_by(removed).await.map(drop);
             (written, "api_ok_delete_suggestion")
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
@@ -104,16 +107,16 @@ pub async fn unpin(
     answer(&engine, &visit, request, removed.map(drop), "").await
 }
 
-/// `POST /suggestions/messages/refresh`: the bot goes on once it has answered, and the
-/// page stays as it is.
+/// `POST /suggestions/messages/refresh`: it goes on once answered, and the page stays as
+/// it is.
 pub async fn refresh_messages(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let opened = OpenedPage::of(&visit, &request, PATH);
-    let path = format!("{PATH}/refresh");
-    let started = match ask_bot(&visit, Method::POST, &path, &json!({})).await {
+    let started = staff_actions::refresh(visit.engine(), visit.member.clone());
+    let started = match done_by(started).await {
         Ok(started) => started,
         Err(failure) => return Ok(refused(&request, failure, &opened.address()).await),
     };

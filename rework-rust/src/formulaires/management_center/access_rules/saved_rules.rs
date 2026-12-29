@@ -11,7 +11,7 @@ use entities_settings::{
 use super::{Rights, Rules};
 
 /// The keys of the server, and whether each is on.
-pub(super) async fn keys<C: ConnectionTrait>(
+pub async fn keys<C: ConnectionTrait>(
     db: &C,
     guild_id: &str,
 ) -> Result<HashMap<String, bool>, DbErr> {
@@ -76,22 +76,37 @@ pub(super) async fn of_keys<C: ConnectionTrait>(
     Ok(saved)
 }
 
-pub(super) async fn replace_roles<C: ConnectionTrait>(
+/// The most rules written at once: a statement takes a limited number of values.
+const WRITTEN_AT_ONCE: usize = 1000;
+
+/// Writes the rules of the roles in a section, in the place of those it has.
+pub async fn replace_roles<C: ConnectionTrait>(
     db: &C,
     guild_id: &str,
     section_id: &str,
     rules: impl Iterator<Item = (String, Rights)>,
 ) -> Result<(), DbErr> {
+    let rules = rules.map(|(role, rights)| (section_id.to_string(), role, rights));
+    replace_roles_in(db, guild_id, vec![section_id.to_string()], rules).await
+}
+
+/// The same for several `sections` at once, each rule with the id of its own.
+pub async fn replace_roles_in<C: ConnectionTrait>(
+    db: &C,
+    guild_id: &str,
+    sections: Vec<String>,
+    rules: impl Iterator<Item = (String, String, Rights)>,
+) -> Result<(), DbErr> {
     role_rule::Entity::delete_many()
-        .filter(role_rule::Column::FeatureId.eq(section_id))
+        .filter(role_rule::Column::FeatureId.is_in(sections))
         .exec(db)
         .await?;
     let rows: Vec<_> = rules
         .map(
-            |(role, [view, moderate, configure, delete])| role_rule::ActiveModel {
+            |(section, role, [view, moderate, configure, delete])| role_rule::ActiveModel {
                 id: Set(Uuid::now_v7().to_string()),
                 guild_id: Set(guild_id.to_string()),
-                feature_id: Set(section_id.to_string()),
+                feature_id: Set(section),
                 role_id: Set(role),
                 can_view: Set(view),
                 can_moderate: Set(moderate),
@@ -102,15 +117,16 @@ pub(super) async fn replace_roles<C: ConnectionTrait>(
             },
         )
         .collect();
-    if !rows.is_empty() {
-        role_rule::Entity::insert_many(rows)
+    for rows in rows.chunks(WRITTEN_AT_ONCE) {
+        role_rule::Entity::insert_many(rows.to_vec())
             .exec_without_returning(db)
             .await?;
     }
     Ok(())
 }
 
-pub(super) async fn replace_keys<C: ConnectionTrait>(
+/// The same for those of the keys.
+pub async fn replace_keys<C: ConnectionTrait>(
     db: &C,
     guild_id: &str,
     section_key: &str,

@@ -1,10 +1,10 @@
 //! The tickets the member opened and how they rated the support.
+use runique::sea_orm::DerivePartialModel;
 use runique::{
     prelude::*,
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use sea_orm::DerivePartialModel;
 
 use super::{Actor, Event, Page, SUPPORT, shortened, span};
 use entities_support::{ticket, ticket_satisfaction as rating};

@@ -1,7 +1,5 @@
-//! What the bot found of another bot.
+//! What `guild_bot_migration` found of the other bots.
 use runique::prelude::*;
-
-use forms_bot_migration::FoundId;
 
 /// What was found on the server. Also read by the setup (`onboarding/steps/migration.rs`).
 #[derive(Deserialize, Default)]
@@ -104,11 +102,4 @@ pub(super) struct ManualStep {
     pub(super) feature: String,
     pub(super) label: String,
     pub(super) why: String,
-}
-
-/// The channels and the roles of the server an export names.
-#[derive(Deserialize, Default)]
-#[serde(default)]
-pub(super) struct Inspected {
-    pub(super) candidates: Vec<FoundId>,
 }

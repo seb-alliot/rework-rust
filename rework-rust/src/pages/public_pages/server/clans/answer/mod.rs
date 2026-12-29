@@ -1,14 +1,17 @@
-//! What the bot answers of the clans of a server, of what a visitor looks for
-//! in them, and of its RPG. The parts whose module is off are left out.
+//! What is told of the clans of a server, of what a visitor looks for in them,
+//! and of its RPG. The parts whose module is off are left out.
 mod bets_and_debts;
 mod rpg_answer;
 
-use runique::{axum::http::request::Parts, prelude::*};
+use runique::prelude::{serde_json, *};
+use serde::de::DeserializeOwned;
 
 use super::Asked;
 use crate::server::Face;
-use base_bot::relay::read_from_bot;
-use tools::{page::page_links::query_of, writing::translated_texts::text_with};
+use base_web::response::Failure;
+use guild_clans::public_page;
+use guild_economy::public_page as rpg_page;
+use tools::writing::translated_texts::text_with;
 
 pub use bets_and_debts::{Bet, Bettor, BettorRewards, ClanDebts, Debtor, Debts, Side};
 pub use rpg_answer::{
@@ -119,19 +122,27 @@ impl Clans {
     }
 }
 
-pub async fn clans(request: &Parts, guild_id: &str) -> Result<Clans, StatusCode> {
-    read_from_bot(request, &format!("/api/public/guilds/{guild_id}/clans")).await
+/// What the rule wrote, as this page reads it.
+fn read<T: DeserializeOwned>(written: Result<String, Failure>) -> Result<T, StatusCode> {
+    let written = written.map_err(|failure| failure.into_response().status())?;
+    serde_json::from_str(&written).map_err(|error| {
+        tracing::error!(%error, "page publique des clans illisible");
+        StatusCode::INTERNAL_SERVER_ERROR
+    })
 }
 
-pub async fn rpg(request: &Parts, guild_id: &str) -> Result<Rpg, StatusCode> {
-    read_from_bot(request, &format!("/api/public/guilds/{guild_id}/rpg")).await
+pub async fn clans(engine: &AEngine, guild_id: &str) -> Result<Clans, StatusCode> {
+    read(Box::pin(public_page::board(engine, guild_id)).await)
+}
+
+pub async fn rpg(engine: &AEngine, guild_id: &str) -> Result<Rpg, StatusCode> {
+    read(Box::pin(rpg_page::game(engine, guild_id)).await)
 }
 
 /// What the visitor looks for; `None` when they look for nothing. A search that
 /// fails finds nothing.
-pub async fn find_clan_or_member(request: &Parts, guild_id: &str, asked: &Asked) -> Option<Found> {
+pub async fn find_clan_or_member(engine: &AEngine, guild_id: &str, asked: &Asked) -> Option<Found> {
     let words = asked.words()?;
-    let query = query_of(&[("q", words)]);
-    let address = format!("/api/public/guilds/{guild_id}/clans/search{query}");
-    Some(read_from_bot(request, &address).await.unwrap_or_default())
+    let found = Box::pin(public_page::find(engine, guild_id, words)).await;
+    Some(read(found).unwrap_or_default())
 }

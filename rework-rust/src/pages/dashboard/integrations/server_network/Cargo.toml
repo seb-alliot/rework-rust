@@ -15,9 +15,8 @@ base_writing.workspace = true
 dashboard_frame.workspace = true
 forms_network.workspace = true
 guild_core.workspace = true
+guild_staff.workspace = true
 tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true

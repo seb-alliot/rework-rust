@@ -243,8 +243,8 @@ impl Commands {
                     label: text(label),
                     href: format!(
                         "{address}?filter={}&q={}",
-                        urlencoding::encode(name),
-                        urlencoding::encode(&query)
+                        runique::urlencoding::encode(name),
+                        runique::urlencoding::encode(&query)
                     ),
                     active: *name == filter,
                 })

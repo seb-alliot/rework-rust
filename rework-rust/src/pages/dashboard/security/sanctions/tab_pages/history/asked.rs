@@ -1,6 +1,6 @@
 //! What the address asks for: the search, the filters by column and the sorts.
 use super::DOSSIER;
-use urlencoding::encode;
+use runique::urlencoding::encode;
 
 /// The columns that sort: the field and the text of its title.
 pub(super) const SORTED: [(&str, &str); 6] = [

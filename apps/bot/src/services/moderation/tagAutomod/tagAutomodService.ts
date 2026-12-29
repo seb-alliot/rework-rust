@@ -176,7 +176,7 @@ let fleetCache: { counts: Map<string, number>; at: number } | null = null;
  * Pour chaque serveur, nombre de serveurs Kotbo qui l'ont bloqué (règle
  * « bloquer ce serveur » posée à la main) ou qui y ont subi une vague.
  */
-export async function getFleetTagCounts(): Promise<Map<string, number>> {
+async function getFleetTagCounts(): Promise<Map<string, number>> {
   if (fleetCache && Date.now() - fleetCache.at < FLEET_TTL_MS) return fleetCache.counts;
   const rows = await prisma.$queryRaw<Array<{ tagGuildId: string; n: number }>>`
     SELECT s."tagGuildId", COUNT(DISTINCT s.g)::int AS n FROM (

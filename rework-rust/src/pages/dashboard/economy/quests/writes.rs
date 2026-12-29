@@ -1,5 +1,5 @@
 //! What the page of the quests changes: its form, and the buttons of its list.
-use chrono::NaiveDateTime;
+use runique::chrono::NaiveDateTime;
 use runique::{
     http::request::Request as Page,
     prelude::{

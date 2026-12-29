@@ -4,7 +4,7 @@ use runique::prelude::*;
 use super::search_form::PAGE_SIZE;
 use base_writing::format::is_discord_id;
 use guild_message_logs::Search;
-use urlencoding::encode;
+use runique::urlencoding::encode;
 
 /// Under the names the API gives them.
 #[derive(Default, Deserialize)]

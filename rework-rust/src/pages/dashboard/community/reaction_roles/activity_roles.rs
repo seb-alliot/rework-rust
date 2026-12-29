@@ -219,7 +219,7 @@ pub async fn preview_rule(OwnVisit(visit): OwnVisit, request: Page) -> Result<Re
 /// `POST /reaction-roles/activity/{rule_id}/remove`
 pub async fn remove_rule(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
     check_token(&request)?;
-    let id = urlencoding::encode(request.get_path("rule_id").unwrap_or_default());
+    let id = runique::urlencoding::encode(request.get_path("rule_id").unwrap_or_default());
     let path = format!("{}/{id}", api_of(&visit));
     let written = visit
         .send_to_bot_at(Method::DELETE, &path, &json!({}))

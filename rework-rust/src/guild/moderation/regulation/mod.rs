@@ -1,6 +1,7 @@
 //! The rules of the server.
 pub mod article_changes;
 pub mod lock;
+pub mod publication;
 
 use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};

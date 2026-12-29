@@ -1,6 +1,6 @@
 //! `/tutoring`: no tabs, as `TutoringHome.svelte`: the member's own tutoring,
 //! those they mentor, then all of them for who manages them.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

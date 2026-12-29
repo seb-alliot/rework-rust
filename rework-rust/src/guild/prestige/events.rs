@@ -1,9 +1,9 @@
 //! `/ranked/events`: the windows of time during which prestige points count
 //! more, such as a rush of messages.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Map, Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
 use super::{Doing, enter};
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -40,6 +40,14 @@ fn number_or(value: Option<&Value>, usual: f64) -> f64 {
         .unwrap_or(usual)
 }
 
+/// The latest to start first.
+pub(super) async fn latest(db: &ADb, data_id: &str, most: u64) -> Result<Vec<Model>, DbErr> {
+    search!(Entity => GuildId eq data_id, desc StartsAt)
+        .limit(most)
+        .all(db)
+        .await
+}
+
 #[derive(Serialize)]
 pub struct EventsAnswer<'a> {
     pub events: Vec<ShownEvent<'a>>,
@@ -54,11 +62,7 @@ pub async fn read(
     enter(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let events = search!(Entity => GuildId eq data_id, desc StartsAt)
-        .limit(MOST_LISTED)
-        .all(db)
-        .await?;
-
+    let events = latest(db, &data_id, MOST_LISTED).await?;
     let events: Vec<_> = events.iter().map(event_as_json).collect();
     Ok(Json(EventsAnswer { events }).into_response())
 }
@@ -188,7 +192,7 @@ pub struct ShownEvent<'a> {
     pub updated_at: String,
 }
 
-fn event_as_json(event: &Model) -> ShownEvent<'_> {
+pub(super) fn event_as_json(event: &Model) -> ShownEvent<'_> {
     ShownEvent {
         id: &event.id,
         guild_id: &event.guild_id,

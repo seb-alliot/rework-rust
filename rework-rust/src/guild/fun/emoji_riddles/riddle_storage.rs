@@ -1,12 +1,11 @@
 //! The riddles in the database, and their checks.
 use runique::prelude::Serialize;
+use runique::sea_orm::DatabaseTransaction;
 use runique::{
     http::request::Request as Page,
     prelude::{serde_json::Value, *},
     translation::tf,
-    utils::aliases::ADb,
 };
-use sea_orm::DatabaseTransaction;
 
 use super::{refused, told};
 use crate::{formulaires::EmojiRiddle, note};
@@ -36,7 +35,10 @@ pub(super) struct Written {
 }
 
 /// The riddles of the server, the oldest first.
-pub(super) async fn of_server(db: &ADb, data_id: &str) -> Result<Vec<Riddle>, DbErr> {
+pub(super) async fn of_server<C: ConnectionTrait>(
+    db: &C,
+    data_id: &str,
+) -> Result<Vec<Riddle>, DbErr> {
     let riddles: Vec<(String, String, Option<Vec<String>>)> = search!(Entity =>
         GuildId eq data_id, asc CreatedAt)
     .into_select()

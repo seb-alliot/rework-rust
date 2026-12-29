@@ -1,5 +1,5 @@
 //! What the bot answers about the health of the channels.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::channels::{ALERTS, Archived, Channel, Count, OUTCOMES, Raised, STATES, percent_of};

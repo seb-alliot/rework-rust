@@ -1,5 +1,5 @@
 //! The time zones a server or a member may choose.
-use chrono_tz::{TZ_VARIANTS, Tz};
+use runique::chrono_tz::{TZ_VARIANTS, Tz};
 use runique::prelude::{LazyLock, serde_json::Value};
 
 /// The one of a server that chose none.

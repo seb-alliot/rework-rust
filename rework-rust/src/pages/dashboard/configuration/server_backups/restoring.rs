@@ -141,7 +141,10 @@ pub async fn restore_preview(Path(previewed): Path<Previewed>, visit: Visit) -> 
 }
 
 fn preview_path(id: &str) -> String {
-    format!("{PATH}/{}/restore-preview", urlencoding::encode(id))
+    format!(
+        "{PATH}/{}/restore-preview",
+        runique::urlencoding::encode(id)
+    )
 }
 
 impl Restoring {
@@ -149,7 +152,7 @@ impl Restoring {
         Self {
             address: link_to(
                 guild_id,
-                &format!("{PATH}/{}/restore", urlencoding::encode(id)),
+                &format!("{PATH}/{}/restore", runique::urlencoding::encode(id)),
             ),
             preview: link_to(guild_id, &preview_path(id)),
             question: text_with("backups_restore_confirm", &[("name", name)]),

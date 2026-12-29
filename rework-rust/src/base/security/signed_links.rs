@@ -27,6 +27,17 @@ pub fn signature(secret: &str, signed: &str) -> String {
     hex(&keyed(secret, signed).finalize().into_bytes())
 }
 
+/// The end of a link that lasts `seconds` from now, and its signature of
+/// `signed(end)`; `None` without a secret to sign with.
+pub fn sign_for(seconds: i64, signed: impl Fn(i64) -> String) -> Option<(i64, String)> {
+    let Some(secret) = SETTINGS.link_signing_secret.as_deref() else {
+        tracing::warn!("lien signé impossible : ni TRANSCRIPT_SIGNING_SECRET ni JWT_SECRET");
+        return None;
+    };
+    let end = Utc::now().timestamp() + seconds;
+    Some((end, signature(secret, &signed(end))))
+}
+
 /// When a link ends, in seconds since 1970; `None` for one that has ended,
 /// or whose signature isn't that of `signed(end)`.
 pub fn end_of(sent_end: &str, sent_signature: &str, signed: impl Fn(i64) -> String) -> Option<i64> {

@@ -17,7 +17,7 @@ use tools::{
 /// What `pages/dashboard/staff/wellbeing_review.html` shows.
 #[derive(Serialize)]
 struct ReviewPart<'a> {
-    /// `None` when the bot didn't answer, or keeps the figures from the member.
+    /// `None` when they couldn't be read, or are kept from the member.
     review: Option<CellReview<'a>>,
     text: Texts,
 }
@@ -31,8 +31,7 @@ pub(super) async fn review(visit: &Visit, request: Page) -> Result<Response, Fai
         )),
         read_answer::<Review>(wellbeing::oversight::figures::read(
             visit.engine(),
-            visit.member.clone(),
-            visit.request_to("/wellbeing/stats")
+            visit.member.clone()
         )),
     );
     let load = counted.iter().flat_map(|counted| &counted.load);

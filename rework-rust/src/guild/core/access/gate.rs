@@ -5,11 +5,12 @@ use runique::translation::t;
 use runique::{axum::http, prelude::*, utils::aliases::ADb};
 
 use super::{Access, activity, resolve_with_setup};
+use crate::features::sections::admins_only;
 use base_auth::{session::Session, signed_in::SignedIn};
 use base_web::{
     limits::rate_limiter,
     request::{GuildInPath, is_from_dashboard},
-    response::{Failure, json_error},
+    response::Failure,
 };
 use base_writing::format::is_discord_id;
 
@@ -93,7 +94,7 @@ async fn enter<S: Send + Sync>(
     }
     if !is_read {
         if let Some(refusal) = member.refuse_write(parts, may_write, &key) {
-            return Err(refusal);
+            return Err(refusal.into_response());
         }
         if member.access == Access::BotAdmin {
             activity::record_admin_write(engine.db.clone(), &member, parts);
@@ -139,16 +140,82 @@ impl InGuild {
     /// through the whole gate again, as if they had asked for it there:
     /// nothing of their access here counts. For reading only.
     pub async fn on_other_server(&self, engine: &AEngine, guild_id: &str) -> Result<Self, Failure> {
+        Self::reading(engine, Arc::clone(&self.session), guild_id).await
+    }
+
+    /// Who is signed in, on the server a route names elsewhere than in its path. For
+    /// reading only.
+    pub async fn reading(
+        engine: &AEngine,
+        session: Arc<Session>,
+        guild_id: &str,
+    ) -> Result<Self, Failure> {
+        if !is_discord_id(guild_id) {
+            return Err(closed());
+        }
+        let key = format!("{}:{guild_id}", session.user_id);
+        if !READS.is_allowed(&key) {
+            return Err(too_many());
+        }
+        let admitted = admitted(&engine.db, session, guild_id.to_string(), &key);
+        admitted.await.map(|(member, _)| member)
+    }
+
+    /// The same person on another server, for what a page of this one writes there: an
+    /// administrator's gesture. `sent` is the write, its method and its address on the
+    /// API of `guild_id`, with the headers of the page. Its whole gate is passed again:
+    /// their access there, the page's origin, the limit on writes and the log of the bot's
+    /// administrators.
+    pub async fn writing_on(
+        &self,
+        engine: &AEngine,
+        guild_id: &str,
+        sent: &http::request::Parts,
+    ) -> Result<Self, Failure> {
+        self.sending_to(engine, guild_id, sent, Access::can_manage_settings)
+            .await
+    }
+
+    /// The same for a write some members make without the right to change the settings:
+    /// its route checks what they may do.
+    pub async fn own_writing_on(
+        &self,
+        engine: &AEngine,
+        guild_id: &str,
+        sent: &http::request::Parts,
+    ) -> Result<Own, Failure> {
+        let member = self.sending_to(engine, guild_id, sent, |_| true).await?;
+        Ok(Own(member))
+    }
+
+    async fn sending_to(
+        &self,
+        engine: &AEngine,
+        guild_id: &str,
+        sent: &http::request::Parts,
+        may_write: fn(Access) -> bool,
+    ) -> Result<Self, Failure> {
+        if guild_id == self.guild_id {
+            // The gate of the page already counted and logged this write.
+            return if may_write(self.access) {
+                Ok(self.clone())
+            } else {
+                Err(admins_only())
+            };
+        }
         if !is_discord_id(guild_id) {
             return Err(closed());
         }
         let key = format!("{}:{guild_id}", self.session.user_id);
-        if !READS.is_allowed(&key) {
-            return Err(too_many());
+        let session = Arc::clone(&self.session);
+        let (member, _) = admitted(&engine.db, session, guild_id.to_string(), &key).await?;
+        if let Some(refusal) = member.refuse_write(sent, may_write, &key) {
+            return Err(refusal);
         }
-        let guild_id = guild_id.to_string();
-        let admitted = admitted(&engine.db, Arc::clone(&self.session), guild_id, &key);
-        admitted.await.map(|(member, _)| member)
+        if member.access == Access::BotAdmin {
+            activity::record_admin_write(engine.db.clone(), &member, sent);
+        }
+        Ok(member)
     }
 
     /// Why the write is refused, if it is. The page's origin is checked for the
@@ -159,17 +226,15 @@ impl InGuild {
         parts: &http::request::Parts,
         may_write: fn(Access) -> bool,
         key: &str,
-    ) -> Option<Response> {
+    ) -> Option<Failure> {
         if !is_from_dashboard(&parts.headers) {
-            return Some(json_error(
-                StatusCode::FORBIDDEN,
-                &t("api.forbidden_origin"),
-            ));
+            let why = t("api.forbidden_origin");
+            return Some(Failure::refused(StatusCode::FORBIDDEN, &why));
         }
         if !may_write(self.access) {
-            return Some(json_error(StatusCode::FORBIDDEN, &t("api.admins_only")));
+            return Some(admins_only());
         }
-        (!WRITES.is_allowed(key))
-            .then(|| json_error(StatusCode::TOO_MANY_REQUESTS, &t("api.too_many_changes")))
+        let why = || Failure::refused(StatusCode::TOO_MANY_REQUESTS, &t("api.too_many_changes"));
+        (!WRITES.is_allowed(key)).then(why)
     }
 }

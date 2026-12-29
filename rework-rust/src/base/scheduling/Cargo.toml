@@ -12,5 +12,3 @@ doctest = false
 [dependencies]
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-chrono-tz.workspace = true

@@ -69,7 +69,10 @@ pub async fn search_servers(
     request: Page,
 ) -> Result<Response, Failure> {
     let searched = asked.q.trim();
-    let path = format!("/tag-automod/search?q={}", urlencoding::encode(searched));
+    let path = format!(
+        "/tag-automod/search?q={}",
+        runique::urlencoding::encode(searched)
+    );
     let found = read_answer::<Found>(async {
         let own = Own(visit.member.clone());
         servers::read_found(visit.engine(), own, query_in(&path)?).await

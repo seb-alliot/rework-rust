@@ -1,19 +1,22 @@
-//! `POST /{guild_id}/quiz/{event_id}/{question_id}/answer`: what a member answers, which
-//! the bot checks and counts. The page comes back with it.
+//! `POST /{guild_id}/quiz/{event_id}/{question_id}/answer`: what a member answers. The
+//! page comes back with it.
 use runique::{
-    axum::http::{Method, request::Parts},
+    axum::http::HeaderMap,
     http::request::Request as Page,
     prelude::{serde_json::json, *},
 };
 
-use super::{TEMPLATE, Who, read_page};
+use super::{TEMPLATE, Who, path_of, read_page};
 use crate::{is_plain, server::is_server_id};
 use base_auth::signed_in::SignedIn;
-use base_bot::relay::send_to_bot;
-use base_web::{request::VisitorIp, response::Failure};
+use base_web::{
+    request::{JsonBody, VisitorIp},
+    response::Failure,
+};
 use dashboard_frame::{economy::page_writes::sent_form_values, visit::member_visit::render_page};
 use forms_user::QuizAnswer;
-use tools::{answers::refusal_texts::refused_by_bot, writing::translated_texts::text};
+use guild_events::quiz_answers;
+use tools::writing::translated_texts::text;
 
 #[derive(Deserialize)]
 pub struct InPath {
@@ -27,7 +30,7 @@ pub async fn answer(
     Extension(engine): Extension<AEngine>,
     visitor: VisitorIp,
     member: Result<SignedIn, Response>,
-    parts: Parts,
+    headers: HeaderMap,
     request: Page,
 ) -> Result<Response, Failure> {
     let InPath {
@@ -40,15 +43,23 @@ pub async fn answer(
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     }
     let sent = sent_form_values::<QuizAnswer>(&request).await?;
-    let api = format!("/api/public/guilds/{guild_id}/quizzes/{event_id}/answer");
+    let named = json!({ "guild_id": guild_id, "event_id": event_id });
     let body = json!({ "questionId": question_id, "optionIndex": sent["optionIndex"] });
-    send_to_bot(&parts, Method::POST, &api, &body)
-        .await
-        .map_err(refused_by_bot)?;
     let name = member
+        .as_ref()
         .ok()
         .map(|SignedIn(session)| session.username.clone());
+    let engine_of_answer = Extension(engine.clone());
+    let from = VisitorIp(visitor.0);
+    quiz_answers::answer(
+        engine_of_answer,
+        from,
+        path_of(named)?,
+        member,
+        JsonBody(body),
+    )
+    .await?;
     let who = Who::Player(name);
-    let page = read_page(guild_id, &event_id, engine, visitor, parts.headers, who).await;
+    let page = read_page(guild_id, &event_id, engine, visitor, headers, who).await;
     Ok(render_page(request, TEMPLATE, None, "quiz", &page))
 }

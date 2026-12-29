@@ -2,7 +2,7 @@
 //! to: nobody pays twice for the same team.
 use runique::prelude::*;
 
-use sea_orm::{Condition, QueryTrait, TransactionTrait};
+use runique::sea_orm::{Condition, QueryTrait, TransactionTrait};
 
 use base_bot::told::after_write::{PLAN, tell_bot};
 use base_cache::shared_with_bot::forget_server_at_once;

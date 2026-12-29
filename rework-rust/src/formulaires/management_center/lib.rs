@@ -4,6 +4,9 @@ mod access_rules;
 mod member_file_rule;
 mod section_line;
 
-pub use access_rules::{AccessRules, Holders, RIGHTS, WrittenSection};
+pub use access_rules::{
+    AccessRules, Holders, RIGHTS, Rights, WrittenSection, keys, replace_keys, replace_roles,
+    replace_roles_in,
+};
 pub use member_file_rule::MemberFileRule;
 pub use section_line::{ALERTING, SectionLine};

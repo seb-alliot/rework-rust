@@ -1,5 +1,5 @@
 //! The forum of the site.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::Serialize;
 
 use super::forum_category_form::{CategoryForm, category_form};
@@ -83,7 +83,10 @@ pub(super) fn forum(
             .zip(moves)
             .map(|(category, moves)| CategoryRow {
                 href: format!("{site_url}/forum/{}", category.slug),
-                edit_href: format!("{here}?forum={}", urlencoding::encode(&category.id)),
+                edit_href: format!(
+                    "{here}?forum={}",
+                    runique::urlencoding::encode(&category.id)
+                ),
                 ..category_row(category, moves, channels, zone)
             })
             .collect(),

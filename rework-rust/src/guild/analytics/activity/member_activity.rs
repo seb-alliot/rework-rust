@@ -2,8 +2,8 @@
 //! messages and the voice minutes of the members, day by day for one of them,
 //! and summed for each one to set the two against each other.
 use runique::prelude::Serialize;
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, translation::t};
-use sea_orm::DerivePartialModel;
 
 use crate::{
     Asked, enter_paid_analysis, enter_to_read,

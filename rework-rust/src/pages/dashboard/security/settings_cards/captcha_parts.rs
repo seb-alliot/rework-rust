@@ -1,5 +1,5 @@
 //! What the captcha shows both on the anti-raid and on the rules of the server.
-use chrono::{NaiveDate, TimeDelta};
+use runique::chrono::{NaiveDate, TimeDelta};
 use runique::translation::current_lang;
 
 use super::{Chip, Label, Row, visibility::shown_over};

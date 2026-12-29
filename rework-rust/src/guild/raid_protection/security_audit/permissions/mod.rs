@@ -21,7 +21,7 @@ pub use channels_and_admins::MOST_MEMBERS;
 
 /// The permissions that harm in the wrong hands, their text, and whether they
 /// may destroy the server.
-const DANGEROUS: [(u128, &str, bool); 14] = [
+pub(super) const DANGEROUS: [(u128, &str, bool); 14] = [
     (ADMINISTRATOR, "perm_administrator", true),
     (MANAGE_GUILD, "perm_manage_guild", true),
     (MANAGE_ROLES, "perm_manage_roles", true),

@@ -1,7 +1,7 @@
 //! The level an amount of XP gives on a server, as `leveling/curve.ts`: the
 //! level written beside the XP can't be trusted after an import or a change
 //! of the curve.
-use sea_orm::DerivePartialModel;
+use runique::sea_orm::{self, DerivePartialModel};
 
 use entities_progression::level_config;
 

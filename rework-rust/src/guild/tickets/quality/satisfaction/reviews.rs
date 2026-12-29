@@ -1,9 +1,9 @@
 //! The reviews left, searched and filtered.
+use runique::sea_orm::Condition;
 use runique::{
     db::sql_dialect::like_pattern,
     prelude::{Serialize, *},
 };
-use sea_orm::Condition;
 
 use super::{
     number,
@@ -99,7 +99,7 @@ pub async fn read_reviews(
     }
     if let Some(days) = number(&asked.days).filter(|days| *days > 0.0) {
         // Too far back is every review.
-        let since = chrono::TimeDelta::try_milliseconds((days * DAY_MILLISECONDS) as i64)
+        let since = runique::chrono::TimeDelta::try_milliseconds((days * DAY_MILLISECONDS) as i64)
             .and_then(|length| now().checked_sub_signed(length));
         if let Some(since) = since {
             wanted = wanted.add(Column::CreatedAt.gte(since));

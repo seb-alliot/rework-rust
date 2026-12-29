@@ -134,21 +134,40 @@ export type PendingArchive = { upload: (transcriptId: string, payload: unknown, 
  * se fait par le salon, que la fermeture vide aussitôt après.
  */
 export async function beginTicketArchive(guildId: string, channelId: string): Promise<PendingArchive | null> {
-  const storage = await prisma.ticketTranscriptStorage.findUnique({ where: { guildId } });
-  if (!storage?.enabled) return null;
-  if ((await getGuildPlan(guildId)) === 'FREE') return null;
+  const storage = await storageInUse(guildId);
+  if (!storage) return null;
   const ticket = await prisma.ticket.findFirst({
     where: { guildId, OR: [{ channelId }, { threadId: channelId }] },
     select: { id: true },
   });
   if (!ticket) return null;
 
+  return archiveOf(storage, ticket.id);
+}
+
+/** Copie d'une transcription de ticket que le serveur Rust a écrite, si le serveur archive. */
+export async function archiveWrittenTranscript(guildId: string, ticketId: string, transcriptId: string): Promise<void> {
+  const storage = await storageInUse(guildId);
+  if (!storage) return;
+  const transcript = await prisma.transcript.findFirst({ where: { id: transcriptId, guildId }, select: { data: true, createdAt: true } });
+  if (transcript) await archiveOf(storage, ticketId).upload(transcriptId, transcript.data, transcript.createdAt);
+}
+
+/** Le stockage du serveur, s'il est allumé et compris dans son offre. */
+async function storageInUse(guildId: string): Promise<TicketTranscriptStorage | null> {
+  const storage = await prisma.ticketTranscriptStorage.findUnique({ where: { guildId } });
+  if (!storage?.enabled) return null;
+  return (await getGuildPlan(guildId)) === 'FREE' ? null : storage;
+}
+
+function archiveOf(storage: TicketTranscriptStorage, ticketId: string): PendingArchive {
+  const { guildId } = storage;
   return {
     async upload(transcriptId, payload, createdAt) {
       const body = JSON.stringify(payload);
       try {
         if (Buffer.byteLength(body) > MAX_ARCHIVE_BYTES) throw new Error('Transcription trop volumineuse.');
-        const status = await request(storage, 'PUT', buildObjectKey(storage.prefix, ticket.id, transcriptId, createdAt), body, 'application/json');
+        const status = await request(storage, 'PUT', buildObjectKey(storage.prefix, ticketId, transcriptId, createdAt), body, 'application/json');
         if (status < 200 || status >= 300) throw new Error(failure(status));
         await prisma.ticketTranscriptStorage.update({
           where: { guildId },

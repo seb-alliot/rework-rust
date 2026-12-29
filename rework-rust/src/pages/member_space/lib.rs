@@ -19,14 +19,13 @@ use runique::{
 };
 
 use base_auth::signed_in::SignedIn;
-use base_bot::relay::read_from_bot;
 use dashboard_frame::{
     entrance::turned_away,
     layout::page_frame::Shell,
     member_servers::{Servers, servers_of},
     rendered,
 };
-use page_profile::{rank_card::RankCard, saved::RankCardAnswer};
+use page_profile::rank_card::RankCard;
 use tools::{
     people::initial_avatars::{color_of, initial_of},
     writing::{kept_texts::kept_texts, translated_texts::Texts},
@@ -70,7 +69,6 @@ pub async fn member_space(
         Ok(member) => member,
         Err(refusal) => return turned_away(refusal, &uri),
     };
-    let (parts, body) = request.into_parts();
     let user_id = session.user_id.clone();
     let username = session.username.clone();
     let avatar_url = session.avatar.as_ref().map(|avatar| {
@@ -82,10 +80,10 @@ pub async fn member_space(
         format!("https://cdn.discordapp.com/avatars/{user_id}/{avatar}.{kind}?size=256")
     });
 
-    let card = read_from_bot::<RankCardAnswer>(&parts, rank_card::ADDRESS);
+    let card = rank_card::kept(engine.clone(), SignedIn(Arc::clone(&session)));
     let (servers, card) = tokio::join!(
         servers_of(&engine, session, asked.guild.as_deref(), PATH),
-        tokio::time::timeout(rank_card::BOT_PATIENCE, card),
+        card,
     );
     // Discord doesn't answer: the space of someone without a server is still
     // worth showing.
@@ -107,9 +105,8 @@ pub async fn member_space(
         has_dashboard: !open.is_empty(),
         shell,
         open_guilds: open,
-        rank_card: RankCard::of(card.ok().and_then(Result::ok)),
+        rank_card: RankCard::of(card),
         text: kept_texts(texts::TEXTS),
     };
-    let request = Request::from_parts(parts, body);
     rendered(request, TEMPLATE, "space", &page).await
 }

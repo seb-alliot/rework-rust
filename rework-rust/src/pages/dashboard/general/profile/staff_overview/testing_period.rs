@@ -1,5 +1,5 @@
 //! The testing period and its reports.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::{

@@ -22,6 +22,7 @@ pub mod reading;
 mod remembered_channels;
 mod routes;
 mod shown_identities;
+pub mod tagged_servers;
 pub mod team;
 
 use runique::prelude::{serde_json::Value, *};

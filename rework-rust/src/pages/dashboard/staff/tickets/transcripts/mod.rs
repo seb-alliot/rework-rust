@@ -4,7 +4,7 @@
 mod bot_answers;
 mod opened_transcript;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{prelude::*, translation::current_lang};
 
 use super::{PATH, Rights};
@@ -88,7 +88,7 @@ impl Read {
         let list_path = format!(
             "/tickets/transcripts?limit={PAGE_SIZE}&offset={}&includeTotal=false&q={}",
             asked.offset,
-            urlencoding::encode(&query)
+            runique::urlencoding::encode(&query)
         );
         let id = asked.transcript;
         let is_part_of_id =

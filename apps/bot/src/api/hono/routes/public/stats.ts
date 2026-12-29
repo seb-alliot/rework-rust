@@ -61,10 +61,6 @@ const StatsResponseSchema = z.object({
 // Seuls les serveurs de la table `featured_guilds` sont servis : ce n'est pas
 // un proxy ouvert vers le CDN de Discord.
 
-const ICON_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 heures
-/** Indexé par URL source : une icône changée sur Discord change de clé. */
-const iconCache = new Map<string, { body: ArrayBuffer; type: string; at: number }>();
-
 /** Chemin de l'icône relayée, relatif à l'origine de l'API. */
 function featuredIconPath(guildId: string): string {
   return `/api/public/stats/icons/${guildId}`;
@@ -254,43 +250,6 @@ export function createPublicStatsRouter(client: Client) {
       logger.error('StatsAPI', 'Error returning aggregated stats:', err);
       return c.json({ error: 'Internal server error' }, 500);
     }
-  });
-
-  // GET /api/public/stats/icons/:guildId
-  router.get('/api/public/stats/icons/:guildId', async (c) => {
-    const guildId = c.req.param('guildId');
-    const featured = await prisma.featuredGuild.findUnique({
-      where: { guildId },
-      select: { iconUrl: true },
-    }).catch(() => null);
-    if (!featured?.iconUrl) return c.json({ error: 'Not found' }, 404);
-    // L'URL en base date de la dernière synchro : une icône changée depuis
-    // donne un 404 sur Discord. Le cache du bot, quand il voit le serveur, est à jour.
-    // Image fixe : une icône animée sort en GIF de 280 Kio pour une vignette de 44 px.
-    const source = client.guilds.cache.get(guildId)?.iconURL({ size: 128, extension: 'webp', forceStatic: true }) ?? featured.iconUrl;
-
-    let entry = iconCache.get(source);
-    if (!entry || Date.now() - entry.at > ICON_CACHE_TTL) {
-      try {
-        const res = await fetch(source, { signal: AbortSignal.timeout(5000) });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const type = res.headers.get('content-type') ?? '';
-        if (!type.startsWith('image/')) throw new Error(`type inattendu : ${type}`);
-        entry = { body: await res.arrayBuffer(), type, at: Date.now() };
-        iconCache.set(source, entry);
-      } catch (err) {
-        logger.warn('StatsAPI', `Icône ${guildId} injoignable sur Discord : ${err instanceof Error ? err.message : err}`);
-        // Une icône périmée vaut mieux qu'une icône cassée.
-        // 404 et non 502 : Cloudflare remplace les 502 par sa propre page.
-        if (!entry) return c.json({ error: 'Icon unavailable' }, 404);
-      }
-    }
-
-    c.header('Content-Type', entry.type);
-    c.header('Cache-Control', 'public, max-age=86400');
-    // Affichée par kotbo.fr, autre origine que l'API.
-    c.header('Cross-Origin-Resource-Policy', 'cross-origin');
-    return c.body(entry.body);
   });
 
   // POST /api/public/stats/ping

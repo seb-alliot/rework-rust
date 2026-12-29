@@ -26,7 +26,7 @@ const BOUNDS: f64 = 1.2816;
 
 /// A day out of line with the others.
 struct Odd {
-    date: chrono::NaiveDate,
+    date: runique::chrono::NaiveDate,
     value: f64,
     expected: f64,
 }

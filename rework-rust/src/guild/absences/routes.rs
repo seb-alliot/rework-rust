@@ -1,15 +1,15 @@
-//! The addresses this crate answers, under `/api/dashboard/guilds/{guild_id}/absences`.
+//! The addresses this crate answers, under `/api/dashboard/guilds/{guild_id}/absences`,
+//! and the calendar of a member of the staff.
 use runique::prelude::*;
 
 use super::{
-    read, read_calendar, read_export, read_extras, read_ical_link, read_settings, read_superiors,
-    remove, renew_ical_link, write_approval, write_settings,
+    add, decide, read, read_calendar, read_export, read_extras, read_ical_feed, read_ical_link,
+    read_settings, read_superiors, remove, renew_ical_link, write_approval, write_settings,
 };
-use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {
-        "/api/dashboard/guilds/{guild_id}/absences" => get(read).post(forward_to_bot), name = "absences",
+        "/api/dashboard/guilds/{guild_id}/absences" => get(read).post(add), name = "absences",
         "/api/dashboard/guilds/{guild_id}/absences/calendar-data" => get(read_calendar), name = "absences_calendar",
         "/api/dashboard/guilds/{guild_id}/absences/ical-link" => get(read_ical_link), name = "absences_ical_link",
         "/api/dashboard/guilds/{guild_id}/absences/ical-link/regenerate" => post(renew_ical_link), name = "absences_ical_link_renewal",
@@ -18,7 +18,7 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/absences/planning-extras" => get(read_extras), name = "absences_planning_extras",
         "/api/dashboard/guilds/{guild_id}/absences/approval" => put(write_approval), name = "absences_approval",
         "/api/dashboard/guilds/{guild_id}/absences/export" => get(read_export), name = "absences_export",
-        // Deciding on an absence tells Discord: the bot keeps it.
-        "/api/dashboard/guilds/{guild_id}/absences/{absence_id}" => patch(forward_to_bot).delete(remove), name = "absence",
+        "/api/public/planning/{file}" => get(read_ical_feed), name = "staff_planning_calendar",
+        "/api/dashboard/guilds/{guild_id}/absences/{absence_id}" => patch(decide).delete(remove), name = "absence",
     }
 }

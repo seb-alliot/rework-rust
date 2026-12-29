@@ -83,7 +83,7 @@ struct Row {
     suggestion: String,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>, asked: &Asked) -> Option<ChannelHealth> {
     let address = format!(
         "/analytics/conversation/channel-health?{}",

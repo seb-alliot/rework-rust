@@ -35,6 +35,26 @@ pub struct Sticker {
     pub format_type: u8,
 }
 
+impl Emoji {
+    /// Where Discord serves its picture.
+    pub fn address(&self) -> String {
+        let (id, format) = (&self.id, if self.animated { "gif" } else { "png" });
+        format!("https://cdn.discordapp.com/emojis/{id}.{format}?size=64")
+    }
+}
+
+impl Sticker {
+    /// Where Discord serves its picture.
+    pub fn address(&self) -> String {
+        let (place, format) = match self.format_type {
+            3 => ("cdn.discordapp.com", "json"),
+            4 => ("media.discordapp.net", "gif"),
+            _ => ("cdn.discordapp.com", "png"),
+        };
+        format!("https://{place}/stickers/{}.{format}", self.id)
+    }
+}
+
 pub async fn emojis(guild_id: &str) -> Result<Vec<Emoji>, DiscordError> {
     as_bot(&format!("/guilds/{}/emojis", checked_id(guild_id)?)).await
 }

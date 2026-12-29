@@ -1,4 +1,4 @@
-//! What the bot answers to `/members/{id}`: the sheet of a member reads some of
+//! What `/members/{id}` answers: the sheet of a member reads some of
 //! it, their detailed file the rest.
 mod links_and_checks;
 

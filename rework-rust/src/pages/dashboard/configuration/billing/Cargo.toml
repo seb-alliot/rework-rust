@@ -14,12 +14,9 @@ base_bot.workspace = true
 base_web.workspace = true
 dashboard_frame.workspace = true
 forms_billing.workspace = true
+guild_billing.workspace = true
 guild_core.workspace = true
 tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true
-chrono-tz.workspace = true
-urlencoding.workspace = true

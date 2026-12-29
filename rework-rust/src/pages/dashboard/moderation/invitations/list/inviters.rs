@@ -1,7 +1,7 @@
 //! The best inviters, and the suspended ones.
 use std::collections::{HashMap, hash_map::Entry};
 
-use chrono::{DateTime, Utc};
+use runique::chrono::{DateTime, Utc};
 use runique::prelude::*;
 
 use super::{

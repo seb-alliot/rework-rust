@@ -1,8 +1,6 @@
-//! `POST /tournaments` and `DELETE /tournaments/{tournament_id}`: a tournament
-//! nobody sees yet, created and removed. One that has something on Discord (its
-//! message, an event, votes, bets to pay back) is removed by the bot.
-use chrono::NaiveDateTime;
-use runique::axum::{body::Body, http};
+//! `POST /tournaments`: a tournament nobody sees yet, and what is checked of the settings
+//! of any.
+use runique::chrono::NaiveDateTime;
 use runique::prelude::serde_json::{Value, json};
 use runique::{
     http::request::Request as Page,
@@ -10,18 +8,12 @@ use runique::{
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use sea_orm::{Condition, DatabaseTransaction, QueryTrait, TransactionTrait};
 
 use super::{
-    TOURNAMENTS, TournamentInPath,
+    TOURNAMENTS,
     board::phases::{self, Phase, Rules},
 };
-use crate::formulaires::TournamentDetails;
-use base_bot::{
-    relay::forward_to_bot,
-    told::live_updates::{self, tell_pages},
-};
-use base_cache::shared_with_bot::forget_server_at_once;
+use crate::{formulaires::TournamentDetails, on_discord::tell_change};
 use base_database::db::short_id;
 use base_discord::server_content::channels;
 use base_web::{request::JsonBody, response::Failure};
@@ -29,10 +21,7 @@ use base_writing::{
     format::strings_in,
     sent_values::{date_in, number, text},
 };
-use entities_community_life::{
-    tournament::{ActiveModel, Column, Entity},
-    tournament_bet as bet, tournament_vote as vote,
-};
+use entities_community_life::tournament::ActiveModel;
 use form_shared::sent_columns::checked;
 use guild_core::{
     access::{InGuild, Own},
@@ -44,22 +33,24 @@ use guild_core::{
     network::data_server,
 };
 
-const DRAFT: &str = "DRAFT";
 /// A message holds a button for each choice: four rows of five.
 const MOST_VOTE_CHOICES: i64 = 20;
 
-fn refused(status: StatusCode, code: &str, why: &str) -> Failure {
-    Failure::Refused(status, json!({ "error": why, "code": code }))
-}
-
 fn bad_request(code: &str, why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, code, why)
+    Failure::Refused(
+        StatusCode::BAD_REQUEST,
+        json!({ "error": why, "code": code }),
+    )
 }
 
 /// Refuses a server where the module is off, and who may neither manage the
 /// server nor do what `may` asks of the section. Gives the server whose data
 /// this one uses.
-async fn enter(db: &ADb, member: &InGuild, may: fn(Rights) -> bool) -> Result<String, Failure> {
+pub(super) async fn enter(
+    db: &ADb,
+    member: &InGuild,
+    may: fn(Rights) -> bool,
+) -> Result<String, Failure> {
     let sections = Sections::of(db, member, TOURNAMENTS).await?;
     if !member.access.can_manage_settings() && !may(sections.rights(TOURNAMENTS)) {
         return Err(sections::admins_only());
@@ -69,7 +60,7 @@ async fn enter(db: &ADb, member: &InGuild, may: fn(Rights) -> bool) -> Result<St
 
 /// What the page sends of a tournament, but its channel and its phases. A
 /// number that is wrong becomes the usual one, a date that is wrong none.
-fn details(sent: &Value) -> Result<ActiveModel, Failure> {
+pub(super) fn details(sent: &Value) -> Result<ActiveModel, Failure> {
     let title = text(sent.get("title"));
     let description = text(sent.get("description"));
     let refusal = TournamentDetails::title_refusal(title)
@@ -109,7 +100,13 @@ fn is_too_big_to_vote(phase: &Phase) -> bool {
 
 /// What follows a write: the journal, what is kept of the server, the pages
 /// open on it.
-async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
+pub(super) async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
+    note(engine, member, action, details).await;
+    tell_change(engine, &member.guild_id).await;
+}
+
+/// The journal alone.
+pub(super) async fn note(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
     let entry = journal::Entry {
         module: "Tournois",
         action,
@@ -118,8 +115,6 @@ async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details:
         channel_id: None,
     };
     journal::note(&engine.db, member, entry).await;
-    forget_server_at_once(engine, &member.guild_id).await;
-    tell_pages(&member.guild_id, live_updates::TOURNAMENTS);
 }
 
 /// `POST /tournaments`: a new draft.
@@ -161,6 +156,24 @@ pub async fn create_sent(
     save(engine, member, draft, &phases).await
 }
 
+pub(super) async fn check_channel(guild_id: &str, channel_id: &str) -> Result<(), Failure> {
+    if channels::is_of_server(channel_id, guild_id).await? {
+        return Ok(());
+    }
+    let why = t("api.channel_invalid");
+    Err(bad_request("tournament_bad_channel", &why))
+}
+
+/// Refuses votes on lobbies that have more players than a message has buttons.
+pub(super) fn check_votes(phases: &[Phase]) -> Result<(), Failure> {
+    if !phases.iter().any(is_too_big_to_vote) {
+        return Ok(());
+    }
+    let most = MOST_VOTE_CHOICES.to_string();
+    let why = tf("api.tournament_vote_lobby_too_big", &[&most]);
+    Err(bad_request("tournament_vote_lobby_too_big", &why))
+}
+
 /// Saves `draft` once its channel and its phases are checked.
 async fn save(
     engine: &AEngine,
@@ -169,20 +182,12 @@ async fn save(
     phases: &Value,
 ) -> Result<Response, Failure> {
     let channel_id = draft.channel_id.try_as_ref().and_then(Option::as_deref);
-    if let Some(channel_id) = channel_id
-        && !channels::is_of_server(channel_id, &member.guild_id).await?
-    {
-        return Err(bad_request(
-            "tournament_bad_channel",
-            &t("api.channel_invalid"),
-        ));
+    if let Some(channel_id) = channel_id {
+        check_channel(&member.guild_id, channel_id).await?;
     }
     let phases = phases::read(phases);
-    let has_votes = draft.vote_minutes.try_as_ref() != Some(&0);
-    if has_votes && phases.iter().any(is_too_big_to_vote) {
-        let most = MOST_VOTE_CHOICES.to_string();
-        let why = tf("api.tournament_vote_lobby_too_big", &[&most]);
-        return Err(bad_request("tournament_vote_lobby_too_big", &why));
+    if draft.vote_minutes.try_as_ref() != Some(&0) {
+        check_votes(&phases)?;
     }
     let row = ActiveModel {
         id: Set(short_id()),
@@ -195,84 +200,4 @@ async fn save(
     let details = format!("« {} » (brouillon)", saved.title);
     record_write(engine, member, "Création d'un tournoi", &details).await;
     Ok((StatusCode::CREATED, Json(json!({ "id": saved.id }))).into_response())
-}
-
-/// What removing a tournament reads of it: its title, its status, its message and
-/// its event on Discord.
-type Held = (String, String, Option<String>, Option<String>);
-
-/// Whether removing the tournament leaves nothing to do on Discord, nor bets
-/// to pay back: a tournament opened again is a draft too.
-async fn is_only_here(
-    transaction: &DatabaseTransaction,
-    id: &str,
-    (_, status, message_id, discord_event_id): &Held,
-) -> Result<bool, DbErr> {
-    if status != DRAFT || message_id.is_some() || discord_event_id.is_some() {
-        return Ok(false);
-    }
-    let open_bets = bet::Entity::find()
-        .select_only()
-        .column(bet::Column::Id)
-        .filter(bet::Column::TournamentId.eq(id))
-        .filter(bet::Column::ClosedAt.is_null())
-        .into_query();
-    let votes = vote::Entity::find()
-        .select_only()
-        .column(vote::Column::Id)
-        .filter(vote::Column::TournamentId.eq(id))
-        .into_query();
-    let kept_by = Entity::find_by_id(id)
-        .filter(
-            Condition::any()
-                .add(Expr::exists(open_bets))
-                .add(Expr::exists(votes)),
-        )
-        .count(transaction)
-        .await?;
-    Ok(kept_by == 0)
-}
-
-/// `DELETE /tournaments/{tournament_id}`: its entrants go with it.
-pub async fn remove(
-    Extension(engine): Extension<AEngine>,
-    Own(member): Own,
-    Path(TournamentInPath { tournament_id }): Path<TournamentInPath>,
-    request: http::Request<Body>,
-) -> Result<Response, Failure> {
-    let db = &engine.db;
-    let data_id = enter(db, &member, |rights| rights.can_delete).await?;
-    let transaction = db.begin().await?;
-    // Held until the end: it may be published or started meanwhile.
-    let tournament: Option<Held> = search!(Entity =>
-        Id eq tournament_id.as_str(), GuildId eq data_id)
-    .into_select()
-    .select_only()
-    .columns([
-        Column::Title,
-        Column::Status,
-        Column::MessageId,
-        Column::DiscordEventId,
-    ])
-    .lock_exclusive()
-    .into_tuple()
-    .one(&transaction)
-    .await?;
-    let Some(tournament) = tournament else {
-        let why = t("api.tournament_not_found");
-        return Err(refused(StatusCode::NOT_FOUND, "tournament_not_found", &why));
-    };
-    if !is_only_here(&transaction, &tournament_id, &tournament).await? {
-        // Let go of first: the bot writes on the same row.
-        transaction.rollback().await?;
-        return Ok(forward_to_bot(request).await);
-    }
-    Entity::delete_by_id(tournament_id.as_str())
-        .exec(&transaction)
-        .await?;
-    transaction.commit().await?;
-
-    let details = format!("« {} »", tournament.0);
-    record_write(&engine, &member, "Suppression d'un tournoi", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
 }

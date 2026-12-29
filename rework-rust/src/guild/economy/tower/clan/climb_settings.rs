@@ -1,8 +1,8 @@
 //! The settings of the climb, as saved.
 use std::ops::RangeInclusive;
 
-use chrono::{Datelike, Days, NaiveDate};
-use chrono_tz::Tz;
+use runique::chrono::{Datelike, Days, NaiveDate};
+use runique::chrono_tz::Tz;
 use runique::prelude::{Serialize, *};
 
 use crate::{

@@ -1,5 +1,5 @@
 //! The days when too much of the staff is away.
-use chrono::{NaiveDate, TimeDelta};
+use runique::chrono::{NaiveDate, TimeDelta};
 
 use super::{DayBounds, Item, Source, layers::Layer};
 use crate::{

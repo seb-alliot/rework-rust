@@ -1,6 +1,6 @@
 //! The settings as sent, and what is shown of them and of an alert.
 use runique::prelude::{serde_json::Value, *};
-use sea_orm::ActiveValue;
+use runique::sea_orm::ActiveValue;
 
 use base_writing::format::iso_date;
 use entities_channels::{
@@ -73,7 +73,7 @@ impl Changes {
     }
 }
 
-fn change<T: Into<sea_orm::Value>>(column: &mut ActiveValue<T>, sent: Option<T>) {
+fn change<T: Into<runique::sea_orm::Value>>(column: &mut ActiveValue<T>, sent: Option<T>) {
     if let Some(sent) = sent {
         *column = Set(sent);
     }

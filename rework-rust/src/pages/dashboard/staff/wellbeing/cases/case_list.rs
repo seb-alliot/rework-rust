@@ -1,6 +1,6 @@
 //! The cases of the cell as a list: one line by case, what the filters count,
 //! and the bin.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 use std::borrow::Cow;
 
@@ -10,7 +10,7 @@ use tools::writing::translated_texts::{day, number, text, text_with};
 
 /// A request to erase a case from the bin is to make again after this long, as
 /// the bot counts it.
-const ERASING_ASKED_FOR: chrono::Duration = chrono::Duration::hours(72);
+const ERASING_ASKED_FOR: runique::chrono::Duration = runique::chrono::Duration::hours(72);
 
 /// As `wb_case_list` of `components/wellbeing/case_list.html` takes it.
 #[derive(Serialize)]
@@ -84,8 +84,9 @@ impl<'a> Row<'a> {
         viewer: &str,
         now: &DateTime<Utc>,
     ) -> Self {
-        let instant =
-            |date: &DateTime<Utc>| date.to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
+        let instant = |date: &DateTime<Utc>| {
+            date.to_rfc3339_opts(runique::chrono::SecondsFormat::Millis, true)
+        };
         Self {
             id: &case.id,
             title: &case.title,

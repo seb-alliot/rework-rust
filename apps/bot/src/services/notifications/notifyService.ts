@@ -271,8 +271,8 @@ async function sendTo(userId: string, payload: Awaited<ReturnType<typeof buildSi
  * MP immédiat d'une notification que le serveur Rust a déjà écrite : ni boîte
  * ni file ici, seulement l'envoi que ce processus est seul à pouvoir faire.
  */
-export async function sendDmNow(userId: string, item: DmItem): Promise<boolean> {
-  return sendTo(userId, await buildSingleDm(item));
+export async function sendDmNow(userId: string, item: DmItem, buttons: ButtonBuilder[] = []): Promise<boolean> {
+  return sendTo(userId, await buildSingleDm(item, buttons));
 }
 
 function nextDigestAt(now: Date): Date {

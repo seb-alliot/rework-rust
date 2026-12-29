@@ -10,7 +10,7 @@ use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
     Doing, enter,
-    ladder::{self, Ladder},
+    ladder::{self, Ladder, Tier},
 };
 use base_cache as cache;
 use base_database::whole_row::whole_row;
@@ -100,6 +100,10 @@ pub struct Best {
 }
 
 impl Best {
+    pub fn ladder(&self) -> &[Tier] {
+        &self.tiers
+    }
+
     pub fn user_ids(&self) -> impl Iterator<Item = &str> {
         self.members.iter().map(|(user_id, ..)| user_id.as_str())
     }

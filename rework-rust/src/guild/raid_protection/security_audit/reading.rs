@@ -1,8 +1,9 @@
 //! What the audit reads: Discord and the database, all asked together.
-use chrono::{NaiveDateTime, TimeDelta};
+use runique::chrono::{NaiveDateTime, TimeDelta};
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, serde::de::DeserializeOwned, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
 
+use super::known_members::{Members, members_of};
 use super::waiting::{Waiting, waiting};
 use base_cache::discord_refusals;
 use base_database::db::now;
@@ -106,6 +107,7 @@ pub struct Invite {
 pub struct Read {
     pub server: Server,
     pub members: Vec<Member>,
+    pub known: Members,
     /// Where the bot is among them, and the people who administer the server.
     bot_at: Option<usize>,
     admins_at: Vec<usize>,
@@ -124,8 +126,8 @@ pub struct Read {
 }
 
 impl Read {
-    /// Everything about `server`; `None` when Discord doesn't give its members.
-    pub async fn of(db: &ADb, server: Server) -> Result<Option<Self>, Failure> {
+    /// Everything about `server`, with all its members or only its bots.
+    pub async fn of(db: &ADb, server: Server, wanted: Members) -> Result<Self, Failure> {
         let id = server.id();
         let (rules_path, webhooks_path, invites_path) = (
             format!("/guilds/{id}/auto-moderation/rules"),
@@ -135,7 +137,7 @@ impl Read {
         let data_id = data_server(db, id).await;
         let of_discord = async {
             tokio::join!(
-                server::ask_members(id),
+                members_of(&server, wanted),
                 server::bot_id(),
                 if_allowed(rules_path),
                 if_allowed(webhooks_path),
@@ -156,12 +158,10 @@ impl Read {
                     .one(db),
             )
         };
-        let ((members, bot_id, rules, webhooks, invites), stored, waiting) =
+        let (((members, known), bot_id, rules, webhooks, invites), stored, waiting) =
             tokio::join!(of_discord, of_database, waiting(db, &data_id));
         let (settings, protection, auto_mod) = stored?;
-        let (Ok(members), Ok(bot_id)) = (members, bot_id) else {
-            return Ok(None);
-        };
+        let bot_id = bot_id?;
 
         // Known only once the members are.
         let bot_at = members.iter().position(|member| member.id() == bot_id);
@@ -174,9 +174,10 @@ impl Read {
                 None
             }
         };
-        Ok(Some(Self {
+        Ok(Self {
             server,
             members,
+            known,
             bot_at,
             admins_at,
             bot_id,
@@ -188,7 +189,7 @@ impl Read {
             auto_mod,
             dormant,
             waiting,
-        }))
+        })
     }
 
     /// The bot among the members.

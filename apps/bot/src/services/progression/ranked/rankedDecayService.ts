@@ -56,7 +56,9 @@ export async function runGuildDecay(guildId: string, client: Client | null): Pro
         // `lt` sur une clé `YYYY-MM-DD` : l'ordre lexicographique de ce format
         // est l'ordre chronologique, ce qui évite une colonne date en double.
         OR: [{ lastActiveDate: null }, { lastActiveDate: { lt: cutoffDate } }],
-        NOT: { lastDecayDate: today },
+        // Pas `NOT` : en SQL il écarte aussi les lignes sans date, donc tout
+        // membre jamais facturé.
+        AND: [{ OR: [{ lastDecayDate: null }, { lastDecayDate: { not: today } }] }],
       },
       orderBy: { id: 'asc' },
       take: BATCH_SIZE,

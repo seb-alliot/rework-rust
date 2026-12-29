@@ -1,6 +1,6 @@
 //! The counters read in the database.
+use runique::sea_orm::FromQueryResult;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::FromQueryResult;
 
 use super::{
     MOST_TABS,

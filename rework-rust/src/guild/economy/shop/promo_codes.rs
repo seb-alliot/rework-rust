@@ -1,7 +1,7 @@
 //! `/api/shop-admin/{guild_id}/codes`: the promo codes of the shop, a
 //! discount in percent or a fixed amount on all offers or on some.
 use runique::prelude::*;
-use sea_orm::SqlErr;
+use runique::sea_orm::SqlErr;
 
 use super::{MOST_CODES, enter, refused};
 use crate::{answer_of, formulaires::PromoCode};

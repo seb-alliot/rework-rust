@@ -13,11 +13,16 @@ use dashboard_frame::{
     visit::{member_visit::Visit, server_choices},
 };
 use generators::{Generators, generators};
+use guild_channels::management::open_temp_channels;
+use guild_core::access::Own;
 use permissions_and_panel::{
     OpenChannels, Panel, Permissions, TempChannel, open_channels, panel, permissions,
 };
 use statistics::{Statistics, statistics};
-use tools::{figures::measures::PageTab, writing::translated_texts::text};
+use tools::{
+    answers::route_answers::read_answer, figures::measures::PageTab,
+    writing::translated_texts::text,
+};
 
 pub use choices::FALLBACKS;
 pub use generators::{MOST_GENERATORS, generators_address, one_generator};
@@ -71,7 +76,10 @@ pub async fn load(
 ) -> Option<TempVoice> {
     let (answer, open, places, voices, roles) = tokio::join!(
         answer::ask(visit),
-        visit.ask_bot::<Vec<TempChannel>>("/channels-management/temp-voice/channels"),
+        read_answer::<Vec<TempChannel>>(open_temp_channels::read(
+            visit.engine(),
+            Own(visit.member.clone()),
+        )),
         server_choices::places(visit),
         server_choices::voice_channels(visit),
         server_choices::roles(visit),

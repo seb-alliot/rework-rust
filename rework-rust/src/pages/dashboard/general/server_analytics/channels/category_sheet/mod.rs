@@ -58,7 +58,7 @@ pub struct InPath {
 #[derive(Serialize)]
 struct CategoryPage {
     name: String,
-    /// `None` when the bot didn't answer.
+    /// `None` when it couldn't be read.
     sheet: Option<Sheet>,
     /// Why there is no sheet.
     refusal: Option<String>,

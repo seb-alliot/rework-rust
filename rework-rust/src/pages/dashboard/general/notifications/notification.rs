@@ -1,5 +1,5 @@
 //! A notification as the inbox shows it.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::{serde_json::Value, *};
 
 use super::filters::GuildNames;
@@ -34,11 +34,17 @@ pub(super) struct Notification {
     asks_decision: bool,
 }
 
-/// A request to accept or refuse from the inbox: `field` holds the answer in
-/// what the bot receives at `url`.
+/// A request to accept or refuse from the inbox, on the server of the notification.
 pub(super) struct Decision {
-    pub(super) url: String,
-    pub(super) field: &'static str,
+    pub(super) guild_id: String,
+    /// That of the request.
+    pub(super) id: String,
+    pub(super) about: AskedFor,
+}
+
+pub(super) enum AskedFor {
+    Absence,
+    Resignation,
 }
 
 impl Notification {
@@ -80,19 +86,20 @@ impl Decision {
         if entry.archived_at.is_some() {
             return None;
         }
-        let (key, path, field) = match entry.kind.as_str() {
+        let (key, about) = match entry.kind.as_str() {
             "planning.absence_pending" | "planning.absence_requested" => {
-                ("absenceId", "absences", "status")
+                ("absenceId", AskedFor::Absence)
             }
-            "staff.resignation_requested" => ("resignationId", "staff/resignations", "action"),
+            "staff.resignation_requested" => ("resignationId", AskedFor::Resignation),
             _ => return None,
         };
         let id = entry.data.as_ref()?.get(key).and_then(Value::as_str)?;
-        // It becomes a part of an address.
+        // It becomes a part of an address, in the journal of the administrators.
         let is_plain = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
         (!id.is_empty() && id.chars().all(is_plain)).then(|| Self {
-            url: format!("/api/dashboard/guilds/{}/{path}/{id}", entry.guild_id),
-            field,
+            guild_id: entry.guild_id.clone(),
+            id: id.to_string(),
+            about,
         })
     }
 }

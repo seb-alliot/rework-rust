@@ -38,7 +38,7 @@ impl Asked {
         let Some(id) = &self.id else {
             return page.to_string();
         };
-        let here = format!("{page}/{}", urlencoding::encode(id));
+        let here = format!("{page}/{}", runique::urlencoding::encode(id));
         filtered(&here, self.status.as_deref())
     }
 

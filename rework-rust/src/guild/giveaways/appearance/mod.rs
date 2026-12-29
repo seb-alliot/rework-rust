@@ -127,12 +127,12 @@ fn usual_texts(french: bool) -> Map<String, Value> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WrittenByBot {
-    rewards_title: &'static str,
-    coins: &'static str,
-    xp: &'static str,
-    item: &'static str,
-    validation: &'static str,
-    bonus_roles_title: &'static str,
+    pub(crate) rewards_title: &'static str,
+    pub(crate) coins: &'static str,
+    pub(crate) xp: &'static str,
+    pub(crate) item: &'static str,
+    pub(crate) validation: &'static str,
+    pub(crate) bonus_roles_title: &'static str,
 }
 
 pub(super) fn written_by_bot(french: bool) -> &'static WrittenByBot {

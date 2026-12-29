@@ -1,4 +1,4 @@
-//! What the bot answers about the giveaways.
+//! What the rule of the giveaways answers.
 use runique::prelude::*;
 
 use super::page_content::{Reward, Shown};

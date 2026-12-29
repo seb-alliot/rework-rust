@@ -1,6 +1,5 @@
 //! What is recorded of the messages and where the bot writes to the staff.
 use runique::{
-    axum::http::Method,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
@@ -8,7 +7,6 @@ use runique::{
     },
 };
 
-use super::told;
 use crate::presets::retentions::retention;
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{communication::answers::written_by, visit::member_visit::Visit};
@@ -25,8 +23,7 @@ pub async fn save_logs(
     guild_message_logs::check_settings(&engine.db, &visit.member).await?;
     let days = retention(form.retention()).days;
     let recorded = json!({ "enabled": true, "retentionDays": days });
-    let saved = visit.send_to_bot(Method::PATCH, "/message-logs/config", &recorded);
-    saved.await.map_err(told)?;
+    guild_message_logs::save_sent(&engine, visit.guild_id(), &recorded).await?;
     save_settings(&visit, form.channel()).await
 }
 

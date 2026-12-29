@@ -101,42 +101,13 @@ for (const ext of ['ts', 'js']) {
     }));
 }
 
-const { createEventsRouter } = await import('../../api/routes/dashboard/events.js');
-const { createStaffServerRouter } = await import('../../api/routes/dashboard/staffServer.js');
 const { createMembersRouter } = await import('../../api/routes/dashboard/members.js');
 
 const client = { guilds: { cache: new Map(), fetch: async () => null }, channels: { cache: new Map() } } as unknown as Client;
 
-
 beforeEach(() => { writes = []; writeWheres = []; });
 
 describe('accès entre serveurs', () => {
-  test('un événement d\'un autre serveur ne se modifie ni ne se supprime', async () => {
-    const router = createEventsRouter(client);
-    for (const method of ['PATCH', 'DELETE']) {
-      const res = await router.request(`/api/dashboard/guilds/${HERE}/events/event-1`, {
-        method,
-        headers: { cookie: 'kotbo_session=x', 'content-type': 'application/json' },
-        body: JSON.stringify({ title: 'x' }),
-      });
-      expect(res.status).toBe(404);
-    }
-    expect(writes).toEqual([]);
-  });
-
-  test('un lien staff d\'un autre serveur ne se synchronise pas', async () => {
-    for (const [method, parts] of [
-      ['POST', ['api', 'dashboard', 'guilds', HERE, 'staff-server', 'link-1', 'sync']],
-    ] as const) {
-      const res = await createStaffServerRouter(client).request(`/${parts.join('/')}`, {
-        method,
-        headers: { cookie: 'kotbo_session=x', 'content-type': 'application/json' },
-        body: JSON.stringify({ staffRoleId: 'r1' }),
-      });
-      expect(res.status).toBe(404);
-    }
-    expect(writes).toEqual([]);
-  });
 
   test('une invitation d\'un autre serveur ne se suspend ni ne se supprime', async () => {
     const router = createMembersRouter(client);
@@ -157,23 +128,7 @@ describe('accès entre serveurs', () => {
   test('chaque action sur un ticket le cherche aussi par son serveur', () => {
     const source = readRouteSource('modules/tickets.ts');
     expect(source).not.toContain('prisma.ticket.findUnique({ where: { id: ticketId } })');
-    expect(source.split('prisma.ticket.findFirst({ where: { id: ticketId, guildId } })').length - 1).toBe(8);
-  });
-
-  // Même garde, lue sur la source : ces routes passent d'abord par des contrôles de rôle qui
-  // interrogent Discord, et la vérification tient en une clause sur le serveur.
-  test('déclencheurs et comptes liés sont filtrés par serveur', () => {
-    const read = readRouteSource;
-
-    const triggers = read('generalistModules.ts');
-    expect(triggers).toMatch(/prisma\.autoResponse\.findFirst\(\{\s*where: \{ id, guildId \},/);
-    expect(triggers).toMatch(/prisma\.autoResponse\.deleteMany\(\{\s*where: \{ id, guildId \},/);
-
-    // Indentation libre : seule compte la clause sur le serveur.
-    const members = read('members.ts');
-    expect(members).not.toMatch(/prisma\.linkedAccount\.findUnique\(\{\s*where: \{ id \}/);
-    expect(members.match(/prisma\.linkedAccount\.findFirst\(\{\s*where: \{ id, guildId \}/g)?.length).toBe(2);
-
+    expect(source.split('prisma.ticket.findFirst({ where: { id: ticketId, guildId } })').length - 1).toBe(2);
   });
 
   test('une alerte de santé d\'un autre serveur ne se résout pas', async () => {

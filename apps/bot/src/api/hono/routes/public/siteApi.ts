@@ -1,5 +1,4 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
-import { createHash } from 'node:crypto';
 import type { Context } from 'hono';
 import type { Client } from 'discord.js';
 import { isSiteModuleKey } from '@kotbo/shared';
@@ -9,7 +8,7 @@ import { cache } from '../../../../utils/cache.js';
 import { logger } from '../../../../utils/logger.js';
 import * as m from '../../../../lib/paraglide/messages.js';
 import { optionalAuth } from '../../middleware/auth.js';
-import { pickLocale, buildSiteCtx, renderPageMain, renderCommentsSection, virtualDocument } from '../../../../services/site/sitePages.js';
+import { pickLocale, buildSiteCtx, renderPageMain, virtualDocument } from '../../../../services/site/sitePages.js';
 import { findModuleNode, renderBlock } from '../../../../services/site/blocks/index.js';
 import {
   canReadSite,
@@ -23,19 +22,15 @@ import {
 } from '../../../../services/site/siteService.js';
 import { normalizeSiteDocument, type SiteDocument } from '@kotbo/shared';
 import { moderateMemberText } from '../../../../services/site/siteModeration.js';
-import { isTicketActive, openTicketFromSite, postTicketMessageFromSite, relayMemberMessage } from '../../../../services/site/siteTicketService.js';
 import { toggleGiveawayParticipation } from '../../../../services/features/giveawayService.js';
 import { SuggestionRefusedError, createSuggestion, voteOnSuggestion } from '../../../../services/features/suggestionService.js';
 import { buyListing } from '../../../../services/economy/marketplaceService.js';
 import { getAgentLockStatus, interruptAgent } from '../../../../services/site/siteAgentLock.js';
-import { LEGACY_PAGE_KINDS, resolveFormRedirect, resolveLegacyRedirect, type LegacyPageKind } from '../../../../services/site/siteRedirects.js';
-import { afterCommentVisible, rewardParticipation } from '../../../../services/site/siteActivity.js';
+import { rewardParticipation } from '../../../../services/site/siteActivity.js';
 import { claimDailyVisit, grantSiteReward } from '../../../../services/site/siteRewardService.js';
 import { checkMemberVote, handleVoteWebhook, SiteVoteError } from '../../../../services/site/siteVoteService.js';
 import { publishGuildSignal } from '../../../../services/site/siteLive.js';
 import { updateSiteMemberSettings } from '../../../../services/site/siteMemberService.js';
-import { acceptForumAnswer, createForumTopic, deleteForumPost, ForumError, replyToForumTopic, type ForumAuthor, type ForumErrorCode } from '../../../../services/site/siteForumService.js';
-import { forumIndexPage, parseForumPage, renderForumPosts, renderForumTopics, topicPath } from '../../../../services/site/siteForumPages.js';
 import { getSitePulse, renderPulseInner } from '../../../../services/site/sitePulse.js';
 import { getModuleStates } from '../../../../services/core/moduleGate.js';
 import { isSiteJoinSource, recordSiteJoinClick } from '../../../../services/site/siteAnalyticsService.js';
@@ -120,19 +115,6 @@ async function blockDocument(site: SiteRecord, pageId: string, viewer: SiteViewe
 
 export function createSiteApiRouter(client: Client): OpenAPIHono {
   const app = new OpenAPIHono();
-
-  // ── Redirection des anciennes pages publiques ─────────────────────────────
-  // Appelée par les pages publiques historiques du dashboard au chargement.
-  app.get('/api/site/redirect', async (c) => {
-    const formId = c.req.query('formId');
-    const guildId = c.req.query('guildId') ?? '';
-    const kind = c.req.query('kind') ?? '';
-    let path: string | null = null;
-    if (formId) path = await resolveFormRedirect(formId);
-    else if (/^\d{17,20}$/.test(guildId) && (LEGACY_PAGE_KINDS as readonly string[]).includes(kind)) path = await resolveLegacyRedirect(guildId, kind as LegacyPageKind);
-    c.header('Cache-Control', 'public, max-age=60');
-    return c.json({ path });
-  });
 
   app.use('/api/site/:siteId/*', optionalAuth);
 
@@ -376,287 +358,6 @@ export function createSiteApiRouter(client: Client): OpenAPIHono {
       logger.error('SiteApi', `Action ${c.req.param('action')} en échec sur ${guildId} :`, err);
       return c.json({ error: publicErrorMessage(err, m.site_error_generic({}, o)) }, 500);
     }
-  });
-
-  // ── Forum ─────────────────────────────────────────────────────────────────
-  const forumError = (code: ForumErrorCode, o: { locale: 'fr' | 'en' }): string => {
-    const messages: Partial<Record<ForumErrorCode, () => string>> = {
-      forbidden: () => m.site_forum_err_forbidden({}, o),
-      locked: () => m.site_forum_locked({}, o),
-      title_required: () => m.site_forum_err_title({}, o),
-      content_required: () => m.site_forum_err_content({}, o),
-      discord_failed: () => m.site_forum_err_discord({}, o),
-    };
-    return (messages[code] ?? (() => m.site_err_not_found({}, o)))();
-  };
-
-  /** Catégorie ou sujet du site, pour les fragments rechargés par le script. */
-  async function forumTarget(siteId: string, kind: 'category' | 'topic', id: string) {
-    if (!CUID.test(id)) return null;
-    if (kind === 'category') {
-      const category = await prisma.siteForumCategory.findFirst({ where: { id, siteId } });
-      return category ? { category, topic: null } : null;
-    }
-    const topic = await prisma.siteForumTopic.findFirst({ where: { id, deletedAt: null, category: { siteId } }, include: { category: true } });
-    return topic ? { category: topic.category, topic } : null;
-  }
-
-  app.get('/api/site/:siteId/forum/fragment/:kind/:id', async (c) => {
-    const site = await liveSite(c);
-    if (!site) return c.json({ error: 'Introuvable' }, 404);
-    if (rateLimited(`forum-read:${clientIp(c)}`, 240, 60_000)) return c.json({ error: m.site_err_too_many({}, { locale: localeOf(c) }) }, 429);
-    const kind = c.req.param('kind');
-    const ctx = await buildSiteCtx({ client, query: new URLSearchParams(c.req.query()), acceptLanguage: c.req.header('accept-language') ?? null }, site, null, true);
-    const page = parseForumPage(c.req.query('page') ?? null);
-    c.header('Cache-Control', 'no-store');
-    if (kind === 'index') return c.json({ html: (await forumIndexPage(ctx.block)).main });
-    const target = await forumTarget(site.id, kind === 'topics' ? 'category' : 'topic', c.req.param('id'));
-    if (!target) return c.json({ error: 'Introuvable' }, 404);
-    if (kind === 'topics') return c.json({ html: (await renderForumTopics(ctx.block, target.category, page)).html });
-    const posts = await renderForumPosts(ctx.block, target.category, target.topic!, page);
-    return c.json({ html: posts.html, pages: posts.pages });
-  });
-
-  async function forumAuthor(c: Context, site: SiteRecord): Promise<ForumAuthor | Response> {
-    const o = { locale: localeOf(c) };
-    const viewer = await viewerFor(client, c, site);
-    if (!viewer) return c.json({ error: m.site_err_login({}, o) }, 401);
-    if (!viewer.isMember) return c.json({ error: m.site_err_member_only({}, o) }, 403);
-    if (rateLimited(`forum-write:${viewer.userId}`, 6, 60_000)) return c.json({ error: m.site_err_too_many({}, o) }, 429);
-    return { userId: viewer.userId, displayName: viewer.displayName, avatarUrl: viewer.avatarUrl, roleIds: viewer.roleIds, isStaff: viewer.isStaff };
-  }
-
-  app.post('/api/site/:siteId/forum/categories/:categoryId/topics', async (c) => {
-    const site = await liveSite(c);
-    if (!site) return c.json({ error: 'Introuvable' }, 404);
-    const o = { locale: localeOf(c) };
-    const author = await forumAuthor(c, site);
-    if (author instanceof Response) return author;
-    const target = await forumTarget(site.id, 'category', c.req.param('categoryId'));
-    if (!target) return c.json({ error: m.site_err_not_found({}, o) }, 404);
-    const body = await readBody(c);
-    const text = `${str(body.title, 120)}\n${str(body.content, 2000)}`;
-    const verdict = await moderateMemberText(site.guildId, text);
-    if (!verdict.allowed) {
-      logger.info('Site', `Sujet de forum refusé sur ${site.guildId} (${verdict.reason}) pour ${author.userId}`);
-      return c.json({ error: m.site_err_refused({}, o) }, 422);
-    }
-    try {
-      const topic = await createForumTopic(client, target.category, author, body.title, body.content);
-      rewardParticipation(site.guildId, author.userId, `forum-topic:${topic.id}`);
-      return c.json({ ok: true, url: topicPath(`/s/${site.slug}`, target.category.slug, topic) });
-    } catch (err) {
-      if (err instanceof ForumError) return c.json({ error: forumError(err.code, o) }, err.status as 400);
-      throw err;
-    }
-  });
-
-  app.post('/api/site/:siteId/forum/topics/:topicId/posts', async (c) => {
-    const site = await liveSite(c);
-    if (!site) return c.json({ error: 'Introuvable' }, 404);
-    const o = { locale: localeOf(c) };
-    const author = await forumAuthor(c, site);
-    if (author instanceof Response) return author;
-    const target = await forumTarget(site.id, 'topic', c.req.param('topicId'));
-    if (!target?.topic) return c.json({ error: m.site_err_not_found({}, o) }, 404);
-    const body = await readBody(c);
-    const verdict = await moderateMemberText(site.guildId, str(body.content, 2000));
-    if (!verdict.allowed) {
-      logger.info('Site', `Réponse de forum refusée sur ${site.guildId} (${verdict.reason}) pour ${author.userId}`);
-      return c.json({ error: m.site_err_refused({}, o) }, 422);
-    }
-    try {
-      const post = await replyToForumTopic(client, target.category, target.topic, author, body.content);
-      rewardParticipation(site.guildId, author.userId, `forum-post:${post.id}`);
-      const total = await prisma.siteForumPost.count({ where: { topicId: target.topic.id, deletedAt: null } });
-      return c.json({ ok: true, pages: Math.max(1, Math.ceil(total / 25)) });
-    } catch (err) {
-      if (err instanceof ForumError) return c.json({ error: forumError(err.code, o) }, err.status as 400);
-      throw err;
-    }
-  });
-
-  // Solution d'un sujet : l'auteur du sujet ou le staff ; `postId` nul la retire.
-  app.post('/api/site/:siteId/forum/topics/:topicId/accept', async (c) => {
-    const site = await liveSite(c);
-    if (!site) return c.json({ error: 'Introuvable' }, 404);
-    const o = { locale: localeOf(c) };
-    const viewer = await viewerFor(client, c, site);
-    if (!viewer) return c.json({ error: m.site_err_login({}, o) }, 401);
-    if (rateLimited(`forum-accept:${viewer.userId}`, 20, 60_000)) return c.json({ error: m.site_err_too_many({}, o) }, 429);
-    const target = await forumTarget(site.id, 'topic', c.req.param('topicId'));
-    if (!target?.topic) return c.json({ error: m.site_err_not_found({}, o) }, 404);
-    const body = await readBody(c);
-    const postId = typeof body.postId === 'string' && CUID.test(body.postId) ? body.postId : null;
-    try {
-      await acceptForumAnswer(client, site.guildId, target.topic.id, postId, { userId: viewer.userId, isStaff: viewer.isStaff });
-      return c.json({ ok: true });
-    } catch (err) {
-      if (err instanceof ForumError) return c.json({ error: forumError(err.code, o) }, err.status as 400);
-      throw err;
-    }
-  });
-
-  app.delete('/api/site/:siteId/forum/posts/:postId', async (c) => {
-    const site = await liveSite(c);
-    if (!site) return c.json({ error: 'Introuvable' }, 404);
-    const o = { locale: localeOf(c) };
-    const viewer = await viewerFor(client, c, site);
-    if (!viewer) return c.json({ error: m.site_err_login({}, o) }, 401);
-    const postId = c.req.param('postId');
-    if (!CUID.test(postId)) return c.json({ error: m.site_err_not_found({}, o) }, 404);
-    const post = await prisma.siteForumPost.findFirst({ where: { id: postId, topic: { category: { siteId: site.id } } }, select: { id: true } });
-    if (!post) return c.json({ error: m.site_err_not_found({}, o) }, 404);
-    try {
-      await deleteForumPost(client, site.guildId, postId, { userId: viewer.userId, isStaff: viewer.isStaff });
-      return c.json({ ok: true });
-    } catch (err) {
-      if (err instanceof ForumError) return c.json({ error: forumError(err.code, o) }, err.status as 400);
-      throw err;
-    }
-  });
-
-  // ── Commentaires ──────────────────────────────────────────────────────────
-  app.get('/api/site/:siteId/pages/:pageId/comments', async (c) => {
-    const site = await liveSite(c);
-    const pageId = c.req.param('pageId');
-    if (!site || !CUID.test(pageId)) return c.json({ error: 'Introuvable' }, 404);
-    const page = await getPublishedPageById(site.id, pageId);
-    if (!page || page.kind !== 'BLOG') return c.json({ error: 'Introuvable' }, 404);
-    const viewer = await viewerFor(client, c, site);
-    if (checkPageAccess(page, viewer) !== 'allowed') return c.json({ error: 'Accès refusé' }, 403);
-    return c.json({ html: await renderCommentsSection(page.id, page.commentsEnabled, localeOf(c)) });
-  });
-
-  app.post('/api/site/:siteId/pages/:pageId/comments', async (c) => {
-    const site = await liveSite(c);
-    const pageId = c.req.param('pageId');
-    const o = { locale: localeOf(c) };
-    if (!site || !CUID.test(pageId)) return c.json({ error: 'Introuvable' }, 404);
-    const viewer = await viewerFor(client, c, site);
-    if (!viewer) return c.json({ error: m.site_err_login({}, o) }, 401);
-    if (!viewer.isMember) return c.json({ error: m.site_err_member_only({}, o) }, 403);
-    const page = await getPublishedPageById(site.id, pageId);
-    if (!page || page.kind !== 'BLOG' || checkPageAccess(page, viewer) !== 'allowed') return c.json({ error: m.site_err_not_found({}, o) }, 404);
-    if (!page.commentsEnabled) return c.json({ error: m.site_err_comments_closed({}, o) }, 403);
-    if (rateLimited(`comment:${viewer.userId}`, 5, 10 * 60_000)) return c.json({ error: m.site_err_too_many({}, o) }, 429);
-    const content = str((await readBody(c)).content, 2000);
-    if (content.length < 2) return c.json({ error: m.site_err_invalid({}, o) }, 400);
-    const verdict = await moderateMemberText(site.guildId, content);
-    const comment = await prisma.siteComment.create({
-      data: {
-        pageId: page.id,
-        guildId: site.guildId,
-        authorId: viewer.userId,
-        authorName: viewer.displayName,
-        authorAvatar: viewer.avatarUrl,
-        content,
-        status: verdict.allowed ? 'VISIBLE' : 'PENDING',
-        moderationReason: verdict.reason,
-      },
-      select: { id: true, status: true },
-    });
-    if (comment.status === 'VISIBLE') afterCommentVisible({ id: comment.id, pageId: page.id, guildId: site.guildId, authorId: viewer.userId, authorName: viewer.displayName });
-    return c.json({ ok: true, id: comment.id, status: comment.status }, 201);
-  });
-
-  // ── Signalement ───────────────────────────────────────────────────────────
-  app.post('/api/site/:siteId/report', async (c) => {
-    const site = await getSiteById(c.req.param('siteId') ?? '');
-    const o = { locale: localeOf(c) };
-    if (!site) return c.json({ error: 'Introuvable' }, 404);
-    const body = await readBody(c);
-    const reason = ['scam', 'illegal', 'hate', 'impersonation', 'other'].includes(String(body.reason)) ? String(body.reason) : null;
-    if (!reason) return c.json({ error: m.site_err_invalid({}, o) }, 400);
-    const day = new Date().toISOString().slice(0, 10);
-    // Ni adresse ni compte stockés : un hash du jour suffit à freiner les rafales.
-    const reporterHash = createHash('sha256').update(`site-report:${day}:${clientIp(c)}`).digest('hex').slice(0, 32);
-    const already = await prisma.siteReport.count({ where: { siteId: site.id, reporterHash } });
-    if (already >= 3) return c.json({ error: m.site_err_report_limit({}, o) }, 429);
-    const pageId = str(body.pageId, 40);
-    await prisma.siteReport.create({
-      data: {
-        siteId: site.id,
-        guildId: site.guildId,
-        pageId: CUID.test(pageId) ? pageId : null,
-        path: str(body.path, 300) || `/s/${site.slug}`,
-        reason,
-        details: str(body.details, 2000) || null,
-        reporterHash,
-      },
-    });
-    logger.warn('Site', `Signalement « ${reason} » du site ${site.slug} (${site.guildId}).`);
-    return c.json({ ok: true }, 201);
-  });
-
-  // ── Tickets ───────────────────────────────────────────────────────────────
-  app.post('/api/site/:siteId/tickets', async (c) => {
-    const site = await liveSite(c);
-    const o = { locale: localeOf(c) };
-    if (!site) return c.json({ error: 'Introuvable' }, 404);
-    const viewer = await viewerFor(client, c, site);
-    if (!viewer) return c.json({ error: m.site_err_login({}, o) }, 401);
-    if (!viewer.isMember) return c.json({ error: m.site_err_member_only({}, o) }, 403);
-    const { isModuleEnabled } = await import('../../../../services/core/moduleGate.js');
-    if (!(await isModuleEnabled(site.guildId, 'tickets'))) return c.json({ error: m.site_ticket_disabled({}, o) }, 403);
-    if (rateLimited(`ticket:${viewer.userId}`, 3, 10 * 60_000)) return c.json({ error: m.site_err_too_many({}, o) }, 429);
-    const body = await readBody(c);
-    const subject = str(body.subject, 100);
-    const message = str(body.message, 3800);
-    if (!subject || !message) return c.json({ error: m.site_form_required({}, o) }, 400);
-    const guild = client.guilds.cache.get(site.guildId);
-    if (!guild) return c.json({ error: m.site_ticket_failed({}, o) }, 503);
-    const result = await openTicketFromSite(client, guild, viewer, { typeId: str(body.typeId, 64) || null, subject, message });
-    if (result.ok) return c.json({ ok: true, id: result.ticketId }, 201);
-    const errors = {
-      blacklisted: m.site_ticket_blacklisted,
-      quota: m.site_ticket_quota,
-      pending: m.site_ticket_pending,
-      busy: m.site_ticket_busy,
-      failed: m.site_ticket_failed,
-    } as const;
-    return c.json({ error: result.detail ?? errors[result.error]({}, o) }, result.error === 'failed' ? 500 : 409);
-  });
-
-  app.post('/api/site/:siteId/tickets/:ticketId/messages', async (c) => {
-    const site = await liveSite(c);
-    const o = { locale: localeOf(c) };
-    if (!site) return c.json({ error: 'Introuvable' }, 404);
-    const viewer = await viewerFor(client, c, site);
-    if (!viewer) return c.json({ error: m.site_err_login({}, o) }, 401);
-    if (rateLimited(`ticket-msg:${viewer.userId}`, 20, 60_000)) return c.json({ error: m.site_err_too_many({}, o) }, 429);
-    const ticketId = c.req.param('ticketId');
-    const ticket = CUID.test(ticketId)
-      ? await prisma.ticket.findFirst({
-          where: { id: ticketId, guildId: site.guildId, userId: viewer.userId },
-          select: { id: true, reason: true, status: true, createdAt: true, channelId: true, threadId: true, userId: true },
-        })
-      : null;
-    if (!ticket || !isTicketActive(ticket.status)) return c.json({ error: m.site_err_not_found({}, o) }, 404);
-    const content = str((await readBody(c)).content, 3800);
-    if (!content) return c.json({ error: m.site_form_required({}, o) }, 400);
-    const sent = await postTicketMessageFromSite(client, site.guildId, ticket, viewer, content);
-    return sent ? c.json({ ok: true }, 201) : c.json({ error: m.site_ticket_offsite({}, o) }, 409);
-  });
-
-  // ── Réponse dans le salon d'une candidature (fiche de l'espace membre) ────
-  app.post('/api/site/:siteId/applications/:candidatureId/messages', async (c) => {
-    const site = await liveSite(c);
-    const o = { locale: localeOf(c) };
-    if (!site) return c.json({ error: 'Introuvable' }, 404);
-    const viewer = await viewerFor(client, c, site);
-    if (!viewer) return c.json({ error: m.site_err_login({}, o) }, 401);
-    if (rateLimited(`application-msg:${viewer.userId}`, 20, 60_000)) return c.json({ error: m.site_err_too_many({}, o) }, 429);
-    const candidatureId = c.req.param('candidatureId');
-    const candidature = CUID.test(candidatureId)
-      ? await prisma.recruitmentCandidature.findFirst({ where: { id: candidatureId, guildId: site.guildId, discordId: viewer.userId }, select: { status: true, ticketChannelId: true } })
-      : null;
-    // Une candidature tranchée n'attend plus de réponse : son salon reste au staff.
-    if (!candidature?.ticketChannelId || !['PENDING', 'ORAL'].includes(candidature.status)) return c.json({ error: m.site_err_not_found({}, o) }, 404);
-    const content = str((await readBody(c)).content, 3800);
-    if (!content) return c.json({ error: m.site_form_required({}, o) }, 400);
-    const sent = await relayMemberMessage(client, site.guildId, { channelId: candidature.ticketChannelId, threadId: null }, viewer, content);
-    return sent ? c.json({ ok: true }, 201) : c.json({ error: m.site_ticket_offsite({}, o) }, 409);
   });
 
   return app;

@@ -2,7 +2,7 @@
 //! and its members.
 use runique::prelude::Serialize;
 use runique::prelude::*;
-use sea_orm::DerivePartialModel;
+use runique::sea_orm::DerivePartialModel;
 
 use super::roles::ShownGrade;
 use crate::enter;

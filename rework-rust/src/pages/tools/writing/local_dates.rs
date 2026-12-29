@@ -1,8 +1,8 @@
 //! The dates a page writes where the browser is, as the Svelte dashboard did:
 //! the server writes them in its own timezone, `shared/dates/local_dates.js`
 //! writes them again. Shown by `components/data/local_date.html`.
-use chrono::{Datelike, NaiveDate};
-use chrono_tz::Tz;
+use runique::chrono::{Datelike, NaiveDate};
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

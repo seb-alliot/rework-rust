@@ -1,5 +1,5 @@
 //! Who follows a case, and when the cell looks at it again.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::saved::TeamMember;
@@ -34,7 +34,7 @@ pub fn review_shortcuts(zone: &Tz) -> Vec<Shortcut> {
     REVIEW_IN_DAYS
         .into_iter()
         .map(|days| Shortcut {
-            date: (today + chrono::Days::new(days)).to_string(),
+            date: (today + runique::chrono::Days::new(days)).to_string(),
             label: text_with("wb_review_in_days", &[("days", &days.to_string())]),
         })
         .collect()

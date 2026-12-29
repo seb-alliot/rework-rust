@@ -11,12 +11,8 @@ path = "mod.rs"
 test = false
 doctest = false
 
-# What the code written by `model!` and `extend!` names.
 [dependencies]
 entities_community_life.workspace = true
 entities_servers.workspace = true
 
 runique.workspace = true
-serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true

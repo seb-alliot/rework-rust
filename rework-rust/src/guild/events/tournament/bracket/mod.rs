@@ -108,6 +108,17 @@ pub(super) struct Tournament {
     champion: Option<Entrant>,
 }
 
+impl Tournament {
+    /// The first three places, each with who holds it.
+    pub fn podium(&self) -> impl Iterator<Item = (usize, &str)> {
+        let placed = self
+            .standings
+            .iter()
+            .filter_map(|row| Some((row.placement?, row.entrant.name.as_str())));
+        placed.filter(|(place, _)| *place <= 3)
+    }
+}
+
 /// Works the whole tournament out again. `entrants` only holds those who have
 /// a seed.
 pub(super) fn build(

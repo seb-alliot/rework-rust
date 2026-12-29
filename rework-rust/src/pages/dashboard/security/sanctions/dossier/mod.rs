@@ -3,7 +3,7 @@
 //! `SanctionReportView.svelte` and the form of `Sanctions.svelte`.
 mod shown_report;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
@@ -215,12 +215,12 @@ impl Dossier {
 
     /// Written from the sanctions page, at `page`: its forms go through htmx.
     pub fn sent_to(self, page: &str) -> Self {
-        let sanction = urlencoding::encode(&self.id);
+        let sanction = runique::urlencoding::encode(&self.id);
         let sends = self.form.as_ref().map(|form| {
             if form.is_new {
                 format!("{page}/list/{sanction}/report")
             } else {
-                format!("{page}/reports/{}", urlencoding::encode(&form.id))
+                format!("{page}/reports/{}", runique::urlencoding::encode(&form.id))
             }
         });
         Self {

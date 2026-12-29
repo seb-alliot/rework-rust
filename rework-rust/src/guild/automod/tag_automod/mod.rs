@@ -2,12 +2,13 @@
 //! server tags members display. A server blocks or allows tags by rule, and
 //! lets the bot answer waves of arrivals wearing the same one.
 //!
-//! The preview of a rule and the scan of the whole server stay with the bot:
-//! they need the members Discord gives it.
+//! What happens as members arrive or change their tag stays with the bot, which hears it
+//! from Discord.
 pub mod events;
-mod fleet;
+pub mod fleet;
 pub mod overview;
 pub mod rules;
+pub mod server_scan;
 pub mod servers;
 pub mod settings;
 mod shown_settings;

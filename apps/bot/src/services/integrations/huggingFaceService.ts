@@ -23,7 +23,7 @@ const HF_COLOR = 0xffd21e;
 const MAX_COMMITS_LISTED = 5;
 const MAX_NEW_REPOS = 5;
 
-export const HF_KINDS = ['MODEL', 'DATASET', 'SPACE', 'AUTHOR'] as const;
+const HF_KINDS = ['MODEL', 'DATASET', 'SPACE', 'AUTHOR'] as const;
 export type HuggingFaceKind = (typeof HF_KINDS)[number];
 type RepoKind = Exclude<HuggingFaceKind, 'AUTHOR'>;
 
@@ -46,46 +46,11 @@ export type HfRepo = { id: string; createdAt?: string };
 
 // ==================== HELPERS PURS ====================
 
-const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
-
 /** Page web d'un dépôt ou d'un auteur. */
 export function huggingFaceUrl(kind: HuggingFaceKind, target: string): string {
   if (kind === 'DATASET') return `${HUB}/datasets/${target}`;
   if (kind === 'SPACE') return `${HUB}/spaces/${target}`;
   return `${HUB}/${target}`;
-}
-
-/**
- * Lit une saisie : `owner/nom`, nom d'auteur, ou URL du Hub (dont le type
- * l'emporte sur celui choisi, une URL `datasets/…` désignant sans ambiguïté
- * un dataset). `null` si rien d'exploitable.
- */
-export function normalizeHuggingFaceTarget(
-  input: string,
-  kind: HuggingFaceKind,
-): { kind: HuggingFaceKind; target: string } | null {
-  let value = input.trim();
-  let resolvedKind = kind;
-
-  const url = value.match(/huggingface\.co\/(?:(datasets|spaces)\/)?([^?#\s]+)/i);
-  if (url) {
-    // Les pages d'un dépôt (`/tree/main`, `/blob/…`) ne gardent que owner/nom.
-    value = url[2]!.split('/').slice(0, 2).join('/');
-    const prefix = url[1]?.toLowerCase();
-    if (prefix === 'datasets') resolvedKind = 'DATASET';
-    else if (prefix === 'spaces') resolvedKind = 'SPACE';
-    // Sans préfixe, l'URL désigne un modèle, ou un auteur si elle s'arrête au nom.
-    else resolvedKind = value.includes('/') ? 'MODEL' : 'AUTHOR';
-  }
-  value = value.replace(/^@/, '').replace(/\/+$/, '');
-
-  const segments = value.split('/');
-  if (resolvedKind === 'AUTHOR') {
-    if (segments.length !== 1 || !NAME_RE.test(segments[0]!)) return null;
-    return { kind: resolvedKind, target: segments[0]! };
-  }
-  if (segments.length !== 2 || !segments.every((s) => NAME_RE.test(s))) return null;
-  return { kind: resolvedKind, target: value };
 }
 
 /** Date de création d'un dépôt en ms, 0 si l'API ne l'a pas fournie. */
@@ -124,23 +89,6 @@ async function hubGet<T>(path: string, fetchImpl: FetchLike): Promise<{ ok: true
   } finally {
     clearTimeout(timeoutId);
   }
-}
-
-/** Vrai si le dépôt ou l'auteur existe et est public. */
-export async function huggingFaceTargetExists(
-  kind: HuggingFaceKind,
-  target: string,
-  fetchImpl: FetchLike = fetch,
-): Promise<boolean> {
-  if (kind === 'AUTHOR') {
-    const user = await hubGet(`/api/users/${encodeURIComponent(target)}/overview`, fetchImpl);
-    if (user.ok) return true;
-    const org = await hubGet(`/api/organizations/${encodeURIComponent(target)}/overview`, fetchImpl);
-    return org.ok;
-  }
-  // `HF_TOKEN` voit des dépôts privés : ils ne doivent pas être annoncés dans un salon.
-  const repo = await hubGet<{ private?: boolean }>(`/api/${API_SEGMENT[kind]}/${target}`, fetchImpl);
-  return repo.ok && repo.data.private !== true;
 }
 
 // ==================== MESSAGES ====================

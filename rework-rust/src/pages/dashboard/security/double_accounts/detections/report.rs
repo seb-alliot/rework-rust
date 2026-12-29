@@ -1,6 +1,6 @@
 //! The report of one of them, with the deep analysis.
-use chrono::{DateTime, Utc};
-use chrono_tz::Tz;
+use runique::chrono::{DateTime, Utc};
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
@@ -11,7 +11,12 @@ use dashboard_frame::{
     people::shown_members::{MemberFiles, ShownMember},
     visit::member_visit::Visit,
 };
-use tools::writing::translated_texts::{day, text, text_with};
+use guild_core::access::Own;
+use guild_members::double_accounts::{MemberInPath, evidence::suspects};
+use tools::{
+    answers::route_answers::read_long_answer,
+    writing::translated_texts::{day, text, text_with},
+};
 
 /// `/detections/{id}`: the deep analysis of one suspect.
 #[derive(Deserialize)]
@@ -68,9 +73,13 @@ impl Report {
     ) -> Option<Self> {
         let listed = found.iter().find(|detection| detection.id == id)?;
         let mut detection = listed.clone();
-        let deep = visit
-            .ask_bot::<Deep>(&format!("/detections/{}", urlencoding::encode(id)))
-            .await;
+        let user_id = id.to_string();
+        let deep = read_long_answer::<Deep>(suspects::read_one(
+            visit.engine(),
+            Own(visit.member.clone()),
+            Path(MemberInPath { user_id }),
+        ))
+        .await;
         let is_light = deep.is_none();
         if let Some(deep) = deep {
             detection.evidence = deep.evidence;

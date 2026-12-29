@@ -6,7 +6,7 @@ mod network_referent;
 mod tasks_and_documents;
 mod timeline;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::{

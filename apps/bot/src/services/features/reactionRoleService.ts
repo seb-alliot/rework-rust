@@ -1,4 +1,4 @@
-import type { Prisma, ReactionRoleMenu } from '@prisma/client';
+import type { ReactionRoleMenu } from '@prisma/client';
 import { Client, EmbedBuilder, ButtonBuilder, ActionRowBuilder, MessageFlags, GuildMember, RESTJSONErrorCodes, type ButtonInteraction, type HexColorString, type Guild, type Role } from 'discord.js';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
@@ -9,7 +9,6 @@ import * as m from '../../lib/paraglide/messages.js';
 import {
   buttonLabelWithCount,
   normalizeMenuMode,
-  parseButtonMode,
   resolveButtonMode,
   type ReactionRoleButtonMode,
   type ReactionRoleMenuMode,
@@ -23,7 +22,7 @@ import { recordReactionRoleChange } from '../analytics/reactionRoleStatsService.
 
 // Discord n'accepte que 5 lignes de 5 boutons par message : au-delà, c'est le
 // message entier qu'il refuse, et le panneau ne partirait jamais.
-export const MAX_REACTION_ROLE_BUTTONS = 25;
+const MAX_REACTION_ROLE_BUTTONS = 25;
 
 export { buttonLabelWithCount, normalizeMenuMode };
 export type { ReactionRoleButtonMode, ReactionRoleMenuMode };
@@ -32,7 +31,7 @@ export const REACTION_ROLE_BUTTON_STYLES = DISCORD_BUTTON_STYLES;
 
 export type ReactionRoleButtonStyle = DiscordButtonStyle;
 
-export type ReactionRoleOption = {
+type ReactionRoleOption = {
   emoji?: string;
   label: string;
   roleId: string;
@@ -52,26 +51,6 @@ export function normalizeButtonStyle(
   return parseButtonStyle(value) ?? fallback;
 }
 
-/**
- * Ne garde que les champs connus d'une option, et jette un mode ou une couleur
- * invalides plutôt que de les écrire en base : le bouton retombe alors sur le
- * mode du menu et sur la couleur par défaut, au lieu de figer un réglage que
- * personne n'a demandé.
- */
-function sanitizeOptions(options: ReactionRoleOption[]): ReactionRoleOption[] {
-  return options.map((option) => {
-    const mode = parseButtonMode(option.mode);
-    const style = parseButtonStyle(option.style);
-    return {
-      ...(option.emoji ? { emoji: option.emoji } : {}),
-      label: option.label,
-      roleId: option.roleId,
-      ...(mode ? { mode } : {}),
-      ...(style ? { style } : {}),
-    };
-  });
-}
-
 /** Réglages d'un nouveau menu ; seuls le salon, le titre et les boutons sont requis. */
 export type NewReactionRoleMenu = {
   channelId: string;
@@ -84,166 +63,6 @@ export type NewReactionRoleMenu = {
   /** Couleur de la barre de l'embed ; absente, le bleu Discord. */
   embedColor?: string | null;
 };
-
-/**
- * Crée et envoie un menu de rôles avec boutons dans un canal Discord
- */
-export async function createReactionRoleMenu(client: Client, guildId: string, settings: NewReactionRoleMenu) {
-  const { channelId, title, options, buttonMode = 'toggle', description, showCounts, embedColor } = settings;
-  // 1. Enregistrer dans la BDD
-  const menu = await prisma.reactionRoleMenu.create({
-    data: {
-      guildId,
-      channelId,
-      title,
-      buttonMode: normalizeMenuMode(buttonMode),
-      ...(description ? { description } : {}),
-      ...(showCounts ? { showCounts: true } : {}),
-      ...(embedColor ? { embedColor } : {}),
-      options: sanitizeOptions(options) as Prisma.InputJsonValue,
-    },
-  });
-
-  // 2. Envoyer le message sur Discord
-  await sendOrUpdateMenuMessage(client, menu.id);
-  return menu;
-}
-
-/**
- * Retire le message d'un menu. Un échec est seulement consigné : la base fait
- * foi, et un message resté en place n'accorde plus aucun rôle une fois que le
- * menu qui le portait a disparu ou a changé de salon.
- */
-async function deleteMenuMessage(
-  client: Client,
-  guildId: string,
-  channelId: string,
-  messageId: string,
-  reason: string,
-): Promise<void> {
-  try {
-    const discordGuild = client.guilds.cache.get(guildId)
-      || await client.guilds.fetch(guildId).catch(() => null);
-    const channel = discordGuild?.channels.cache.get(channelId)
-      || await discordGuild?.channels.fetch(channelId).catch(() => null);
-
-    if (!channel?.isTextBased()) {
-      logger.warn(
-        'ReactionRoleService',
-        `Message ${messageId} non supprimé : salon ${channelId} introuvable ou non textuel.`
-      );
-      return;
-    }
-
-    const message = await channel.messages.fetch(messageId).catch(() => null);
-    if (message) {
-      await message.delete();
-    }
-  } catch (err) {
-    logger.warn('ReactionRoleService', `${reason} :`, err);
-  }
-}
-
-/**
- * Supprime un menu en base puis tente de retirer son message Discord.
- * La suppression en base en premier invalide immédiatement les anciens boutons,
- * même si le bot ne peut plus accéder au message.
- */
-export async function deleteReactionRoleMenu(
-  client: Client,
-  guildId: string,
-  menuId: string
-): Promise<boolean> {
-  const menu = await prisma.reactionRoleMenu.findFirst({
-    where: { id: menuId, guildId },
-  });
-
-  if (!menu) {
-    return false;
-  }
-
-  await prisma.reactionRoleMenu.delete({
-    where: { id: menu.id },
-  });
-
-  if (menu.messageId) {
-    await deleteMenuMessage(
-      client,
-      guildId,
-      menu.channelId,
-      menu.messageId,
-      `Le menu ${menu.id} est désactivé, mais son message Discord n'a pas pu être supprimé`,
-    );
-  }
-
-  return true;
-}
-
-/**
- * Modifie un menu existant puis remet son message Discord à jour.
- *
- * Un changement de salon fait repartir le message ailleurs : l'ancien est
- * retiré et `messageId` remis à zéro, sinon deux panneaux vivants
- * distribueraient les mêmes rôles.
- */
-export async function updateReactionRoleMenu(
-  client: Client,
-  guildId: string,
-  menuId: string,
-  changes: {
-    title?: string;
-    channelId?: string;
-    options?: ReactionRoleOption[];
-    buttonMode?: ReactionRoleMenuMode;
-    /** `null` remet le texte par défaut. */
-    description?: string | null;
-    showCounts?: boolean;
-    /** `null` remet le bleu Discord. */
-    embedColor?: string | null;
-  },
-) {
-  const menu = await prisma.reactionRoleMenu.findFirst({
-    where: { id: menuId, guildId },
-  });
-
-  if (!menu) {
-    return null;
-  }
-
-  const movedTo = changes.channelId && changes.channelId !== menu.channelId
-    ? changes.channelId
-    : null;
-
-  const updated = await prisma.reactionRoleMenu.update({
-    where: { id: menu.id },
-    data: {
-      ...(changes.title !== undefined ? { title: changes.title } : {}),
-      ...(movedTo ? { channelId: movedTo, messageId: null } : {}),
-      ...(changes.options ? { options: sanitizeOptions(changes.options) as Prisma.InputJsonValue } : {}),
-      ...(changes.buttonMode !== undefined ? { buttonMode: normalizeMenuMode(changes.buttonMode) } : {}),
-      ...(changes.description !== undefined ? { description: changes.description } : {}),
-      ...(changes.showCounts !== undefined ? { showCounts: changes.showCounts } : {}),
-      ...(changes.embedColor !== undefined ? { embedColor: changes.embedColor } : {}),
-    },
-  });
-
-  // L'ancien message n'est retiré qu'une fois oublié en base : l'écouteur des
-  // suppressions ne le prend alors pas pour un message effacé par le staff.
-  if (movedTo && menu.messageId) {
-    await deleteMenuMessage(
-      client,
-      guildId,
-      menu.channelId,
-      menu.messageId,
-      `Le menu ${menu.id} change de salon, mais son ancien message n'a pas pu être supprimé`,
-    );
-  }
-
-  // Republier peut attribuer un nouveau `messageId` : le menu est relu pour
-  // que l'appelant reçoive celui qui vaut vraiment.
-  await sendOrUpdateMenuMessage(client, menu.id);
-  return await prisma.reactionRoleMenu.findUnique({ where: { id: menu.id } }) ?? updated;
-}
 
 /**
  * Annonce dans l'embed ce que font réellement les boutons : promettre un retrait
@@ -264,23 +83,6 @@ function describeMenuModes(
 
 /** Couleur de la barre de l'embed quand le staff n'en choisit pas. */
 const DEFAULT_EMBED_COLOR: HexColorString = '#5865F2';
-
-/** Couleur reçue du dashboard, ramenée à « #RRGGBB » ; invalide ou vide, `null` (couleur par défaut). */
-export function normalizeEmbedColor(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const hex = value.trim().replace(/^#/, '');
-  return /^[0-9a-f]{6}$/i.test(hex) ? `#${hex.toUpperCase()}` : null;
-}
-
-/** Longueur maximale du texte d'un menu, bien sous la limite d'un embed Discord. */
-const MENU_DESCRIPTION_MAX_LENGTH = 1000;
-
-/** Texte du message reçu du dashboard : vide ou invalide, il retombe sur le texte par défaut. */
-export function normalizeMenuDescription(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const text = value.trim().slice(0, MENU_DESCRIPTION_MAX_LENGTH);
-  return text || null;
-}
 
 /** Le texte saisi par le staff, sinon celui qui explique ce que font les boutons. */
 export function menuDescription(
@@ -389,27 +191,6 @@ export async function sendOrUpdateMenuMessage(client: Client, menuId: string, { 
     });
   } catch (err) {
     logger.error('ReactionRoleService', `Erreur lors de l'envoi/mise à jour du menu ${menuId}:`, err);
-  }
-}
-
-/**
- * Le message d'un menu est-il toujours sur Discord ? `missing` quand il a été
- * supprimé (lui ou son salon) ou jamais publié : les boutons n'existent plus
- * pour les membres. `unknown` pour toute autre erreur (permission, panne) : on
- * ne crie pas à la disparition sur une simple lecture refusée.
- */
-export async function menuMessageStatus(
-  guild: Guild,
-  menu: { channelId: string; messageId: string | null },
-): Promise<'ok' | 'missing' | 'unknown'> {
-  if (!menu.messageId) return 'missing';
-  try {
-    const channel = await guild.channels.fetch(menu.channelId);
-    if (!channel?.isTextBased()) return 'missing';
-    await channel.messages.fetch(menu.messageId);
-    return 'ok';
-  } catch (err) {
-    return isGoneError(err) ? 'missing' : 'unknown';
   }
 }
 

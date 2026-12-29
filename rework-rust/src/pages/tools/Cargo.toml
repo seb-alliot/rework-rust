@@ -18,6 +18,3 @@ form_shared.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-chrono-tz.workspace = true
-urlencoding.workspace = true

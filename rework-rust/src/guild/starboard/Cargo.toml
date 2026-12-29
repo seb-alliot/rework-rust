@@ -15,13 +15,14 @@ base_cache.workspace = true
 base_database.workspace = true
 base_discord.workspace = true
 base_discord_people.workspace = true
+base_scheduling.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 entities_progression.workspace = true
 form_shared.workspace = true
 guild_core.workspace = true
+guild_progression.workspace = true
+guild_reputation.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true

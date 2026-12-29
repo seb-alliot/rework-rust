@@ -1,13 +1,15 @@
 //! `GET /raid-protection/audit`: what is wrong in the server's protection, on
 //! Discord and in the bot, with a score and what can be fixed at once.
 //!
-//! Every check that counts who holds a role needs all the members. The bot
-//! answers when they can't be read here, are too many, or aren't wanted
-//! (`deep=0`): it holds some of them in memory.
+//! Every check that counts who holds a role needs all the members: they are left out when
+//! there are too many, or when they aren't wanted (`deep=0`).
+// Bot: securityAuditService.ts, `runSecurityAudit`.
 mod bot_permissions;
 mod bots;
 mod discord_settings;
+pub mod fixes;
 mod hygiene;
+mod known_members;
 mod modules;
 mod permissions;
 mod protections;
@@ -19,24 +21,23 @@ mod ways_in;
 
 use std::time::Instant;
 
-use runique::{
-    axum::{body::Body, http},
-    prelude::*,
-    translation::t,
-};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use self::{reading::Read, report::Report, scoring::Scored};
+use self::{
+    known_members::{Members, Why},
+    reading::Read,
+    report::Report,
+    scoring::Scored,
+};
 use super::{Doing, answer_of, enter};
-use base_bot::relay::forward_to_bot;
 use base_database::db::now;
 use base_discord::server_content::server;
-use base_web::response::{Failure, json_error};
+use base_web::response::Failure;
 use base_writing::format::iso_date;
 use guild_core::{access::Own, language};
 
-/// Discord gives a thousand members at a time and slows down past ten answers
-/// in ten seconds: past this many, the bot is faster.
-const MOST_MEMBERS: i64 = 5_000;
+/// Discord gives a thousand members at a time.
+const MOST_MEMBERS: i64 = 25_000;
 
 #[derive(Deserialize)]
 pub struct Asked {
@@ -47,39 +48,65 @@ pub async fn read(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
     Query(asked): Query<Asked>,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
-    let started_at = Instant::now();
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
-    if asked.deep.as_deref() == Some("0") {
-        return Ok(forward_to_bot(request).await);
-    }
+    let is_deep = asked.deep.as_deref() != Some("0");
+    let report = audit(db, &member.guild_id, is_deep).await?;
+    Ok(answer_of("report", report.shown()))
+}
 
-    // As it is now: the page opens again right after a fix.
-    let server = match server::ask_server(&member.guild_id).await {
-        Ok(Some(server)) => server,
-        Ok(None) => {
-            return Ok(json_error(
-                StatusCode::NOT_FOUND,
-                &t("api.audit_server_not_found"),
-            ));
+/// The server looked at, and what was found.
+struct Audited {
+    started_at: Instant,
+    read: Read,
+    report: Report,
+}
+
+impl Audited {
+    fn shown(self) -> AuditReport {
+        AuditReport {
+            scored: self.report.scored(),
+            stats: stats(&self.read),
+            generated_at: iso_date(&now()),
+            duration_ms: self.started_at.elapsed().as_millis() as u64,
         }
-        Err(_) => return Ok(forward_to_bot(request).await),
-    };
-    if server.member_count.is_none_or(|count| count > MOST_MEMBERS) {
-        return Ok(forward_to_bot(request).await);
     }
-    let Some(read) = Read::of(db, server).await? else {
-        return Ok(forward_to_bot(request).await);
+}
+
+/// Looks at the server; at all its members too when it `is_deep`.
+async fn audit(db: &ADb, guild_id: &str, is_deep: bool) -> Result<Audited, Failure> {
+    let started_at = Instant::now();
+    // As it is now: the page opens again right after a fix.
+    let server = server::ask_server(guild_id).await?.ok_or_else(|| {
+        let why = t("api.audit_server_not_found");
+        Failure::refused(StatusCode::NOT_FOUND, &why)
+    })?;
+    let count = server.member_count.unwrap_or_default();
+    let wanted = if !is_deep {
+        Members::Bots(Why::NotAsked)
+    } else if count > MOST_MEMBERS {
+        Members::Bots(Why::TooMany)
+    } else {
+        Members::All
     };
+    let read = Read::of(db, server, wanted).await?;
 
     let chosen = read
         .settings
         .as_ref()
         .and_then(|settings| settings.language.as_deref());
-    let mut report = Report::new(language::spoken(&member.guild_id, chosen).await);
+    let mut report = Report::new(language::spoken(guild_id, chosen).await);
     discord_settings::check(&read, &mut report);
+    match read.known {
+        Members::Bots(Why::Refused) => report.skip("skip_members"),
+        Members::Bots(Why::TooMany) => {
+            let (count, limit) = (count.to_string(), MOST_MEMBERS.to_string());
+            let values = [("count", count.as_str()), ("limit", &limit)];
+            report.skip_with("skip_members_large", &values);
+        }
+        Members::All | Members::Bots(Why::NotAsked) => {}
+    }
     permissions::check(&read, &mut report);
     bots::check(&read, &mut report);
     ways_in::check_webhooks(&read, &mut report);
@@ -87,14 +114,11 @@ pub async fn read(
     modules::check(&read, &mut report);
     bot_permissions::check(&read, &mut report);
     hygiene::check(&read, &mut report);
-
-    let report = AuditReport {
-        scored: report.scored(),
-        stats: stats(&read),
-        generated_at: iso_date(&now()),
-        duration_ms: started_at.elapsed().as_millis() as u64,
-    };
-    Ok(answer_of("report", report))
+    Ok(Audited {
+        started_at,
+        read,
+        report,
+    })
 }
 
 #[derive(Serialize)]

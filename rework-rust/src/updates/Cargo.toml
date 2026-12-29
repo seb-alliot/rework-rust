@@ -19,5 +19,3 @@ entities_kotbo_admin.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true

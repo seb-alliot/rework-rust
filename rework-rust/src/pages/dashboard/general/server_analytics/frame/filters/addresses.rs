@@ -36,7 +36,7 @@ pub struct SavedPayload {
 fn with_params(address: &str, params: &[(&str, String)]) -> String {
     let query: Vec<String> = params
         .iter()
-        .map(|(name, value)| format!("{name}={}", urlencoding::encode(value)))
+        .map(|(name, value)| format!("{name}={}", runique::urlencoding::encode(value)))
         .collect();
     if query.is_empty() {
         address.to_string()
@@ -84,8 +84,8 @@ impl Settings {
         match &self.applied {
             Some((from, to)) => format!(
                 "startDate={}&endDate={}",
-                urlencoding::encode(from),
-                urlencoding::encode(to)
+                runique::urlencoding::encode(from),
+                runique::urlencoding::encode(to)
             ),
             None => format!("period={}", self.days()),
         }
@@ -102,7 +102,7 @@ impl Settings {
             ("tenure", &self.tenure),
         ] {
             if let Some(value) = value {
-                let _ = write!(query, "&{name}={}", urlencoding::encode(value));
+                let _ = write!(query, "&{name}={}", runique::urlencoding::encode(value));
             }
         }
         if self.exclude_staff {

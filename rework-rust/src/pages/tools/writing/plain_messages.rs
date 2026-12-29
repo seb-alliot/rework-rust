@@ -1,6 +1,6 @@
 //! The notifications are written for Discord: a page shows them without its marks, as
 //! `plainNotification.ts` of the former dashboard.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::translated_texts::date_and_time;

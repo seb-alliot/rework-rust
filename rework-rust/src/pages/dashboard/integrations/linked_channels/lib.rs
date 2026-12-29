@@ -1,7 +1,6 @@
 //! `/dashboard/{guild_id}/channel-links`: the channels of several servers whose
 //! messages go from one to the others. Htmx asks the same address for a window:
-//! `?new=1` links some, `?link=` sets a link. The bot writes them
-//! all: it keeps the links in memory, and what they need on Discord is its own.
+//! `?new=1` links some, `?link=` sets a link.
 mod bot_answers;
 mod links;
 mod routes;

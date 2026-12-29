@@ -29,7 +29,7 @@ export function rewardParticipation(guildId: string, userId: string, refKey: str
 }
 
 /** Commentaire visible : récompense de l'auteur, MP à l'auteur de l'article. */
-export function afterCommentVisible(comment: { id: string; pageId: string; guildId: string; authorId: string; authorName: string }): void {
+function afterCommentVisible(comment: { id: string; pageId: string; guildId: string; authorId: string; authorName: string }): void {
   rewardParticipation(comment.guildId, comment.authorId, `comment:${comment.id}`);
   publishGuildSignal(comment.guildId, `comments:${comment.pageId}`);
   background('Notification de commentaire', async () => {

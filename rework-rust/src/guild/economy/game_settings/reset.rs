@@ -1,7 +1,7 @@
 //! `POST /economy/reset`: `{ component }`, puts a part of the game of a server
 //! back as it was the first day, or all of it.
 use runique::prelude::*;
-use sea_orm::{QueryTrait, TransactionTrait};
+use runique::sea_orm::{QueryTrait, TransactionTrait};
 
 use super::difficulty_scale::USUAL;
 use crate::{
@@ -197,7 +197,7 @@ async fn reset_players(db: &impl ConnectionTrait, data_id: &str) -> Result<(u64,
             .on_conflict_do_nothing_on([player::Column::GuildId, player::Column::UserId])
             .exec_without_returning(db)
             .await?;
-        if let sea_orm::TryInsertResult::Inserted(added) = added {
+        if let runique::sea_orm::TryInsertResult::Inserted(added) = added {
             players += added;
         }
     }

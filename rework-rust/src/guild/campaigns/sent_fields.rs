@@ -37,7 +37,7 @@ pub(super) fn ids(sent: &Value) -> Vec<String> {
 }
 
 /// A whole number of at least 0; `None`, no limit, for an empty field.
-fn limit(sent: &Value) -> Option<i32> {
+pub(super) fn limit(sent: &Value) -> Option<i32> {
     if sent.is_null() || sent.as_str() == Some("") {
         return None;
     }

@@ -2,6 +2,7 @@
 //! a name for oneself, for the team or behind a link.
 mod view;
 
+use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     prelude::{
         serde_json::{self, json},
@@ -10,7 +11,6 @@ use runique::{
     translation::t,
     utils::aliases::ADb,
 };
-use sea_orm::ActiveValue::Unchanged;
 
 pub use self::view::{NewView, SavedFilters, SavedPeriod, SavedView, ViewChanges};
 use crate::LOGS;

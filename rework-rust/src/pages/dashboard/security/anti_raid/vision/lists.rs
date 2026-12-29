@@ -66,7 +66,7 @@ impl ListRow {
         }));
         let mut sanctions = vec![none("vis_default_sanction", sanction.is_empty())];
         sanctions.extend(VISION_SANCTIONS.iter().map(|(value, label)| Pick {
-            value: sea_orm::Iden::to_string(value),
+            value: runique::sea_orm::Iden::to_string(value),
             label: label_of(label),
             picked: *value == sanction,
             when: None,

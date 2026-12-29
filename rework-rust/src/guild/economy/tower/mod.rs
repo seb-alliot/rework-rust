@@ -13,8 +13,8 @@ pub mod restarts;
 pub mod reward_changes;
 mod settings;
 pub mod settings_changes;
+pub mod simulation;
 
-use runique::axum::{body::Body, http};
 use runique::prelude::*;
 use std::borrow::Cow;
 
@@ -25,7 +25,6 @@ pub use answers::{
 
 use super::enter;
 use crate::creatures::known_monsters::{Bestiary, Creature};
-use base_bot::relay::forward_to_bot;
 use base_database::whole_row::whole_row;
 use base_discord_people::present_members::{Known, known_members, usual_picture};
 use base_web::response::Failure;
@@ -114,7 +113,6 @@ fn of_the_day<'a>(
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
@@ -123,14 +121,10 @@ pub async fn read(
     let data_id = data_id.as_str();
 
     let (bestiary, zone, tower) = tokio::try_join!(
-        Bestiary::<Creature>::of_server(db, data_id),
+        Bestiary::<Creature>::complete(db, data_id),
         reading_zone(db, guild_id, ""),
         search!(tower::Entity => GuildId eq guild_id.to_string()).first(db),
     )?;
-    if bestiary.shipped().next().is_none() {
-        // The bot writes the monsters of its game the first time.
-        return Ok(forward_to_bot(request).await);
-    }
     let day = Utc::now().with_timezone(&zone).date_naive().to_string();
 
     let rewards = search!(reward::Entity =>

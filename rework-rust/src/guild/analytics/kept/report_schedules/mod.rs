@@ -1,17 +1,20 @@
 //! `/analytics/reports`: the statistics sent every week or every month, in a
-//! channel or to members. The bot writes and sends them; here their schedule
-//! is read and written. The free plan has none.
+//! channel or to members. The bot sends them when their day comes; here their
+//! schedule is read and written, and one can be sent at once. The free plan has
+//! none.
 mod answers;
+mod figures;
+pub mod sent_report;
 
 pub use answers::{SchedulesAnswer, ShownSchedule};
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::TransactionTrait;
 use runique::{
     http::request::Request as Page,
     prelude::*,
     translation::{t, tf},
 };
-use sea_orm::TransactionTrait;
 
 use crate::{
     discord_id, discord_ids, enter, enter_to_configure,

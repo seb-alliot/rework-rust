@@ -12,9 +12,8 @@ doctest = false
 [dependencies]
 base_bot.workspace = true
 base_settings.workspace = true
+base_web.workspace = true
+guild_public_pages.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true
-urlencoding.workspace = true

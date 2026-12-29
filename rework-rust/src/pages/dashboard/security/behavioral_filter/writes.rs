@@ -1,19 +1,13 @@
 //! What the page changes: the settings, and what a detection was worth.
-use runique::{
-    http::request::Request as Page,
-    prelude::{serde_json::json, *},
-};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Content, TAB, is_pending_only, show};
 use base_web::response::Failure;
 use dashboard_frame::{
-    security::{
-        answers::{from_bot, show_page_again},
-        filter_tabs::filter_page,
-    },
+    security::{answers::show_page_again, filter_tabs::filter_page},
     visit::member_visit::{OwnVisit, Visit},
 };
-use guild_raid_protection::spam::spam_settings;
+use guild_raid_protection::spam::{sample_decisions, spam_settings};
 use page_settings_cards::read_sent;
 use tools::{
     forms::htmx_forms::{check_action, is_from_htmx, refused, saved_form, with_failure_message},
@@ -52,12 +46,13 @@ fn store_settings(
             return Err(Failure::refused(StatusCode::BAD_GATEWAY, &why));
         };
         let sent = read_sent(request, [], content.panel.settings()).await?;
-        spam_settings::change(engine, &visit.member, sent).await
+        spam_settings::change(engine, &visit.member, sent).await?;
+        Ok(())
     })
 }
 
-/// `POST /security/filters/behavioral/detections/{sample_id}`: spam or not. The
-/// bot weighs its signals again, which it keeps in its memory.
+/// `POST /security/filters/behavioral/detections/{sample_id}`: spam or not. Its
+/// signals are weighed again.
 pub async fn judge_detection(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
@@ -68,15 +63,8 @@ pub async fn judge_detection(
     let sent = request.prisme.checked_data();
     let is_spam = sent.is_some_and(|sent| sent.get("is_spam").is_some_and(|is| is == "true"));
     let sample = request.get_path("sample_id").unwrap_or_default();
-    let path = format!(
-        "/raid-protection/spam/samples/{}/decision",
-        urlencoding::encode(sample)
-    );
     let judged = match check_action(&request).await {
-        Ok(()) => visit
-            .send_to_bot(Method::POST, &path, &json!({ "truePositive": is_spam }))
-            .await
-            .map_err(from_bot),
+        Ok(()) => sample_decisions::judge(&engine, &visit.member, sample, is_spam).await,
         Err(why) => Err(why),
     };
     if let Err(why) = judged {

@@ -1,8 +1,8 @@
 //! The answers several routes give.
 use reqwest::Url;
+use runique::sea_orm::SqlErr;
 use runique::translation::t;
 use runique::{axum::http, prelude::*};
-use sea_orm::SqlErr;
 
 use base_bot::presence;
 use base_discord::DiscordError;
@@ -68,6 +68,7 @@ pub fn set_cookies(response: &mut Response, cookies: &[String]) {
 }
 
 /// What kept a route from answering.
+#[derive(Debug)]
 pub enum Failure {
     Db(DbErr),
     Discord(DiscordError),
@@ -95,6 +96,43 @@ impl Failure {
             said["code"] = code.into();
         }
         Self::Refused(status, said)
+    }
+
+    /// The refusal the pages know as `code`: its text is `dashboard.api_err_{code}`,
+    /// each `{name}` of `params` replaced by its value.
+    pub fn named(status: StatusCode, code: &str, params: &[(&str, &str)]) -> Self {
+        let text = t(&format!("dashboard.api_err_{code}")).into_owned();
+        let why = params.iter().fold(text, |text, (name, value)| {
+            text.replace(&format!("{{{name}}}"), value)
+        });
+        let mut refusal = Self::refused_with(status, &why, Some(code));
+        if !params.is_empty()
+            && let Self::Refused(_, said) = &mut refusal
+        {
+            said["params"] = params
+                .iter()
+                .map(|(name, value)| ((*name).to_string(), (*value).into()))
+                .collect::<serde_json::Map<_, _>>()
+                .into();
+        }
+        refusal
+    }
+
+    /// What the refusal tells, for an answer that goes on without what was refused;
+    /// `None` when the cause is ours: it is only logged.
+    pub fn said(self) -> Option<String> {
+        let told = match self {
+            Self::Discord(cause) => refused_by_discord(&cause),
+            Self::Db(cause) => {
+                tracing::error!(error = %cause, "base indisponible");
+                return None;
+            }
+            refused @ Self::Refused(..) => refused,
+        };
+        match told {
+            Self::Refused(_, said) => said["error"].as_str().map(str::to_string),
+            _ => None,
+        }
     }
 
     /// What names the refusal, if anything.
@@ -145,14 +183,43 @@ impl IntoResponse for Failure {
                 tracing::error!(error = %cause, "lecture de la base impossible");
                 json_error(StatusCode::INTERNAL_SERVER_ERROR, &t("api.internal"))
             }
-            Self::Discord(cause) => {
-                tracing::error!(error = %cause, "Discord indisponible");
-                json_error(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    &t("api.discord_unavailable"),
-                )
-            }
+            Self::Discord(cause) => refused_by_discord(&cause).into_response(),
             Self::Refused(status, why) => (status, Json(why)).into_response(),
         }
     }
+}
+
+/// What a route answers when Discord turned it down: a right the bot lacks, a
+/// channel or a message that is gone, a message it can't take. The codes are those
+/// of the bot's `classifyFailure`, whose texts the pages know.
+fn refused_by_discord(cause: &DiscordError) -> Failure {
+    let (status, why, code) = match cause {
+        DiscordError::Refused(400) => (
+            StatusCode::BAD_REQUEST,
+            "dashboard.api_err_fail_discord_invalid_payload",
+            "discord_invalid_payload",
+        ),
+        DiscordError::Refused(403) => (
+            StatusCode::FORBIDDEN,
+            "dashboard.api_err_fail_missing_permissions",
+            "missing_permissions",
+        ),
+        DiscordError::Refused(404) => (
+            StatusCode::NOT_FOUND,
+            "dashboard.api_err_fail_discord_unknown_resource",
+            "discord_unknown_resource",
+        ),
+        DiscordError::Refused(429) => (
+            StatusCode::TOO_MANY_REQUESTS,
+            "dashboard.api_err_fail_discord_rate_limited",
+            "discord_rate_limited",
+        ),
+        DiscordError::Refused(_) | DiscordError::Unavailable(_) => {
+            tracing::error!(error = %cause, "Discord indisponible");
+            let why = serde_json::json!({ "error": t("api.discord_unavailable") });
+            return Failure::Refused(StatusCode::SERVICE_UNAVAILABLE, why);
+        }
+    };
+    tracing::warn!(error = %cause, code, "Discord a refusé une demande");
+    Failure::refused_with(status, &t(why), Some(code))
 }

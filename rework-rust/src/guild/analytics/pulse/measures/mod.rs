@@ -3,9 +3,9 @@
 //! bot does when it scores every server at night.
 mod staff_and_channels;
 
-use chrono::{Datelike, NaiveDate};
+use runique::chrono::{Datelike, NaiveDate};
+use runique::sea_orm::{Condition, DerivePartialModel};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{Condition, DerivePartialModel};
 
 use super::scoring::{Day, Habit, Measures, Week};
 use crate::{

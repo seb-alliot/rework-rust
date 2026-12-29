@@ -1,5 +1,8 @@
 //! A server, its channels and its roles, as Discord describes them.
-use runique::prelude::Deserialize;
+use runique::{
+    prelude::{Deserialize, Deserializer},
+    serde::de::IgnoredAny,
+};
 
 use super::{super::channels::Rule, described_member::Member, kind};
 use crate::rights::permissions::{self, ADMINISTRATOR, VIEW_CHANNEL};
@@ -28,9 +31,37 @@ pub struct Role {
     pub icon: Option<String>,
     #[serde(default)]
     pub unicode_emoji: Option<String>,
+    /// Whose it is, for a managed one.
+    #[serde(default)]
+    tags: Option<RoleTags>,
+}
+
+#[derive(Deserialize)]
+struct RoleTags {
+    bot_id: Option<String>,
+    /// Discord writes the tag, without a value, on the role of the boosters only.
+    #[serde(default, deserialize_with = "is_written")]
+    premium_subscriber: bool,
+}
+
+/// Whether the field is there, whatever it holds.
+fn is_written<'de, D: Deserializer<'de>>(field: D) -> Result<bool, D::Error> {
+    IgnoredAny::deserialize(field).map(|_| true)
 }
 
 impl Role {
+    /// The bot the role was made for, when it is one's own.
+    pub fn bot_id(&self) -> Option<&str> {
+        self.tags.as_ref()?.bot_id.as_deref()
+    }
+
+    /// Whether Discord gives it to those who boost the server.
+    pub fn is_of_boosters(&self) -> bool {
+        self.tags
+            .as_ref()
+            .is_some_and(|tags| tags.premium_subscriber)
+    }
+
     /// Whether the role alone gives `needed`.
     pub fn grants(&self, needed: u128) -> bool {
         permissions::include(self.permissions, needed)
@@ -65,6 +96,8 @@ pub struct Channel {
     pub kind: u8,
     #[serde(default)]
     pub name: String,
+    #[serde(default)]
+    pub topic: Option<String>,
     /// A thread has none.
     #[serde(default)]
     pub position: i64,
@@ -74,6 +107,27 @@ pub struct Channel {
     /// The tags of a forum, none elsewhere.
     #[serde(default)]
     pub available_tags: Vec<ForumTag>,
+    #[serde(default)]
+    flags: u64,
+    /// The last message posted there, which may be removed since; `None` where nobody
+    /// ever wrote.
+    #[serde(default)]
+    pub last_message_id: Option<String>,
+    /// Said of a thread only, as the next two.
+    #[serde(default)]
+    pub thread_metadata: Option<ThreadState>,
+    #[serde(default)]
+    pub message_count: Option<i64>,
+    #[serde(default)]
+    pub member_count: Option<i64>,
+}
+
+#[derive(Deserialize)]
+pub struct ThreadState {
+    #[serde(default)]
+    pub archived: bool,
+    #[serde(default)]
+    pub locked: bool,
 }
 
 impl Channel {
@@ -82,11 +136,26 @@ impl Channel {
         self.parent_id.as_deref()
     }
 
+    /// Whether a forum refuses a post without a tag.
+    pub fn requires_tag(&self) -> bool {
+        const REQUIRE_TAG: u64 = 1 << 4;
+        self.flags & REQUIRE_TAG != 0
+    }
+
     pub fn is_thread(&self) -> bool {
         matches!(
             self.kind,
             kind::ANNOUNCEMENT_THREAD | kind::PUBLIC_THREAD | kind::PRIVATE_THREAD
         )
+    }
+
+    /// The roles and the members the rules of the channel give `needed`: Discord doesn't
+    /// tell them apart by their identifier.
+    pub fn given_to(&self, needed: u128) -> impl Iterator<Item = &str> {
+        let rules = self.permission_overwrites.iter();
+        rules
+            .filter(move |rule| permissions::include(rule.allow, needed))
+            .map(|rule| rule.id.as_str())
     }
 
     /// What the channel allows and denies to a role or a member.
@@ -117,6 +186,9 @@ pub struct Protection {
     pub features: Vec<String>,
     #[serde(default)]
     pub rules_channel_id: Option<String>,
+    /// Where Discord itself writes: arrivals and boosts.
+    #[serde(default)]
+    pub system_channel_id: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -129,6 +201,9 @@ pub struct Server {
     /// The hash of its banner, when it has one.
     #[serde(default)]
     pub banner: Option<String>,
+    /// The hash of the picture behind its invitations, when it has one.
+    #[serde(default)]
+    pub splash: Option<String>,
     /// The invitation of its own, when it has one.
     #[serde(default)]
     pub vanity_url_code: Option<String>,
@@ -243,6 +318,21 @@ impl Server {
         granted & needed == needed
     }
 
+    /// Whether the channel has the very rules of its category: changing one of its own
+    /// would part them.
+    pub fn follows_category(&self, channel: &Channel) -> bool {
+        let Some(category) = channel.parent_id().and_then(|id| self.channel(id)) else {
+            return false;
+        };
+        let said = |channel: &Channel| -> std::collections::BTreeSet<(String, u128, u128)> {
+            let rules = channel.permission_overwrites.iter();
+            rules
+                .map(|rule| (rule.id.clone(), rule.allow, rule.deny))
+                .collect()
+        };
+        said(channel) == said(category)
+    }
+
     /// Whether everybody sees the channel.
     pub fn is_open(&self, channel: &Channel) -> bool {
         self.everyone_may(channel, VIEW_CHANNEL)
@@ -263,6 +353,11 @@ impl Server {
     /// every permission.
     pub fn grants(&self, member: &Member, needed: u128) -> bool {
         permissions::include(self.permissions_of(member), needed)
+    }
+
+    /// The names of the permissions the member's roles give them.
+    pub fn permission_names_of(&self, member: &Member) -> Vec<&'static str> {
+        permissions::names(self.permissions_of(member))
     }
 
     fn permissions_of(&self, member: &Member) -> u128 {

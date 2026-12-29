@@ -1,6 +1,6 @@
 //! The channel emptied at a fixed pace, in the tab « Config »: the scheduled task
 //! `CHANNEL_RESET` on it. The bot, which holds the timers, writes it.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -229,7 +229,7 @@ async fn asked_for(visit: &Visit, request: &Page) -> Result<(String, Option<Task
 }
 
 fn path_of(task: &Task) -> String {
-    format!("{SCHEDULES}/{}", urlencoding::encode(&task.id))
+    format!("{SCHEDULES}/{}", runique::urlencoding::encode(&task.id))
 }
 
 /// The task as the bot wrote it; `None` once removed.

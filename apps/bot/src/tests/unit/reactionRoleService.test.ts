@@ -54,47 +54,17 @@ for (const extension of ['ts', 'js']) {
 const {
   buildMenuMessage,
   changedRoleIds,
-  createReactionRoleMenu,
   handleMenuMessagesDeleted,
   handleMenuRoleDeleted,
   menusUsingRoles,
   refreshCountsForRoles,
   sendOrUpdateMenuMessage,
-  deleteReactionRoleMenu,
   getBotRoleAccess,
   handleRoleToggleInteraction,
   buttonLabelWithCount,
   menuDescription,
-  menuMessageStatus,
-  normalizeEmbedColor,
-  normalizeMenuDescription,
   normalizeButtonStyle,
-  updateReactionRoleMenu,
 } = await import('../../services/features/reactionRoleService.js');
-
-/** Un client Discord qui retrouve toujours son salon et son message. */
-function fakeClient() {
-  const deleteMessage = mock(async () => undefined);
-  const fetchMessage = mock(async () => ({ delete: deleteMessage }));
-  const channel = {
-    isTextBased: () => true,
-    messages: { fetch: fetchMessage },
-  };
-  const guild = {
-    channels: {
-      cache: { get: mock(() => channel) },
-      fetch: mock(async () => channel),
-    },
-  };
-  const client = {
-    guilds: {
-      cache: { get: mock(() => guild) },
-      fetch: mock(async () => guild),
-    },
-  } as unknown as Client;
-
-  return { client, fetchMessage, deleteMessage };
-}
 
 /** Position du rôle le plus haut du bot dans le faux serveur. */
 const BOT_TOP_POSITION = 10;
@@ -179,27 +149,6 @@ describe('reactionRoleService', () => {
     prismaMock.notification.findFirst.mockResolvedValue(null);
     notifyMock.mockClear();
     recordReactionRoleChange.mockClear();
-  });
-
-  test('supprime le menu en base et son message Discord', async () => {
-    const { client, fetchMessage, deleteMessage } = fakeClient();
-
-    prismaMock.reactionRoleMenu.findFirst.mockResolvedValueOnce({
-      id: 'menu-1',
-      guildId: 'guild-1',
-      channelId: 'channel-1',
-      messageId: 'message-1',
-    });
-
-    expect(await deleteReactionRoleMenu(client, 'guild-1', 'menu-1')).toBeTrue();
-    expect(prismaMock.reactionRoleMenu.findFirst).toHaveBeenCalledWith({
-      where: { id: 'menu-1', guildId: 'guild-1' },
-    });
-    expect(prismaMock.reactionRoleMenu.delete).toHaveBeenCalledWith({
-      where: { id: 'menu-1' },
-    });
-    expect(fetchMessage).toHaveBeenCalledWith('message-1');
-    expect(deleteMessage).toHaveBeenCalledTimes(1);
   });
 
   test('la copie d’un menu retrouve son menu par l’identifiant du bouton', async () => {
@@ -523,236 +472,10 @@ describe('reactionRoleService', () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
-  test('renvoie null quand le menu a modifier n’existe pas', async () => {
-    const { client } = fakeClient();
-    prismaMock.reactionRoleMenu.findFirst.mockResolvedValueOnce(null);
-
-    expect(await updateReactionRoleMenu(client, 'guild-1', 'menu-1', { title: 'Nouveau' })).toBeNull();
-    expect(prismaMock.reactionRoleMenu.update).not.toHaveBeenCalled();
-  });
-
-  test('ne touche qu’aux champs fournis et garde le message en place', async () => {
-    const { client, deleteMessage } = fakeClient();
-
-    prismaMock.reactionRoleMenu.findFirst.mockResolvedValueOnce({
-      id: 'menu-1',
-      guildId: 'guild-1',
-      channelId: 'channel-1',
-      messageId: 'message-1',
-      buttonMode: 'toggle',
-      options: [{ label: 'Annonces', roleId: 'role-1' }],
-    });
-    prismaMock.reactionRoleMenu.findUnique
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'menu-1', messageId: 'message-1' });
-
-    const menu = await updateReactionRoleMenu(client, 'guild-1', 'menu-1', {
-      channelId: 'channel-1',
-      buttonMode: 'add_only',
-    });
-
-    expect(deleteMessage).not.toHaveBeenCalled();
-    expect(prismaMock.reactionRoleMenu.update).toHaveBeenCalledWith({
-      where: { id: 'menu-1' },
-      data: { buttonMode: 'add_only' },
-    });
-    // `toMatchObject` plutot que `toEqual` : le mock ne rend qu'une ligne partielle, la
-    // comparaison exacte demanderait de recopier tout le modele Prisma sans rien verifier
-    // de plus. Ce qui compte ici est que le menu ressorte avec son message inchange.
-    expect(menu).toMatchObject({ id: 'menu-1', messageId: 'message-1' });
-  });
-
-  test('un changement de salon supprime l’ancien message et repart de zero', async () => {
-    const { client, fetchMessage, deleteMessage } = fakeClient();
-
-    prismaMock.reactionRoleMenu.findFirst.mockResolvedValueOnce({
-      id: 'menu-1',
-      guildId: 'guild-1',
-      channelId: 'channel-1',
-      messageId: 'message-1',
-      buttonMode: 'toggle',
-      options: [{ label: 'Annonces', roleId: 'role-1' }],
-    });
-    prismaMock.reactionRoleMenu.findUnique
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'menu-1', channelId: 'channel-2', messageId: 'message-2' });
-
-    await updateReactionRoleMenu(client, 'guild-1', 'menu-1', {
-      channelId: 'channel-2',
-      title: 'Mes rôles',
-      options: [{ label: 'Annonces', roleId: 'role-1', mode: 'nawak' as never }],
-    });
-
-    expect(fetchMessage).toHaveBeenCalledWith('message-1');
-    expect(deleteMessage).toHaveBeenCalledTimes(1);
-    expect(prismaMock.reactionRoleMenu.update).toHaveBeenCalledWith({
-      where: { id: 'menu-1' },
-      data: {
-        title: 'Mes rôles',
-        channelId: 'channel-2',
-        messageId: null,
-        options: [{ label: 'Annonces', roleId: 'role-1' }],
-      },
-    });
-  });
-
-  test('un changement de salon oublie l’ancien message en base avant de le supprimer', async () => {
-    // Sinon la suppression, vue par l'écouteur, passerait pour celle d'un
-    // membre du staff et déclencherait une alerte « message supprimé ».
-    const { client, deleteMessage } = fakeClient();
-    const order: string[] = [];
-    deleteMessage.mockImplementation(async () => { order.push('delete'); });
-    prismaMock.reactionRoleMenu.update.mockImplementation(async () => {
-      order.push('update');
-      return { id: 'menu-1' };
-    });
-    prismaMock.reactionRoleMenu.findFirst.mockResolvedValueOnce({
-      id: 'menu-1',
-      guildId: 'guild-1',
-      channelId: 'channel-1',
-      messageId: 'message-1',
-      buttonMode: 'toggle',
-      options: [{ label: 'Annonces', roleId: 'role-1' }],
-    });
-
-    await updateReactionRoleMenu(client, 'guild-1', 'menu-1', { channelId: 'channel-2' });
-
-    expect(order.slice(0, 2)).toEqual(['update', 'delete']);
-  });
-
-  test('n’écrit en base que les modes de bouton connus', async () => {
-    prismaMock.reactionRoleMenu.create.mockResolvedValueOnce({ id: 'menu-1' });
-    prismaMock.reactionRoleMenu.findUnique.mockResolvedValueOnce(null);
-
-    const client = {
-      guilds: {
-        cache: { get: mock(() => undefined) },
-        fetch: mock(async () => null),
-      },
-    } as unknown as Client;
-
-    await createReactionRoleMenu(client, 'guild-1', {
-      channelId: 'channel-1',
-      title: 'Mes rôles',
-      options: [
-        { emoji: '', label: 'Annonces', roleId: 'role-1', mode: 'nawak' as never },
-        { emoji: '📢', label: 'Events', roleId: 'role-2', mode: 'add_only' },
-      ],
-      buttonMode: 'add_only',
-    });
-
-    expect(prismaMock.reactionRoleMenu.create).toHaveBeenCalledWith({
-      data: {
-        guildId: 'guild-1',
-        channelId: 'channel-1',
-        title: 'Mes rôles',
-        buttonMode: 'add_only',
-        options: [
-          { label: 'Annonces', roleId: 'role-1' },
-          { emoji: '📢', label: 'Events', roleId: 'role-2', mode: 'add_only' },
-        ],
-      },
-    });
-  });
-
-  test('un menu « un seul rôle » est enregistré avec ce mode', async () => {
-    prismaMock.reactionRoleMenu.create.mockResolvedValueOnce({ id: 'menu-1' });
-    prismaMock.reactionRoleMenu.findUnique.mockResolvedValueOnce(null);
-
-    const client = {
-      guilds: {
-        cache: { get: mock(() => undefined) },
-        fetch: mock(async () => null),
-      },
-    } as unknown as Client;
-
-    await createReactionRoleMenu(client, 'guild-1', { channelId: 'channel-1', title: 'Couleurs', options: [{ label: 'Rouge', roleId: 'rouge' }], buttonMode: 'exclusive' });
-
-    expect(prismaMock.reactionRoleMenu.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ buttonMode: 'exclusive' }),
-    });
-  });
-
   test('une couleur inconnue retombe sur le gris', () => {
     expect(normalizeButtonStyle('arc-en-ciel')).toBe('secondary');
     expect(normalizeButtonStyle(undefined, 'danger')).toBe('danger');
     expect(normalizeButtonStyle('success')).toBe('success');
-  });
-
-  test('n’écrit en base que les couleurs de bouton connues', async () => {
-    prismaMock.reactionRoleMenu.create.mockResolvedValueOnce({ id: 'menu-1' });
-    prismaMock.reactionRoleMenu.findUnique.mockResolvedValueOnce(null);
-
-    const client = {
-      guilds: {
-        cache: { get: mock(() => undefined) },
-        fetch: mock(async () => null),
-      },
-    } as unknown as Client;
-
-    await createReactionRoleMenu(client, 'guild-1', {
-      channelId: 'channel-1',
-      title: 'Mes rôles',
-      options: [
-        { label: 'Annonces', roleId: 'role-1', style: 'arc-en-ciel' as never },
-        { label: 'Events', roleId: 'role-2', style: 'danger' },
-      ],
-    });
-
-    expect(prismaMock.reactionRoleMenu.create).toHaveBeenCalledWith({
-      data: {
-        guildId: 'guild-1',
-        channelId: 'channel-1',
-        title: 'Mes rôles',
-        buttonMode: 'toggle',
-        options: [
-          { label: 'Annonces', roleId: 'role-1' },
-          { label: 'Events', roleId: 'role-2', style: 'danger' },
-        ],
-      },
-    });
-  });
-});
-
-describe('suivi des menus publiés', () => {
-  /** Serveur dont le salon `salon-1` répond à la recherche du message par `fetchMessage`. */
-  function guildWithChannel(fetchMessage: () => Promise<unknown>, channel: unknown = undefined) {
-    const textChannel = channel === undefined ? { isTextBased: () => true, messages: { fetch: mock(fetchMessage) } } : channel;
-    return {
-      channels: { fetch: mock(async () => textChannel) },
-    } as never;
-  }
-
-  test('un message toujours en place est signalé comme publié', async () => {
-    const guild = guildWithChannel(async () => ({ id: 'message-1' }));
-    expect(await menuMessageStatus(guild, { channelId: 'salon-1', messageId: 'message-1' })).toBe('ok');
-  });
-
-  test('un menu jamais publié est signalé comme manquant', async () => {
-    const guild = guildWithChannel(async () => ({ id: 'message-1' }));
-    expect(await menuMessageStatus(guild, { channelId: 'salon-1', messageId: null })).toBe('missing');
-  });
-
-  test('un message supprimé sur Discord est signalé comme manquant', async () => {
-    const guild = guildWithChannel(async () => { throw Object.assign(new Error('Unknown Message'), { code: 10008 }); });
-    expect(await menuMessageStatus(guild, { channelId: 'salon-1', messageId: 'message-1' })).toBe('missing');
-  });
-
-  test('un salon supprimé rend le message manquant', async () => {
-    const guild = guildWithChannel(async () => ({}), null);
-    expect(await menuMessageStatus(guild, { channelId: 'salon-1', messageId: 'message-1' })).toBe('missing');
-  });
-
-  test('un salon que Discord ne connaît plus rend le message manquant', async () => {
-    const guild = {
-      channels: { fetch: mock(async () => { throw Object.assign(new Error('Unknown Channel'), { code: 10003 }); }) },
-    } as never;
-    expect(await menuMessageStatus(guild, { channelId: 'salon-1', messageId: 'message-1' })).toBe('missing');
-  });
-
-  test('une autre erreur (permission, panne) ne conclut pas à une disparition', async () => {
-    const guild = guildWithChannel(async () => { throw Object.assign(new Error('Missing Access'), { code: 50001 }); });
-    expect(await menuMessageStatus(guild, { channelId: 'salon-1', messageId: 'message-1' })).toBe('unknown');
   });
 
 });
@@ -768,24 +491,6 @@ describe('texte du message d’un menu', () => {
     expect(fallback.length).toBeGreaterThan(0);
   });
 
-  test('le texte reçu est nettoyé : espaces retirés, vide ramené à null, longueur bornée', () => {
-    expect(normalizeMenuDescription('  Salut  ')).toBe('Salut');
-    expect(normalizeMenuDescription('   ')).toBeNull();
-    expect(normalizeMenuDescription(42)).toBeNull();
-    expect(normalizeMenuDescription('a'.repeat(5000))).toHaveLength(1000);
-  });
-
-  test('le texte saisi est enregistré avec le menu', async () => {
-    prismaMock.reactionRoleMenu.create.mockResolvedValueOnce({ id: 'menu-1' });
-    prismaMock.reactionRoleMenu.findUnique.mockResolvedValueOnce(null);
-    const client = { guilds: { cache: { get: mock(() => undefined) }, fetch: mock(async () => null) } } as unknown as Client;
-
-    await createReactionRoleMenu(client, 'guild-1', { channelId: 'channel-1', title: 'Jeux', options: [{ label: 'LoL', roleId: 'lol' }], description: 'Choisis tes jeux' });
-
-    expect(prismaMock.reactionRoleMenu.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ description: 'Choisis tes jeux' }),
-    });
-  });
 });
 
 describe('nombre de membres sur les boutons', () => {
@@ -803,43 +508,6 @@ describe('nombre de membres sur les boutons', () => {
     expect(label.endsWith(' · 1234')).toBeTrue();
   });
 
-  test('l’option est enregistrée avec le menu', async () => {
-    prismaMock.reactionRoleMenu.create.mockResolvedValueOnce({ id: 'menu-1' });
-    prismaMock.reactionRoleMenu.findUnique.mockResolvedValueOnce(null);
-    const client = { guilds: { cache: { get: mock(() => undefined) }, fetch: mock(async () => null) } } as unknown as Client;
-
-    await createReactionRoleMenu(client, 'guild-1', { channelId: 'channel-1', title: 'Couleurs', options: [{ label: 'Rouge', roleId: 'rouge' }], buttonMode: 'exclusive', showCounts: true });
-
-    expect(prismaMock.reactionRoleMenu.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ showCounts: true }),
-    });
-  });
-});
-
-describe('couleur de la barre de l’embed', () => {
-  test('accepte une couleur hexadécimale, avec ou sans dièse, et la met en majuscules', () => {
-    expect(normalizeEmbedColor('#e74c3c')).toBe('#E74C3C');
-    expect(normalizeEmbedColor('2ecc71')).toBe('#2ECC71');
-  });
-
-  test('une valeur vide ou invalide remet la couleur par défaut (null)', () => {
-    expect(normalizeEmbedColor('')).toBeNull();
-    expect(normalizeEmbedColor('rouge')).toBeNull();
-    expect(normalizeEmbedColor('#12345')).toBeNull();
-    expect(normalizeEmbedColor(null)).toBeNull();
-  });
-
-  test('la couleur choisie est enregistrée avec le menu', async () => {
-    prismaMock.reactionRoleMenu.create.mockResolvedValueOnce({ id: 'menu-1' });
-    prismaMock.reactionRoleMenu.findUnique.mockResolvedValueOnce(null);
-    const client = { guilds: { cache: { get: mock(() => undefined) }, fetch: mock(async () => null) } } as unknown as Client;
-
-    await createReactionRoleMenu(client, 'guild-1', { channelId: 'channel-1', title: 'Couleurs', options: [{ label: 'Rouge', roleId: 'rouge' }], embedColor: '#E74C3C' });
-
-    expect(prismaMock.reactionRoleMenu.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ embedColor: '#E74C3C' }),
-    });
-  });
 });
 
 describe('message publié d’un menu', () => {

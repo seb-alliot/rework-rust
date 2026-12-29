@@ -10,7 +10,7 @@ use runique::{
 use super::{Said, answer, own_address};
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    communication::answers::{ask_bot, written_by},
+    communication::answers::written_by,
     visit::{
         member_visit::{OwnVisit, render_page},
         opened_page::OpenedPage,
@@ -91,16 +91,16 @@ pub async fn preview_cleanup(
     let found = async {
         let form = accepted::<SilentMembersCleanup>(&request, SilentMembersCleanup::NAME).await?;
         let aimed = json!({ "statuses": form.sent()["statuses"] });
-        ask_bot(&visit, Method::POST, "/ghost-members/prune/preview", &aimed).await
+        ghost_members::preview(&engine, &visit.member, &aimed).await
     };
-    let answer = match found.await {
-        Ok(answer) => answer,
+    let found = match found.await {
+        Ok(found) => found,
         Err(failure) => {
             let opened = OpenedPage::of(&visit, &request, PATH);
             return Ok(refused(&request, failure, &opened.address()).await);
         }
     };
-    let preview = CleanupPreview::of(answer, &visit.timezone(&engine).await?)?;
+    let preview = CleanupPreview::of(found, &visit.timezone(&engine).await?);
     Ok(render_page(request, PREVIEW, None, "preview", &preview))
 }
 
@@ -114,20 +114,22 @@ pub async fn remove_silent_members(
     let written = match ValidationForm::try_form(form, &request).await {
         Ok(form) => {
             let sent = form.into_form().sent();
-            ask_bot(&visit, Method::POST, "/ghost-members/prune", &sent).await
+            ghost_members::prune(&engine, &visit.member, &sent).await
         }
         Err(form) => Err(why_refused(form.forms())),
     };
-    let written = written.map(|answer| {
-        let count = |name: &str| answer[name].as_i64().unwrap_or_default().to_string();
-        let (done, failed) = (count("successCount"), count("failureCount"));
-        match answer["status"].as_str() {
-            Some("COMPLETED") => Said::Done(text_with("ghost_prune_done", &[("n", &done)])),
-            Some("PARTIAL") => {
-                let values = [("n", done.as_str()), ("f", failed.as_str())];
+    let written = written.map(|done| {
+        let (kicked, failed) = (
+            done.success_count.to_string(),
+            done.failure_count.to_string(),
+        );
+        match (done.success_count, done.failure_count) {
+            (0, _) => Said::Failed(text("ghost_prune_failed")),
+            (_, 0) => Said::Done(text_with("ghost_prune_done", &[("n", &kicked)])),
+            _ => {
+                let values = [("n", kicked.as_str()), ("f", failed.as_str())];
                 Said::Partly(text_with("ghost_prune_partial", &values))
             }
-            _ => Said::Failed(text("ghost_prune_failed")),
         }
     });
     answer(&engine, &visit, request, written).await

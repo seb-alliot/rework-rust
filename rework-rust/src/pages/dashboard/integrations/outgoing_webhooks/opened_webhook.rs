@@ -1,5 +1,5 @@
 //! A webhook in the list, and the one opened.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

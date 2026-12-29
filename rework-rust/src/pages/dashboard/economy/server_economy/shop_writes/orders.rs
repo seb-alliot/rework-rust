@@ -1,4 +1,4 @@
-//! The orders of the shop: the bot decides on them, and delivers them on Discord.
+//! The orders of the shop that wait for the staff.
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -7,17 +7,16 @@ use runique::{
     },
 };
 
-use crate::{
-    shop::explained,
-    writes::{Then, answer},
-};
-use base_web::response::Failure;
+use super::changed;
+use crate::writes::{Then, answer};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     economy::page_writes::{Said, sent_form_values},
     visit::member_visit::{OwnVisit, Visit},
 };
-use guild_economy::formulaires::OrderRefusal;
-use tools::{answers::refusal_texts, forms::htmx_forms::check_action};
+use guild_core::access::Own;
+use guild_economy::{formulaires::OrderRefusal, shop::orders};
+use tools::{answers::route_answers::path_with, forms::htmx_forms::check_action};
 
 /// `POST /economy/boutique/orders/{order_id}/approve`
 pub async fn approve_order(
@@ -51,17 +50,9 @@ async fn decide(
     approves: bool,
     reason: Value,
 ) -> Result<(), Failure> {
-    let order = request.get_path("order_id").unwrap_or_default();
-    let path = format!(
-        "/api/shop-admin/{}/orders/{}/decide",
-        visit.guild_id(),
-        urlencoding::encode(order)
-    );
-    let body = json!({ "approve": approves, "reason": reason });
-    let decided = visit.send_to_bot_at(Method::POST, &path, &body).await;
-    decided.map(drop).map_err(|refusal| {
-        refusal_texts::refused_saying(refusal, |refusal| {
-            explained(&refusal_texts::refusal_text(refusal))
-        })
-    })
+    let member = Own(visit.member.clone());
+    let order = path_with("order_id", request.get_path("order_id").unwrap_or_default())?;
+    let body = JsonBody(json!({ "approve": approves, "reason": reason }));
+    let decided = changed(orders::decide(visit.engine(), member, order, body));
+    decided.await.map(drop)
 }

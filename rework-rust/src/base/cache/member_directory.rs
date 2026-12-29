@@ -27,8 +27,8 @@ pub struct ServerTag {
     pub badge_url: Option<String>,
 }
 
-/// A member as the bot last saw them. It also writes `isBot`, `joinedAt` and
-/// `roles`, which nothing here reads.
+/// A member as the bot last saw them. It also writes `isBot` and `joinedAt`, which
+/// nothing here reads.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DirectoryMember {
@@ -42,6 +42,9 @@ pub struct DirectoryMember {
     pub boosting_since: Option<String>,
     /// Those who left are kept, to be named still.
     pub on_server: bool,
+    /// Without the one everybody has.
+    #[serde(default)]
+    pub roles: Vec<String>,
 }
 
 impl DirectoryMember {
@@ -150,6 +153,28 @@ pub async fn live(engine: &AEngine, guild_id: &str) -> Live {
             .collect(),
         bots,
     }
+}
+
+/// How many members are in each voice channel at this moment, by channel; nothing
+/// while the bot is stopped.
+pub async fn sizes_of_voice_channels(engine: &AEngine, guild_id: &str) -> HashMap<String, usize> {
+    let Some(mut redis) = shared_redis(engine) else {
+        return HashMap::new();
+    };
+    let key = format!("discord-voice:{guild_id}");
+    let written: RedisResult<HashMap<String, String>> = redis.hgetall(key).await;
+    let mut sizes = HashMap::new();
+    match written {
+        Ok(places) => {
+            for (user_id, channel_id) in places {
+                if user_id != MARKER {
+                    *sizes.entry(channel_id).or_default() += 1;
+                }
+            }
+        }
+        Err(error) => tracing::warn!(%error, guild_id, "salons vocaux occupés illisibles"),
+    }
+    sizes
 }
 
 /// The `wanted` fields of a hash, in one call. Without Redis, none is found.

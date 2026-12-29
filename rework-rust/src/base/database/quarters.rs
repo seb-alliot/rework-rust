@@ -2,7 +2,7 @@
 //! PostgreSQL: it doesn't know every name we accept. The database counts by
 //! quarter of an hour in UTC. Every time zone is so many quarters away from
 //! UTC, so a whole quarter falls in the same hour of the reader.
-use chrono::DateTime;
+use runique::chrono::DateTime;
 use runique::prelude::*;
 use sea_query::{ExprTrait, Func};
 

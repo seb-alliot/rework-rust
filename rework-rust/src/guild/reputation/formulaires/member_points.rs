@@ -1,5 +1,5 @@
 //! The points of one member: `POST /dashboard/{guild_id}/reputation/adjustments` and
-//! `…/reset/member`. The bot writes them, and gives and takes the roles that go with them.
+//! `…/reset/member`.
 use runique::prelude::{
     serde_json::{Value, json},
     *,
@@ -25,7 +25,7 @@ impl PointsAdjustment {
     pub const NAME: &'static str = "points_adjustment";
     const REMOVES: &'static str = "remove";
 
-    /// What the bot reads for the member `user_id`: the points are under 0 to take
+    /// What the route reads for the member `user_id`: the points are under 0 to take
     /// some.
     pub fn body_for(&self, user_id: &str) -> Value {
         let points = field_text(&self.form, "amount").parse::<i64>().unwrap_or(0);

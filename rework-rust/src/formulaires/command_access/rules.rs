@@ -100,18 +100,17 @@ pub async fn of_server(db: &ADb, guild_id: &str) -> Result<Vec<Rule>, DbErr> {
         .into_tuple()
         .one(db)
         .await?;
-    let saved = saved.flatten();
-    Ok(saved
-        .as_ref()
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(Rule::read)
-        .collect())
+    Ok(saved.flatten().as_ref().map(rules_in).unwrap_or_default())
+}
+
+/// The rules of `list`, without the entries that make no sense.
+pub fn rules_in(list: &Value) -> Vec<Rule> {
+    let entries = list.as_array().into_iter().flatten();
+    entries.filter_map(Rule::read).collect()
 }
 
 /// Saves the rules, on a server that may never have saved any setting.
-pub async fn save(db: &ADb, guild_id: &str, rules: &[Rule]) -> Result<(), DbErr> {
+pub async fn save<C: ConnectionTrait>(db: &C, guild_id: &str, rules: &[Rule]) -> Result<(), DbErr> {
     let rules = serde_json::to_value(rules).map_err(|error| DbErr::Json(error.to_string()))?;
     let row = settings::ActiveModel {
         guild_id: Set(guild_id.to_string()),

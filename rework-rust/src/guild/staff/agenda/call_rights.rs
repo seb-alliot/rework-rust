@@ -1,9 +1,9 @@
 //! `/api/dashboard/guilds/{guild_id}/calls/config`: who may plan a call of the
 //! staff, everyone or some roles and members only.
 use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use crate::record_write;
+use crate::{record_write, refused};
 use base_bot::told::live_updates;
 use base_database::db::create_or_change;
 use base_discord::server_content::server;
@@ -73,25 +73,11 @@ pub async fn read(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let guild_id = member.guild_id.as_str();
-    let user_id = member.session.user_id.as_str();
     let config = search!(Entity => GuildId eq guild_id)
         .first(&engine.db)
         .await?;
 
-    let can_create = match config.as_ref() {
-        _ if member.access.can_manage_settings() => true,
-        None => true,
-        Some(config) if config.mode.db_value() == EVERYONE => true,
-        Some(config) => {
-            lists(&config.allowed_user_ids, user_id) || {
-                let me = server::member(guild_id, user_id).await?;
-                (*me).as_ref().is_some_and(|me| {
-                    me.role_ids()
-                        .any(|role| lists(&config.allowed_role_ids, role))
-                })
-            }
-        }
-    };
+    let can_create = may_plan(&member, config.as_ref()).await?;
     let config = config
         .as_ref()
         .map_or_else(|| ShownCallRights::usual(guild_id), ShownCallRights::from);
@@ -100,6 +86,37 @@ pub async fn read(
         can_create: Some(can_create),
     };
     Ok(Json(answer).into_response())
+}
+
+/// Whether the member may plan a call, under the rule `config` of the server.
+async fn may_plan(member: &InGuild, config: Option<&config::Model>) -> Result<bool, Failure> {
+    let Some(config) = config else {
+        return Ok(true);
+    };
+    let user_id = member.session.user_id.as_str();
+    if member.access.can_manage_settings()
+        || config.mode.db_value() == EVERYONE
+        || lists(&config.allowed_user_ids, user_id)
+    {
+        return Ok(true);
+    }
+    let me = server::member(&member.guild_id, user_id).await?;
+    Ok((*me).as_ref().is_some_and(|me| {
+        me.role_ids()
+            .any(|role| lists(&config.allowed_role_ids, role))
+    }))
+}
+
+/// Refuses who may not plan a call.
+pub(super) async fn enter_to_plan(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    let config = search!(Entity => GuildId eq member.guild_id.as_str())
+        .first(db)
+        .await?;
+    if may_plan(member, config.as_ref()).await? {
+        Ok(())
+    } else {
+        Err(refused(StatusCode::FORBIDDEN, "api.call_plan_refused"))
+    }
 }
 
 /// `POST /calls/config`: `{ mode, allowedRoleIds, allowedUserIds }`; a list

@@ -1,4 +1,4 @@
-import { Client, EmbedBuilder, ChannelType, CategoryChannel, type Guild, type GuildMember, type Role } from 'discord.js';
+import { Client, EmbedBuilder, type Guild, type GuildMember, type Role } from 'discord.js';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
 import { pushAudit, broadcastDashboardStateChange } from '../../api/shared.js';
@@ -6,33 +6,12 @@ import { getClient } from '../../utils/client.js';
 import type { ClanMemberContribution } from '@prisma/client';
 import { MAX_CLAN_SEASON_POINTS } from '@kotbo/shared';
 import { isModuleEnabled } from '../core/moduleGate.js';
+import { clanTasks } from './clanTasks.js';
 import { queueClanPointsFeed, type ClanPointsFeedGroup } from './clanPointsFeedService.js';
 import * as m from '../../lib/paraglide/messages.js';
 import { resolveGuildLocale } from '../../utils/i18n.js';
 
-export type ClanTaskType = 'distribute' | 'clear' | 'dedupe' | 'rebalance';
-
-export const clanTasks = new Map<string, { type: ClanTaskType; processed: number; total: number }>();
-
-/**
- * Refus d'une opération de masse quand une autre tourne déjà.
- *
- * Le message nomme la tâche en cours et son avancement : sans ça, un refus sec
- * ressemble à une panne, alors qu'il suffit d'attendre.
- */
-export function busyTaskError(guildId: string): Error {
-  const task = clanTasks.get(guildId);
-  const label = task?.type === 'distribute' ? 'la distribution des clans'
-    : task?.type === 'dedupe' ? 'le nettoyage des clans multiples'
-      : task?.type === 'rebalance' ? 'le rééquilibrage des clans'
-        : 'le retrait des rôles de clan';
-  const progress = task && task.total > 0 ? ` (${task.processed}/${task.total})` : '';
-
-  return new Error(
-    `Impossible de lancer cette opération : ${label}${progress} est encore en cours sur ce serveur. `
-    + 'Sa progression est affichée sur le Dashboard, réessayez une fois terminée.'
-  );
-}
+export { clanTasks };
 
 // ─── Balise de champion sur la catégorie QG ──────────────────────────────────
 // Format unifié : « <nom de base> [🏆 CHAMPION · <bonus>] ». La balise est
@@ -351,7 +330,7 @@ export function buildCategoryName(currentName: string, isWinner: boolean, reward
  * des centaines de fois pour une barre de progression. On prévient donc au
  * rythme de l'oeil, et systématiquement à la fin.
  */
-export const CLAN_TASK_PROGRESS_INTERVAL_MS = 2_000;
+const CLAN_TASK_PROGRESS_INTERVAL_MS = 2_000;
 
 export async function runDistribution(guildId: string, client: Client, initiatorName: string): Promise<string> {
   // Le verrou est posé avant le premier `await`. La préparation (lecture des
@@ -359,10 +338,7 @@ export async function runDistribution(guildId: string, client: Client, initiator
   // sur un gros serveur : en le posant après, deux clics rapprochés - ou deux
   // administrateurs - franchissaient tous les deux le test et lançaient deux
   // distributions concurrentes sur les mêmes membres.
-  if (clanTasks.has(guildId)) {
-    throw busyTaskError(guildId);
-  }
-  clanTasks.set(guildId, { type: 'distribute', processed: 0, total: 0 });
+  await clanTasks.claim(guildId, 'distribute');
 
   let targetList: GuildMember[];
   let assignableClans: { roleId: string; count: number }[];
@@ -599,10 +575,7 @@ async function removeRoleMemberByMember(guild: Guild, roleId: string, reason: st
 
 export async function runClear(guildId: string, client: Client, initiatorName: string): Promise<string> {
   // Même verrou anticipé que pour la distribution : voir le commentaire là-bas.
-  if (clanTasks.has(guildId)) {
-    throw busyTaskError(guildId);
-  }
-  clanTasks.set(guildId, { type: 'clear', processed: 0, total: 0 });
+  await clanTasks.claim(guildId, 'clear');
 
   let clans: { id: string; name: string; roleId: string }[];
   let discordGuild: Guild;
@@ -690,48 +663,6 @@ export async function runClear(guildId: string, client: Client, initiatorName: s
 }
 
 /**
- * Retire la balise de champion des catégories QG.
- *
- * Utilisée par la réinitialisation totale, qui supprime les clans en base :
- * sinon un QG reste décoré du trophée d'une saison qui n'existe plus. Les rôles
- * des membres ne sont volontairement pas touchés - remettre les compteurs à zéro
- * n'a pas à défaire l'appartenance des gens à leur clan. Les clans sont passés
- * en paramètre, la base étant vidée dans la foulée.
- */
-export async function runClanArtifactCleanup(
-  guildId: string,
-  client: Client,
-  clans: { generalChannelId: string | null }[],
-  initiatorName: string
-): Promise<void> {
-  if (clans.length === 0) return;
-
-  const discordGuild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
-  if (!discordGuild) return;
-
-  const resetLocale = await resolveGuildLocale(guildId, discordGuild.preferredLocale);
-  logger.info('ClanService', `Nettoyage des balises de champion sur "${discordGuild.name}" par ${initiatorName}`);
-
-  for (const clan of clans) {
-    if (!clan.generalChannelId) continue;
-
-    const channel = discordGuild.channels.cache.get(clan.generalChannelId)
-      || await discordGuild.channels.fetch(clan.generalChannelId).catch(() => null);
-    const category = channel?.parent?.type === ChannelType.GuildCategory
-      ? channel.parent as CategoryChannel
-      : null;
-    if (!category) continue;
-
-    const targetName = stripTrophyTag(category.name);
-    if (category.name !== targetName) {
-      await category.setName(targetName, m.x3_clan_reset_reason({}, { locale: resetLocale })).catch((err) => {
-        logger.warn('ClanService', `Impossible de renommer la catégorie ${category.name}:`, err);
-      });
-    }
-  }
-}
-
-/**
  * Répare les membres qui portent plusieurs rôles de clan.
  *
  * La sécurité de clan unique est **réactive** : elle se déclenche à l'ajout d'un
@@ -745,10 +676,7 @@ export async function runClanArtifactCleanup(
  * vers le clan conservé.
  */
 export async function runDeduplicate(guildId: string, client: Client, initiatorName: string): Promise<string> {
-  if (clanTasks.has(guildId)) {
-    throw busyTaskError(guildId);
-  }
-  clanTasks.set(guildId, { type: 'dedupe', processed: 0, total: 0 });
+  await clanTasks.claim(guildId, 'dedupe');
 
   let duplicates: { member: GuildMember; clanIds: string[] }[];
   let discordGuild: Guild;
@@ -1166,7 +1094,7 @@ export async function awardClanPointsOnBoost(guildId: string, member: GuildMembe
  * rollback comme l'historique les recalculent depuis ces lignes. Déplacer une
  * contribution passée d'un clan à l'autre réécrirait un palmarès.
  */
-export async function migrateContributions(
+async function migrateContributions(
   guildId: string,
   userId: string,
   sourceClanId: string,

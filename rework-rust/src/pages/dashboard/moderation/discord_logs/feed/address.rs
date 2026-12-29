@@ -1,6 +1,6 @@
 //! What is shown is all in the address of the page: its links are the same address
 //! with one thing changed.
-use chrono::NaiveDate;
+use runique::chrono::NaiveDate;
 use runique::prelude::*;
 
 use super::presets;

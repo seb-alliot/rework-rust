@@ -38,27 +38,11 @@ interface OpenverseImage {
 }
 
 const text = (value: unknown, max = 200) => (typeof value === 'string' ? value.slice(0, max) : '');
-const size = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
 async function openverse(url: URL): Promise<unknown> {
   const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(10_000) }).catch(() => null);
   if (!res?.ok) throw new SiteAdminError('stock_unavailable', 502);
   return res.json();
-}
-
-export async function searchStockImages(query: string, page = 1): Promise<StockImage[]> {
-  const q = query.trim().slice(0, 100);
-  if (!q) return [];
-  const url = new URL(OPENVERSE);
-  url.searchParams.set('q', q);
-  url.searchParams.set('license', FREE_LICENSES.join(','));
-  url.searchParams.set('mature', 'false');
-  url.searchParams.set('page_size', '24');
-  url.searchParams.set('page', String(Math.min(10, Math.max(1, Math.floor(page)))));
-  const data = (await openverse(url)) as { results?: OpenverseImage[] };
-  return (data.results ?? [])
-    .filter((r) => typeof r.id === 'string' && ID.test(r.id) && text(r.thumbnail).startsWith('https://'))
-    .map((r) => ({ id: r.id as string, title: text(r.title), thumb: text(r.thumbnail, 500), creator: text(r.creator, 120) || null, width: size(r.width), height: size(r.height) }));
 }
 
 /** Télécharge en suivant au plus trois redirections, chacune contrôlée. */

@@ -1,5 +1,5 @@
 //! The home of the cell: its figures, its doors and its accesses.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
@@ -64,7 +64,7 @@ pub(super) struct Cell<'a> {
     panel: Option<Panel<'a>>,
     /// What the cell words for itself.
     pub(super) custom: Option<OwnWords<'a>>,
-    /// For the owner of the server; `None` when the bot keeps them from the member.
+    /// For the owner of the server; `None` when they are kept from the member.
     settings: Option<Settings<'a>>,
     /// For who writes in the cases.
     new_case: Option<NewCase<'a>>,
@@ -80,7 +80,7 @@ pub(super) struct Choice {
     pub(super) label: String,
 }
 
-/// What the page knows of the cell once the bot answered.
+/// What the page knows of the cell once its routes answered.
 pub(super) struct Known<'a> {
     pub(super) status: &'a Status,
     pub(super) answers: &'a CellAnswers,

@@ -28,5 +28,3 @@ guild_staff_server.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true

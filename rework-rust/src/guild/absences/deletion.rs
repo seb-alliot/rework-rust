@@ -10,7 +10,7 @@ use guild_core::{access::Own, features::sections::Sections, network::data_server
 
 #[derive(Deserialize)]
 pub struct AbsenceInPath {
-    absence_id: String,
+    pub absence_id: String,
 }
 
 pub async fn remove(

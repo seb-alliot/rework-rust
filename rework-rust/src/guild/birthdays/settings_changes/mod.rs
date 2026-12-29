@@ -1,12 +1,11 @@
 //! `PATCH /birthdays/config`, and what the page of the birthdays sends: how they are
 //! celebrated, by the rules of `formulaires::birthdays::BirthdaySettings`. When the
-//! calendar leaves a channel where it is posted, the bot takes the whole request:
-//! it removes the message left behind.
+//! calendar leaves a channel where it is posted, the message left behind is removed.
 mod sent_settings;
 
 use runique::prelude::Serialize;
+use runique::sea_orm::TransactionTrait;
 use runique::{
-    axum::{body::Body, http},
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
@@ -14,20 +13,19 @@ use runique::{
     },
     translation::{t, tf},
 };
-use sea_orm::TransactionTrait;
 
 use super::{BIRTHDAYS, ShownSettings, role_manageable, settings as shown};
 use crate::formulaires::BirthdaySettings;
-use base_bot::relay::forward_to_bot;
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
-use base_discord::{rights::bot_rights, server_content::server};
-use base_web::{request::json_and_request, response::Failure};
+use base_discord::{requests::messages, rights::bot_rights, server_content::server};
+use base_web::{request::JsonBody, response::Failure};
 use entities_community_life::birthday_config as config;
 use form_shared::{camel_case, save_in_row};
 use guild_core::{access::InGuild, features::sections::Sections, journal, network::data_server};
-use sent_settings::{CALENDAR_CHANNEL, changes_in, check, leaves_a_calendar};
+use sent_settings::{CALENDAR_CHANNEL, check, left_behind};
 
+pub(crate) use sent_settings::changes_in;
 pub use sent_settings::why_refused;
 
 /// A refusal with the text `key` and, for the page to say it its own way, the
@@ -44,6 +42,16 @@ fn bad_request(key: &str) -> Failure {
         StatusCode::BAD_REQUEST,
         json!({ "error": why, "code": code }),
     )
+}
+
+/// Removes the calendar left in a channel, which nobody would draw again. Already gone,
+/// or closed to the bot, it changes nothing to the settings.
+async fn remove_left(calendar: Option<(String, String)>) {
+    if let Some((channel_id, message_id)) = calendar
+        && let Err(error) = messages::remove(&channel_id, &message_id, "").await
+    {
+        tracing::warn!(%error, channel_id, "ancien calendrier des anniversaires non retiré");
+    }
 }
 
 /// Tells the journal and the bot.
@@ -99,14 +107,12 @@ fn told(saved: &config::Model) -> String {
     )
 }
 
-/// Saves the settings the page `sent`, one of its tabs. `to_bot` makes the request the
-/// bot takes when the calendar leaves a channel.
+/// Saves the settings the page `sent`, one of its tabs.
 pub async fn save_sent(
     engine: &AEngine,
     member: &InGuild,
     mut sent: BirthdaySettings,
     request: &Page,
-    to_bot: impl FnOnce(&Value) -> http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
@@ -116,28 +122,27 @@ pub async fn save_sent(
         sent.forms_mut(),
         BirthdaySettings::NAME,
         "guild_id",
-        &data_id,
+        guild_id,
     );
-    if sent.id_saved(CALENDAR_CHANNEL).is_some() {
+    let (before, asked, bot) = tokio::join!(
+        search!(config::Entity => GuildId eq guild_id).first(db),
+        server::server(guild_id),
+        bot_rights::on_server(guild_id),
+    );
+    let before = before?;
+    let mut left = None;
+    if let Some(channel_id) = sent.id_saved(CALENDAR_CHANNEL) {
         // Without its key, the calendar is drawn again at the bot's next round.
         sent.add_value("calendar_key", "");
+        left = left_behind(before.as_ref(), channel_id.as_deref());
+        if left.is_some() {
+            sent.add_value("calendar_message_id", "");
+        }
     }
     let form = match ValidationForm::try_form(sent, request).await {
         Ok(form) => form,
         Err(form) => return Err(why_refused(&form)),
     };
-    let (before, asked, bot) = tokio::join!(
-        search!(config::Entity => GuildId eq data_id.as_str()).first(db),
-        server::server(guild_id),
-        bot_rights::on_server(guild_id),
-    );
-    let before = before?;
-    if let Some(channel_id) = form.id_saved(CALENDAR_CHANNEL)
-        && leaves_a_calendar(before.as_ref(), channel_id.as_deref())
-    {
-        return Ok(forward_to_bot(to_bot(&form.body())).await);
-    }
-
     let asked = asked.ok();
     let server = asked.as_deref().and_then(Option::as_ref);
     let named = |name: &str| form.id_saved(name).flatten();
@@ -146,18 +151,19 @@ pub async fn save_sent(
     // `save` changes a row: it is made for a server that never saved any.
     let transaction = db.begin().await?;
     let row = config::ActiveModel {
-        guild_id: Set(data_id.clone()),
+        guild_id: Set(guild_id.to_string()),
         ..Default::default()
     };
     let before = create_or_change(&transaction, row, &[config::Column::GuildId]).await?;
     if let Err(form) = Box::pin(form.save(&transaction)).await {
         return Err(why_refused(&form));
     }
-    let saved = config::Entity::find_by_id(data_id)
+    let saved = config::Entity::find_by_id(guild_id.to_string())
         .one(&transaction)
         .await?
         .unwrap_or(before);
     transaction.commit().await?;
+    remove_left(left).await;
     finish(engine, member, &saved).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }
@@ -173,29 +179,19 @@ pub struct ChangedSettings<'a> {
 pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
-    request: http::Request<Body>,
+    JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
     Sections::of(db, &member, BIRTHDAYS).await?;
-    let (sent, request) = match json_and_request(request).await {
-        Ok(read) => read,
-        Err(refusal) => return Ok(refusal),
-    };
     let mut changes = changes_in(&sent)?;
     let data_id = data_server(db, guild_id).await;
     let (before, asked, bot) = tokio::join!(
-        search!(config::Entity => GuildId eq data_id.as_str()).first(db),
+        search!(config::Entity => GuildId eq guild_id).first(db),
         server::server(guild_id),
         bot_rights::on_server(guild_id),
     );
     let before = before?;
-    if let Some(channel_id) = changes.calendar_channel_id.try_as_ref()
-        && leaves_a_calendar(before.as_ref(), channel_id.as_deref())
-    {
-        return Ok(forward_to_bot(request).await);
-    }
-
     let asked = asked.ok();
     let server = asked.as_deref().and_then(Option::as_ref);
     let named = |name: &str| {
@@ -209,8 +205,16 @@ pub async fn save_settings(
         // Without its key, the calendar is drawn again at the bot's next round.
         changes.calendar_key = Set(None);
     }
-    changes.guild_id = Set(data_id);
+    let left = changes
+        .calendar_channel_id
+        .try_as_ref()
+        .and_then(|channel_id| left_behind(before.as_ref(), channel_id.as_deref()));
+    if left.is_some() {
+        changes.calendar_message_id = Set(None);
+    }
+    changes.guild_id = Set(guild_id.to_string());
     let saved = create_or_change(db, changes, &[config::Column::GuildId]).await?;
+    remove_left(left).await;
 
     finish(&engine, &member, &saved).await;
     let role_manageable = role_manageable(saved.role_id.as_deref(), server, bot.as_ref());

@@ -1,5 +1,5 @@
-//! What is written from the page of the tickets. The bot does what Discord has to hear
-//! of; the rest is written here. Each route checks by itself who may write.
+//! What is written from the page of the tickets. The bot holds the keys of what a server
+//! connects; the rest is done here. Each route checks by itself who may write.
 mod articles;
 mod connections;
 mod foreign_tickets;
@@ -12,12 +12,9 @@ use runique::{axum::http::Uri, http::request::Request as Page, prelude::*, succe
 
 use super::{CONTENT, NAME, PATH, Tab, show};
 use base_web::response::Failure;
-use dashboard_frame::{
-    staff::answers::encoded,
-    visit::{
-        member_visit::{Visit, render_page},
-        opened_page::OpenedPage,
-    },
+use dashboard_frame::visit::{
+    member_visit::{Visit, render_page},
+    opened_page::OpenedPage,
 };
 use tools::{
     forms::htmx_forms::{is_from_htmx, leaving_for, moved_to, refused, with_failure_message},
@@ -101,10 +98,3 @@ async fn answer(
     let shown = shown.await?;
     Ok(shown.unwrap_or_else(|| StatusCode::NOT_FOUND.into_response()))
 }
-
-/// Where the bot takes what is done with the ticket of the address.
-fn to_bot(request: &Page, deed: &str) -> String {
-    format!("/tickets/{}/{deed}", encoded(request, "ticket_id"))
-}
-
-// Who may not open a ticket, and the transcripts.

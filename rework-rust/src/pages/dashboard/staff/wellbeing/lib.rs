@@ -101,9 +101,9 @@ pub struct Asked {
 struct WellbeingPage<'a> {
     is_off: bool,
     module: PageModule,
-    /// The bot didn't say where the cell stands.
+    /// Where the cell stands couldn't be read.
     has_failed: bool,
-    /// `None` too for who the bot keeps out of it.
+    /// `None` too for who is kept out of it.
     cell: Option<Cell<'a>>,
     text: Texts,
 }

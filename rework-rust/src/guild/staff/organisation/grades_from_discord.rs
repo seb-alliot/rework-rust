@@ -4,8 +4,8 @@
 mod written_grades;
 
 use runique::prelude::serde_json::json;
+use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
-use sea_orm::TransactionTrait;
 
 use base_cache::shared_with_bot::{keep, kept};
 use base_database::{db::read_column, redis_db::shared_redis};
@@ -135,7 +135,7 @@ async fn bring_up_to_date(db: &ADb, guild_id: &str, data_id: &str) -> Result<(),
             .map(|(line, pole_id)| (line.as_str(), pole_id.as_str()))
             .collect();
         let written = |change: &&Change| written.contains(&(change.line, change.pole_id));
-        record(&transaction, data_id, changes.iter().filter(written)).await?;
+        record(&transaction, guild_id, changes.iter().filter(written)).await?;
     }
     transaction.commit().await
 }
@@ -149,10 +149,11 @@ fn changes_to_make<'a>(
     places: &'a [Place],
 ) -> Vec<Change<'a>> {
     // The first one of a name is the highest.
-    let mut levels: HashMap<(&str, &str), i32> = HashMap::new();
-    for (pole_id, name, _, level) in grades {
+    let mut known: HashMap<(&str, &str), (i32, Option<&str>)> = HashMap::new();
+    for (pole_id, name, role_id, level) in grades {
         if let Some(pole_id) = pole_id.as_deref() {
-            levels.entry((pole_id, name)).or_insert(*level);
+            let of_name = known.entry((pole_id, name));
+            of_name.or_insert((*level, role_id.as_deref()));
         }
     }
     let mut place_of: HashMap<(&str, &str), (&str, &str)> = HashMap::new();
@@ -174,10 +175,15 @@ fn changes_to_make<'a>(
                 continue;
             }
             let place = place_of.get(&(line.as_str(), pole_id)).copied();
-            // A higher grade set by hand is kept.
-            if place.is_some_and(|(_, current)| {
-                current == name || *level <= levels.get(&(pole_id, current)).copied().unwrap_or(0)
-            }) {
+            // A higher grade set by hand is kept, unless it stands for a role they lost.
+            let is_kept = |current: &str| {
+                let (current, role_id) = known.get(&(pole_id, current))?;
+                let is_lost = role_id.is_some_and(|role_id| !held.contains(role_id));
+                Some(!is_lost && level <= current)
+            };
+            if place
+                .is_some_and(|(_, current)| current == name || is_kept(current).unwrap_or(false))
+            {
                 continue;
             }
             changes.push(Change {

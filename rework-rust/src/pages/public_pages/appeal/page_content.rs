@@ -1,11 +1,11 @@
 //! What the page shows of the appeals of a server: one state at a time, told apart in the
 //! order of the Svelte page.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::{serde_json::Value, *};
 
 use super::{
     Visitor,
-    bot_answers::{Appeals, Eligibility, Sanction, SavedForm, Viewer},
+    answers::{Appeals, Eligibility, Sanction, SavedForm, Viewer},
     shown_parts::{Head, Message, ShownForm, ShownSanction, messages_of},
 };
 use tools::writing::{

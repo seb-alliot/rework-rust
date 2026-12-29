@@ -11,12 +11,12 @@ use tools::{
     writing::translated_texts::{text, text_with},
 };
 
-/// What a network holds, before the bot says it.
+/// What a network holds, before it is read.
 pub(super) const USUAL_SIZE: usize = 5;
 
 const MAIN: &str = "PRIMARY";
 
-/// `/billing/network`, as the bot answers it.
+/// What `guild_core::network::reading` answers.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Answer {

@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::{
-    bot_answers::{LatestAppeal, Sanction, SavedForm, SavedMessage},
+    answers::{LatestAppeal, Sanction, SavedForm, SavedMessage},
     page_content::ZONE,
 };
 use crate::questions::{Question, look_of, questions_of};

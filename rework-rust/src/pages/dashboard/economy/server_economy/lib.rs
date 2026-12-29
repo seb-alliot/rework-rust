@@ -77,7 +77,7 @@ impl Asked {
     /// What follows the `?` of the address of the list.
     fn search(&self) -> String {
         if let Some(kind) = &self.kind {
-            return format!("kind={}", urlencoding::encode(kind));
+            return format!("kind={}", runique::urlencoding::encode(kind));
         }
         players::search_of(
             self.q.as_deref().unwrap_or_default(),

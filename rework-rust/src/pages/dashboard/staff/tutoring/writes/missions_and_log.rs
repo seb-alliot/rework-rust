@@ -4,18 +4,15 @@ use runique::{
     prelude::{serde_json::json, *},
 };
 
-use super::{address_of, answer, at_bot, tutoring_in};
+use super::{address_of, answer, tutoring_in};
 use crate::{answer::PeriodAnswer, period};
 use base_web::{request::JsonBody, response::Failure};
-use dashboard_frame::{
-    staff::answers::{answer_of_write, from_bot},
-    visit::member_visit::OwnVisit,
-};
+use dashboard_frame::{staff::answers::answer_of_write, visit::member_visit::OwnVisit};
 use guild_core::access::Own;
 use guild_doing_lists::cards;
 use guild_tutoring::{
     formulaires::{LogbookEntry, NewMission, TutorReport},
-    tutoring_changes,
+    tutoring_changes, tutoring_steps,
 };
 use tools::{
     answers::route_answers::{path_of, path_with},
@@ -126,8 +123,12 @@ pub async fn add_report(
             return Ok(refused(&request, failure, &address_of(&visit, &id)).await);
         }
     };
-    let path = format!("{}/reports", at_bot(&id));
-    let added = visit.send_to_bot(Method::POST, &path, &form.body()).await;
+    let body = JsonBody(form.body());
+    let added = answer_of_write(async {
+        let own = Own(visit.member.clone());
+        tutoring_steps::add_report(visit.engine(), own, path_with("period_id", &id)?, body).await
+    })
+    .await;
     let said = Some("tu_report_saved");
-    answer(&engine, &visit, request, &id, added.map_err(from_bot), said).await
+    answer(&engine, &visit, request, &id, added, said).await
 }

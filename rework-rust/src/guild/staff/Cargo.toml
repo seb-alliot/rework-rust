@@ -10,16 +10,19 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
+base_auth.workspace = true
 base_bot.workspace = true
 base_cache.workspace = true
 base_database.workspace = true
 base_discord.workspace = true
 base_discord_people.workspace = true
+base_scheduling.workspace = true
 base_security.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 entities_sanctions.workspace = true
 entities_servers.workspace = true
+entities_settings.workspace = true
 entities_support.workspace = true
 entities_team.workspace = true
 entities_wrapped_recaps.workspace = true
@@ -27,9 +30,9 @@ form_shared.workspace = true
 guild_core.workspace = true
 guild_doing_lists.workspace = true
 guild_members.workspace = true
+guild_staff_file.workspace = true
 guild_tutoring.workspace = true
+member_notifications.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true

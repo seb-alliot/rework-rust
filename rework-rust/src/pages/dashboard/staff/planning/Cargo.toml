@@ -10,12 +10,12 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base_bot.workspace = true
 base_web.workspace = true
 dashboard_frame.workspace = true
 forms_planning.workspace = true
 guild_absences.workspace = true
 guild_core.workspace = true
+guild_events.workspace = true
 guild_planning_reminders.workspace = true
 guild_staff.workspace = true
 list_pins.workspace = true
@@ -24,6 +24,3 @@ tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true
-urlencoding.workspace = true

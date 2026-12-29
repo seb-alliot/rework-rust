@@ -35,7 +35,4 @@ rank_card_catalogue.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true
 reqwest.workspace = true
-urlencoding.workspace = true

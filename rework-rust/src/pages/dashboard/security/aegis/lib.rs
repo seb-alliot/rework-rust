@@ -75,10 +75,10 @@ impl Asked {
     fn address(&self, guild_id: &str) -> String {
         let here = link_to(guild_id, PATH);
         let sub = self.sub.as_deref().unwrap_or_default();
-        let sub = urlencoding::encode(sub);
+        let sub = runique::urlencoding::encode(sub);
         match &self.status {
             Some(status) => {
-                let status = urlencoding::encode(status);
+                let status = runique::urlencoding::encode(status);
                 format!("{here}?sub={sub}&status={status}")
             }
             None => format!("{here}?sub={sub}"),

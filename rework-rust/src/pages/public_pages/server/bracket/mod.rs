@@ -4,13 +4,18 @@
 mod bot_answers;
 mod followed;
 
-use runique::{axum::extract::Request, prelude::*};
+use runique::{
+    axum::extract::Request,
+    prelude::{serde_json::json, *},
+};
 
 use super::{FRAME_TEXTS, Notice, Server, ZONE, open_public_page, rendered};
 use crate::is_plain;
-use base_bot::relay::{Refusal, read_from_bot_or_why};
+use base_bot::relay::Refusal;
+use base_web::request::VisitorIp;
 use bot_answers::{Answer, Entrant, Tournament};
 use followed::Followed;
+use guild_tournaments::public_page;
 use page_tournaments::{
     answer::{Board, Draw, Status},
     labels::{phase_name, phase_summary, status_of, text_of},
@@ -19,7 +24,10 @@ use page_tournaments::{
     studio::FORMAT_TEXTS,
 };
 use tools::{
-    answers::refusal_texts,
+    answers::{
+        refusal_texts,
+        route_answers::{path_of, read_answer_or_why},
+    },
     writing::{
         kept_texts::kept_lists,
         translated_texts::{Texts, text, text_with},
@@ -131,6 +139,7 @@ pub async fn bracket(
     }): Path<InPath>,
     Query(asked): Query<Asked>,
     Extension(engine): Extension<AEngine>,
+    visitor: VisitorIp,
     request: Request,
 ) -> Response {
     if !is_plain(&tournament_id) {
@@ -140,11 +149,13 @@ pub async fn bracket(
         Ok(request) => request,
         Err(answer) => return answer,
     };
-    let (parts, body) = request.into_parts();
-    let address = format!("/api/public/guilds/{guild_id}/brackets/{tournament_id}");
-    let answer = read_from_bot_or_why::<Answer>(&parts, &address).await;
+    let named = json!({ "guild_id": guild_id, "tournament_id": tournament_id });
+    let answer = read_answer_or_why::<Answer>(async move {
+        let path = path_of(named)?;
+        public_page::read(Extension(engine), visitor, path).await
+    })
+    .await;
     let page = BracketPage::of(guild_id, answer, asked.phase);
-    let request = Request::from_parts(parts, body);
     rendered(request, TEMPLATE, "bracket", &page).await
 }
 

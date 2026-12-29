@@ -30,7 +30,7 @@ function cacheKey(userId: string): string {
  * dans le cache serait relue par le dashboard, puis réenregistrée par-dessus la
  * vraie préférence au prochain clic sur « Enregistrer ».
  */
-export async function readRankCardCustomization(userId: string): Promise<RankCardCustomization> {
+async function readRankCardCustomization(userId: string): Promise<RankCardCustomization> {
   const key = cacheKey(userId);
   const cached = await cache.get<RankCardCustomization>(key);
   if (cached) return cached;

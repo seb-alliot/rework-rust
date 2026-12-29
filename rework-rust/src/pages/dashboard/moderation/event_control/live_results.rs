@@ -1,7 +1,7 @@
 //! What a quiz, a flag hunt or a seasonal event shows while it is played: how
 //! the answers to the question are spread, who solved each challenge, and the
 //! ranking of those who play.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::answer::{Event, Given, Question, Stats};

@@ -19,7 +19,7 @@ pub fn invite_sheet(guild_id: &str, code: &str) -> Option<String> {
         format!(
             "{}?invite={}",
             link_to(guild_id, "/invitations"),
-            urlencoding::encode(code)
+            runique::urlencoding::encode(code)
         )
     })
 }

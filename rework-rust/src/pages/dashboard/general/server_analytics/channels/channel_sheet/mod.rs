@@ -13,7 +13,7 @@ mod texts;
 
 use runique::{
     axum::extract::rejection::{PathRejection, QueryRejection},
-    prelude::*,
+    prelude::{serde_json::json, *},
 };
 
 use self::answer::Answer;
@@ -22,9 +22,11 @@ use base_writing::format::is_discord_id;
 use dashboard_frame::{
     layout::page_frame, people::shown_members::MemberFiles, visit::member_visit::Visit,
 };
+use guild_analytics::channels;
 use opened_channel::{Opened, Sheet};
 use server_analytics_frame::{PATH, drawing::sheet_parts::Asked};
 use tools::{
+    answers::route_answers::{path_of, query_in, read_long_answer_or_say},
     page::page_links::link_to,
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
@@ -64,7 +66,7 @@ pub struct InPath {
 #[derive(Serialize)]
 struct ChannelPage {
     name: String,
-    /// `None` when the bot didn't answer.
+    /// `None` when it couldn't be read.
     sheet: Option<Sheet>,
     /// Why there is no sheet.
     refusal: Option<String>,
@@ -97,9 +99,18 @@ pub async fn channel_sheet(
     let zone = zone?;
     let path = format!(
         "/analytics/channels/{id}?days={period}&tz={}",
-        urlencoding::encode(zone.name())
+        runique::urlencoding::encode(zone.name())
     );
-    let answer = visit.ask_bot_to_work_or_say::<Answer>(&path).await;
+    let answer = read_long_answer_or_say::<Answer>(async {
+        channels::channel_sheet::read(
+            visit.engine(),
+            visit.member.clone(),
+            path_of(json!([visit.guild_id(), &id]))?,
+            query_in(&path)?,
+        )
+        .await
+    })
+    .await;
     let name = answer
         .as_ref()
         .ok()

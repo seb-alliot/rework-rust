@@ -1,18 +1,14 @@
 //! `/leveling/rewards`: the role a member gets on reaching a level. They
 //! belong to the server itself, even inside a network.
 use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::TransactionTrait;
+use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, translation::t};
 
-use crate::LEVELING;
+use crate::{LEVELING, Right, enter_to_change};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_progression::level_role_reward::{ActiveModel, Column, Entity};
-use guild_core::{
-    access::{InGuild, Own},
-    features::sections::{self, Sections},
-    hold_server,
-};
+use guild_core::{access::Own, hold_server};
 
 #[derive(Deserialize)]
 pub struct RewardInPath {
@@ -37,23 +33,6 @@ fn refused(status: StatusCode, why: &'static str) -> Failure {
     Failure::refused(status, &t(why))
 }
 
-/// Refuses a server where levels are off, and a member who is neither an
-/// administrator nor given the right the change asks for: "Delete" to remove
-/// a reward, "Configure" to add one.
-async fn enter(db: &ADb, member: &InGuild, is_removal: bool) -> Result<(), Failure> {
-    let rights = Sections::of(db, member, LEVELING).await?.rights(LEVELING);
-    let may = if is_removal {
-        rights.can_delete
-    } else {
-        rights.can_configure
-    };
-    if member.access.can_manage_settings() || may {
-        Ok(())
-    } else {
-        Err(sections::admins_only())
-    }
-}
-
 /// `POST /leveling/rewards`: `{ level, roleId }`. A level gives one role.
 pub async fn add(
     Extension(engine): Extension<AEngine>,
@@ -61,7 +40,7 @@ pub async fn add(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    enter(db, &member, false).await?;
+    enter_to_change(db, &member, LEVELING, Right::Configure).await?;
     let level = sent
         .get("level")
         .and_then(|level| level.as_i64())
@@ -115,7 +94,7 @@ pub async fn remove(
     Path(RewardInPath { reward_id }): Path<RewardInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    enter(db, &member, true).await?;
+    enter_to_change(db, &member, LEVELING, Right::Delete).await?;
 
     let removed = Entity::delete_many()
         .filter(Column::Id.eq(reward_id))

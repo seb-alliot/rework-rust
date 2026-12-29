@@ -81,11 +81,6 @@ async function voidBets(client: Client, guildId: string, links: TournamentBet[])
 
 const openBets = (tournamentId: string) => prisma.tournamentBet.findMany({ where: { tournamentId, closedAt: null } });
 
-/** Rend les mises de tous les pronostics encore ouverts du tournoi. */
-export async function voidTournamentBets(client: Client, tournamentId: string, guildId: string): Promise<void> {
-  await voidBets(client, guildId, await openBets(tournamentId));
-}
-
 /** Rend les mises des matchs réglés par forfait : personne ne les a joués. */
 export async function voidForfeitedBets(client: Client, tournamentId: string, guildId: string, board: TournamentBoard): Promise<void> {
   const open = await openBets(tournamentId);

@@ -5,11 +5,10 @@
 //! finished task, the first of the others a task not started, any other a task
 //! under way.
 use runique::prelude::serde_json::json;
+use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::ActiveValue::Unchanged;
 
 use base_database::db::now;
-use entities_servers::guild;
 use entities_team::{
     doing_list_column as step, doing_list_item as card, staff_member, staff_task as task,
     staff_task::{TaskPriority, TaskStatus},
@@ -236,36 +235,47 @@ pub async fn tell_assignee(
     assignee: &staff_member::Model,
     given: &GivenTask,
 ) {
-    if assignee.user_id == member.session.user_id {
+    let task = ToldTask {
+        id: &given.task_id,
+        title: &card.title,
+        priority: priority_of(card),
+        actor_id: &given.actor_id,
+    };
+    tell_of_task(db, member, &assignee.user_id, task).await;
+}
+
+/// What the one in charge hears about a task.
+pub struct ToldTask<'a> {
+    pub id: &'a str,
+    pub title: &'a str,
+    pub priority: TaskPriority,
+    /// The account it is given in the name of.
+    pub actor_id: &'a str,
+}
+
+/// Tells the account `user_id` about a task `member` gave them, unless it is themselves.
+pub async fn tell_of_task(db: &ADb, member: &InGuild, user_id: &str, task: ToldTask<'_>) {
+    if user_id == member.session.user_id {
         return;
     }
     let guild_id = member.guild_id.as_str();
-    let chosen = guild::Entity::find_by_id(guild_id)
-        .select_only()
-        .column(guild::Column::Language)
-        .into_tuple::<Option<String>>()
-        .one(db)
-        .await;
-    let chosen = chosen.ok().flatten().flatten();
-    let lang = language::spoken(guild_id, chosen.as_deref()).await;
+    let lang = language::spoken_on(db, guild_id).await;
     let message = lang
         .get("bot.y6_staff_task_message")
-        .replace("{priority}", priority_of(card).db_value())
-        .replace("{title}", &card.title);
+        .replace("{priority}", task.priority.db_value())
+        .replace("{title}", task.title);
     let title = lang.get("bot.y6_staff_task_title");
     let notice = Notice {
         guild_id,
-        user_id: &assignee.user_id,
+        user_id,
         kind: &sending::TASK_ASSIGNED,
         title: &title,
         message: &message,
         severity: Severity::Info,
         link: Some("/planning"),
-        actor_id: Some(&given.actor_id),
-        data: Some(json!({ "taskId": given.task_id })),
+        actor_id: Some(task.actor_id),
+        data: Some(json!({ "taskId": task.id })),
     };
     // The task is made: a notification that can't be written doesn't undo it.
-    if let Err(error) = sending::send(db, notice).await {
-        tracing::warn!(%error, "notification de tâche non écrite");
-    }
+    sending::send_or_log(db, notice, sending::Ways::default()).await;
 }

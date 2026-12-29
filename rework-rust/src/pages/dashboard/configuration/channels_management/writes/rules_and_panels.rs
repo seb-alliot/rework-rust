@@ -1,15 +1,11 @@
 //! The rules that name the channels, and the panels that open a thread.
 use runique::{
-    axum::http::Method,
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
 };
 
 use super::{
-    Queried, ask, back_to_threads,
+    Queried, Settings, back_to_threads,
     configurations::{save_buttons_and_panel, save_config},
     forget_saved, id_in, in_path, sent_settings, show_threads,
 };
@@ -24,7 +20,7 @@ use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use guild_channels::threads::{
     auto_threads::{self, Doing, enter},
     thread_drafts::{self, Making, is_draft},
-    thread_panels, thread_rows,
+    thread_panels::{self, published},
 };
 use guild_core::access::Own;
 use tools::{
@@ -52,21 +48,24 @@ pub async fn save_rules(
                     let rules = unsaved_threads::rules_to_save(draft);
                     settings.insert("namingRules".to_string(), rules);
                     let settings = Value::Object(settings);
-                    ask(&visit, Method::POST, "/auto-thread/configs", settings).await
+                    let made = auto_threads::saving::create(&engine, &visit.member, &settings);
+                    made.await.map(|config| Some(config.id))
                 }
                 Err(failure) => Err(failure),
             }
         }
-        Ok(settings) => save_config(&engine, &visit, &id, settings).await,
+        Ok(settings) => save_config(&engine, &visit, &id, settings)
+            .await
+            .map(|()| None),
         Err(failure) => Err(failure),
     };
-    let answer = match sent {
-        Ok(answer) => answer,
+    let made = match sent {
+        Ok(made) => made,
         Err(failure) => return Ok(back_to_threads(&visit, &request, &asked, failure).await),
     };
     if is_new {
         forget_saved(&engine, &visit, Making::Rules, &id).await;
-        asked.config = id_in(&answer, "config");
+        asked.config = made;
         asked.channel = None;
     }
     show_threads(&engine, &visit, request, &asked, is_new, saved_form).await
@@ -165,43 +164,49 @@ pub async fn save_panel(
     let Query(mut asked) = asked.unwrap_or_default();
     let id = asked.panel.clone().unwrap_or_default();
     let is_new = is_draft(&id);
-    let sent = match sent_settings(&request).await {
-        Ok(mut settings) if is_new => {
-            match thread_drafts::open_draft(&engine, &visit.member, Making::Panel, &id).await {
-                Ok(draft) => {
-                    settings.insert("buttons".to_string(), draft.rows.into());
-                    let own = Own(visit.member.clone());
-                    let panel = JsonBody(Value::Object(settings));
-                    let added = thread_panels::add(visit.engine(), own, panel);
-                    read_long_answer_or_say::<Value>(added)
-                        .await
-                        .map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &why))
-                }
-                Err(failure) => Err(failure),
-            }
-        }
-        Ok(settings) => save_buttons_and_panel(&engine, &visit, &id, settings).await,
-        Err(failure) => Err(failure),
+    let settings = match sent_settings(&request).await {
+        Ok(settings) => settings,
+        Err(failure) => return Ok(back_to_threads(&visit, &request, &asked, failure).await),
     };
-    let answer = match sent {
-        Ok(answer) => answer,
+    let sent = if is_new {
+        add_panel(&engine, &visit, &id, settings).await
+    } else {
+        let saved = save_buttons_and_panel(&engine, &visit, &id, settings).await;
+        saved.map(|unpublished| (None, unpublished))
+    };
+    let (made, unpublished) = match sent {
+        Ok(saved) => saved,
         Err(failure) => return Ok(back_to_threads(&visit, &request, &asked, failure).await),
     };
     if is_new {
         forget_saved(&engine, &visit, Making::Panel, &id).await;
-        asked.panel = id_in(&answer, "panel");
+        asked.panel = made;
         asked.channel = None;
     }
-    // Saved, but its message on Discord couldn't be changed.
-    let unpublished = answer["publishError"].as_str().unwrap_or_default();
     show_threads(&engine, &visit, request, &asked, is_new, |part| {
-        if unpublished.is_empty() {
-            saved_form(part)
-        } else {
-            saying_failed(part, unpublished)
+        match unpublished {
+            None => saved_form(part),
+            // Saved, but its message on Discord couldn't be changed.
+            Some(why) => saying_failed(part, &why),
         }
     })
     .await
+}
+
+/// Writes the draft `id` as a panel, and gives the id it then has.
+async fn add_panel(
+    engine: &AEngine,
+    visit: &Visit,
+    id: &str,
+    mut settings: Settings,
+) -> Result<(Option<String>, Option<String>), Failure> {
+    let draft = thread_drafts::open_draft(engine, &visit.member, Making::Panel, id).await?;
+    settings.insert("buttons".to_string(), draft.rows.into());
+    let panel = JsonBody(Value::Object(settings));
+    let added = thread_panels::add(visit.engine(), Own(visit.member.clone()), panel);
+    let answer = read_long_answer_or_say::<Value>(added).await;
+    let answer = answer.map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &why))?;
+    Ok((id_in(&answer, "panel"), None))
 }
 
 /// `POST /channels-management/auto-thread/panels/{panel_id}/{change}`: `publish` or
@@ -228,17 +233,17 @@ pub async fn change_panel(
     };
     enter(&engine.db, &visit.member, doing).await?;
     check_action(&request).await?;
-    let path = format!("/auto-thread/panels/{}", urlencoding::encode(&id));
-    let (method, path) = match change.as_str() {
-        "publish" => (Method::POST, format!("{path}/publish")),
-        "delete" => (Method::DELETE, path),
+    let done = match change.as_str() {
+        "publish" => published::publish_again(&engine, &visit.member, &id)
+            .await
+            .map(|_| ()),
+        "delete" => published::remove_panel(&engine, &visit.member, &id).await,
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    if let Err(failure) = ask(&visit, method, &path, json!({})).await {
+    if let Err(failure) = done {
         return Ok(back_to_threads(&visit, &request, &asked, failure).await);
     }
     if change == "delete" {
-        thread_rows::settle_parent(&engine, visit.guild_id(), &id).await;
         asked.panel = None;
         return show_threads(&engine, &visit, request, &asked, true, |part| part).await;
     }

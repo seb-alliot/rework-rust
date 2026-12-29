@@ -17,7 +17,7 @@ use entities_community_life::giveaway::Entity;
 use guild_core::access::InGuild;
 
 /// The size of the pictures, in pixels.
-const PICTURE: u16 = 128;
+pub(crate) const PICTURE: u16 = 128;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -29,7 +29,7 @@ pub struct Profile<'a> {
 }
 
 /// Who `user_id` is, by their identifier for someone unknown.
-fn profile<'a>(user_id: &'a str, known: &'a HashMap<String, Known>) -> Profile<'a> {
+pub(crate) fn profile<'a>(user_id: &'a str, known: &'a HashMap<String, Known>) -> Profile<'a> {
     let who = known.get(user_id);
     let name = who.and_then(Known::shown_name);
     let unnamed = || tf("api.unnamed_user", &[user_id]).into();

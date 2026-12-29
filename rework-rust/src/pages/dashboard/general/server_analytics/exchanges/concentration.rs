@@ -58,7 +58,7 @@ pub struct Concentration {
     verdict: String,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>) -> Option<Concentration> {
     let settings = ask.settings;
     let metric = if settings.metric.as_deref() == Some("voice") {
@@ -75,7 +75,6 @@ pub async fn load(ask: &Ask<'_>) -> Option<Concentration> {
             ask.visit.engine(),
             ask.visit.member.clone(),
             query_in(&path)?,
-            ask.visit.request_to(&path),
         )
         .await
     })

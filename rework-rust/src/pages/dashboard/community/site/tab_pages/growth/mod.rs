@@ -8,7 +8,7 @@ mod forum;
 mod forum_category_form;
 mod votes;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::Serialize;
 
 use crate::saved::{CatalogRole, ForumAnswer, VotesAnswer};

@@ -2,8 +2,8 @@
 //! regular they are.
 use std::collections::BTreeMap;
 
-use chrono::{Datelike, NaiveDate, TimeDelta, TimeZone, Timelike};
-use chrono_tz::Tz;
+use runique::chrono::{Datelike, NaiveDate, TimeDelta, TimeZone, Timelike};
+use runique::chrono_tz::Tz;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::MOST_MESSAGES;

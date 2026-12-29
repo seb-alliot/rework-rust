@@ -1,6 +1,6 @@
 //! The parts of the view: the statuses, the settings, the members and the
 //! cleanups done.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 
 use super::{
     bot_answers::{Config, Distribution, MemberAnswer, RunAnswer},

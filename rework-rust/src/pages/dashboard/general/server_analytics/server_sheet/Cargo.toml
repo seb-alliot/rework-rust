@@ -13,11 +13,10 @@ doctest = false
 base_web.workspace = true
 base_writing.workspace = true
 dashboard_frame.workspace = true
+guild_analytics.workspace = true
 page_tag_automod.workspace = true
 server_analytics_frame.workspace = true
 tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono-tz.workspace = true
-urlencoding.workspace = true

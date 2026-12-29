@@ -1,10 +1,7 @@
 //! `GET /analytics/activity/breakdown`: the messages or the voice of each
 //! day, shared between the five busiest channels or categories, the rest
 //! together.
-use runique::{
-    axum::{body::Body, http},
-    prelude::*,
-};
+use runique::prelude::*;
 
 use super::counters::{By, Counter, Metric, rows};
 use crate::{
@@ -15,7 +12,6 @@ use crate::{
     },
     remembered_channels::remembered,
 };
-use base_bot::relay::forward_to_bot;
 use base_discord::server_content::server::Server;
 use base_web::response::Failure;
 use guild_core::access::InGuild;
@@ -47,22 +43,17 @@ pub struct ActivityGroup<'a> {
     pub values: &'a [i64],
 }
 
-/// `GET /analytics/activity/breakdown?dimension=&metric=`. Filtered by role,
-/// tag or tenure, it is the bot's to answer.
+/// `GET /analytics/activity/breakdown?dimension=&metric=`.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
     Query(mut asked): Query<Asked>,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_to_read(db, &member, &mut asked).await?;
     let guild_id = member.guild_id.as_str();
     let range = Range::asked(&asked);
     let scope = Scope::asked(db, guild_id, &asked).await?;
-    if scope.is_by_group {
-        return Ok(forward_to_bot(request).await);
-    }
     let metric = Metric::asked(&asked);
     let by_category = text_asked(&asked, "dimension") == Some("category");
     let cache_key = format!(

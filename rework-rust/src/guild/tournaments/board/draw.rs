@@ -1,6 +1,6 @@
 //! The live draw: the order is drawn at once when the tournament starts, then
 //! shown name after name. All of it follows from the time.
-use chrono::NaiveDateTime;
+use runique::chrono::NaiveDateTime;
 use runique::prelude::Serialize;
 
 use super::Entrant;

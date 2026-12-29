@@ -1,7 +1,7 @@
 //! Everything that happened to the member, the latest first, by month:
 //! `/members/{id}/timeline`. htmx adds the page after under it, and
 //! `member_sheet.js` groups its months.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{Asked, TIMELINE};

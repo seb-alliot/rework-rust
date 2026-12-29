@@ -115,7 +115,7 @@ impl Asked {
     /// The open link, kept by what changes the page; empty for none.
     fn query(&self) -> String {
         let link = self.link.as_deref();
-        link.map(|link| format!("?link={}", urlencoding::encode(link)))
+        link.map(|link| format!("?link={}", runique::urlencoding::encode(link)))
             .unwrap_or_default()
     }
 }
@@ -183,7 +183,7 @@ async fn asked_window(
     };
     let page = link_to(visit.guild_id(), PATH);
     if let Some(link) = mapped {
-        let link = urlencoding::encode(link);
+        let link = runique::urlencoding::encode(link);
         window.mapping = Some(MappingForm {
             // The tie stays open behind it.
             address: format!("{page}/{link}/mappings?link={link}"),

@@ -37,7 +37,7 @@ export type CustomStatEntry = {
   goalTarget?: number | null;
 };
 
-export type StatsConfig = {
+type StatsConfig = {
   id?: string;
 
   memberEnabled?: boolean;

@@ -1,26 +1,29 @@
-//! `/boutique/{guild_id}`: a server's shop, open to everybody. Its settings
-//! and offers are still the bot's (`publicShop.ts`).
+//! `/boutique/{guild_id}`: a server's shop, open to everybody.
 mod routes;
 
 pub use routes::routes;
 use runique::{
     axum::extract::{FromRequest, Request},
     http::request::Request as Page,
-    prelude::{Deserialize, IntoResponse, Path, Response, Serialize, StatusCode, tracing},
+    prelude::{
+        AEngine, Deserialize, Extension, IntoResponse, Path, Response, Serialize, StatusCode,
+        tracing,
+    },
     translation::{current_lang, t},
 };
 
-use base_bot::relay::read_from_bot;
 use base_web::request::GuildInPath;
 use base_writing::format::grouped_number;
 use frontend::link_preview;
+use guild_economy::shop::public_shop;
+use tools::answers::route_answers::read_answer_or_why;
 
 const TEMPLATE: &str = "pages/shop.html";
 const DEFAULT_ACCENT: &str = "#818cf8";
 /// How long a subscription without a duration runs, in days.
 const DEFAULT_PERIOD: i64 = 30;
 
-/// The shop as the bot tells it.
+/// The shop as `public_shop` tells it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Shop {
@@ -95,15 +98,22 @@ struct OfferCard {
     where_to_buy: String,
 }
 
-pub async fn shop_page(Path(path): Path<GuildInPath>, request: Request) -> Response {
+pub async fn shop_page(
+    Path(path): Path<GuildInPath>,
+    Extension(engine): Extension<AEngine>,
+    request: Request,
+) -> Response {
     let request = match link_preview(request).await {
         Ok(preview) => return preview,
         Err(request) => request,
     };
-    let (parts, body) = request.into_parts();
-    let shop = match path.guild_id {
-        Some(id) => read_from_bot::<Shop>(&parts, &format!("/api/public/shop/{id}")).await,
-        None => Err(StatusCode::NOT_FOUND),
+    let is_named = path.guild_id.is_some();
+    let shop = if is_named {
+        read_answer_or_why::<Shop>(public_shop::read(Extension(engine), Path(path)))
+            .await
+            .map_err(|refusal| refusal.status)
+    } else {
+        Err(StatusCode::NOT_FOUND)
     };
     let shown = match shop {
         Ok(shop) => ShopPage::of(shop),
@@ -111,12 +121,12 @@ pub async fn shop_page(Path(path): Path<GuildInPath>, request: Request) -> Respo
         // over a 404.
         Err(StatusCode::NOT_FOUND) => ShopPage::refused("danger", "shop.server_not_found"),
         Err(status) => {
-            tracing::warn!(%status, "boutique illisible auprès du bot");
+            tracing::warn!(%status, "boutique illisible");
             ShopPage::refused("danger", "shop.load_failed")
         }
     };
 
-    let mut page = match Page::from_request(Request::from_parts(parts, body), &()).await {
+    let mut page = match Page::from_request(request, &()).await {
         Ok(page) => page,
         Err(refused) => return refused,
     };

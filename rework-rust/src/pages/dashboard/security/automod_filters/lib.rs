@@ -17,7 +17,7 @@ use base_web::response::Failure;
 use dashboard_frame::{
     layout::{page_frame, page_module::PageModule},
     security::{
-        answers::{blank, from_bot, show_page_again},
+        answers::{blank, show_page_again},
         filter_tabs::{FILTERS, filter_page, filter_tabs},
     },
     visit::{
@@ -93,7 +93,7 @@ pub async fn automod_filters(
     }
 }
 
-/// `POST` on a tab: the bot saves the filters, and copies them to Discord's
+/// `POST` on a tab: the filters are saved, and the bot copies them to Discord's
 /// AutoMod.
 pub async fn save_filters(
     Extension(engine): Extension<AEngine>,
@@ -131,10 +131,8 @@ async fn save_tab(visit: &Visit, request: &Page, tab: &str) -> Result<Value, Fai
     };
     let cards = shown.columns.iter().flatten().chain(&shown.below);
     let sent = read_sent(request, cards, Vec::new()).await?;
-    visit
-        .send_to_bot(Method::PATCH, "/automod", &Value::Object(sent))
-        .await
-        .map_err(from_bot)
+    let Extension(engine) = visit.engine();
+    automod::filter_changes::change(&engine, &visit.member, sent).await
 }
 
 /// The page, or its form for htmx.

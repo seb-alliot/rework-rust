@@ -1,6 +1,6 @@
 //! An example of a log as the bot writes it in each format:
 //! `packages/shared/src/logEvents/render.ts`.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::{
     serde_json::{Value, from_value, json},
     *,

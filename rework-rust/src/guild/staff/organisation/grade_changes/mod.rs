@@ -1,7 +1,7 @@
 //! `/staff/roles`: adding, changing, ordering and removing the grades of the
 //! staff. Nothing here touches the Discord role a grade stands for.
 mod order_and_members;
-mod sent_grade;
+pub(super) mod sent_grade;
 
 use runique::{
     http::request::Request as Page,

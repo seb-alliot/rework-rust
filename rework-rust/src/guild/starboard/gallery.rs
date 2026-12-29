@@ -1,6 +1,6 @@
 //! `GET /starboard/entries`: every message the members voted for, those the
 //! staff took off included.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::Serialize;
 use runique::{prelude::*, translation::t};
 

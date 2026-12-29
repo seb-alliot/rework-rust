@@ -229,7 +229,7 @@ fn vote_row(site: VoteSite, [up, down]: Moves, here: &str) -> VoteRow {
         is_on: site.enabled,
         lacks_key: webhook.is_none() && !site.has_key,
         webhook,
-        edit_href: format!("{here}?vote={}", urlencoding::encode(&site.id)),
+        edit_href: format!("{here}?vote={}", runique::urlencoding::encode(&site.id)),
         up,
         down,
         delete_question: format!(
@@ -253,7 +253,7 @@ fn vote_form(edited: Option<&VoteSite>) -> Option<VoteForm> {
             "ste_votes_add"
         }),
         path: match edited {
-            Some(site) => format!("/votes/{}/change", urlencoding::encode(&site.id)),
+            Some(site) => format!("/votes/{}/change", runique::urlencoding::encode(&site.id)),
             None => "/votes/add".to_string(),
         },
         is_new: edited.is_none(),

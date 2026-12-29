@@ -4,13 +4,11 @@
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
-use super::forget_data_server;
+use super::{PRIMARY, forget_data_server};
 use crate::access::Own;
 use base_bot::told::after_write::{self, tell_bot};
 use base_web::response::Failure;
 use entities_support::guild_network_member::{Column, Entity};
-
-const PRIMARY: &str = "PRIMARY";
 
 #[derive(Deserialize)]
 pub struct ServerInPath {

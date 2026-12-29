@@ -1,6 +1,6 @@
 //! `GET /ranked/members/{user_id}`: where a member stands in the ranking, and
 //! how their points moved over a month.
-use chrono::{TimeDelta, Utc};
+use runique::chrono::{TimeDelta, Utc};
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{
@@ -20,7 +20,7 @@ use entities_progression::{
     ranked_rp_log as movement,
 };
 use guild_core::{access::Own, network::data_server};
-use sea_orm::Condition;
+use runique::sea_orm::Condition;
 use sea_query::{Asterisk, Func};
 
 const DAYS_SHOWN: i64 = 30;

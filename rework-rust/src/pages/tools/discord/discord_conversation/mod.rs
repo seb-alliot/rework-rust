@@ -9,7 +9,7 @@ mod components;
 mod lone_message;
 mod shown_message;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::discord_text::pieces_named;

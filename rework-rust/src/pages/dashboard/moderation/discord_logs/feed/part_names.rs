@@ -1,5 +1,5 @@
 //! The names of the parts of a period: a day, a week or a month.
-use chrono::{Datelike, NaiveDate, TimeDelta};
+use runique::chrono::{Datelike, NaiveDate, TimeDelta};
 use runique::translation::current_lang;
 
 use guild_discord_logs::journal::periods::{Part, Unit};

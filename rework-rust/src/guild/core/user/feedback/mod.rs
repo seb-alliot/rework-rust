@@ -150,7 +150,7 @@ pub async fn download_attachment(
     .one(db)
     .await?;
     let (name, bytes) = file.ok_or_else(missing)?;
-    let name = urlencoding::encode(&name);
+    let name = runique::urlencoding::encode(&name);
     let headers: [(HeaderName, String); 4] = [
         (header::CONTENT_TYPE, "application/octet-stream".to_owned()),
         (

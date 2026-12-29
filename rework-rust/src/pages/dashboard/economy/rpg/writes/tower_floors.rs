@@ -66,7 +66,7 @@ pub(super) async fn preview_floor(visit: &Visit, request: Page) -> Response {
     }
 }
 
-/// The climbs the bot plays with the settings that are saved.
+/// Climbs played with the settings that are saved.
 pub(super) async fn simulate_climbs(visit: &Visit, request: Page) -> Response {
     let sent = match sent_form_values::<TowerSimulation>(&request).await {
         Ok(sent) => sent,
@@ -80,7 +80,8 @@ pub(super) async fn simulate_climbs(visit: &Visit, request: Page) -> Response {
         "skills": sent["skills"],
         "heatMask": bits.fold(0, |mask, bit| mask | bit),
     });
-    let climbs = ask_bot_to_change(visit, Method::POST, "/economy/tower/simulate", &asked).await;
+    let climbs = tower::simulation::simulate(visit.engine(), visit.member.clone(), JsonBody(asked));
+    let climbs = answer_of_write(climbs).await;
     draw_climbs(
         request,
         climbs,

@@ -1,6 +1,5 @@
 //! What the others read of the member: their bio, and whether their page is shown.
 use runique::{
-    axum::http::Method,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
@@ -15,7 +14,9 @@ use super::{
 };
 use dashboard_frame::{economy::page_writes::sent_form_values, visit::member_visit::render_page};
 use forms_user::PublicProfile as SentProfile;
+use guild_core::user::public_profile;
 use tools::{
+    answers::route_answers::{read_answer_or_why, read_long_answer_or_why},
     forms::htmx_forms::{refused, telling_failure_in_page},
     writing::{
         kept_texts::kept_texts,
@@ -52,8 +53,14 @@ struct Shown {
 }
 
 /// `GET /me/profile`
-pub async fn show(member: Member, request: Page) -> Response {
-    let saved = member.read::<Saved>(&path_of(&member)).await;
+pub async fn show(
+    Extension(engine): Extension<AEngine>,
+    member: Member,
+    request: Page,
+) -> Response {
+    let user_id = member.session.user_id.as_str();
+    let own = public_profile::read_as(&engine, Some(user_id), user_id);
+    let saved = read_answer_or_why::<Saved>(own).await;
     match saved {
         Ok(saved) => {
             let profile = PublicProfile {
@@ -71,14 +78,19 @@ pub async fn show(member: Member, request: Page) -> Response {
 }
 
 /// `POST /me/profile/save`
-pub async fn save(member: Member, request: Page) -> Response {
+pub async fn save(
+    Extension(engine): Extension<AEngine>,
+    member: Member,
+    request: Page,
+) -> Response {
     let sent = match sent_form_values::<SentProfile>(&request).await {
         Ok(sent) => sent,
         Err(failure) => return refused(&request, failure, PATH).await,
     };
     let is_public = sent["isPublic"] == true;
     let body = json!({ "bio": sent["bio"], "isProfilePrivate": !is_public });
-    let saved = member.send(Method::PATCH, &path_of(&member), &body).await;
+    let saved = public_profile::save_own(&engine, &member.session, &body);
+    let saved = read_long_answer_or_why::<Value>(saved).await;
     let saved = match saved {
         Err(refusal) if refusal.status == StatusCode::NOT_FOUND => {
             let kept = PublicProfile {
@@ -99,10 +111,6 @@ pub async fn save(member: Member, request: Page) -> Response {
         }
     };
     answer(request, saved, "me_saved", drawn).await
-}
-
-fn path_of(member: &Member) -> String {
-    format!("/api/public/profile/{}", member.session.user_id)
 }
 
 fn words(value: &Value) -> String {

@@ -17,69 +17,6 @@ export interface CellStatsCase {
   events: ReadonlyArray<{ type: string; toValue: string | null; createdAt: Date }>;
 }
 
-const MONTHS_IN_STATS = 6;
-const monthKey = (date: Date) => date.toISOString().slice(0, 7);
-
-/**
- * Chiffres du bilan, sans contenu : dossiers ouverts et fermés, charge active,
- * délai médian de prise en charge des signalements Discord, six derniers mois.
- */
-export function wellbeingCellStats(cases: readonly CellStatsCase[], now: Date) {
-  const since = now.getTime() - 30 * DAY_MS;
-  const closedAt = (item: CellStatsCase) =>
-    [...item.events].reverse().find((event) => event.type === 'STATUS' && event.toValue === 'CLOSED')?.createdAt ?? null;
-  const active = cases.filter((item) => item.status !== 'CLOSED');
-
-  const activeByCategory: Record<string, number> = {};
-  for (const item of active) activeByCategory[item.category] = (activeByCategory[item.category] ?? 0) + 1;
-  // Fermés sans motif (avant les motifs, ou fermés depuis Discord) : comptés à part.
-  const closedByReason: Record<string, number> = {};
-  for (const item of cases.filter((c) => c.status === 'CLOSED')) {
-    const reason = item.closedReason ?? 'UNSPECIFIED';
-    closedByReason[reason] = (closedByReason[reason] ?? 0) + 1;
-  }
-
-  const triageHours = cases
-    .filter((item) => item.source === 'DISCORD')
-    .map((item) => {
-      const first = item.events.find((event) => event.type === 'ASSIGNEE' && event.toValue);
-      return first ? (first.createdAt.getTime() - item.createdAt.getTime()) / 3_600_000 : null;
-    })
-    .filter((hours): hours is number => hours !== null)
-    .sort((a, b) => a - b);
-  const middle = Math.floor(triageHours.length / 2);
-  const medianTriageHours = triageHours.length === 0
-    ? null
-    : Math.round(triageHours.length % 2 ? triageHours[middle]! : (triageHours[middle - 1]! + triageHours[middle]!) / 2);
-
-  const months = Array.from({ length: MONTHS_IN_STATS }, (_, index) => {
-    const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (MONTHS_IN_STATS - 1 - index), 1));
-    return { month: monthKey(date), opened: 0, closed: 0 };
-  });
-  const byMonth = new Map(months.map((entry) => [entry.month, entry]));
-  for (const item of cases) {
-    const opened = byMonth.get(monthKey(item.createdAt));
-    if (opened) opened.opened += 1;
-    const closed = closedAt(item);
-    const closedEntry = closed && item.status === 'CLOSED' ? byMonth.get(monthKey(closed)) : undefined;
-    if (closedEntry) closedEntry.closed += 1;
-  }
-
-  return {
-    openedLast30: cases.filter((item) => item.createdAt.getTime() >= since).length,
-    closedLast30: cases.filter((item) => {
-      const closed = closedAt(item);
-      return item.status === 'CLOSED' && !!closed && closed.getTime() >= since;
-    }).length,
-    active: active.length,
-    criticalUnassigned: active.filter((item) => item.severity === 'CRITICAL' && !item.assigneeId).length,
-    activeByCategory,
-    closedByReason,
-    medianTriageHours,
-    months,
-  };
-}
-
 // ── Résumé hebdomadaire ────────────────────────────────────────────────────
 
 /** Un résumé ne part qu'une fois par semaine et par serveur. */
@@ -180,28 +117,3 @@ export interface ReferentLoad {
   overloaded: boolean;
 }
 
-/** Dossiers actifs de chaque membre de la cellule, ceux sans dossier compris. */
-export function referentLoad(
-  cases: ReadonlyArray<{ status: string; severity: string; assigneeId: string | null }>,
-  teamIds: readonly string[],
-): ReferentLoad[] {
-  const load = new Map(teamIds.map((userId) => [userId, { userId, active: 0, critical: 0, overloaded: false }]));
-  for (const item of cases) {
-    if (item.status === 'CLOSED' || !item.assigneeId) continue;
-    const entry = load.get(item.assigneeId) ?? { userId: item.assigneeId, active: 0, critical: 0, overloaded: false };
-    entry.active += 1;
-    if (item.severity === 'CRITICAL') entry.critical += 1;
-    load.set(item.assigneeId, entry);
-  }
-  return [...load.values()]
-    .map((entry) => ({ ...entry, overloaded: entry.active >= REFERENT_OVERLOAD_ACTIVE }))
-    .sort((a, b) => b.active - a.active || b.critical - a.critical);
-}
-
-/** Membre le moins chargé et pas surchargé, hors personnes écartées (la personne concernée). */
-export function suggestAssignee(load: readonly ReferentLoad[], excludeIds: readonly string[]): string | null {
-  const candidates = load
-    .filter((entry) => !entry.overloaded && !excludeIds.includes(entry.userId))
-    .sort((a, b) => a.active - b.active || a.critical - b.critical);
-  return candidates[0]?.userId ?? null;
-}

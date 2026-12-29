@@ -131,7 +131,7 @@ fn place_of(address: &str, search: &str, page: usize) -> String {
 pub fn search_of(search: &str, page: usize) -> String {
     let mut asked = Vec::new();
     if !search.is_empty() {
-        asked.push(format!("q={}", urlencoding::encode(search)));
+        asked.push(format!("q={}", runique::urlencoding::encode(search)));
     }
     if page > 1 {
         asked.push(format!("page={page}"));

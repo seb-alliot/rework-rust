@@ -2,8 +2,8 @@
 //! the ongoing tutorings in full, with every objective, the reports, the
 //! voice time of the newcomer and their coming absences.
 use runique::prelude::{Serialize, serde_json::json};
+use runique::sea_orm::Condition;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use super::{
     Doing, by_owner, enter,
@@ -350,7 +350,7 @@ fn listed<'r, 'a, T>(owned: &'r HashMap<&str, Vec<&'a T>>, owner: &str) -> &'r [
 /// Where a newcomer is with an objective.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct ShownState<'a> {
+pub(super) struct ShownState<'a> {
     id: &'a str,
     #[serde(rename = "testingPeriodId")]
     period_id: &'a str,

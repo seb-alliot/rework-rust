@@ -1,0 +1,25 @@
+[package]
+name = "guild_staff_file"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_database.workspace = true
+base_discord.workspace = true
+base_discord_people.workspace = true
+base_web.workspace = true
+entities_protection.workspace = true
+entities_servers.workspace = true
+entities_team.workspace = true
+entities_wrapped_recaps.workspace = true
+guild_core.workspace = true
+guild_members.workspace = true
+member_notifications.workspace = true
+
+runique.workspace = true

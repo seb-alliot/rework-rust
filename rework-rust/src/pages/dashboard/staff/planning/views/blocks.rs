@@ -1,7 +1,7 @@
 //! An item drawn at its hour, and the moves it takes.
 use std::borrow::Cow;
 
-use chrono::{NaiveDate, TimeDelta};
+use runique::chrono::{NaiveDate, TimeDelta};
 use runique::prelude::*;
 
 use super::{

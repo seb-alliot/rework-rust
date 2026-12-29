@@ -1,7 +1,7 @@
 //! `GET /economy/titles`: the titles players wear, and who owns each one.
 use runique::prelude::Serialize;
 use runique::prelude::*;
-use sea_orm::{JoinType, RelationDef};
+use runique::sea_orm::{JoinType, RelationDef};
 
 use crate::{WithRow, enter};
 use base_database::whole_row::whole_row;

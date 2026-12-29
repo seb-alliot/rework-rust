@@ -5,13 +5,13 @@
 //! the bot answers.
 mod sent_settings;
 
+use runique::sea_orm::ActiveValue;
 use runique::{
     http::request::Request as Page,
     prelude::{serde_json::json, *},
     translation::t,
     utils::aliases::ADb,
 };
-use sea_orm::ActiveValue;
 
 use super::ticket_types;
 use crate::{

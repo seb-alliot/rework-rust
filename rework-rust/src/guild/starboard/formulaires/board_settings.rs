@@ -1,6 +1,5 @@
 //! `POST /dashboard/{guild_id}/starboard/rules`: what gets on the starboard, from how
-//! many votes and where it goes. The bot writes it (`PATCH /starboard`), holds the
-//! limits and puts the messages already there right.
+//! many votes and where it goes. `changes::save` holds the limits.
 use runique::prelude::{
     serde_json::{Map, Value, json},
     *,
@@ -60,7 +59,7 @@ impl BoardSettings {
         settings
     }
 
-    /// `null`, which the bot refuses, when one was left empty.
+    /// `null`, which is refused, when one was left empty.
     fn own_thresholds(&self) -> Value {
         let channels = ids_sent(&self.form, OWN_CHANNELS);
         let thresholds = ids_sent(&self.form, OWN_THRESHOLDS);

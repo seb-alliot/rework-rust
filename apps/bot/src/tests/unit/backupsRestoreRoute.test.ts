@@ -43,7 +43,7 @@ for (const ext of ['ts', 'js']) {
     completeModuleMock(restoreServicePath, { restoreBackup, isRestoringBackup: () => restoreRunning }));
 }
 
-const { DASHBOARD_ACCESS_ADMIN, DASHBOARD_ACCESS_MODERATOR } = await import('../../api/shared.js');
+const { DASHBOARD_ACCESS_ADMIN } = await import('../../api/shared.js');
 mockDashboardGate(DASHBOARD_ACCESS_ADMIN, ADMIN);
 const { createBackupsRouter } = await import('../../api/routes/dashboard/backups.js');
 
@@ -54,8 +54,6 @@ const permissions: Record<string, bigint> = {
 const empty = { cache: new Map() };
 const guild = { id: GUILD, roles: empty, channels: empty, emojis: empty, stickers: empty, members: { fetch: async (id: string) => ({ permissions: new PermissionsBitField(permissions[id]) }) } };
 const router = createBackupsRouter({ guilds: { cache: new Map([[GUILD, guild]]) } } as unknown as Client);
-const restaurer = (backupId: string) =>
-  dashboardCall(router, 'POST', `/api/dashboard/guilds/${GUILD}/backups/${backupId}/restore`);
 const apercu = (backupId: string) =>
   dashboardCall(router, 'GET', `/api/dashboard/guilds/${GUILD}/backups/${backupId}/restore-preview`);
 
@@ -64,53 +62,6 @@ beforeEach(() => {
   auditCreate.mockClear();
   setDashboardAccess(DASHBOARD_ACCESS_ADMIN, ADMIN);
   restoreRunning = false;
-});
-
-describe('restauration d’une sauvegarde depuis le dashboard', () => {
-  test('lance la restauration en écrasant l’existant, sans l’attendre, et la journalise une fois finie', async () => {
-    const { status, body } = await restaurer('sauvegarde-du-serveur');
-    await Bun.sleep(0);
-
-    expect(status).toBe(202);
-    expect(body).toEqual({ started: true });
-    expect(restoreBackup.mock.calls).toEqual([[guild, { roles: [], channels: [] }, {
-      includeRoles: true,
-      includeChannels: true,
-      includeMembers: false,
-      includeEmojis: true,
-      includeStickers: false,
-      includeMessages: false,
-      includeKotbo: true,
-      conflictResolution: 'replace',
-    }]]);
-    expect(auditCreate.mock.calls.map(([args]) => [args.data.guildId, args.data.action, args.data.context])).toEqual([
-      [GUILD, 'Restauration sauvegarde', 'Avant refonte'],
-    ]);
-  });
-
-  test('refuse la sauvegarde d’un autre serveur, et toute restauration sans droit de configuration', async () => {
-    const autreServeur = await restaurer('sauvegarde-d-un-autre-serveur');
-    expect(autreServeur.status).toBe(403);
-
-    setDashboardAccess(DASHBOARD_ACCESS_MODERATOR, { userId: '900000000000000004', username: 'Modo' });
-    const moderateur = await restaurer('sauvegarde-du-serveur');
-    expect(moderateur.status).toBe(403);
-
-    expect(restoreBackup).not.toHaveBeenCalled();
-    expect(auditCreate).not.toHaveBeenCalled();
-  });
-
-  test('refuse un gérant sans la permission Administrateur : un import forgé lui donnerait un rôle admin', async () => {
-    setDashboardAccess(DASHBOARD_ACCESS_ADMIN, GERANT);
-    expect((await restaurer('sauvegarde-du-serveur')).status).toBe(403);
-    expect(restoreBackup).not.toHaveBeenCalled();
-  });
-
-  test('refuse une seconde restauration tant que la première tourne', async () => {
-    restoreRunning = true;
-    expect((await restaurer('sauvegarde-du-serveur')).status).toBe(409);
-    expect(restoreBackup).not.toHaveBeenCalled();
-  });
 });
 
 describe('aperçu d’une restauration depuis le dashboard', () => {

@@ -3,8 +3,8 @@ use super::{reading::Read, report::Severity};
 
 /// The settings a fix may turn on, by the table that holds them.
 pub const RAID: &str = "enable_raid_module";
-const AUTO_MOD: &str = "enable_automod_module";
-const SERVER: &str = "enable_guild_module";
+pub const AUTO_MOD: &str = "enable_automod_module";
+pub const SERVER: &str = "enable_guild_module";
 
 pub struct Module {
     pub id: &'static str,

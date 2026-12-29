@@ -1,23 +1,32 @@
 //! A Discord server and its dashboard.
 pub mod access;
+pub mod announcement_channel;
 pub mod features;
+pub mod free_plan;
 pub mod journal;
 pub mod language;
 pub mod leaderboards;
 pub mod mcp;
+pub mod mirrored_events;
 pub mod modules;
 pub mod network;
 pub mod notifications;
+pub mod placeholders;
+pub mod provisioning;
+pub mod public_page;
+pub mod role_grants;
 mod routes;
+pub mod server_tasks;
 pub mod staff_rows;
+pub mod staff_server;
 pub mod timezone;
 pub mod user;
 pub mod wrapped;
 
 pub use routes::routes;
 use runique::prelude::*;
+use runique::sea_orm::DatabaseTransaction;
 use runique::translation::t;
-use sea_orm::DatabaseTransaction;
 
 use base_database::db::now;
 use base_web::response::json_error;

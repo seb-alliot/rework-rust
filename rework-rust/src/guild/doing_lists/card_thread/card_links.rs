@@ -1,4 +1,5 @@
 //! The links of a card to the others.
+use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -7,7 +8,6 @@ use runique::{
     translation::tf,
     utils::aliases::ADb,
 };
-use sea_orm::{Condition, TransactionTrait};
 
 use crate::{
     Board, Doing, answer_of, answer_ok,

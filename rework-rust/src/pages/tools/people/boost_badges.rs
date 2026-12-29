@@ -1,5 +1,5 @@
 //! The badge of who boosts the server, which changes with how long they do.
-use chrono::Datelike;
+use runique::chrono::Datelike;
 use runique::prelude::*;
 
 use crate::writing::translated_texts::text_with;

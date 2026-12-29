@@ -3,9 +3,13 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::member::{Member, ZONE, nothing};
 use dashboard_frame::visit::member_visit::render_page;
-use tools::writing::{
-    local_dates::{LocalDate, Written},
-    translated_texts::{text, text_with},
+use guild_tournaments::own_record;
+use tools::{
+    answers::route_answers::read_long_answer,
+    writing::{
+        local_dates::{LocalDate, Written},
+        translated_texts::{text, text_with},
+    },
 };
 
 const TEMPLATE: &str = "pages/member_space/_tournaments.html";
@@ -63,10 +67,15 @@ struct Tournament {
 }
 
 /// `GET /me/tournaments`
-pub async fn show(member: Member, request: Page) -> Response {
-    let saved = member.read::<Saved>("/api/user/me/tournaments").await;
+pub async fn show(
+    Extension(engine): Extension<AEngine>,
+    member: Member,
+    request: Page,
+) -> Response {
+    let saved =
+        read_long_answer::<Saved>(own_record::read(Extension(engine), member.signed_in())).await;
     let servers: Vec<Server> = match saved {
-        Ok(saved) if !saved.guilds.is_empty() => saved.guilds.into_iter().map(shown).collect(),
+        Some(saved) if !saved.guilds.is_empty() => saved.guilds.into_iter().map(shown).collect(),
         _ => return nothing(),
     };
     render_page(request, TEMPLATE, None, "servers", &servers)

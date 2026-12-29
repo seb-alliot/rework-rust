@@ -19,11 +19,15 @@ use dashboard_frame::visit::{
     server_choices,
 };
 use guild_core::access::Own;
-use guild_prestige::{formulaires::TierRoleLink, tier_roles as links};
+use guild_prestige::{
+    formulaires::TierRoleLink,
+    inactivity_decay::pass,
+    tier_roles::{self as links, catch_up, making, removing},
+};
 use tools::{
     answers::{
         refusal_texts,
-        route_answers::{path_with, read_answer_or_why},
+        route_answers::{path_with, read_answer, read_answer_or_why, read_long_answer_or_why},
     },
     forms::{
         htmx_forms::{check_action, is_from_htmx, refused, saying_failed, with_failure_message},
@@ -72,7 +76,7 @@ pub async fn link_role(
     show_roles(&engine, &visit, request, is_saved, said).await
 }
 
-/// `POST /prestige/echelle/{deed}`, all at the bot: `provision` makes the roles
+/// `POST /prestige/echelle/{deed}`: `provision` makes the roles
 /// the tiers lack, `delete` removes those of all the tiers, `sync` gives them to
 /// the members, `stop` stops doing so, and `decay` takes the points of the
 /// members who are away.
@@ -82,25 +86,31 @@ pub async fn change_roles(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let (method, path, body) = match request.get_path("deed") {
-        Some("provision") => (Method::POST, "/ranked/tier-roles/provision", json!({})),
-        Some("delete") => (Method::DELETE, "/ranked/tier-roles", json!({})),
-        Some("sync") => (Method::POST, "/ranked/tier-roles/sync", json!({})),
-        Some("stop") => (
-            Method::POST,
-            "/ranked/tier-roles/sync",
-            json!({ "stop": true }),
-        ),
-        Some("decay") => (Method::POST, "/ranked/decay/run", json!({})),
-        _ => return Ok(StatusCode::NOT_FOUND.into_response()),
-    };
     let deed = request.get_path("deed").unwrap_or_default().to_string();
-    let said = match visit.send_to_bot(method, path, &body).await {
+    if !["provision", "delete", "sync", "stop", "decay"].contains(&deed.as_str()) {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    }
+    let done = read_long_answer_or_why::<Value>(async {
+        let (engine, own) = (visit.engine(), Own(visit.member.clone()));
+        match deed.as_str() {
+            "provision" => making::make(engine, own).await,
+            "delete" => removing::remove_all(engine, own).await,
+            "decay" => pass::run(engine, own).await,
+            _ => {
+                let sent = json!({ "stop": deed == "stop" });
+                catch_up::change(engine, own, JsonBody(sent)).await
+            }
+        }
+    })
+    .await;
+    let said = match done {
         Ok(answer) => result_message(&deed, &answer),
-        Err(refusal) if refusal.is_unanswered() => Err(refusal_texts::refusal_text(refusal)),
         Err(_) if deed == "decay" => Err(text("prg_save_error")),
-        // It says why in one word.
-        Err(refusal) => Err(tier_roles::reason_of(refusal.message.as_deref())),
+        // The route says why in one word.
+        Err(refusal) if refusal.status == StatusCode::BAD_REQUEST => {
+            Err(tier_roles::reason_of(refusal.message.as_deref()))
+        }
+        Err(refusal) => Err(refusal_texts::refusal_text(refusal)),
     };
     let said = match said {
         Ok(said) => said,
@@ -113,7 +123,7 @@ pub async fn change_roles(
     show_roles(&engine, &visit, request, true, said).await
 }
 
-/// What to say of what the bot did, or why it didn't.
+/// What to say of what was done, or why it wasn't.
 fn result_message(deed: &str, answer: &Value) -> Result<Option<String>, String> {
     let count = |name: &str| answer[name].as_i64().unwrap_or(0);
     let filled = |text: &str, names: &[&str]| {
@@ -209,7 +219,11 @@ pub async fn read_sync(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let Some(sync) = visit.ask_bot::<RoleSync>("/ranked/tier-roles/sync").await else {
+    let Some(sync) = read_answer::<RoleSync>(async {
+        catch_up::read(visit.engine(), Own(visit.member.clone())).await
+    })
+    .await
+    else {
         // Asked again later.
         return Ok(StatusCode::NO_CONTENT.into_response());
     };

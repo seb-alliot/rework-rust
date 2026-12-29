@@ -20,10 +20,12 @@ use dashboard_frame::{
         server_choices,
     },
 };
-use guild_scheduled_tasks::formulaires::{DAILY, KINDS, TaskDetails};
+use guild_scheduled_tasks::{
+    formulaires::{DAILY, KINDS, TaskDetails},
+    writes,
+};
 use tasks::{Editor, Row, Task, offered, tasks_of, templates_of};
 use tools::{
-    answers::refusal_texts,
     forms::htmx_forms::{check_action, is_from_htmx, moved_to, refused},
     page::page_links::link_to,
     writing::{
@@ -143,21 +145,21 @@ pub async fn save_task(
         Ok(form) => form.into_form(),
         Err(form) => return show(&engine, &visit, request, &asked, Some(form)).await,
     };
-    let (method, path) = match edited.and_then(|task| task["id"].as_str()) {
-        Some(id) => (Method::PATCH, format!("{PATH}/{}", urlencoding::encode(id))),
-        None => (Method::POST, PATH.to_string()),
+    let (member, body) = (&visit.member, form.body());
+    let saved = match edited.and_then(|task| task["id"].as_str()) {
+        Some(id) => writes::change(&engine, member, id, &body).await,
+        None => writes::create(&engine, member, &body).await,
     };
-    if let Err(refusal) = visit.send_to_bot(method, &path, &form.body()).await {
-        form.forms_mut()
-            .errors
-            .push(refusal_texts::refusal_text(refusal));
+    if let Err(failure) = saved {
+        let why = failure.said();
+        let why = why.unwrap_or_else(|| text("common_error_occurred"));
+        form.forms_mut().errors.push(why);
         return show(&engine, &visit, request, &asked, Some(form)).await;
     }
     show_page_again(&engine, &visit, request, &Asked::default()).await
 }
 
 /// `POST /schedules/{task_id}/{change}`: `enable`, `disable`, `run` or `delete`.
-/// The bot, which holds the timers, does it.
 pub async fn change_task(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
@@ -167,19 +169,23 @@ pub async fn change_task(
     check_action(&request).await?;
     let Query(mut asked) = asked.unwrap_or_default();
     let task = request.get_path("task_id").unwrap_or_default();
-    let path = format!("{PATH}/{}", urlencoding::encode(task));
-    let (method, path, body) = match request.get_path("change") {
-        Some("enable") => (Method::PATCH, path, json!({ "enabled": true })),
-        Some("disable") => (Method::PATCH, path, json!({ "enabled": false })),
-        Some("run") => (Method::POST, format!("{path}/run"), json!({})),
+    let member = &visit.member;
+    let switched = |is_on: bool| json!({ "enabled": is_on });
+    let done = match request.get_path("change") {
+        Some("enable") => writes::change(&engine, member, task, &switched(true))
+            .await
+            .map(drop),
+        Some("disable") => writes::change(&engine, member, task, &switched(false))
+            .await
+            .map(drop),
+        Some("run") => writes::run(&engine, member, task).await,
         Some("delete") => {
             asked = Asked::default();
-            (Method::DELETE, path, json!({}))
+            writes::remove(&engine, member, task).await
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    if let Err(refusal) = visit.send_to_bot(method, &path, &body).await {
-        let failure = refusal_texts::refused_by_bot(refusal);
+    if let Err(failure) = done {
         return Ok(refused(&request, failure, &asked.address(visit.guild_id())).await);
     }
     show_page_again(&engine, &visit, request, &asked).await
@@ -280,7 +286,7 @@ impl Asked {
     fn address(&self, guild_id: &str) -> String {
         let page = link_to(guild_id, PATH);
         match (&self.edit, &self.new) {
-            (Some(id), _) => format!("{page}?edit={}", urlencoding::encode(id)),
+            (Some(id), _) => format!("{page}?edit={}", runique::urlencoding::encode(id)),
             (None, Some(_)) => format!("{page}?new=1"),
             (None, None) => page,
         }

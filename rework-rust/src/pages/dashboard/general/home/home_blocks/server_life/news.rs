@@ -1,5 +1,5 @@
 //! The latest changes of Kotbo.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{listed, text_with_count};

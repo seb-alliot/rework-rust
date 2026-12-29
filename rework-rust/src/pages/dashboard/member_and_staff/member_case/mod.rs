@@ -23,12 +23,12 @@ use dashboard_frame::{
     visit::member_visit::{Visit, render_page},
 };
 use guild_core::access::Own;
-use guild_members::member_file::sheet_layout;
+use guild_members::member_file::{case as member_file, sheet_layout};
 use opened_case::{Case, Content, is_in_window};
 use page_member_sheet::case_file::{CaseFile, Profile};
 use server_analytics_frame::drawing::member_curve;
 use tools::{
-    answers::route_answers::read_answer,
+    answers::route_answers::{read_answer, read_long_answer_or_why},
     forms::htmx_forms::{is_from_htmx, leaving_for},
     page::page_links::link_to,
     writing::{
@@ -88,7 +88,7 @@ struct CasePage {
     /// Their sheet, which the file opens from.
     sheet: String,
     here: String,
-    /// `None` when the bot doesn't know them, or doesn't answer.
+    /// `None` when they aren't known, or can't be read.
     content: Option<Content>,
     is_unknown: bool,
     /// Its tabs then open in the window, and its reports out of it.
@@ -121,7 +121,12 @@ async fn show(
 ) -> Result<Response, Failure> {
     let is_in_window = is_in_window(&request.headers);
     let is_part = is_from_htmx(&request.headers) && !is_in_window;
-    let file_path = format!("{PATH}/{id}");
+    let read_file = member_file::read(
+        visit.engine(),
+        visit.member.clone(),
+        Path((visit.guild_id().to_string(), id.clone())),
+        Query(member_file::Asked::default()),
+    );
     // The window over another page takes the whole page, though htmx asks for it.
     let frame = async {
         let loaded = if is_part {
@@ -136,7 +141,7 @@ async fn show(
     let (shell, zone, file, layout) = tokio::join!(
         frame,
         visit.timezone(engine),
-        visit.ask_bot_or_why::<CaseFile>(&file_path),
+        read_long_answer_or_why::<CaseFile>(read_file),
         read_answer::<LayoutAnswer>(sheet_layout::read(
             visit.engine(),
             Own(visit.member.clone())
@@ -153,7 +158,7 @@ async fn show(
         .and_then(|file| file.profile.as_ref())
         .and_then(Profile::name)
         .map_or_else(|| text("mb_member_fallback"), str::to_string);
-    let sheet = link_to(visit.guild_id(), &file_path);
+    let sheet = link_to(visit.guild_id(), &format!("{PATH}/{id}"));
     let here = format!("{sheet}/case");
     let content = match &file {
         None => None,

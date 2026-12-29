@@ -1,66 +1,26 @@
 import {
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
-  EmbedBuilder,
   LabelBuilder,
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
   UserSelectMenuBuilder,
   type ButtonInteraction,
-  type Client,
   type ModalSubmitInteraction,
-  type TextChannel,
 } from 'discord.js';
 import { Prisma } from '@prisma/client';
 import prisma from '../../../utils/db.js';
-import { logger } from '../../../utils/logger.js';
-import { COLORS } from '../../../utils/embeds.js';
 import { UserFacingError } from '../../../utils/userFacingError.js';
 import { getDashboardUrl } from '../../../api/shared.js';
 import * as m from '../../../lib/paraglide/messages.js';
 import { getEffectiveLocale, resolveGuildLocale, type BotLocale } from '../../../utils/i18n.js';
-import { getMemberIdentities } from '../../moderation/memberIdentityService.js';
 import type { CustomFormStructure } from '../customFormService.js';
 import {
-  buildTournament,
   readTournamentSettings,
-  type Entrant,
   type TournamentSettings,
-  type TournamentView,
 } from './bracket.js';
 
 export function tournamentPublicUrl(guildId: string, eventId: string) {
   return `${getDashboardUrl().replace(/\/$/, '')}/${guildId}/tournaments/${eventId}`;
-}
-
-async function loadEvent(eventId: string, locale?: BotLocale) {
-  const event = await prisma.event.findUnique({
-    where: { id: eventId },
-    include: {
-      registrations: { orderBy: { createdAt: 'asc' } },
-      tournamentMatches: true,
-    },
-  });
-  if (!event || event.type !== 'TOURNAMENT') throw new UserFacingError(m.x6_tourn_not_found({}, { locale: locale ?? 'fr' }));
-  return event;
-}
-
-type LoadedEvent = Awaited<ReturnType<typeof loadEvent>>;
-
-function computeView(event: LoadedEvent, names: Map<string, string>, locale: BotLocale): TournamentView {
-  const settings = readTournamentSettings(event.config);
-  const nameOf = (id: string, fallback?: string | null) => names.get(id) || fallback || m.x6_tourn_player_fallback({}, { locale });
-  const entrants: Entrant[] = event.registrations
-    .filter((r) => r.seed !== null)
-    .map((r) => ({
-      id: r.userId,
-      seed: r.seed!,
-      name: (settings.teamSize > 1 && r.teamName) || nameOf(r.userId, r.username || r.userTag),
-      members: settings.teamSize > 1 ? [r.userId, ...r.teamMemberIds].map((id) => nameOf(id, id === r.userId ? r.username : null)) : [],
-    }));
-  return buildTournament(settings, entrants, event.tournamentMatches);
 }
 
 /** Pourquoi on ne peut plus s'inscrire, ou null si c'est ouvert. */
@@ -83,28 +43,6 @@ export async function tournamentRegistrationBlocker(event: { id: string; status:
     prisma.customEventRegistration.count({ where: { eventId: event.id } }),
   ]);
   return registrationBlocker(event, { seeded: seeded > 0, count }, loc);
-}
-
-/**
- * Tout l'état d'un tournoi. Avec `client`, les pseudos viennent du serveur
- * (affichage à jour) ; sans, du pseudo figé à l'inscription.
- */
-async function getTournament(eventId: string, client?: Client) {
-  const event = await loadEvent(eventId);
-  const locale = await resolveGuildLocale(event.guildId);
-  const ids = event.registrations.flatMap((r) => [r.userId, ...r.teamMemberIds]);
-  const names = new Map<string, string>();
-  if (client && ids.length) {
-    const identities = await getMemberIdentities(client, event.guildId, ids).catch(() => new Map());
-    identities.forEach((identity, id) => names.set(id, identity.displayName));
-  }
-  const view = computeView(event, names, locale);
-  return {
-    event: { id: event.id, guildId: event.guildId, title: event.title, description: event.description, status: event.status },
-    registrations: event.registrations.length,
-    seeded: view.entrants.length > 0,
-    ...view,
-  };
 }
 
 // ============================================================================
@@ -223,33 +161,3 @@ export async function handleTournamentTeamModal(interaction: ModalSubmitInteract
   return reply(m.x6_tourn_team_registered({ team: teamName, mates: mateIds.map((id) => `<@${id}>`).join(', ') }, { locale }));
 }
 
-/** Termine le tournoi et annonce le podium dans le salon d'annonce. */
-export async function finishTournament(client: Client, eventId: string) {
-  const tournament = await getTournament(eventId, client);
-  const locale = await resolveGuildLocale(tournament.event.guildId);
-  await prisma.event.update({ where: { id: eventId }, data: { status: 'COMPLETED' } });
-
-  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { announcementChannelId: true } });
-  if (event?.announcementChannelId && tournament.seeded) {
-    const medals = ['🥇', '🥈', '🥉'];
-    const podium = tournament.standings
-      .filter((row) => row.placement !== null && row.placement <= 3)
-      .map((row) => `${medals[row.placement! - 1]} **${row.entrant.name}**`)
-      .join('\n');
-    const channel = await client.channels.fetch(event.announcementChannelId).catch(() => null);
-    if (channel?.isTextBased() && 'send' in channel) {
-      await (channel as TextChannel).send({
-        embeds: [new EmbedBuilder()
-          .setTitle(m.x6_tourn_finished_title({ title: tournament.event.title }, { locale }))
-          .setDescription(podium || m.x6_tourn_finished_thanks({}, { locale }))
-          .setColor(COLORS.success)
-          .setTimestamp()],
-        components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
-          new ButtonBuilder().setLabel(m.x6_tourn_final_bracket({}, { locale })).setStyle(ButtonStyle.Link).setURL(tournamentPublicUrl(tournament.event.guildId, eventId)),
-        )],
-        allowedMentions: { parse: [] },
-      }).catch((err) => logger.warn('Tournament', `Podium non publié pour ${eventId}: ${err}`));
-    }
-  }
-  return { status: 'completed' };
-}

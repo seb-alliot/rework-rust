@@ -1,6 +1,6 @@
 //! `/api/dashboard/guilds/{guild_id}/absences/ical-link`: the address a member
-//! of the staff gives their calendar to follow their planning. The bot serves
-//! the calendar and checks the link.
+//! of the staff gives their calendar to follow their planning, which `ical_feed`
+//! answers.
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use runique::prelude::serde_json::json;
 use runique::{
@@ -14,6 +14,7 @@ use super::{Doing, enter, told};
 use base_database::db::now;
 use base_settings::SETTINGS;
 use base_web::response::Failure;
+use base_writing::format::is_discord_id;
 use entities_team::staff_member::{Column, Entity};
 use guild_core::{access::Own, network::data_server};
 
@@ -94,9 +95,45 @@ fn token(guild_id: &str, user_id: &str, version: i32, secret: &str) -> String {
         format!("{guild_id}.{user_id}")
     };
     let named = URL_SAFE_NO_PAD.encode(named);
+    let signature = URL_SAFE_NO_PAD.encode(signed(&named, secret).finalize().into_bytes());
+    format!("{named}.{}", &signature[..SIGNATURE_LENGTH])
+}
+
+fn signed(named: &str, secret: &str) -> Hmac<Sha256> {
     let mut signed =
         Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC takes a key of any length");
     signed.update(format!("{PURPOSE}:{named}").as_bytes());
-    let signature = URL_SAFE_NO_PAD.encode(signed.finalize().into_bytes());
-    format!("{named}.{}", &signature[..SIGNATURE_LENGTH])
+    signed
+}
+
+/// Whose planning a link opens, and which of their links it is.
+pub(super) struct Named {
+    pub guild_id: String,
+    pub user_id: String,
+    pub version: i32,
+}
+
+/// Who `token` names; `None` when Kotbo didn't sign it.
+pub(super) fn named_by(token: &str, secret: &str) -> Option<Named> {
+    let (named, signature) = token.split_once('.')?;
+    if signature.len() != SIGNATURE_LENGTH {
+        return None;
+    }
+    let signature = URL_SAFE_NO_PAD.decode(signature).ok()?;
+    // Compared in constant time.
+    signed(named, secret)
+        .verify_truncated_left(&signature)
+        .ok()?;
+    let named = String::from_utf8(URL_SAFE_NO_PAD.decode(named).ok()?).ok()?;
+    let mut parts = named.split('.');
+    let (guild_id, user_id) = (parts.next()?, parts.next()?);
+    let version = parts
+        .next()
+        .map_or(Some(0), |version| version.parse().ok())?;
+    let is_known = is_discord_id(guild_id) && is_discord_id(user_id) && version >= 0;
+    is_known.then(|| Named {
+        guild_id: guild_id.to_string(),
+        user_id: user_id.to_string(),
+        version,
+    })
 }

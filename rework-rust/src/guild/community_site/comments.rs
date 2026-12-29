@@ -2,7 +2,7 @@
 //! moderate them.
 use runique::prelude::Serialize;
 use runique::prelude::*;
-use sea_orm::{JoinType, RelationDef};
+use runique::sea_orm::{JoinType, RelationDef};
 
 use super::{SiteMember, forbidden};
 use base_web::{request::non_empty, response::Failure};

@@ -1,6 +1,6 @@
 //! A message as the page shows it.
-use chrono::{Datelike, NaiveDate};
-use chrono_tz::Tz;
+use runique::chrono::{Datelike, NaiveDate};
+use runique::chrono_tz::Tz;
 use runique::{prelude::*, translation::current_lang};
 
 use crate::{

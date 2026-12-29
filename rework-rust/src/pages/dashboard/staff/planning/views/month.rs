@@ -1,5 +1,5 @@
 //! The planning as a month.
-use chrono::Datelike;
+use runique::chrono::Datelike;
 use runique::prelude::*;
 
 use super::{DAYS_PER_WEEK, Scene, blocks::Block, days_shown};

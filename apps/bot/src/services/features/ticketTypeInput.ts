@@ -8,7 +8,7 @@ const roleIdList = (value: unknown): string[] => (Array.isArray(value)
   ? [...new Set(value.filter((id): id is string => typeof id === 'string' && /^\d{17,20}$/.test(id)))].slice(0, 25)
   : []);
 
-export const limitedText = (value: unknown, max: number): string | null =>
+const limitedText = (value: unknown, max: number): string | null =>
   (typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null);
 
 /**

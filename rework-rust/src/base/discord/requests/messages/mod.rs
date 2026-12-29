@@ -27,6 +27,7 @@ use super::{
 };
 use crate::{DiscordError, Refusal, server_content::emojis::Emojis};
 
+pub use as_containers::container_with;
 pub use embed::{Author, Embed};
 pub use existing::{
     AttachedToMessage, Page, Posted, Writer, history, is_there, pin, pinned, read, remove, unpin,
@@ -67,6 +68,39 @@ pub async fn post_or_why(channel_id: &str, message: &Message) -> Result<String, 
     let path = messages_of(channel_id)?;
     let written = converted(message.written()?, &Emojis::of_discord().await)?;
     write(Method::POST, &path, &written, message).await
+}
+
+/// [`post_or_why`] for a message already as Discord takes one: the staff wrote
+/// its parts, or it was saved so.
+pub async fn post_written(channel_id: &str, message: Value) -> Result<String, Refusal> {
+    let path = messages_of(channel_id)?;
+    let written = converted(message, &Emojis::of_discord().await)?;
+    let answer = change_or_why(Method::POST, &path, &written, "").await?;
+    Ok(answer_of::<Sent>(answer).await?.id)
+}
+
+/// [`edit`] for a message already as Discord takes one.
+pub async fn edit_written(
+    channel_id: &str,
+    message_id: &str,
+    mut message: Value,
+) -> Result<(), Refusal> {
+    let path = path_of(channel_id, message_id)?;
+    let has_embeds = message
+        .get("embeds")
+        .and_then(Value::as_array)
+        .is_some_and(|embeds| !embeds.is_empty());
+    let has_text = message.get("content").is_some_and(Value::is_string);
+    if has_text
+        && !has_embeds
+        && let Some(posted) = existing::read(channel_id, message_id).await?
+        && posted.is_containers()
+    {
+        message = as_containers::text_over_containers(message)?;
+    }
+    let written = converted(message, &Emojis::of_discord().await)?;
+    change_or_why(Method::PATCH, &path, &written, "").await?;
+    Ok(())
 }
 
 /// Writes `message` over the one the bot posted. What it doesn't say stays, and

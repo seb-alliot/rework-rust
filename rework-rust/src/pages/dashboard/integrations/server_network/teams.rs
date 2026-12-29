@@ -1,19 +1,30 @@
 //! The teams of the servers of the network that have their own grades, managed from the
-//! main one. The bot of each server is asked, and checks there what the member may do.
+//! main one. The member passes the gate of the server the team belongs to: their access to
+//! the server of the page gives nothing there.
 use runique::{
     http::request::Request as Page,
-    prelude::{serde_json::json, *},
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
 
 use super::{PATH, TEXTS};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::is_discord_id;
 use dashboard_frame::{
-    moderation::answers::from_bot,
+    communication::answers::written_by,
     visit::member_visit::{Visit, render_page},
 };
+use guild_staff::{
+    organisation::roles,
+    team::{
+        member_changes::{self, MemberInPath},
+        members,
+    },
+};
 use tools::{
-    answers::refusal_texts::refusal_text,
+    answers::{refusal_texts::refusal_text, route_answers::read_answer_or_why},
     forms::htmx_forms::{check_token, is_from_htmx, refused, saved_form, sent_field},
     page::page_links::link_to,
     writing::{
@@ -97,10 +108,9 @@ pub async fn change_grade(visit: Visit, request: Page) -> Result<Response, Failu
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let here = link_to(visit.guild_id(), PATH);
-    let path = format!("/api/dashboard/guilds/{team_id}/staff/members/{user_id}");
-    let body = json!({ "grade": sent_field(&request, "grade") });
-    if let Err(refusal) = visit.send_to_bot_at(Method::PATCH, &path, &body).await {
-        return Ok(refused(&request, from_bot(refusal), &here).await);
+    let grade = json!({ "grade": sent_field(&request, "grade") });
+    if let Err(failure) = write_grade(&visit, &team_id, &user_id, grade).await {
+        return Ok(refused(&request, failure, &here).await);
     }
     if !is_from_htmx(&request.headers) {
         success!(request.notices => text("network_grade_saved"));
@@ -111,6 +121,25 @@ pub async fn change_grade(visit: Visit, request: Page) -> Result<Response, Failu
     let changed = at.map(|at| team.members.swap_remove(at));
     let line = show(request, visit.guild_id(), &team_id, team, changed);
     Ok(saved_form(line))
+}
+
+async fn write_grade(
+    visit: &Visit,
+    team_id: &str,
+    user_id: &str,
+    grade: Value,
+) -> Result<(), Failure> {
+    let path = format!("/staff/members/{user_id}");
+    let member = visit.writing_on(team_id, Method::PATCH, &path).await?;
+    let user_id = user_id.to_string();
+    written_by(member_changes::change(
+        visit.engine(),
+        member,
+        Path(MemberInPath { user_id }),
+        JsonBody(grade),
+    ))
+    .await?;
+    Ok(())
 }
 
 fn id_in(request: &Page, name: &str) -> Option<String> {
@@ -136,9 +165,16 @@ fn show(
 
 impl Team {
     async fn ask(visit: &Visit, guild_id: &str) -> Self {
+        let Extension(engine) = visit.engine();
         let read = tokio::try_join!(
-            visit.ask_bot_of_or_why::<MembersAnswer>(guild_id, "/staff/members"),
-            visit.ask_bot_of_or_why::<RolesAnswer>(guild_id, "/staff/roles"),
+            read_answer_or_why::<MembersAnswer>(async {
+                let there = visit.member.on_other_server(&engine, guild_id).await?;
+                members::read(visit.engine(), there).await
+            }),
+            read_answer_or_why::<RolesAnswer>(async {
+                let there = visit.member.on_other_server(&engine, guild_id).await?;
+                roles::read(visit.engine(), there).await
+            }),
         );
         let (members, roles) = match read {
             Ok((answer, roles)) => (answer.members, roles.roles),

@@ -1,6 +1,6 @@
 //! The settings in force, as the database holds them and as the page reads them.
 use runique::prelude::{Serialize, *};
-use sea_orm::DerivePartialModel;
+use runique::sea_orm::DerivePartialModel;
 
 use super::sent_settings::number_within;
 use crate::formulaires::ClansSettings;
@@ -54,7 +54,7 @@ pub struct ShownSettings<'a> {
 /// The settings as the row of the server holds them, without its other columns.
 #[derive(DerivePartialModel)]
 #[sea_orm(entity = "guild::Entity")]
-pub(super) struct ServerClans {
+pub(crate) struct ServerClans {
     pub(super) clans_enabled: bool,
     pub(super) clan_auto_assign_on_join: bool,
     pub(super) clan_weekly_digest: bool,
@@ -97,7 +97,7 @@ pub(super) struct ServerClans {
 }
 
 /// The settings in force, those of the bets brought back within their limits.
-pub(super) fn settings_as_json(guild: &ServerClans) -> ShownSettings<'_> {
+pub(crate) fn settings_as_json(guild: &ServerClans) -> ShownSettings<'_> {
     let (least_stake, most_stake) = ClansSettings::stakes(guild.bet_min_stake, guild.bet_max_stake);
     let stake_mode = ClansSettings::STAKE_MODES
         .into_iter()

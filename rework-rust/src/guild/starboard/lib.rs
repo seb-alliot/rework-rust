@@ -1,10 +1,12 @@
 //! `/api/dashboard/guilds/{guild_id}/starboard`: the messages the members
-//! voted for. Saving the settings and taking a message off change Discord: the
-//! bot does it. All of it is the server's own, even inside a network.
+//! voted for. All of it is the server's own, even inside a network.
+pub mod board_messages;
+pub mod changes;
 pub mod formulaires;
 pub mod gallery;
 pub mod overview;
 mod routes;
+mod sent_settings;
 mod settings;
 
 pub use routes::routes;

@@ -85,7 +85,7 @@ impl Search {
     fn route_of(&self, size: u32, page: u32) -> String {
         format!(
             "/members/search?q={}&limit={size}&page={page}&sortBy={}&sortOrder={}&botFilter={}&serverStatus={}&role={}&joinedWithinDays={}&inactiveDays={}",
-            urlencoding::encode(&self.text),
+            runique::urlencoding::encode(&self.text),
             self.sort,
             self.order,
             self.kind,
@@ -104,7 +104,7 @@ impl Search {
     /// What differs from the page without any filter, as an address holds it.
     pub(super) fn query(&self) -> String {
         let written = |name: &str, value: &str| {
-            (!value.is_empty()).then(|| format!("{name}={}", urlencoding::encode(value)))
+            (!value.is_empty()).then(|| format!("{name}={}", runique::urlencoding::encode(value)))
         };
         let parts = [
             written("q", &self.text),

@@ -2,11 +2,11 @@
 //! to it) and its links to other cards of the server.
 mod card_links;
 
+use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     prelude::{serde_json::Value, *},
     utils::aliases::ADb,
 };
-use sea_orm::ActiveValue::Unchanged;
 
 use super::{
     Board, Doing, answer_of, answer_ok,

@@ -5,7 +5,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     Asked, FRAGMENT, MODULE, NEW_RULE, TAB, TEMPLATE, address,
-    bot_answers::{Answer, Asset, Assets, Rule, Server, Servers},
+    answers::{Answer, Rule},
     rules::{ACTIONS, Action, ShownRule, actions, new_rule, picked_emoji, shown_rule},
     texts::TEXTS,
 };
@@ -15,7 +15,13 @@ use dashboard_frame::{
     security::filter_tabs::{FILTERS, filter_page, filter_tabs},
     visit::member_visit::{Visit, render_page},
 };
-use guild_automod::{emoji_bans, formulaires::EmojiBan};
+use guild_automod::{
+    emoji_bans::{
+        self,
+        other_servers::{self, Assets, FoundServer},
+    },
+    formulaires::EmojiBan,
+};
 use guild_core::access::Own;
 use tools::{
     answers::route_answers::read_answer,
@@ -36,7 +42,7 @@ struct EmojiBansPage {
     here: String,
     /// The same without its search: where a rule is taken out.
     rules: String,
-    /// `None` when the bot doesn't answer.
+    /// `None` when the rules can't be read.
     content: Option<Content>,
     text: &'static Texts,
 }
@@ -85,10 +91,6 @@ pub(super) async fn show(
     sent: Option<EmojiBan>,
 ) -> Result<Response, Failure> {
     let (query, source) = asked.read();
-    let search_path = format!("/emoji-bans/search?q={}", urlencoding::encode(&query));
-    let source_path = source
-        .as_ref()
-        .map(|source| format!("/emoji-bans/sources/{source}"));
     let (shell, answer, servers, assets) = tokio::join!(
         page_frame::load_asked(engine, &visit.member, FILTERS, &request.headers),
         read_answer::<Answer>(emoji_bans::read(visit.engine(), Own(visit.member.clone()))),
@@ -96,14 +98,14 @@ pub(super) async fn show(
             if query.is_empty() {
                 None
             } else {
-                visit.ask_bot::<Servers>(&search_path).await
+                let found = other_servers::search(&engine.db, &visit.member, &query).await;
+                read_or_log(found)
             }
         },
         async {
-            match &source_path {
-                Some(path) => visit.ask_bot::<Assets>(path).await,
-                None => None,
-            }
+            let source = source.as_deref()?;
+            let assets = other_servers::assets_of(&engine.db, &visit.member, source).await;
+            read_or_log(assets)
         },
     );
     let Some((shell, state)) = shell? else {
@@ -115,7 +117,7 @@ pub(super) async fn show(
         let banned = Banned::of(&answer.rules);
         let servers = (!query.is_empty()).then(|| {
             let mut assets = assets;
-            let found = servers.map(|answer| answer.servers).unwrap_or_default();
+            let found = servers.unwrap_or_default();
             found
                 .into_iter()
                 .map(|server| {
@@ -171,6 +173,12 @@ pub(super) async fn show(
     ))
 }
 
+/// The page opens without what Discord or the database didn't give.
+fn read_or_log<T>(read: Result<T, Failure>) -> Option<T> {
+    read.inspect_err(|error| tracing::warn!(?error, "serveurs des emojis non lus"))
+        .ok()
+}
+
 /// What the rules refuse already: its kind and its key.
 struct Banned<'a>(HashSet<(&'a str, &'a str)>);
 
@@ -191,7 +199,7 @@ impl<'a> Banned<'a> {
 
 impl ShownServer {
     fn of(
-        server: Server,
+        server: FoundServer,
         opened: Option<Assets>,
         is_open: bool,
         toggle: String,
@@ -201,11 +209,13 @@ impl ShownServer {
         if let Some(opened) = opened {
             let emojis = opened.emojis.into_iter().map(|emoji| ShownAsset {
                 title: format!(":{}:", emoji.name),
-                ..ShownAsset::of("EMOJI", emoji, banned)
+                ..ShownAsset::of("EMOJI", &emoji.id, emoji.name, emoji.url, banned)
             });
             assets.extend(emojis);
             let stickers = opened.stickers.into_iter();
-            assets.extend(stickers.map(|sticker| ShownAsset::of("STICKER", sticker, banned)));
+            assets.extend(stickers.map(|sticker| {
+                ShownAsset::of("STICKER", &sticker.id, sticker.name, sticker.url, banned)
+            }));
         }
         Self {
             banned: banned.holds("SOURCE_GUILD", &server.guild_id),
@@ -226,12 +236,12 @@ impl ShownServer {
 }
 
 impl ShownAsset {
-    fn of(kind: &str, asset: Asset, banned: &Banned<'_>) -> Self {
+    fn of(kind: &str, id: &str, name: String, url: String, banned: &Banned<'_>) -> Self {
         Self {
-            banned: banned.holds(kind, &asset.id),
-            picked: picked_emoji(kind, &asset.id, Some(&asset.name), Some(&asset.url)),
-            title: asset.name,
-            url: asset.url,
+            banned: banned.holds(kind, id),
+            picked: picked_emoji(kind, id, Some(&name), Some(&url)),
+            title: name,
+            url,
         }
     }
 }

@@ -1,10 +1,7 @@
 //! What the page writes: a new copy, an imported one, a restoration or a deletion.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
     success, warning,
 };
 
@@ -32,7 +29,7 @@ enum Said {
     Partly(String),
 }
 
-/// `POST /backups`: the bot reads the server on Discord and copies it.
+/// `POST /backups`: the server is read on Discord and copied.
 pub async fn create_backup(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
@@ -47,24 +44,25 @@ pub async fn create_backup(
         Ok(form) => form.into_form(),
         Err(form) => return show(&engine, &visit, request, &asked, Some(Sent::New(form))).await,
     };
-    match visit.send_to_bot(Method::POST, PATH, &form.body()).await {
-        Ok(created) => {
-            let said = hidden_channels(&created).map(Said::Partly);
+    let created = backups::copying::create(&engine, &visit.member, &form.body()).await;
+    match created {
+        Ok((_, hidden)) => {
+            let said = hidden_channels(hidden).map(Said::Partly);
             show_page_again(&engine, &visit, request, said).await
         }
-        Err(refusal) => {
-            form.forms_mut()
-                .errors
-                .push(refusal_texts::refusal_text(refusal));
+        Err(failure) => {
+            let why = failure.said();
+            let why = why.unwrap_or_else(|| text("common_error_occurred"));
+            form.forms_mut().errors.push(why);
             show(&engine, &visit, request, &asked, Some(Sent::New(form))).await
         }
     }
 }
 
-/// What to say of the channels the bot couldn't see, which aren't in the `created` copy.
-fn hidden_channels(created: &Value) -> Option<String> {
-    let hidden = created["hiddenChannelsCount"].as_i64()?;
-    (hidden > 0).then(|| text_with("backups_hidden_channels", &[("count", &number(hidden))]))
+/// What to say of the channels the bot couldn't see, which aren't in the copy.
+fn hidden_channels(hidden: usize) -> Option<String> {
+    let count = number(i64::try_from(hidden).unwrap_or(i64::MAX));
+    (hidden > 0).then(|| text_with("backups_hidden_channels", &[("count", &count)]))
 }
 
 /// `POST /backups/import`: an exported copy, which the bot checks then keeps.
@@ -94,8 +92,7 @@ pub async fn import_backup(
     show_page_again(&engine, &visit, request, None).await
 }
 
-/// `POST /backups/{backup_id}/{change}`: `restore`, which the bot does, or
-/// `delete`.
+/// `POST /backups/{backup_id}/{change}`: `restore` or `delete`.
 pub async fn change_backup(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
@@ -105,9 +102,7 @@ pub async fn change_backup(
     let id = request.get_path("backup_id").unwrap_or_default();
     let (changed, said) = match request.get_path("change") {
         Some("restore") => {
-            let path = format!("{PATH}/{}/restore", urlencoding::encode(id));
-            let answer = visit.send_to_bot(Method::POST, &path, &json!({})).await;
-            let changed = answer.map(|_| ()).map_err(refusal_texts::refused_by_bot);
+            let changed = backups::restoring::start(&engine, &visit.member, id).await;
             (changed, Some(Said::Done(text("backups_restore_toast"))))
         }
         Some("delete") => {

@@ -1,19 +1,19 @@
 //! `GET /birthdays`: how the birthdays are celebrated, and whose come soon.
-//! Making the role, posting and drawing the calendar stay with the bot: all of it
-//! happens on Discord.
+//! Drawing the calendar stays with the bot.
 mod answers;
 pub mod formulaires;
 mod gifts;
+pub mod on_discord;
 mod routes;
 pub mod settings_changes;
 
 pub use answers::{
     BirthdaysAnswer, BirthdaysStats, ListedBirthday, ListedGift, ShownSettings, ShownSignup,
 };
-use chrono::{Datelike, Months, NaiveDate, NaiveTime};
 pub use routes::routes;
+use runique::chrono::{Datelike, Months, NaiveDate, NaiveTime};
+use runique::sea_orm::{Condition, QueryTrait};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{Condition, QueryTrait};
 use sea_query::{Asterisk, Func};
 
 use base_database::db::now;
@@ -213,7 +213,7 @@ pub async fn read(
         .date_naive();
 
     let (saved, soon, (total, visible), signups, gifts) = tokio::try_join!(
-        search!(config::Entity => GuildId eq data_id.clone()).first(db),
+        search!(config::Entity => GuildId eq guild_id).first(db),
         upcoming(db, &data_id, today),
         counts(db, &data_id),
         signups(db, &data_id),

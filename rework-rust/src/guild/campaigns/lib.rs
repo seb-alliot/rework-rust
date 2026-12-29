@@ -1,8 +1,8 @@
 //! `/api/dashboard/guilds/{guild_id}/campaigns`: the messages the server
 //! sends in several steps to part of its members, and what came of them.
 //!
-//! Counting the audience stays with the bot, which knows every member; so does
-//! sending the steps when they are due.
+//! Sending the steps when they are due stays with the bot.
+pub mod audience;
 pub mod changes;
 pub mod formulaires;
 mod routes;
@@ -11,8 +11,8 @@ mod sent_fields;
 pub use routes::routes;
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::Value;
+use runique::sea_orm::{Condition, JoinType};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::{Condition, JoinType};
 
 use base_web::response::Failure;
 use base_writing::format::iso_date;

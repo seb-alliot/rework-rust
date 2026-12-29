@@ -11,7 +11,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("member_jails"))
-                    .add_column(ColumnDef::new(Alias::new("nickLocked")).boolean().not_null().default(false))
+                    .add_column(
+                        ColumnDef::new(Alias::new("nickLocked"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
                     .to_owned(),
             )
             .await?;

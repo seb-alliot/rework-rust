@@ -1,5 +1,5 @@
 //! Where a member talks, and with whom.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::Serialize;
 use runique::{prelude::*, utils::aliases::ADb};
 

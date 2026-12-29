@@ -1,12 +1,12 @@
 //! The questions of a quiz and the challenges of a CTF, written one at a time from
 //! the editor of their event. Under way, they can still be corrected, but none is
 //! added nor taken off: the players are on them.
+use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     prelude::{serde_json::json, *},
     translation::t,
     utils::aliases::ADb,
 };
-use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use super::EVENTS;
 use crate::formulaires::{WrittenChallenge, WrittenQuestion};

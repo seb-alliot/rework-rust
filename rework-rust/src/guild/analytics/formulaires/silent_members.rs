@@ -1,5 +1,5 @@
 //! `POST /dashboard/{guild_id}/analytics/ghosts/prune`: the cleanup of the silent members,
-//! which the bot does. Who counts as one is in `formulaires::members`.
+//! done by `guild::members::directory::ghost_members`. Who counts as one is in `formulaires::members`.
 use runique::prelude::{
     serde_json::{Value, json},
     *,

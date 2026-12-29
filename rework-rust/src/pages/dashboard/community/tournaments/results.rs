@@ -1,6 +1,6 @@
 //! The matches to play, whose result is entered with one click, and what was
 //! entered so far.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

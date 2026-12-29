@@ -11,7 +11,9 @@ doctest = false
 
 [dependencies]
 base_bot.workspace = true
+base_cache.workspace = true
 base_database.workspace = true
+base_discord.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 entities_measures.workspace = true
@@ -25,7 +27,4 @@ guild_core.workspace = true
 runique.workspace = true
 serde.workspace = true
 base64.workspace = true
-chrono.workspace = true
-chrono-tz.workspace = true
 getrandom.workspace = true
-sea-orm.workspace = true

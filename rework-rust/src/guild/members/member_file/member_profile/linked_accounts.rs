@@ -1,6 +1,6 @@
 //! The accounts the staff confirmed to be one member's.
+use runique::sea_orm::Condition;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use entities_sanctions::linked_account::{Column, Entity, LinkedAccountStatus};
 

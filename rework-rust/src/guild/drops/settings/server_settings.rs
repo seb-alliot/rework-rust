@@ -1,10 +1,10 @@
 //! The settings of the whole server.
 use runique::prelude::Serialize;
+use runique::sea_orm::DerivePartialModel;
 use runique::{
     prelude::{serde_json::Value, *},
     utils::aliases::ADb,
 };
-use sea_orm::DerivePartialModel;
 
 use super::kinds::{
     JACKPOT_CHANCES, JACKPOT_MULTIPLIERS, USUAL_JACKPOT_CHANCE, USUAL_JACKPOT_MULTIPLIER,

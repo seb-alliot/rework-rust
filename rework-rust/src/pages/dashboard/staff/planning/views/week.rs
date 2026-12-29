@@ -1,5 +1,5 @@
 //! The week and its hours.
-use chrono::{Datelike, NaiveDate, NaiveTime};
+use runique::chrono::{Datelike, NaiveDate, NaiveTime};
 use runique::prelude::*;
 
 use super::{Scene, blocks::Block, days_shown, percent};

@@ -8,9 +8,9 @@ use super::{
     server::{Channel, kind},
 };
 use crate::{
-    DiscordError,
+    DiscordError, Refusal,
     requests::{
-        api::{as_bot, change, change_at, read},
+        api::{as_bot, change, change_at, change_or_why, read},
         checked_id,
     },
 };
@@ -47,6 +47,16 @@ pub async fn open(
     thread: &NewThread<'_>,
     reason: &str,
 ) -> Result<String, DiscordError> {
+    Ok(open_or_why(channel_id, channel_kind, thread, reason).await?)
+}
+
+/// [`open`], with the reason Discord gives for a refusal: too many threads going on.
+pub async fn open_or_why(
+    channel_id: &str,
+    channel_kind: u8,
+    thread: &NewThread<'_>,
+    reason: &str,
+) -> Result<String, Refusal> {
     let kind = match channel_kind {
         _ if thread.is_private => kind::PRIVATE_THREAD,
         kind::ANNOUNCEMENT => kind::ANNOUNCEMENT_THREAD,
@@ -77,16 +87,16 @@ pub async fn open_on(
     };
     let message_id = checked_id(message_id)?;
     let path = format!("{}/messages/{message_id}/threads", path_of(channel_id)?);
-    open_at(&path, &opened, reason).await
+    Ok(open_at(&path, &opened, reason).await?)
 }
 
-async fn open_at(path: &str, opened: &Opened<'_>, reason: &str) -> Result<String, DiscordError> {
+async fn open_at(path: &str, opened: &Opened<'_>, reason: &str) -> Result<String, Refusal> {
     #[derive(Deserialize)]
     struct Thread {
         id: String,
     }
 
-    let answer = change(Method::POST, path, opened, reason).await?;
+    let answer = change_or_why(Method::POST, path, opened, reason).await?;
     Ok(read::<Thread>(answer).await?.id)
 }
 
@@ -120,11 +130,23 @@ pub async fn set_state(
 /// The last public threads archived in the channel, a hundred at the most. Those
 /// still open are among the channels of the server.
 pub async fn archived(channel_id: &str) -> Result<Vec<Channel>, DiscordError> {
+    archived_among(channel_id, "public").await
+}
+
+/// The same of the private ones, which the bot sees when it manages the threads.
+pub async fn archived_private(channel_id: &str) -> Result<Vec<Channel>, DiscordError> {
+    archived_among(channel_id, "private").await
+}
+
+async fn archived_among(channel_id: &str, which: &str) -> Result<Vec<Channel>, DiscordError> {
     #[derive(Deserialize)]
     struct Archived {
         threads: Vec<Channel>,
     }
 
-    let path = format!("{}/threads/archived/public?limit=100", path_of(channel_id)?);
+    let path = format!(
+        "{}/threads/archived/{which}?limit=100",
+        path_of(channel_id)?
+    );
     Ok(as_bot::<Archived>(&path).await?.threads)
 }

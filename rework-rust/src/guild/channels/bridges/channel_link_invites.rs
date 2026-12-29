@@ -1,16 +1,32 @@
 //! `GET /api/dashboard/guilds/{guild_id}/channel-links/invites`: the codes
-//! the server made for another one to join a bridge between channels.
-//!
-//! Making a code and the bridges themselves stay with the bot: it checks the
-//! channels and its permissions on Discord.
-use runique::prelude::Serialize;
-use runique::{prelude::*, utils::aliases::ADb};
+//! the server made for another one to join a bridge between channels. The bot reads
+//! them when one is given to its command.
+use std::fmt::Write;
 
-use base_web::response::Failure;
-use base_writing::format::iso_date;
-use entities_channels::channel_link_invite as invite;
+use runique::chrono::TimeDelta;
+use runique::prelude::Serialize;
+use runique::{
+    prelude::{serde_json::Value, *},
+    utils::aliases::ADb,
+};
+
+use super::channel_links::{
+    bridge::{Bridge, bad_request},
+    server_invitations,
+};
+use base_database::db::now;
+use base_discord::server_content::channels;
+
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::{
+    format::iso_date,
+    sent_values::{is_truthy, text},
+};
+use entities_channels::channel_link_invite::{
+    self as invite, ChannelLinkDirection, ChannelLinkMemberMode, ChannelLinkRelayMode,
+};
 use guild_core::{
-    access::InGuild,
+    access::{InGuild, Own},
     features::sections::{self, Sections},
 };
 
@@ -18,6 +34,9 @@ use guild_core::{
 const CHANNEL_LINKS: &str = "channel_links";
 /// The page shows the latest codes only.
 const MOST_INVITES: u64 = 50;
+/// The servers one code lets in, at the most.
+const MOST_USES: i64 = 25;
+const LASTS: TimeDelta = TimeDelta::minutes(30);
 
 /// Refuses a server where the bridges are off, and a member whose role hides
 /// the section.
@@ -29,6 +48,16 @@ pub(crate) async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
         Ok(())
     } else {
         Err(sections::closed(CHANNEL_LINKS))
+    }
+}
+
+/// The same, and refuses who may not change the bridges.
+pub(super) async fn enter_to_change(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member).await?;
+    if member.access.can_manage_settings() {
+        Ok(())
+    } else {
+        Err(sections::admins_only())
     }
 }
 
@@ -105,4 +134,88 @@ fn invite_as_json(invite: &invite::Model) -> ShownInvite<'_> {
         created_at: iso_date(&invite.created_at),
         updated_at: iso_date(&invite.updated_at),
     }
+}
+
+fn new_code() -> Result<String, Failure> {
+    let mut drawn = [0; 6];
+    getrandom::fill(&mut drawn)
+        .map_err(|error| DbErr::Custom(format!("code d'un pont non tiré : {error}")))?;
+    Ok(drawn.iter().fold(String::new(), |mut code, byte| {
+        let _ = write!(code, "{byte:02X}");
+        code
+    }))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MadeInvite<'a> {
+    #[serde(flatten)]
+    invite: ShownInvite<'a>,
+    server_invite_url: Option<String>,
+}
+
+/// `POST /channel-links/invites`: a code, for a new bridge or for the one it names.
+pub async fn make(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    JsonBody(sent): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter_to_change(db, &member).await?;
+    let guild_id = member.guild_id.as_str();
+    let channel_id = text(sent.get("channelId"));
+    if channel_id.is_empty() {
+        return Err(bad_request("api.channel_health_channel_required"));
+    }
+    if !channels::is_of_server(channel_id, guild_id).await? {
+        return Err(bad_request("api.choice_not_on_server"));
+    }
+    let group_id = text(sent.get("groupId"));
+    if !group_id.is_empty() {
+        Bridge::of_server(db, group_id, guild_id).await?;
+    }
+    let is_on = |name: &str, usual| sent.get(name).and_then(Value::as_bool).unwrap_or(usual);
+    let uses = sent["maxUses"].as_i64().filter(|uses| *uses > 0);
+    let uses = uses.map_or(1, |uses| uses.min(MOST_USES));
+    let made = invite::ActiveModel {
+        code: Set(new_code()?),
+        guild_id: Set(guild_id.to_string()),
+        channel_id: Set(channel_id.to_string()),
+        group_id: Set((!group_id.is_empty()).then(|| group_id.to_string())),
+        direction: Set(match sent["direction"].as_str() {
+            Some("UNIDIRECTIONAL") => ChannelLinkDirection::Unidirectional,
+            _ => ChannelLinkDirection::Bidirectional,
+        }),
+        member_mode: Set(match sent["memberMode"].as_str() {
+            Some("SEND_ONLY") => ChannelLinkMemberMode::SendOnly,
+            Some("RECEIVE_ONLY") => ChannelLinkMemberMode::ReceiveOnly,
+            _ => ChannelLinkMemberMode::Both,
+        }),
+        relay_mode: Set(match sent["relayMode"].as_str() {
+            Some("EMBED") => ChannelLinkRelayMode::Embed,
+            _ => ChannelLinkRelayMode::Webhook,
+        }),
+        relay_text: Set(is_on("relayText", true)),
+        relay_images: Set(is_on("relayImages", true)),
+        relay_embeds: Set(is_on("relayEmbeds", false)),
+        relay_reactions: Set(is_on("relayReactions", false)),
+        relay_edits: Set(is_on("relayEdits", true)),
+        relay_deletes: Set(is_on("relayDeletes", true)),
+        relay_pins: Set(is_on("relayPins", true)),
+        max_uses: Set(i32::try_from(uses).unwrap_or(1)),
+        expires_at: Set(now() + LASTS),
+        created_by_user_id: Set(member.session.user_id.clone()),
+        ..Default::default()
+    };
+    let made = made.insert(db).await?;
+    let server_invite_url = if is_truthy(&sent["createServerInvite"]) {
+        server_invitations::with_code(db, guild_id, channel_id).await
+    } else {
+        None
+    };
+    let made = MadeInvite {
+        invite: invite_as_json(&made),
+        server_invite_url,
+    };
+    Ok((StatusCode::CREATED, Json(made)).into_response())
 }

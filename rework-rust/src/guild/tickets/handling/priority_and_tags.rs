@@ -5,7 +5,7 @@ use runique::{http::request::Request as Page, prelude::*, translation::t};
 
 use super::one_ticket::{TicketInPath, find_ticket};
 use crate::{
-    enter,
+    enter_to_write,
     formulaires::{KnownPriority, Priority},
 };
 use base_bot::told::live_updates::{self, tell_pages};
@@ -14,7 +14,10 @@ use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::strings_in, sent_values::cut_text};
 use entities_support::ticket;
 use form_shared::sent_columns::checked;
-use guild_core::{access::InGuild, journal};
+use guild_core::{
+    access::{InGuild, Own},
+    journal,
+};
 
 const MOST_TAGS: usize = 10;
 const LONGEST_TAG: usize = 30;
@@ -36,16 +39,16 @@ fn tags_in(sent: &Value) -> Vec<String> {
     tags
 }
 
-/// `PATCH /tickets/{ticket_id}/properties`: `{ priority?, tags? }`. For
-/// administrators.
+/// `PATCH /tickets/{ticket_id}/properties`: `{ priority?, tags? }`. For who may set
+/// tickets up.
 pub async fn change(
     Extension(engine): Extension<AEngine>,
-    member: InGuild,
+    Own(member): Own,
     Path(TicketInPath { ticket_id }): Path<TicketInPath>,
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = enter(db, &member).await?;
+    let data_id = enter_to_write(db, &member).await?;
     let before = find_ticket(db, &data_id, ticket_id).await?;
     let priority = match sent.get("priority") {
         Some(sent) => Some(known(sent.as_str().and_then(Priority::known))?),
@@ -64,7 +67,7 @@ pub async fn change_priority_sent(
     request: &Page,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = enter(db, member).await?;
+    let data_id = enter_to_write(db, member).await?;
     let form = checked(sent, request).await?;
     let before = find_ticket(db, &data_id, ticket_id).await?;
     let priority = known(form.picked())?;

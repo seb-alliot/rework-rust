@@ -2,6 +2,7 @@
 //! temporary voice channel, which the bot writes down as they live.
 use runique::{prelude::*, utils::aliases::ADb};
 
+use base_discord::server_content::server::Server;
 use entities_measures::guild_channel_record as record;
 use guild_core::network::data_server;
 
@@ -22,4 +23,28 @@ pub(crate) async fn remembered(
         .into_iter()
         .map(|record| (record.channel_id.clone(), record))
         .collect())
+}
+
+/// The names of `channel_ids`: the one Discord gives, else the one remembered.
+/// A channel nobody remembers is missing.
+pub(crate) async fn channel_names(
+    db: &ADb,
+    guild_id: &str,
+    server: Option<&Server>,
+    channel_ids: impl Iterator<Item = &str>,
+) -> Result<HashMap<String, String>, DbErr> {
+    let mut names = HashMap::new();
+    let mut forgotten = Vec::new();
+    for id in channel_ids {
+        match server.and_then(|server| server.channel(id)) {
+            Some(channel) => {
+                names.insert(id.to_string(), channel.name.clone());
+            }
+            None => forgotten.push(id),
+        }
+    }
+    for (id, record) in remembered(db, guild_id, forgotten).await? {
+        names.insert(id, record.name);
+    }
+    Ok(names)
 }

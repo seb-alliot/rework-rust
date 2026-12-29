@@ -93,7 +93,7 @@ impl Report {
             let announcement = path_with("announcement_id", id)?;
             broadcast::read_deliveries(visit.engine(), visit.admin(), announcement, all).await
         };
-        let address = format!("/api/admin/broadcast/{}", urlencoding::encode(id));
+        let address = format!("/api/admin/broadcast/{}", runique::urlencoding::encode(id));
         let has_poll = !log.draft.poll_options.is_empty();
         let label = log.draft.feedback_label.as_deref();
         let asks_feedback = label.is_some_and(|label| !label.is_empty());

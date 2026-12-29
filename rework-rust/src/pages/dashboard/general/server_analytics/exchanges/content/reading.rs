@@ -17,7 +17,7 @@ use tools::{
 pub(super) struct Reading<'a> {
     pub(super) ask: &'a Ask<'a>,
     pub(super) answer: &'a Answer,
-    /// `None` when the view shows no ban, or when the bot didn't answer.
+    /// `None` when the view shows no ban, or when it couldn't be read.
     pub(super) bans: Option<&'a BanList>,
     pub(super) messages: f64,
 }
@@ -68,7 +68,7 @@ impl Reading<'_> {
                 removes: Some(format!(
                     "{}/emoji-bans/{}/delete",
                     self.ask.here,
-                    urlencoding::encode(&rule.id)
+                    runique::urlencoding::encode(&rule.id)
                 )),
             },
             None => Ban {

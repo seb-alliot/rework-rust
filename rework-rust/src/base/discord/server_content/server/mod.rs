@@ -27,6 +27,11 @@ const SERVER_TTL: Duration = Duration::from_secs(10);
 /// Someone losing their rights keeps them this long at most.
 const MEMBER_TTL: Duration = Duration::from_secs(30);
 
+/// As long as the bot keeps them for the statistics (`getGuildMembers`).
+const ALL_MEMBERS_TTL: Duration = Duration::from_secs(300);
+/// The members of a big server weigh several megabytes.
+const MOST_SERVERS_WITH_MEMBERS: usize = 20;
+
 /// The kinds of channel the dashboard tells apart.
 pub mod kind {
     pub const TEXT: u8 = 0;
@@ -47,9 +52,19 @@ static SERVERS: LazyLock<Recent<Option<Server>>> =
 static MEMBERS: LazyLock<Recent<Option<Member>>> =
     LazyLock::new(|| Recent::new(MEMBER_TTL, MEMBER_TTL));
 
+static ALL_MEMBERS: LazyLock<Recent<Vec<Member>>> = LazyLock::new(|| {
+    Recent::new(ALL_MEMBERS_TTL, STALE_TTL).keeping_at_most(MOST_SERVERS_WITH_MEMBERS)
+});
+
 /// The server `id`; `None` when the bot isn't in it.
 pub async fn server(id: &str) -> Result<Arc<Option<Server>>, DiscordError> {
     SERVERS.get(id, false, ask_server(id)).await
+}
+
+/// The server `id` asked again now, and kept for who reads it next: for a write that
+/// can't rely on a kept answer, or to call once something of it was changed.
+pub async fn read_again(id: &str) -> Result<Arc<Option<Server>>, DiscordError> {
+    SERVERS.get(id, true, ask_server(id)).await
 }
 
 /// The server `id` as last read, when an answer is still kept: nothing is
@@ -66,7 +81,7 @@ pub async fn search_members(
     most: u64,
 ) -> Result<Vec<Member>, DiscordError> {
     let guild_id = checked_id(guild_id)?;
-    let text = urlencoding::encode(text);
+    let text = runique::urlencoding::encode(text);
     as_bot(&format!(
         "/guilds/{guild_id}/members/search?query={text}&limit={most}"
     ))
@@ -92,6 +107,14 @@ pub async fn ask_members(guild_id: &str) -> Result<Vec<Member>, DiscordError> {
             return Ok(members);
         }
     }
+}
+
+/// All the members of a server as of a few minutes ago at most, for what counts
+/// them or tells them apart: see [`ask_members`] for what needs them now.
+pub async fn all_members(guild_id: &str) -> Result<Arc<Vec<Member>>, DiscordError> {
+    ALL_MEMBERS
+        .get(guild_id, false, ask_members(guild_id))
+        .await
 }
 
 /// The member `user_id` of the server `guild_id`; `None` for someone who isn't

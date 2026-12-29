@@ -1,7 +1,7 @@
-//! The boosts of XP, planned and stopped by the bot.
+//! The boosts of XP, planned and stopped.
 use runique::{
     http::request::Request as Page,
-    prelude::{serde_json::json, *},
+    prelude::{serde_json::Value, *},
 };
 
 use super::{tab::part_or_page, told};
@@ -9,12 +9,16 @@ use crate::{
     Tab,
     tab_pages::boosts::{Boosts, Draft},
 };
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::{member_visit::Visit, server_clock::clock_of};
-use tools::forms::htmx_forms::{check_token, is_from_htmx, refused, sent_field};
+use guild_core::access::Own;
+use guild_leveling::boosts;
+use tools::{
+    answers::route_answers::{path_with, read_answer_or_why},
+    forms::htmx_forms::{check_token, is_from_htmx, refused, sent_field},
+};
 
 const PART: &str = "pages/dashboard/leveling/_xp_boosts.html";
-const PATH: &str = "/leveling/boosts";
 
 /// `POST /leveling/gains/boosts`: one more.
 pub async fn plan_boost(
@@ -38,7 +42,9 @@ pub async fn plan_boost(
             return Ok(refused(&request, failure, &here).await);
         }
     };
-    if let Err(refusal) = visit.send_to_bot(Method::POST, PATH, &boost).await {
+    let member = Own(visit.member.clone());
+    let planned = boosts::plan(visit.engine(), member, JsonBody(boost));
+    if let Err(refusal) = read_answer_or_why::<Value>(planned).await {
         return Ok(refused(&request, told(refusal), &here).await);
     }
     let boosts = Boosts::alone(&engine, &visit, None).await?;
@@ -55,13 +61,9 @@ pub async fn stop_boost(
     check_token(&request)?;
     let here = Tab::Gains.address(visit.guild_id());
     let id = request.get_path("boost_id").unwrap_or_default();
-    // It becomes a part of an address.
-    let is_plain = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
-    if id.is_empty() || !id.chars().all(is_plain) {
-        return Ok(StatusCode::NOT_FOUND.into_response());
-    }
-    let path = format!("{PATH}/{id}");
-    if let Err(refusal) = visit.send_to_bot(Method::DELETE, &path, &json!({})).await {
+    let boost = path_with("boost_id", id)?;
+    let stopped = boosts::stop(visit.engine(), Own(visit.member.clone()), boost);
+    if let Err(refusal) = read_answer_or_why::<Value>(stopped).await {
         return Ok(refused(&request, told(refusal), &here).await);
     }
     let boosts = Boosts::alone(&engine, &visit, None).await?;

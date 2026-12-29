@@ -47,10 +47,3 @@ export function decideFormClosure(
   return { isActive: closure === null, autoClosedReason: closure };
 }
 
-/** Date reçue du dashboard : `undefined` = inchangée, vide = aucune. */
-export function parseClosesAt(value: unknown): Date | null | undefined | 'invalid' {
-  if (value === undefined) return undefined;
-  if (value === null || value === '') return null;
-  const date = typeof value === 'string' ? new Date(value) : null;
-  return date && !Number.isNaN(date.getTime()) ? date : 'invalid';
-}

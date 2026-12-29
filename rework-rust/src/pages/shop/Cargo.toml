@@ -10,13 +10,12 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base_bot.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 dashboard_frame.workspace = true
 frontend.workspace = true
+guild_economy.workspace = true
+tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true

@@ -4,8 +4,8 @@ import type { Client } from 'discord.js';
 import { Prisma } from '@prisma/client';
 import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
-import { createBackup, type BackupData } from '../../../services/system/backupService.js';
-import { isRestoringBackup, restoreBackup, type RestoreOptions } from '../../../services/system/restoreService.js';
+import { type BackupData } from '../../../services/system/backupService.js';
+import { type RestoreOptions } from '../../../services/system/restoreService.js';
 import { exportKotboConfig } from '../../../services/system/kotboConfigBackup.js';
 import { previewRestore } from '../../../services/system/restorePreview.js';
 import { parseBackupImport } from '../../../services/system/backupImportValidation.js';
@@ -13,7 +13,6 @@ import { fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
 import { assertFreeQuota } from '../../../services/system/freeQuota.js';
 import { pushAudit } from '../../shared.js';
 import { publicErrorMessage } from '../../../utils/publicError.js';
-import { isHiddenChannel } from '../../../utils/hiddenChannel.js';
 
 export function createBackupsRouter(client: Client) {
   const router = new Hono();
@@ -25,63 +24,6 @@ export function createBackupsRouter(client: Client) {
     await next();
   });
   const gate = [...guildRoute(client), adminAccess] as const;
-
-  router.post(`${base}/backups`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const body = await readBody<{
-        name?: string;
-        description?: string;
-        includeMessages?: boolean;
-        includeMembers?: boolean;
-        includeRoles?: boolean;
-        includeChannels?: boolean;
-        includeEmojis?: boolean;
-        includeStickers?: boolean;
-        includeKotbo?: boolean;
-        messagesDays?: number;
-      }>(c);
-
-      if (!body) {
-        return send(c, { error: 'Corps de la requête invalide' }, 400);
-      }
-
-      // Présence garantie par la garde du routeur.
-      const guild = client.guilds.cache.get(guildId)!;
-      const backup = await createBackup(guild, {
-        name: body.name || '',
-        description: body.description || '',
-        includeMessages: body.includeMessages ?? false,
-        includeMembers: body.includeMembers ?? true,
-        includeRoles: body.includeRoles ?? true,
-        includeChannels: body.includeChannels ?? true,
-        includeEmojis: body.includeEmojis ?? true,
-        includeStickers: body.includeStickers ?? true,
-        includeKotbo: body.includeKotbo ?? true,
-        messagesDays: body.messagesDays,
-        createdByUserId: user.userId,
-        createdByUsername: user.username || 'Unknown',
-        createdByTag: '0000',
-      });
-
-      await pushAudit(guildId, {
-        channelId: null,
-        user: user.username || `User${user.userId}`,
-        action: 'Création sauvegarde',
-        context: body.name || 'Sans nom',
-        module: 'Sauvegardes',
-        eventType: 'Settings',
-        details: `Nom: ${body.name || 'Sans nom'} | Description: ${body.description || 'Aucune'} | Messages: ${body.includeMessages ?? false} | Membres: ${body.includeMembers ?? true} | Rôles: ${body.includeRoles ?? true} | Salons: ${body.includeChannels ?? true} | Émojis: ${body.includeEmojis ?? true} | Stickers: ${body.includeStickers ?? true}`,
-      });
-
-      const saved = (backup.data as unknown as BackupData).channels;
-      return send(c, { ...backup, hiddenChannelsCount: saved.filter(isHiddenChannel).length });
-    } catch (error) {
-      logger.error('BackupAPI', 'Error creating backup:', error);
-      return fail(c, error, 'Erreur lors de la création de la sauvegarde', 'BackupAPI');
-    }
-  });
 
   /**
    * Garde de la restauration et de son aperçu. Le bot recrée rôles, permissions et
@@ -126,39 +68,6 @@ export function createBackupsRouter(client: Client) {
     } catch (error) {
       logger.error('BackupAPI', 'Error previewing restore:', error);
       return fail(c, error, "Erreur lors du calcul de l'aperçu de la restauration", 'BackupAPI');
-    }
-  });
-
-  router.post(`${base}/backups/:backupId/restore`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    try {
-      const found = await findRestorable(guildId, c.req.param('backupId'), user.userId);
-      if ('error' in found) return send(c, { error: found.error }, found.status);
-      const { guild, backup, data, options } = found;
-
-      if (isRestoringBackup(guildId)) {
-        return send(c, { error: 'Une restauration est déjà en cours sur ce serveur' }, 409);
-      }
-
-      // La restauration dure plusieurs minutes : elle tourne en arrière-plan, la
-      // requête n'attend que son lancement.
-      void restoreBackup(guild, data, options)
-        .then(() => pushAudit(guildId, {
-          channelId: null,
-          user: user.username || `User${user.userId}`,
-          action: 'Restauration sauvegarde',
-          context: backup.name,
-          module: 'Sauvegardes',
-          eventType: 'Settings',
-          details: `Nom: ${backup.name} | Créé par: ${backup.createdByUsername} | Date création: ${backup.createdAt.toISOString()}`,
-        }))
-        .catch((error) => logger.error('BackupAPI', `Restauration de ${backup.id} échouée :`, error));
-
-      return send(c, { started: true }, 202);
-    } catch (error) {
-      logger.error('BackupAPI', 'Error restoring backup:', error);
-      return fail(c, error, 'Erreur lors de la restauration de la sauvegarde', 'BackupAPI');
     }
   });
 

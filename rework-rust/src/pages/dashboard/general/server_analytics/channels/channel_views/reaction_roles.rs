@@ -4,11 +4,13 @@
 //! nothing of what the members choose. It follows the period alone.
 use runique::prelude::*;
 
+use guild_analytics::channels::role_menu_clicks;
 use server_analytics_frame::{
     drawing::chart_card::{ChartCard, Metric, SERIES, relative_delta, written_number},
     overview::{Ask, read_annotations},
 };
 use tools::{
+    answers::route_answers::{query_in, read_answer},
     figures::{charts::spark, measures::Figure},
     writing::translated_texts::{change_in, text},
 };
@@ -95,15 +97,24 @@ struct Sort {
     holders: f64,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when the statistics can't be read.
 pub async fn load(ask: &Ask<'_>) -> Option<ReactionRoles> {
     let settings = ask.settings;
     let path = format!(
         "/analytics/reaction-roles/stats?{}",
         settings.period_query()
     );
-    let (answer, annotations) =
-        tokio::join!(ask.visit.ask_bot::<Answer>(&path), read_annotations(ask),);
+    let (answer, annotations) = tokio::join!(
+        read_answer::<Answer>(async {
+            role_menu_clicks::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&path)?,
+            )
+            .await
+        }),
+        read_annotations(ask),
+    );
     let answer = answer?;
     let totals = &answer.totals;
     if totals.added + totals.removed == 0.0

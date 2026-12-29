@@ -1,14 +1,15 @@
 //! `/fun/emoji-riddles`: the riddles the staff writes for the channel where
 //! members guess what a few emojis stand for.
 mod riddle_storage;
+pub(crate) mod riddle_under_way;
 
 use runique::prelude::Serialize;
+use runique::sea_orm::TransactionTrait;
 use runique::{
     http::request::Request as Page,
     prelude::{serde_json::json, *},
     translation::t,
 };
-use sea_orm::TransactionTrait;
 
 use super::{enter, note};
 use crate::formulaires::EmojiRiddle;

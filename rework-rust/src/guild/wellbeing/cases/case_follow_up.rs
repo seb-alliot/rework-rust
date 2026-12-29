@@ -1,20 +1,19 @@
 //! `/wellbeing/cases/{case_id}/reporter-reply` and `/extend`: answering who
 //! reported a case, and keeping a closed one another year.
+use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{http::request::Request as Page, prelude::*, utils::aliases::ADb};
-use sea_orm::{DatabaseTransaction, TransactionTrait};
 
-use super::case_record::{add_events, case_answer, locked, mark_case_active};
+use super::{
+    CaseInPath,
+    case_record::{add_events, locked, mark_case_active},
+    whole_case::case_answer,
+};
 use crate::{CLOSED, Cell, formulaires::ReporterReply, refused, sealed};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_support::{wellbeing_case as case, wellbeing_reporter_message as message};
 use form_shared::sent_columns::checked;
 use guild_core::access::{InGuild, Own};
-
-#[derive(Deserialize)]
-pub struct CaseInPath {
-    case_id: String,
-}
 
 fn bad_request(why: &str) -> Failure {
     refused(StatusCode::BAD_REQUEST, why)

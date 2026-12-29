@@ -1,5 +1,5 @@
 //! Those who signed up to an event, with what they wrote in its form.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 
@@ -106,7 +106,7 @@ impl Row {
             removes: format!(
                 "{}/registrations/{}/delete",
                 asked.address,
-                urlencoding::encode(&registration.user_id)
+                runique::urlencoding::encode(&registration.user_id)
             ),
         }
     }

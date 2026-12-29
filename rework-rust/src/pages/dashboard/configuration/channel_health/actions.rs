@@ -1,20 +1,19 @@
 //! What the buttons of the tabs do: apply a preset, split or archive a channel,
 //! decide of an alert. Each one answers its tab as it is then.
-use runique::{
-    http::request::Request as Page,
-    prelude::{serde_json::json, *},
-    translation::t,
-};
+use runique::{http::request::Request as Page, prelude::*, translation::t};
 
-use super::{PATH, Tab, show};
+use super::{Tab, show};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use forms_channels_management::{AppliedPreset, JudgedChannel, ResolvedAlert};
-use guild_channels::health::channel_health::{Doing, enter};
+use guild_channels::health::{
+    alerts,
+    channel_health::{Doing, enter},
+    moved_channels,
+};
 use guild_core::network::data_server;
 use tools::{
-    answers::refusal_texts,
     forms::htmx_forms::{is_from_htmx, refused, why_refused, with_failure_message},
     page::page_links::link_to,
     writing::translated_texts::text,
@@ -39,24 +38,30 @@ pub async fn apply_preset(
     answer(&engine, &visit, request, Tab::Presets, done).await
 }
 
-/// `POST /channel-health/overview/{change}`: `split` or `archive`. The bot does it.
+/// `POST /channel-health/overview/{change}`: `split` or `archive`.
 pub async fn change_channel(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     enter(&engine.db, &visit.member, Doing::Writing).await?;
-    let change = match request.get_path("change") {
-        Some("split") => "split",
-        Some("archive") => "archive",
+    let sent = request.form::<JudgedChannel>(JudgedChannel::NAME);
+    let guild_id = visit.guild_id();
+    let done = match (request.get_path("change"), channel_in(&request, sent).await) {
+        (Some("split" | "archive"), Err(failure)) => Err(failure),
+        (Some("split"), Ok(channel_id)) => {
+            let made = moved_channels::split(&engine, guild_id, &channel_id).await;
+            made.map(|_| ())
+        }
+        (Some("archive"), Ok(channel_id)) => {
+            moved_channels::put_away(&engine, guild_id, &channel_id).await
+        }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    let sent = request.form::<JudgedChannel>(JudgedChannel::NAME);
-    let done = ask_for_channel(&visit, &request, sent, |_| format!("{PATH}/{change}")).await;
     answer(&engine, &visit, request, Tab::Overview, done).await
 }
 
-/// `POST /channel-health/archives/restore`: the channel back where it was, by the bot.
+/// `POST /channel-health/archives/restore`: the channel back where it was.
 pub async fn restore_channel(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
@@ -64,8 +69,10 @@ pub async fn restore_channel(
 ) -> Result<Response, Failure> {
     enter(&engine.db, &visit.member, Doing::Writing).await?;
     let sent = request.form::<JudgedChannel>(JudgedChannel::NAME);
-    let path = |channel_id: &str| format!("{PATH}/archives/{channel_id}/restore");
-    let done = ask_for_channel(&visit, &request, sent, path).await;
+    let done = match channel_in(&request, sent).await {
+        Ok(channel_id) => moved_channels::restore(&engine, &visit.member, &channel_id).await,
+        Err(failure) => Err(failure),
+    };
     let (is_done, is_htmx) = (done.is_ok(), is_from_htmx(&request.headers));
     let shown = answer(&engine, &visit, request, Tab::Alerts, done).await?;
     if is_done && is_htmx {
@@ -75,26 +82,16 @@ pub async fn restore_channel(
     Ok(shown)
 }
 
-/// Has the bot do, at the `path` of the channel that was sent, what only it does.
-async fn ask_for_channel(
-    visit: &Visit,
-    request: &Page,
-    sent: JudgedChannel,
-    path: impl Fn(&str) -> String,
-) -> Result<(), Failure> {
-    let form = ValidationForm::try_form(sent, request).await;
-    let channel = form.map_err(|form| why_refused(form.forms()))?;
-    let channel_id = channel.channel_id();
-    let body = json!({ "channelId": channel_id });
-    let path = path(&channel_id);
-    let done = visit.send_to_bot(Method::POST, &path, &body);
-    done.await
-        .map(|_| ())
-        .map_err(refusal_texts::refused_by_bot)
+/// The channel that was sent.
+async fn channel_in(request: &Page, sent: JudgedChannel) -> Result<String, Failure> {
+    match ValidationForm::try_form(sent, request).await {
+        Ok(channel) => Ok(channel.channel_id()),
+        Err(form) => Err(why_refused(form.forms())),
+    }
 }
 
-/// `POST /channel-health/alerts/{alert_id}`: a suggestion is left aside here; the bot
-/// splits or archives the channel of the one that is applied.
+/// `POST /channel-health/alerts/{alert_id}`: a suggestion is left aside, or its
+/// channel split or archived.
 pub async fn resolve_alert(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
@@ -106,12 +103,7 @@ pub async fn resolve_alert(
         Ok(decision) => {
             let alert_id = request.get_path("alert_id").unwrap_or_default();
             if decision.is_applied() {
-                let path = format!("{PATH}/alerts/{}/resolve", urlencoding::encode(alert_id));
-                let body = json!({ "action": "APPLIED" });
-                let done = visit.send_to_bot(Method::POST, &path, &body);
-                done.await
-                    .map(|_| ())
-                    .map_err(refusal_texts::refused_by_bot)
+                alerts::apply(&engine, &visit.member, alert_id, None).await
             } else {
                 dismiss(&engine, &visit, &decision, alert_id).await
             }

@@ -37,7 +37,8 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_column(manager, "rpg_profiles", "heroHeadgear").await?;
+        runique_cli::migration::runtime::drop_column(manager, "rpg_profiles", "heroHeadgear")
+            .await?;
 
         runique_cli::migration::runtime::drop_column(manager, "rpg_profiles", "heroCrest").await?;
 

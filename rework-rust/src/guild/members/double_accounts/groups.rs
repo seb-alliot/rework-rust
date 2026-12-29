@@ -1,5 +1,5 @@
 //! The groups the confirmed links make: every account of one member, one of them
-//! being the main one. The bot changes which, as it may sanction the other ones.
+//! being the main one.
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Doing, links::enter_as_moderator};

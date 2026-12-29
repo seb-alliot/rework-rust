@@ -124,7 +124,7 @@ impl Unban {
     pub(super) fn of(id: &str, name: &str) -> Self {
         let title = text_with("cns_inst_unban_title", &[("name", name)]);
         Self {
-            address: format!("{PATH}/{}/unban", urlencoding::encode(id)),
+            address: format!("{PATH}/{}/unban", runique::urlencoding::encode(id)),
             name: name.to_string(),
             question: format!("{title}\n{}", text("cns_inst_unban_desc")),
         }
@@ -160,7 +160,7 @@ impl Row {
                 .ban
                 .as_ref()
                 .map(|_| Unban::of(id, &instance.bot_name)),
-            bans: format!("{PATH}/{}/ban", urlencoding::encode(id)),
+            bans: format!("{PATH}/{}/ban", runique::urlencoding::encode(id)),
             ban_title: text_with("cns_inst_ban_named", &name),
             avatar: instance.bot_avatar_url.filter(|url| !url.is_empty()),
             version: instance.version,

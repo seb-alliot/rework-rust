@@ -2,8 +2,10 @@
 //! still shows up. Each member is active, a spectator who only joins voice
 //! channels or reacts, inactive, or too recently arrived to tell.
 //!
-//! Listing the members and kicking the inactive ones stay with the bot: both
-//! need the members Discord gives it.
+//! The inactive ones can be kicked, once a preview was confirmed.
+mod cleanup;
+mod kicking;
+mod listed;
 mod recount;
 mod settings;
 
@@ -24,6 +26,8 @@ use guild_core::{
 use recount::Status;
 use settings::{Settings, ShownSettings};
 
+pub use cleanup::{Preview, preview, prune, send_preview, send_prune};
+pub use listed::read_members;
 pub use recount::recompute;
 pub use settings::configure;
 

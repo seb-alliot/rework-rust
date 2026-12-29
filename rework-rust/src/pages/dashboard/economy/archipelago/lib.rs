@@ -10,7 +10,7 @@ mod writes;
 
 pub use routes::routes;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{http::request::Request as Page, prelude::*};
 
 use base_web::response::Failure;

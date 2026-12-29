@@ -1,8 +1,8 @@
 //! `POST /api/shop-admin/{guild_id}/offers/reorder` and
 //! `DELETE /api/shop-admin/{guild_id}/offers/{offer_id}`.
 use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use sea_orm::{Condition, TransactionTrait};
+use runique::sea_orm::{Condition, TransactionTrait};
+use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{MOST_OFFERS, enter};
 use crate::answer_of;
@@ -17,6 +17,14 @@ use guild_core::access::Own;
 #[derive(Deserialize)]
 pub struct OfferInPath {
     pub(super) offer_id: String,
+}
+
+/// What the members may buy, in the order of the shop.
+pub(super) async fn on_sale(db: &ADb, data_id: &str) -> Result<Vec<offer::Model>, DbErr> {
+    search!(offer::Entity =>
+        GuildId eq data_id, Enabled eq true, asc SortOrder, asc CreatedAt)
+    .all(db)
+    .await
 }
 
 /// `POST /offers/reorder`: the offers in the order of the `ids` sent. An

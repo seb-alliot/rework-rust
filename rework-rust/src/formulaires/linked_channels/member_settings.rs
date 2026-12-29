@@ -1,6 +1,6 @@
 //! `POST /dashboard/{guild_id}/channel-links/{link_id}/members/{member_id}/{setting}`:
 //! which way a linked channel works, or how its messages are written; each is sent
-//! alone, as soon as it changes. The bot writes it (`channelLinks.ts`).
+//! alone, as soon as it changes.
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
@@ -13,7 +13,7 @@ pub struct MemberSettings;
 impl MemberSettings {
     pub const NAME: &'static str = "member";
 
-    /// `setting` alone, as the bot's route reads it; `None` for another one.
+    /// `setting` alone, as the route reads it; `None` for another one.
     pub fn changed(&self, setting: &str) -> Option<Value> {
         let column = match setting {
             "mode" => "mode",

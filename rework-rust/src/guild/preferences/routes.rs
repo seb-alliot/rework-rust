@@ -1,7 +1,10 @@
 //! The addresses this crate answers.
 use runique::prelude::*;
 
-use super::{layout_presets, read, save_preferences, widget};
+use super::{
+    layout_presets, read, save_preferences,
+    widget::{self, pushing},
+};
 
 pub fn routes() -> Routes {
     urlpatterns! {
@@ -13,6 +16,10 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/layout-presets/{preset_id}/share" => post(layout_presets::share), name = "layout_preset_share",
         "/api/dashboard/guilds/{guild_id}/layout-presets/{preset_id}/apply" => post(layout_presets::apply), name = "layout_preset_apply",
         "/api/dashboard/guilds/{guild_id}/widget" => get(widget::read), name = "widget",
+        "/api/dashboard/guilds/{guild_id}/widget/activate" => post(pushing::activate), name = "widget_activation",
+        "/api/dashboard/guilds/{guild_id}/widget/deactivate" => post(pushing::deactivate), name = "widget_deactivation",
+        "/api/dashboard/guilds/{guild_id}/widget/refresh" => post(pushing::refresh), name = "widget_refresh",
+        "/api/dashboard/guilds/{guild_id}/widget/refresh-all" => post(pushing::refresh_all), name = "widget_refresh_all",
         "/api/dashboard/guilds/{guild_id}/widget/rotate-token" => post(widget::renew_token), name = "widget_token",
     }
 }

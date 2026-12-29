@@ -3,7 +3,7 @@
 //!
 //! The shipped monsters belong to no server. A server changing one writes
 //! its own under the same name, which hides the original.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};

@@ -6,7 +6,7 @@ mod habits;
 mod series;
 mod trend_lines;
 
-use chrono::{Datelike, NaiveDate, NaiveTime};
+use runique::chrono::{Datelike, NaiveDate, NaiveTime};
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 

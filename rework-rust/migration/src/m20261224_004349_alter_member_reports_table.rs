@@ -11,7 +11,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("member_reports"))
-                    .add_column(ColumnDef::new(Alias::new("category")).string().not_null().default("OTHER"))
+                    .add_column(
+                        ColumnDef::new(Alias::new("category"))
+                            .string()
+                            .not_null()
+                            .default("OTHER"),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -20,7 +25,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("member_reports"))
-                    .add_column(ColumnDef::new(Alias::new("urgent")).boolean().not_null().default(false))
+                    .add_column(
+                        ColumnDef::new(Alias::new("urgent"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -86,11 +96,22 @@ impl MigrationTrait for Migration {
         )
         .await?;
 
-        runique_cli::migration::runtime::drop_index(manager, "member_reports", "member_reports_incidentId_idx").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "member_reports",
+            "member_reports_incidentId_idx",
+        )
+        .await?;
 
-        runique_cli::migration::runtime::drop_index(manager, "member_reports", "member_reports_guildId_reporterId_status_handledAt_idx").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "member_reports",
+            "member_reports_guildId_reporterId_status_handledAt_idx",
+        )
+        .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "member_reports", "incidentId").await?;
+        runique_cli::migration::runtime::drop_column(manager, "member_reports", "incidentId")
+            .await?;
 
         runique_cli::migration::runtime::drop_column(manager, "member_reports", "urgent").await?;
 

@@ -74,7 +74,7 @@ async fn order(
 /// `name` of the address, as another one holds it.
 fn segment(request: &Page, name: &str) -> String {
     let value = request.get_path(name).unwrap_or_default();
-    urlencoding::encode(value).into_owned()
+    runique::urlencoding::encode(value).into_owned()
 }
 
 /// What the bot answers at `path` of the site, or why it refused.

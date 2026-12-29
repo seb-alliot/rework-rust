@@ -1,5 +1,5 @@
 //! The sea as the bot tells it, then as the page shows it.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{Config, SIZES};

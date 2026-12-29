@@ -1,16 +1,17 @@
-//! `/api/dashboard/guilds/{guild_id}/linked-accounts`, `/members/{user_id}/link`
-//! and what the page `/security/accounts` writes: the accounts suspected or
-//! confirmed to be one member's.
-//!
-//! Listing the detections and scanning the members stay with the bot: both
-//! read the members Discord gives it.
-mod decisions;
+//! `/api/dashboard/guilds/{guild_id}/linked-accounts`, `/linked-groups`, `/detections`,
+//! `/members/{user_id}/link` and what the page `/security/accounts` writes: the accounts
+//! suspected or confirmed to be one member's.
+pub(crate) mod decisions;
 mod detections;
+pub mod evidence;
 mod groups;
 mod link_changes;
 mod links;
-mod pairing;
+pub(crate) mod pairing;
+pub mod sent_decisions;
 pub mod settings;
+pub(crate) mod suspected_links;
+pub mod young_accounts;
 
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
@@ -32,7 +33,7 @@ const DOUBLE_ACCOUNTS: &str = "double_accounts";
 
 #[derive(Deserialize)]
 pub struct MemberInPath {
-    user_id: String,
+    pub user_id: String,
 }
 
 /// Refuses a server where the module is off, and a member the section doesn't

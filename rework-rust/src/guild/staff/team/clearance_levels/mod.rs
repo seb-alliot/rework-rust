@@ -4,8 +4,8 @@ mod answers;
 
 pub use answers::{LevelAnswer, LevelsAnswer, ShownLevel};
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::{ActiveValue, TransactionTrait};
 use runique::{http::request::Request as Page, prelude::*, utils::aliases::ADb};
-use sea_orm::{ActiveValue, TransactionTrait};
 use sea_query::CaseStatement;
 
 use crate::{enter, formulaires::ClearanceLevel, record_write, refused};

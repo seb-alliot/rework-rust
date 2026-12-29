@@ -173,7 +173,7 @@ export async function closeOpenEggs(client: Client, eventId: string): Promise<vo
   for (const egg of open) await closeEggMessage(client, egg);
 }
 
-export async function finishSeasonalEvent(client: Client, eventId: string) {
+async function finishSeasonalEvent(client: Client, eventId: string) {
   const event = await prisma.event.findUnique({
     where: { id: eventId },
     include: { participants: { orderBy: [{ score: 'desc' }, { lastSolveAt: 'asc' }], take: RESULTS_LIMIT } },

@@ -1,6 +1,5 @@
-//! The forms of the sheet of a tournament, under the names the bot reads. It writes
-//! them and holds their limits.
-use chrono::NaiveDateTime;
+//! The forms of the sheet of a tournament, under the names the API reads.
+use runique::chrono::NaiveDateTime;
 use runique::prelude::{
     serde_json::{Map, Value, json},
     *,
@@ -82,7 +81,7 @@ impl EntrantChange {
 impl PastedNames {
     pub const NAME: &'static str = "tournament_names";
 
-    /// The bot leaves out those entered twice.
+    /// The API leaves out those entered twice.
     pub fn body(&self) -> Value {
         let lines = field_text(&self.form, NAMES).lines().map(str::trim);
         let names: Vec<_> = lines.filter(|name| !name.is_empty()).collect();

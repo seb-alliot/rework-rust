@@ -1,22 +1,23 @@
-//! Members moved towards the smaller clans. The bot works out the plan, which the
-//! window shows; only the plan that is shown is ever launched.
+//! Members moved towards the smaller clans. The window shows
+//! the plan worked out; only the plan that is shown is ever launched.
 use runique::{
     http::request::Request as Page,
     prelude::{
-        serde_json::{Value, from_value},
+        serde_json::{self, Value},
         *,
     },
 };
 
 use super::{
-    PATH, Tab,
+    Tab,
     writes::{LIVE_PARTS, show_page_again},
 };
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
-use guild_clans::formulaires::Rebalancing;
+use guild_clans::{formulaires::Rebalancing, rebalancing};
+use guild_core::access::Own;
 use tools::{
-    answers::refusal_texts,
+    answers::{refusal_texts, route_answers::read_long_answer_or_why},
     forms::{
         htmx_forms::{is_from_htmx, refused, why_refused},
         htmx_places::placed_in,
@@ -40,7 +41,7 @@ const REASONS: [(&str, &str); 6] = [
     ("multi_clan", "clan_rebalance_excl_multi"),
 ];
 
-/// What the bot worked out.
+/// What was worked out.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Plan {
@@ -147,16 +148,14 @@ pub async fn preview(visit: Visit, request: Page) -> Result<Response, Failure> {
     };
     let seed = form.seed().unwrap_or_else(new_seed);
     let worked_out = if form.has_targets() {
-        let path = format!("{PATH}/rebalance/preview");
-        let options = form.options(seed);
-        let answer = visit.send_to_bot(Method::POST, &path, &options);
-        match answer.await {
-            Ok(plan) => from_value::<Plan>(plan).map_err(|cause| {
-                tracing::warn!(%cause, "plan de rééquilibrage des clans illisible");
-                text("clan_rebalance_err_preview")
-            }),
-            Err(refusal) => Err(refusal_texts::refusal_text(refusal)),
-        }
+        let own = Own(visit.member.clone());
+        let options = JsonBody(form.options(seed));
+        let plan = rebalancing::preview(visit.engine(), own, options);
+        let plan = read_long_answer_or_why::<Plan>(plan).await;
+        plan.map_err(|refusal| match refusal.status {
+            StatusCode::BAD_GATEWAY => text("clan_rebalance_err_preview"),
+            _ => refusal_texts::refusal_text(refusal),
+        })
     } else {
         Err(text("clan_rebalance_err_no_target"))
     };
@@ -175,7 +174,7 @@ pub async fn preview(visit: Visit, request: Page) -> Result<Response, Failure> {
     Ok(render_page(request, PLAN, None, "rebalance", &part))
 }
 
-/// `POST /clans/rebalance/launch`: has the bot make the moves of the plan shown.
+/// `POST /clans/rebalance/launch`: makes the moves of the plan shown.
 pub async fn launch(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
@@ -189,8 +188,9 @@ pub async fn launch(
     };
     let mut body = form.options(form.seed().unwrap_or_default());
     body["moves"] = Value::Array(form.moves());
-    let path = format!("{PATH}/rebalance");
-    let answer = match visit.send_to_bot(Method::POST, &path, &body).await {
+    let own = Own(visit.member.clone());
+    let launched = rebalancing::launch(visit.engine(), own, JsonBody(body));
+    let answer = match read_long_answer_or_why::<Value>(launched).await {
         Ok(answer) => answer,
         Err(refusal) if is_from_htmx(&request.headers) => {
             let error = refusal_texts::refusal_text(refusal);

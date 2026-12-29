@@ -1,8 +1,7 @@
 //! `POST /staff/hierarchies/separators/apply`: the role that separates each
 //! pole from the others, put just above its highest grade.
-use runique::prelude::serde_json::json;
+use runique::sea_orm::Condition;
 use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use crate::enter;
 use base_cache::{self as cache, shared_with_bot::forget_server_at_once};
@@ -42,15 +41,15 @@ impl From<DiscordError> for Stopped {
 }
 
 #[derive(Serialize)]
-struct SeparatorsAnswer<'a> {
-    separators: Vec<ShownSeparator<'a>>,
+struct SeparatorsAnswer {
+    separators: Vec<ShownSeparator>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct ShownSeparator<'a> {
-    hierarchy_id: &'a str,
-    name: &'a str,
+pub(super) struct ShownSeparator {
+    hierarchy_id: String,
+    name: String,
     status: &'static str,
     /// Why nothing was done, if so.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -65,10 +64,22 @@ pub async fn apply(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let guild_id = &member.guild_id;
-    let data_id = data_server(db, guild_id).await;
+    let separators = apply_on(&engine, &member.guild_id).await?;
+    if !separators.is_empty() {
+        forget_server_at_once(&engine, &member.guild_id).await;
+    }
+    Ok(Json(SeparatorsAnswer { separators }).into_response())
+}
 
-    // Bot: staffSeparatorService.ts, `applyStaffSeparators`.
+/// Puts the separators of a server in their place; none when no pole asks for one or
+/// when Discord doesn't answer. Refused when the bot can't manage the roles.
+// Bot: staffSeparatorService.ts, `applyStaffSeparators`.
+pub(super) async fn apply_on(
+    engine: &AEngine,
+    guild_id: &str,
+) -> Result<Vec<ShownSeparator>, Failure> {
+    let db = &engine.db;
+    let data_id = data_server(db, guild_id).await;
     let separated = Condition::any()
         .add(Column::SeparatorStyle.is_not_null())
         .add(Column::SeparatorRoleId.is_not_null());
@@ -76,9 +87,8 @@ pub async fn apply(
         .filter(separated)
         .all(db)
         .await?;
-    let none = || Json(json!({ "separators": [] })).into_response();
     if poles.is_empty() {
-        return Ok(none());
+        return Ok(Vec::new());
     }
     let pole_ids = poles.iter().map(|pole| pole.id.as_str());
     let grades: Vec<(Option<String>, Option<String>)> = staff_role::Entity::find()
@@ -96,7 +106,7 @@ pub async fn apply(
 
     let server = server::server(guild_id).await.ok();
     let Some(server) = server.as_deref().and_then(Option::as_ref) else {
-        return Ok(none());
+        return Ok(Vec::new());
     };
     let bot = match server::bot_id().await {
         Ok(bot_id) => server::member(guild_id, &bot_id).await.ok(),
@@ -109,7 +119,7 @@ pub async fn apply(
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     }
 
-    let chosen = cache::server_language::chosen(&engine, guild_id).await;
+    let chosen = cache::server_language::chosen(engine, guild_id).await;
     let lang = language::spoken(guild_id, chosen.as_deref()).await;
     let reason = lang.get("bot.x9_staffsep_reason");
     let mut separators = Vec::with_capacity(poles.len());
@@ -132,14 +142,13 @@ pub async fn apply(
             }
         };
         separators.push(ShownSeparator {
-            hierarchy_id: &pole.id,
-            name: &pole.name,
+            hierarchy_id: pole.id.clone(),
+            name: pole.name.clone(),
             status,
             reason: why,
         });
     }
-    forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(SeparatorsAnswer { separators }).into_response())
+    Ok(separators)
 }
 
 /// Creates, renames and places the separator of one pole; what was done, and

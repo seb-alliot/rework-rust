@@ -1,6 +1,6 @@
 //! Who the sheet is about: the card of its column, their roles and the latest
 //! changes of their identity.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
@@ -170,7 +170,7 @@ fn facts(file: &CaseFile, guild_id: &str, zone: &Tz) -> Vec<CardFact> {
         });
     }
     if let Some(code) = invite.code.as_ref().filter(|code| !code.is_empty()) {
-        let sheet = format!("/invitations?invite={}", urlencoding::encode(code));
+        let sheet = format!("/invitations?invite={}", runique::urlencoding::encode(code));
         facts.push(CardFact {
             href: Some(link_to(guild_id, &sheet)),
             ..CardFact::new("mcm_invite_code", code.clone())

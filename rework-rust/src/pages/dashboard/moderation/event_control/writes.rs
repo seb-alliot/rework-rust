@@ -1,5 +1,5 @@
-//! What the page changes. The bot moves a quiz forward and ends an event, which it
-//! says on Discord; the registrations and the tournament are only in the database.
+//! What the page changes: the question a quiz is at, the end of an event, its
+//! registrations and its tournament.
 use runique::{
     axum::extract::rejection::QueryRejection,
     http::request::Request as Page,
@@ -12,10 +12,13 @@ use runique::{
 use super::{Asked, PATH, address_of, event_in, query_of, show};
 use base_bot::relay::Refusal;
 use base_web::{request::JsonBody, response::Failure};
-use dashboard_frame::{moderation::answers::from_bot, visit::member_visit::Visit};
+use dashboard_frame::{
+    community::bot_deeds::done_by, moderation::answers::from_bot, visit::member_visit::Visit,
+};
 use guild_events::{
+    closing,
     formulaires::{MatchScore, SeedSwap},
-    registrations, tournament,
+    quiz_steps, registrations, tournament,
 };
 use tools::{
     answers::route_answers::{path_of, path_with, read_answer_or_why},
@@ -44,24 +47,24 @@ pub async fn change_event(
     };
     let changed = match request.get_path("change") {
         Some(step @ ("next" | "prev" | "finish")) => {
-            let path = format!("{PATH}/{event_id}/{step}");
-            let answer = visit.send_to_bot(Method::POST, &path, &json!({})).await;
-            answer.map(|answer| match (step, answer["status"].as_str()) {
-                ("prev", _) => Some("evc_prev_question_toast"),
-                ("finish", _) => Some("evc_event_finished_toast"),
-                // The quiz ends after its last question: back to the events.
-                (_, Some("completed")) => {
-                    asked.tab = None;
-                    None
+            take_step(&visit, &event_id, step).await.map(|answer| {
+                match (step, answer["status"].as_str()) {
+                    ("prev", _) => Some("evc_prev_question_toast"),
+                    ("finish", _) => Some("evc_event_finished_toast"),
+                    // The quiz ends after its last question: back to the events.
+                    (_, Some("completed")) => {
+                        asked.tab = None;
+                        None
+                    }
+                    (_, Some("next_question_launched")) => Some("evc_next_question_toast"),
+                    _ => Some(""),
                 }
-                (_, Some("next_question_launched")) => Some("evc_next_question_toast"),
-                _ => Some(""),
             })
         }
         Some(order @ ("draw" | "shuffle")) => {
             asked.tab = Some("board".to_string());
             let drawn = draw(&visit, &event_id, order == "shuffle").await;
-            drawn.map(|_| Some("tn_generated_toast"))
+            drawn.map(|_| Some("tn_generated_toast")).map_err(from_bot)
         }
         Some("reset") => {
             asked.tab = Some("registrations".to_string());
@@ -70,17 +73,31 @@ pub async fn change_event(
                 let nothing = JsonBody(Value::Null);
                 tournament::reset(visit.engine(), visit.member.clone(), path, nothing).await
             });
-            reset.await.map(|_| Some("tn_reset_toast"))
+            reset
+                .await
+                .map(|_| Some("tn_reset_toast"))
+                .map_err(from_bot)
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     match changed {
-        Err(refusal) => refuse(&visit, &request, &event_id, asked, from_bot(refusal)).await,
+        Err(why) => refuse(&visit, &request, &event_id, asked, why).await,
         Ok(None) => {
             success!(request.notices => text("evc_event_finished_toast"));
             Ok(leaving_for(&request, &link_to(visit.guild_id(), PATH)))
         }
         Ok(Some(said)) => show_page_again(&engine, &visit, request, asked, said).await,
+    }
+}
+
+/// Moves a quiz to the question after or before, or ends the event.
+async fn take_step(visit: &Visit, event_id: &str, step: &str) -> Result<Value, Failure> {
+    let path = path_with("event_id", event_id)?;
+    let (engine, member) = (visit.engine(), visit.member.clone());
+    match step {
+        "next" => done_by(quiz_steps::next(engine, member, path)).await,
+        "prev" => done_by(quiz_steps::previous(engine, member, path)).await,
+        _ => done_by(closing::finish(engine, member, path)).await,
     }
 }
 

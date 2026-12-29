@@ -6,9 +6,6 @@
  * ici, seule source de verite.
  */
 import {
-  ChannelType,
-  PermissionFlagsBits,
-  type Client,
   type Guild,
   type Message,
   type NewsChannel,
@@ -25,13 +22,6 @@ export const MAX_SCAN_MESSAGES = 400;
 /** Nombre de salons scannes en parallele. */
 export const EVIDENCE_CHANNEL_CONCURRENCY = 5;
 
-export interface FetchedEvidenceChannel {
-  channelId: string;
-  channelName: string;
-  rawMessages: Message[];
-  truncated: boolean;
-}
-
 /** Ne conserve que les entrees qui sont des URLs http(s) valides. */
 export function parseEvidenceLinks(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -39,41 +29,6 @@ export function parseEvidenceLinks(value: unknown): string[] {
   return value
     .map((entry) => (typeof entry === 'string' ? entry.trim() : ''))
     .filter((entry) => /^https?:\/\//i.test(entry));
-}
-
-/**
- * Resout un salon exploitable comme source de preuves : il doit exister, etre
- * textuel, et le bot doit pouvoir y lire l'historique.
- */
-export async function resolveEvidenceChannel(
-  client: Client,
-  guildId: string,
-  channelId: string,
-): Promise<{ channel: TextChannel } | { error: string }> {
-  const guild = client.guilds.cache.get(guildId);
-  if (!guild) {
-    return { error: 'Serveur Discord introuvable.' };
-  }
-
-  let channel = guild.channels.cache.get(channelId) ?? null;
-  if (!channel) {
-    channel = await guild.channels.fetch(channelId).catch(() => null);
-  }
-  if (!channel) {
-    return { error: 'Salon introuvable sur ce serveur.' };
-  }
-
-  if (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement) {
-    return { error: 'Ce type de salon n’est pas encore pris en charge.' };
-  }
-
-  const textChannel = channel as TextChannel;
-  const me = guild.members.me;
-  if (!me || !textChannel.permissionsFor(me).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory])) {
-    return { error: "Le bot n'a pas accès à ce salon." };
-  }
-
-  return { channel: textChannel };
 }
 
 /**

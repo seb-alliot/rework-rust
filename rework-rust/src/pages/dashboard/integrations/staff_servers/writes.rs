@@ -1,5 +1,4 @@
-//! What the page changes. The bot ties a server and copies the roles, which it gives
-//! on Discord; the rest is written here. Each route checks the rights by itself.
+//! What the page changes. Each route checks the rights by itself.
 use runique::prelude::serde_json::{Value, json};
 use runique::{http::request::Request as Page, prelude::*};
 
@@ -7,13 +6,14 @@ use super::{Asked, NAME, PART, PATH, StaffServerPage, load};
 use base_bot::relay::Refusal;
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
+    community::bot_deeds::done_by,
     integrations::say_failed_action,
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
 use guild_core::access::Own;
 use guild_staff_server::{
     formulaires::{LinkSettings, NewLink, RoleMapping},
-    links, role_mappings,
+    links, new_link, role_mappings, role_sync,
 };
 use tools::{
     answers::{
@@ -54,7 +54,11 @@ pub async fn link_server(
             return Ok(refused(&request, failure, &here(&visit, &asked)).await);
         }
     };
-    let tied = visit.send_to_bot(Method::POST, PATH, &form.body()).await;
+    let tied = done_by(async {
+        let own = Own(visit.member.clone());
+        new_link::add(visit.engine(), own, JsonBody(form.body())).await
+    })
+    .await;
     let did = Did {
         shown: "staff_server_linked_toast",
         notified: "api_ok_create_staff_server_link",
@@ -147,7 +151,7 @@ pub async fn add_mapping(
         }
     };
     let id = request.get_path("link_id").unwrap_or_default();
-    let added = read_answer_or_why::<Value>(async {
+    let added = done_by(async {
         let own = Own(visit.member.clone());
         let link = path_with("link_id", id)?;
         role_mappings::add(visit.engine(), own, link, JsonBody(form.body())).await
@@ -189,8 +193,11 @@ pub async fn sync_roles(
     check_action(&request).await?;
     let asked = Asked::by(&request);
     let id = request.get_path("link_id").unwrap_or_default();
-    let path = format!("{PATH}/{}/sync", urlencoding::encode(id));
-    let synced = visit.send_to_bot(Method::POST, &path, &json!({})).await;
+    let synced = done_by(async {
+        let own = Own(visit.member.clone());
+        role_sync::sync(visit.engine(), own, path_with("link_id", id)?).await
+    })
+    .await;
     let said = match synced {
         Ok(synced) => text_with(
             "staff_server_sync_finished_toast",
@@ -199,14 +206,12 @@ pub async fn sync_roles(
                 ("errors", &synced["errors"].to_string()),
             ],
         ),
-        Err(refusal) => {
-            let failure = refusal_texts::refused_saying(refusal, |refusal| {
-                if refusal.is_unanswered() {
-                    refusal_texts::refusal_text(refusal)
-                } else {
-                    text("staff_server_sync_error")
-                }
-            });
+        Err(cause) => {
+            let why = text("staff_server_sync_error");
+            let failure = match cause {
+                Failure::Refused(status, _) => Failure::refused(status, &why),
+                cause => cause,
+            };
             return Ok(refused(&request, failure, &here(&visit, &asked)).await);
         }
     };
@@ -224,11 +229,10 @@ async fn close_window(
     visit: &Visit,
     mut request: Page,
     asked: &Asked,
-    written: Result<Value, Refusal>,
+    written: Result<Value, Failure>,
     did: Did,
 ) -> Result<Response, Failure> {
-    if let Err(refusal) = written {
-        let failure = refusal_texts::refused_by_bot(refusal);
+    if let Err(failure) = written {
         return say_failed_action(request, failure, &here(visit, asked)).await;
     }
     let notified = text(did.notified);

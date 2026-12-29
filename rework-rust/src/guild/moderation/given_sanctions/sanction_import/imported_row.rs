@@ -1,7 +1,7 @@
 //! A sanction read in the file.
 use runique::{
     prelude::{serde_json::Value, *},
-    translation::Lang,
+    translation::{Lang, tf},
     utils::aliases::ADb,
 };
 
@@ -15,7 +15,7 @@ use entities_settings::dashboard_audit_log as log;
 use guild_core::{access::InGuild, language};
 
 /// The same sanction given this close to another one is the same.
-const SAME_WITHIN: chrono::Duration = chrono::Duration::seconds(60);
+const SAME_WITHIN: runique::chrono::Duration = runique::chrono::Duration::seconds(60);
 
 /// What is written for a sanction whose reason the file doesn't say.
 const NO_REASON: &str = "defaults.imported_reason";
@@ -32,8 +32,20 @@ fn is_same_reason(one: &str, other: &str) -> bool {
     one == other || (is_unsaid(one) && is_unsaid(other))
 }
 
+/// Where the rows go.
+pub(super) struct Place<'a> {
+    pub guild_id: &'a str,
+    /// The server whose data this one uses.
+    pub data_id: &'a str,
+    /// The bot they come from, empty when it isn't said.
+    pub source: &'a str,
+    pub lang: Lang,
+}
+
 /// A row that can be added.
 pub(super) struct Row {
+    /// Its place in the file.
+    pub(super) index: usize,
     pub(super) kind: SanctionType,
     pub(super) target_id: String,
     pub(super) target_tag: String,
@@ -90,19 +102,30 @@ impl Known {
 }
 
 impl Row {
-    pub(super) fn of(sent: &Value, member: &InGuild, lang: Lang) -> Option<Self> {
+    /// The row `sent`, or why it can't be read.
+    pub(super) fn of(
+        (index, sent): (usize, &Value),
+        member: &InGuild,
+        lang: Lang,
+    ) -> Result<Self, String> {
         let session = &member.session;
         let read = |name: &str| text(sent.get(name));
         let or = |text: &str, usual: &str| match text {
             "" => usual.to_string(),
             text => text.to_string(),
         };
-        let kind = read("type").to_uppercase().parse::<SanctionType>().ok()?;
-        if matches!(kind, SanctionType::Jail) {
-            return None;
-        }
-        let target_id = Some(read("targetUserId")).filter(|id| is_discord_id(id))?;
-        let created_at = date(sent.get("createdAt")?)?;
+        let wrong = |why: &str, name: &str| tf(why, &[read(name)]);
+        let kind = read("type").to_uppercase().parse::<SanctionType>().ok();
+        let kind = kind
+            .filter(|kind| !matches!(kind, SanctionType::Jail))
+            .ok_or_else(|| wrong("api.sanction_import_type_wrong", "type"))?;
+        let target_id = Some(read("targetUserId"))
+            .filter(|id| is_discord_id(id))
+            .ok_or_else(|| wrong("api.sanction_import_target_wrong", "targetUserId"))?;
+        let created_at = sent
+            .get("createdAt")
+            .and_then(date)
+            .ok_or_else(|| wrong("api.sanction_import_date_wrong", "createdAt"))?;
         let moderator_id = Some(read("moderatorUserId")).filter(|id| is_discord_id(id));
         let moderator_id = moderator_id.unwrap_or(&session.user_id);
         let unnamed = if moderator_id == session.user_id {
@@ -114,7 +137,8 @@ impl Row {
         let seconds = sent["durationSeconds"]
             .as_f64()
             .filter(|seconds| ends && *seconds >= 1.0);
-        Some(Self {
+        Ok(Self {
+            index,
             kind,
             target_tag: or(read("targetTag"), target_id),
             target_id: target_id.to_string(),
@@ -127,46 +151,33 @@ impl Row {
     }
 
     /// Adds `rows` in one write.
-    pub(super) async fn add_all(
-        db: &ADb,
-        rows: &[Self],
-        data_id: &str,
-        source: &str,
-        lang: Lang,
-    ) -> Result<(), DbErr> {
+    pub(super) async fn add_all(db: &ADb, rows: &[Self], place: &Place<'_>) -> Result<(), DbErr> {
         if rows.is_empty() {
             return Ok(());
         }
-        Entity::insert_many(
-            rows.iter()
-                .map(|row| row.as_sanction(data_id, source, lang)),
-        )
-        .exec_without_returning(db)
-        .await?;
-        Ok(())
-    }
-
-    pub(super) async fn add(
-        &self,
-        db: &ADb,
-        data_id: &str,
-        source: &str,
-        lang: Lang,
-    ) -> Result<(), DbErr> {
-        Entity::insert(self.as_sanction(data_id, source, lang))
+        Entity::insert_many(rows.iter().map(|row| row.as_sanction(place)))
             .exec_without_returning(db)
             .await?;
         Ok(())
     }
 
-    fn as_sanction(&self, data_id: &str, source: &str, lang: Lang) -> ActiveModel {
+    pub(super) async fn add(&self, db: &ADb, place: &Place<'_>) -> Result<(), DbErr> {
+        Entity::insert(self.as_sanction(place))
+            .exec_without_returning(db)
+            .await?;
+        Ok(())
+    }
+
+    fn as_sanction(&self, place: &Place<'_>) -> ActiveModel {
+        let (source, lang) = (place.source, place.lang);
         let ends_at = self
             .seconds
-            .map(|seconds| self.created_at + chrono::Duration::seconds(seconds.into()));
+            .map(|seconds| self.created_at + runique::chrono::Duration::seconds(seconds.into()));
         let still_runs = ends_at.is_some_and(|end| end > now());
         ActiveModel {
             id: Set(Uuid::now_v7().to_string()),
-            guild_id: Set(data_id.to_string()),
+            guild_id: Set(place.data_id.to_string()),
+            origin_guild_id: Set(Some(place.guild_id.to_string())),
             kind: Set(self.kind.clone()),
             status: Set(if still_runs {
                 SanctionStatus::Active

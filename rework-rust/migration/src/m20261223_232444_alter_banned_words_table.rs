@@ -22,7 +22,12 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "banned_words", "banned_words_guildId_word_key").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "banned_words",
+            "banned_words_guildId_word_key",
+        )
+        .await?;
         Ok(())
     }
 }

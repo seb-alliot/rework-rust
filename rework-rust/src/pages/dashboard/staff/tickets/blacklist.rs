@@ -1,7 +1,7 @@
 //! Who may no longer open a ticket, until when and why.
 use std::borrow::Cow;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::Rights;

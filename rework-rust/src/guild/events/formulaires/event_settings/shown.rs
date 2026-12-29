@@ -1,6 +1,6 @@
 //! An event written in its form.
-use chrono::SecondsFormat;
-use chrono_tz::Tz;
+use runique::chrono::SecondsFormat;
+use runique::chrono_tz::Tz;
 use runique::prelude::{serde_json::Value, *};
 
 use super::{

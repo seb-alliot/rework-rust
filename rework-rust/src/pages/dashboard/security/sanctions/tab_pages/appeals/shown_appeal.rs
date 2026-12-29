@@ -1,5 +1,5 @@
 //! An appeal in the list.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{bot_answers::Appeal, shown_detail::ShownDetail};
@@ -76,7 +76,7 @@ pub(super) fn show_appeal(
         href: if is_opened {
             href
         } else {
-            format!("{href}{}", urlencoding::encode(&appeal.id))
+            format!("{href}{}", runique::urlencoding::encode(&appeal.id))
         },
         initial: initial.unwrap_or('?').to_uppercase().to_string(),
         avatar,

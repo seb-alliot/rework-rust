@@ -1,5 +1,5 @@
 //! Writing and reading values as the dashboard does.
-use chrono::{NaiveDateTime, SecondsFormat};
+use runique::chrono::{DateTime, NaiveDateTime, SecondsFormat};
 use runique::prelude::serde_json::{Map, Value};
 use serde::{Serialize, Serializer};
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
@@ -18,6 +18,15 @@ impl Serialize for IsoDate {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(&iso_date(&self.0))
     }
+}
+
+/// When what a Discord identifier names was created: Discord writes it in there,
+/// counting from the first second of 2015.
+pub fn created_at_of_id(id: &str) -> Option<NaiveDateTime> {
+    const DISCORD_STARTED_MS: i64 = 1_420_070_400_000;
+    let id: u64 = id.parse().ok()?;
+    let milliseconds = i64::try_from(id >> 22).ok()? + DISCORD_STARTED_MS;
+    DateTime::from_timestamp_millis(milliseconds).map(|date| date.naive_utc())
 }
 
 /// Sorts names as a reader expects: symbols, then digits, then letters without
@@ -43,6 +52,21 @@ pub fn without_accents(text: &str) -> String {
         .filter(|c| !is_combining_mark(*c))
         .flat_map(char::to_lowercase)
         .collect()
+}
+
+/// `text` as a part of an address, `longest` letters at most: lower case, no
+/// accents, dashes between the words.
+pub fn slug(text: &str, longest: usize) -> String {
+    let mut slug = String::new();
+    for letter in without_accents(text).chars() {
+        if letter.is_ascii_alphanumeric() {
+            slug.push(letter);
+        } else if !slug.is_empty() && !slug.ends_with('-') {
+            slug.push('-');
+        }
+    }
+    slug.truncate(longest);
+    slug.trim_end_matches('-').to_string()
 }
 
 /// The texts of a JSON list, without its other values.

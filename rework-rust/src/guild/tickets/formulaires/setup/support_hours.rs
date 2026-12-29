@@ -1,6 +1,6 @@
 //! When the support answers: a slot by day of the week at most, in the timezone of the
 //! server. One that ends before it starts ends on the next day.
-use chrono::NaiveTime;
+use runique::chrono::NaiveTime;
 use runique::prelude::{
     serde_json::{Map, Value, json},
     *,

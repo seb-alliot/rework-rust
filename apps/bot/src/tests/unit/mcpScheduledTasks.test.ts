@@ -3,7 +3,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import nodeCron from 'node-cron';
 import type { Client } from 'discord.js';
-import type { Hono } from 'hono';
 import { completeModuleMock } from '../helpers/moduleMock.js';
 
 const GUILD_ID = '111111111111111111';
@@ -96,8 +95,6 @@ for (const [module, overrides] of [
       completeModuleMock(path.resolve(import.meta.dir, `../../${module}.ts`), overrides));
   }
 }
-const { createSchedulesRouter } = await import('../../api/routes/dashboard/schedules.js');
-const { createGeneralistModulesRouter } = await import('../../api/routes/dashboard/generalistModules.js');
 
 const { registerWriteCommunityNewTools } = await import('../../api/mcp/tools/write-community-new.js');
 const { initializeScheduler } = await import('../../services/system/scheduleService.js');
@@ -187,17 +184,6 @@ async function surDeuxShards(action: () => Promise<unknown>): Promise<void> {
   } finally {
     delete (client as { shard?: unknown }).shard;
   }
-}
-
-/** Une écriture du dashboard, servi lui aussi par le seul shard 0. */
-async function ecrireDepuisDashboard(routeur: (client: Client) => Hono, method: string, chemin: string, corps?: unknown): Promise<void> {
-  Object.assign(client, { guilds: { cache: new Map([[GUILD_ID, {}]]) } });
-  const res = await routeur(client).request(`/api/dashboard/guilds/${GUILD_ID}${chemin}`, {
-    method,
-    headers: { cookie: 'kotbo_session=x', 'content-type': 'application/json' },
-    body: corps === undefined ? undefined : JSON.stringify(corps),
-  });
-  expect(res.status).toBe(200);
 }
 
 beforeEach(async () => {
@@ -293,25 +279,6 @@ describe('tâches planifiées écrites par MCP ou le dashboard', () => {
 
     expect(job.stop).toHaveBeenCalledTimes(1);
   });
-
-  const dashboard = (method: string, chemin: string, corps?: unknown) => ecrireDepuisDashboard(createSchedulesRouter, method, chemin, corps);
-
-  test('une tâche créée depuis le dashboard n’est planifiée que sur le shard de son serveur', async () => {
-    await surDeuxShards(() => dashboard('POST', '/schedules', { name: 'Sauvegarde', type: 'SERVER_BACKUP', cron: '0 3 * * *' }));
-
-    expect(crons.map((job) => job.expression)).toEqual(['0 3 * * *']);
-  });
-
-  test('désactiver ou supprimer une tâche depuis le dashboard arrête son cron', async () => {
-    const desactivee = await tacheEnCours();
-    await surDeuxShards(() => dashboard('PATCH', `/schedules/${desactivee.id}`, { enabled: false }));
-    expect(desactivee.job.stop).toHaveBeenCalledTimes(1);
-
-    const supprimee = await tacheEnCours();
-    await surDeuxShards(() => dashboard('DELETE', `/schedules/${supprimee.id}`));
-    expect(supprimee.job.stop).toHaveBeenCalledTimes(1);
-    expect(taches.has(supprimee.id)).toBe(false);
-  });
 });
 
 describe('réponses automatiques écrites par MCP ou le dashboard', () => {
@@ -340,24 +307,4 @@ describe('réponses automatiques écrites par MCP ou le dashboard', () => {
     expect((await shard1.getAutoResponsesForGuild(GUILD_ID)).map((reponse: { trigger: string }) => reponse.trigger)).toEqual(['bonjour']);
   });
 
-  test('une règle écrite depuis le dashboard prend effet sur le shard du serveur, pas seulement sur le sien', async () => {
-    // Le serveur vit sur le shard 1, qui a mis en cache une liste vide.
-    const shard1 = await import(`${path.resolve(import.meta.dir, '../../services/features/autoResponseService.ts')}${SHARD_1}`);
-    reponses.clear();
-    shard1.invalidateAutoResponseCache(GUILD_ID);
-    const declencheurs = async () => (await shard1.getAutoResponsesForGuild(GUILD_ID)).map((reponse: { trigger: string }) => reponse.trigger);
-    expect(await declencheurs()).toEqual([]);
-    const dashboard = (method: string, chemin: string, corps?: unknown) =>
-      surDeuxShards(() => ecrireDepuisDashboard(createGeneralistModulesRouter, method, chemin, corps));
-
-    await dashboard('POST', '/triggers', { trigger: 'bonjour', response: 'Salut !' });
-    expect(await declencheurs()).toEqual(['bonjour']);
-
-    const [id] = reponses.keys();
-    await dashboard('PATCH', `/triggers/${id}`, { trigger: 'salut' });
-    expect(await declencheurs()).toEqual(['salut']);
-
-    await dashboard('DELETE', `/triggers/${id}`);
-    expect(await declencheurs()).toEqual([]);
-  });
 });

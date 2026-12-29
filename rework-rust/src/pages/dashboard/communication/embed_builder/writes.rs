@@ -1,12 +1,9 @@
-//! Sending the message: only the bot writes in Discord.
+//! Sending the message, which `guild::embed_builder` writes in Discord.
 use runique::{http::request::Request as Page, prelude::*, success};
 
 use super::{MESSAGE_ID, PATH};
 use base_web::response::Failure;
-use dashboard_frame::{
-    communication::answers::ask_bot,
-    visit::member_visit::{OwnVisit, Visit, render_page},
-};
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
 use forms_embed_builder::BuiltMessage;
 use tools::{
     forms::htmx_forms::{is_from_htmx, leaving_for, refused, telling_in_page, why_refused},
@@ -25,10 +22,14 @@ struct SentMessage {
     text: &'static Texts,
 }
 
-/// `POST /embed-builder/send`: the bot checks who may, as the page does.
-pub async fn send_message(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
+/// `POST /embed-builder/send`.
+pub async fn send_message(
+    Extension(engine): Extension<AEngine>,
+    OwnVisit(visit): OwnVisit,
+    request: Page,
+) -> Result<Response, Failure> {
     let back = link_to(visit.guild_id(), PATH);
-    let (message_id, said) = match send(&visit, &request).await {
+    let (message_id, said) = match send(&engine, &visit, &request).await {
         Ok(sent) => sent,
         Err(failure) => return Ok(refused(&request, failure, &back).await),
     };
@@ -47,8 +48,12 @@ pub async fn send_message(OwnVisit(visit): OwnVisit, request: Page) -> Result<Re
     Ok(telling_in_page(field, &said, &[notified]))
 }
 
-/// The message the bot sent or changed, and the text that says so.
-async fn send(visit: &Visit, request: &Page) -> Result<(String, &'static str), Failure> {
+/// The message sent or changed, and the text that says so.
+async fn send(
+    engine: &AEngine,
+    visit: &Visit,
+    request: &Page,
+) -> Result<(String, &'static str), Failure> {
     let form = request.form::<BuiltMessage>(BuiltMessage::NAME);
     let form = match ValidationForm::try_form(form, request).await {
         Ok(form) => form.into_form(),
@@ -59,14 +64,11 @@ async fn send(visit: &Visit, request: &Page) -> Result<(String, &'static str), F
     if let Some(why) = form.refusal(sent) {
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &text(why)));
     }
-    let body = form.body(sent);
-    let answer = ask_bot(visit, Method::POST, PATH, &body).await?;
-    let before = body["messageId"].as_str().unwrap_or_default();
-    let message_id = answer["messageId"].as_str().unwrap_or(before);
+    let message_id = guild_embed_builder::send(engine, &visit.member, &form.body(sent)).await?;
     let said = if form.is_edit() {
         "embed_builder_edit_success"
     } else {
         "embed_builder_send_success"
     };
-    Ok((message_id.to_string(), said))
+    Ok((message_id, said))
 }

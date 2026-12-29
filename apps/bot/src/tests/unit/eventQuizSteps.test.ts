@@ -8,7 +8,6 @@
  */
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
 import path from 'node:path';
-import type { Client } from 'discord.js';
 
 const questions = [
   { id: 'q1', eventId: 'ev1', text: 'Capitale de la France ?', options: ['Lyon', 'Paris'], correctOptionIndex: 1, status: 'COMPLETED', imageUrl: null, startTime: null },
@@ -45,24 +44,10 @@ for (const file of ['../../utils/db.ts', '../../utils/db.js']) {
   mock.module(path.resolve(import.meta.dir, file), () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb, upsertRetryingRace: (upsert: () => Promise<unknown>) => upsert() }));
 }
 
-const { nextQuestion, prevQuestion, buildEventResultsView } = await import('../../services/features/eventService.js');
-
-const clientWithoutChannel = { channels: { fetch: async () => null } } as unknown as Client;
+const { buildEventResultsView } = await import('../../services/features/eventService.js');
 
 beforeEach(() => {
   writes = [];
-});
-
-describe('passage de question', () => {
-  test('un salon Discord introuvable ne fait pas avancer le quiz', async () => {
-    await expect(nextQuestion(clientWithoutChannel, 'ev1')).rejects.toThrow();
-    expect(writes).toEqual([]);
-  });
-
-  test('ni reculer', async () => {
-    await expect(prevQuestion(clientWithoutChannel, 'ev1')).rejects.toThrow();
-    expect(writes).toEqual([]);
-  });
 });
 
 describe('résultats de quiz', () => {

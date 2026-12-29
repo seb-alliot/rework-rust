@@ -1,7 +1,7 @@
 //! How the page names the formats, the phases, the rounds and the states of a
 //! tournament.
-use chrono::{DateTime, Utc};
-use chrono_tz::Tz;
+use runique::chrono::{DateTime, Utc};
+use runique::chrono_tz::Tz;
 
 use super::answer::{Match, Phase, PhaseKind, Schedule, Stage, StageKind, Status};
 use tools::writing::translated_texts::{day_and_time, text, text_with};

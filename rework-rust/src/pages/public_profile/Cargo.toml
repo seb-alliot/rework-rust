@@ -11,7 +11,6 @@ doctest = false
 
 [dependencies]
 base_auth.workspace = true
-base_bot.workspace = true
 base_writing.workspace = true
 dashboard_frame.workspace = true
 frontend.workspace = true
@@ -20,6 +19,3 @@ tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true
-urlencoding.workspace = true

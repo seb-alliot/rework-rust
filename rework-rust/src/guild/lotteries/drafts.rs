@@ -1,29 +1,22 @@
 //! `POST /lotteries` and `PUT /lotteries/{lottery_id}`: the lotteries nobody
 //! reads yet, whose every setting still changes.
-use runique::axum::{body::Body, http};
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::{ActiveValue::Unchanged, Condition};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{ActiveValue::Unchanged, Condition};
 
 use super::{
-    LOTTERY, LotteryInPath, admins_only, look, note, refused, refused_with,
+    LOTTERY, LotteryInPath, admins_only, conflict, look, note, open_changes, refused_with,
     stored::{self, Prize, Terms},
 };
 use crate::formulaires::{LotteryDetails, OFFERS, PRIZES};
-use base_bot::{
-    relay::forward_to_bot,
-    told::live_updates::{self, tell_pages},
-};
+use base_bot::told::live_updates::{self, tell_pages};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::whole_row::whole_row;
 use base_discord::{rights::bot_rights, server_content::server};
-use base_web::{
-    request::{JsonBody, json_and_request},
-    response::Failure,
-};
+use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::{iso_date, merged};
 use entities_games::{
-    lottery::{ActiveModel, Column, Entity, Model},
+    lottery::{ActiveModel, Entity, Model},
     rpg_item as item,
 };
 use guild_core::{
@@ -41,12 +34,12 @@ async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     }
 }
 
-fn bad_request(code: &str, why: &str) -> Failure {
+pub(super) fn bad_request(code: &str, why: &str) -> Failure {
     refused_with(StatusCode::BAD_REQUEST, code, why)
 }
 
 /// A setting of the wrong form, told by the name the bot gives it.
-fn invalid(code: &str) -> Failure {
+pub(super) fn invalid(code: &str) -> Failure {
     let name = code.trim_start_matches("lot_").to_uppercase();
     bad_request(code, &format!("Loterie invalide ({name})."))
 }
@@ -160,7 +153,8 @@ async fn check(db: &ADb, guild_id: &str, data_id: &str, draft: &Draft<'_>) -> Re
     Ok(())
 }
 
-async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
+/// Writes the line of the journal, and shows the change on the pages open.
+pub(super) async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
     note(&engine.db, member, action, details).await;
     forget_server_at_once(engine, &member.guild_id).await;
     tell_pages(&member.guild_id, live_updates::LOTTERIES);
@@ -209,7 +203,11 @@ fn sent_over_saved(before: &Model, mut body: Value) -> Value {
 
 /// The lottery `id`, for a member who may change it, with the server its data is
 /// kept under.
-async fn find_lottery(db: &ADb, member: &InGuild, id: &str) -> Result<(String, Model), Failure> {
+pub(super) async fn find_lottery(
+    db: &ADb,
+    member: &InGuild,
+    id: &str,
+) -> Result<(String, Model), Failure> {
     enter(db, member).await?;
     let data_id = data_server(db, &member.guild_id).await;
     let before = search!(Entity => Id eq id, GuildId eq data_id.as_str())
@@ -223,62 +221,42 @@ fn unknown_lottery() -> Failure {
     refused_with(status, "lot_not_found", why)
 }
 
-/// Whether the bot has to change the lottery `id` itself: its announcement on
-/// Discord follows.
-pub async fn is_open(db: &ADb, member: &InGuild, id: &str) -> Result<bool, Failure> {
-    enter(db, member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
-    let status = search!(Entity => Id eq id, GuildId eq data_id)
-        .into_select()
-        .select_only()
-        .column(Column::Status)
-        .into_tuple::<String>()
-        .one(db)
-        .await?;
-    Ok(status.ok_or_else(unknown_lottery)? == "OPEN")
-}
-
 /// Changes a draft: what `body` leaves out stays.
-pub async fn change_draft(
-    engine: &AEngine,
-    member: &InGuild,
-    id: &str,
+async fn change_draft(
+    db: &ADb,
+    guild_id: &str,
+    data_id: &str,
+    before: &Model,
     body: Value,
-) -> Result<Response, Failure> {
-    let db = &engine.db;
-    let (data_id, before) = find_lottery(db, member, id).await?;
-    if before.status != "DRAFT" {
-        let why = "Cette loterie ne peut plus être modifiée.";
-        return Err(refused("lot_not_editable", why));
-    }
-
-    let sent = sent_over_saved(&before, body);
+) -> Result<(), Failure> {
+    let sent = sent_over_saved(before, body);
     let draft = read(&sent).map_err(invalid)?;
-    check(db, &member.guild_id, &data_id, &draft).await?;
+    check(db, guild_id, data_id, &draft).await?;
     let lottery = ActiveModel {
-        id: Unchanged(id.to_string()),
+        id: Unchanged(before.id.clone()),
         ..draft.lottery
     };
     lottery.update(db).await?;
-
-    let details = format!("« {} » ({})", before.title, before.status);
-    record_write(engine, member, "Modification d'une loterie", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(())
 }
 
-/// `PUT /lotteries/{lottery_id}`: an open lottery is the bot's.
+/// `PUT /lotteries/{lottery_id}`: what an open lottery still changes is in
+/// [`open_changes`].
 pub async fn change(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
     Path(LotteryInPath { lottery_id }): Path<LotteryInPath>,
-    request: http::Request<Body>,
+    JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
-    if is_open(&engine.db, &member, &lottery_id).await? {
-        return Ok(forward_to_bot(request).await);
+    let db = &engine.db;
+    let (data_id, before) = find_lottery(db, &member, &lottery_id).await?;
+    match before.status.as_str() {
+        "DRAFT" => change_draft(db, &member.guild_id, &data_id, &before, body).await?,
+        "OPEN" => open_changes::save(&engine, &member.guild_id, &before, &body).await?,
+        _ => return Err(conflict("lot_not_editable")),
     }
-    let (body, _) = match json_and_request(request).await {
-        Ok(read) => read,
-        Err(refusal) => return Ok(refusal),
-    };
-    change_draft(&engine, &member, &lottery_id, body).await
+
+    let details = format!("« {} » ({})", before.title, before.status);
+    record_write(&engine, &member, "Modification d'une loterie", &details).await;
+    Ok(Json(json!({ "ok": true })).into_response())
 }

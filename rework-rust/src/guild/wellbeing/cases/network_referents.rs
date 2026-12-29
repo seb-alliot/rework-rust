@@ -2,15 +2,10 @@
 //! may be entrusted with a case of this one.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
-use runique::{
-    axum::{body::Body, http},
-    prelude::*,
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 
 use super::network_cases::{servers_around, sharing_cells};
 use crate::{CLOSED, Cell, people::team};
-use base_bot::relay::forward_to_bot;
 use base_discord::{DiscordError, server_content::server};
 use base_discord_people::identities;
 use base_web::response::Failure;
@@ -30,11 +25,18 @@ pub struct About {
 }
 
 /// Someone another cell shares.
-struct Referent {
+pub(super) struct Referent {
     user_id: String,
     guild_id: String,
     name: Option<String>,
     guild_name: String,
+}
+
+impl Referent {
+    /// Whether they are `user_id`, shared by the cell of `guild_id`.
+    pub(super) fn is(&self, user_id: &str, guild_id: &str) -> bool {
+        self.user_id == user_id && self.guild_id == guild_id
+    }
 }
 
 #[derive(Serialize)]
@@ -57,60 +59,16 @@ pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
     Query(about): Query<About>,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let cell = Cell::enter_as_team(db, member).await?;
-    let home = cell.guild_id();
-    let servers = network::Entity::find()
-        .filter(network::Column::GuildId.in_subquery(servers_around(home)))
-        .count(db);
-    let (servers, cells) = tokio::try_join!(servers, sharing_cells(db, home))?;
-    let own = cells.iter().find(|config| config.guild_id == home);
-    let Some(own) = own.filter(|_| servers >= 2) else {
+    // The person the case is about never follows it.
+    let subject = about.subject_user_id.filter(|id| is_discord_id(id));
+    let Some(shared) = pool(db, &cell, subject).await? else {
         let none = json!({ "available": false, "candidates": [] });
         return Ok(Json(none).into_response());
     };
-
-    // Those of this cell already follow the case, and the person it is about
-    // never does.
-    let Some(ours) = team::members_of(own).await else {
-        return Ok(forward_to_bot(request).await);
-    };
-    let mut left_out: HashSet<String> = ours.into_iter().map(|(id, _)| id).collect();
-    left_out.extend(about.subject_user_id.filter(|id| is_discord_id(id)));
-    let others: Vec<config::Model> = cells
-        .into_iter()
-        .filter(|config| config.guild_id != home)
-        .collect();
-    let mut shared: Vec<(String, Vec<Referent>)> = Vec::new();
-    // Read together, looked at in the order of the cells: someone two of them
-    // share comes from the first.
-    for answer in in_order(others.into_iter().map(members_shared)).await {
-        let Some((guild_id, guild_name, members)) = answer? else {
-            continue;
-        };
-        let Some(members) = members else {
-            return Ok(forward_to_bot(request).await);
-        };
-        let found = members
-            .into_iter()
-            .filter(|(user_id, _)| left_out.insert(user_id.clone()))
-            .map(|(user_id, name)| Referent {
-                user_id,
-                guild_id: guild_id.clone(),
-                name,
-                guild_name: guild_name.clone(),
-            })
-            .collect();
-        shared.push((guild_id, found));
-    }
-    let named = shared
-        .into_iter()
-        .map(|(guild_id, found)| named(db.clone(), guild_id, found));
-    let named = in_order(named).await.into_iter();
-    let referents: Vec<Vec<Referent>> = named.collect::<Result<_, DbErr>>()?;
-    let referents: Vec<Referent> = referents.into_iter().flatten().collect();
+    let referents = named(db, shared).await?;
 
     let active = followed(db, &referents).await?;
     let candidates: Vec<_> = referents
@@ -130,6 +88,53 @@ pub async fn read(
     Ok(Json(shown).into_response())
 }
 
+/// Who the other cells of the network share with this one, `left_out` aside, those of a
+/// server together; `None` when this cell doesn't share.
+// Bot: wellbeingNetworkPolicy.ts, `networkPoolCandidates`.
+pub(super) async fn pool(
+    db: &ADb,
+    cell: &Cell,
+    left_out: Option<String>,
+) -> Result<Option<Vec<Referent>>, Failure> {
+    let home = cell.guild_id();
+    let servers = network::Entity::find()
+        .filter(network::Column::GuildId.in_subquery(servers_around(home)))
+        .count(db);
+    let (servers, cells) = tokio::try_join!(servers, sharing_cells(db, home))?;
+    let own = cells.iter().find(|config| config.guild_id == home);
+    let Some(own) = own.filter(|_| servers >= 2) else {
+        return Ok(None);
+    };
+
+    // Those of this cell already follow the case.
+    let ours = team::members_of(own).await?;
+    let mut left_out: HashSet<String> = left_out.into_iter().collect();
+    left_out.extend(ours.into_iter().map(|(id, _)| id));
+    let others: Vec<config::Model> = cells
+        .into_iter()
+        .filter(|config| config.guild_id != home)
+        .collect();
+    let mut shared = Vec::new();
+    // Read together, looked at in the order of the cells: someone two of them
+    // share comes from the first.
+    for answer in in_order(others.into_iter().map(members_shared)).await {
+        let Some((guild_id, guild_name, members)) = answer? else {
+            continue;
+        };
+        for (user_id, name) in members {
+            if left_out.insert(user_id.clone()) {
+                shared.push(Referent {
+                    user_id,
+                    guild_id: guild_id.clone(),
+                    name,
+                    guild_name: guild_name.clone(),
+                });
+            }
+        }
+    }
+    Ok(Some(shared))
+}
+
 /// The answers of `questions`, asked together, in the order of the questions.
 async fn in_order<T: Send + 'static>(
     questions: impl Iterator<Item = impl Future<Output = T> + Send + 'static>,
@@ -146,9 +151,8 @@ async fn in_order<T: Send + 'static>(
     answers
 }
 
-/// A server, its name, and the members of its cell; without them when they
-/// can't be read here.
-type Shared = (String, String, Option<team::Members>);
+/// A server, its name, and the members of its cell.
+type Shared = (String, String, team::Members);
 
 /// What the cell of `config` shares; `None` when the bot left the server: its
 /// cell shares nothing more.
@@ -158,27 +162,44 @@ async fn members_shared(config: config::Model) -> Result<Option<Shared>, Discord
     let Some(server) = &*server else {
         return Ok(None);
     };
-    let members = team::members_of(&config).await;
+    let members = team::members_of(&config).await?;
     Ok(Some((config.guild_id, server.name.clone(), members)))
 }
 
-/// `referents` with the names that didn't come along with the members of the
-/// cell.
-async fn named(
-    db: ADb,
-    guild_id: String,
-    mut referents: Vec<Referent>,
-) -> Result<Vec<Referent>, DbErr> {
-    let unnamed: Vec<&str> = referents
-        .iter()
-        .filter(|referent| referent.name.is_none())
-        .map(|referent| referent.user_id.as_str())
-        .collect();
-    let mut names = identities::of_members(&db, &guild_id, &unnamed, PICTURE).await?;
+/// `referents` with the names that didn't come along with the members of their cell, the
+/// servers asked about together.
+async fn named(db: &ADb, mut referents: Vec<Referent>) -> Result<Vec<Referent>, Failure> {
+    let mut unnamed: HashMap<String, Vec<String>> = HashMap::new();
+    for referent in referents.iter().filter(|one| one.name.is_none()) {
+        let of_server = unnamed.entry(referent.guild_id.clone()).or_default();
+        of_server.push(referent.user_id.clone());
+    }
+    let names = unnamed
+        .into_iter()
+        .map(|(guild_id, user_ids)| names_in(db.clone(), guild_id, user_ids));
+    let names: HashMap<String, Names> = in_order(names)
+        .await
+        .into_iter()
+        .collect::<Result<_, DbErr>>()?;
     for referent in referents.iter_mut().filter(|one| one.name.is_none()) {
-        referent.name = names.remove(&referent.user_id).map(|who| who.name);
+        let of_server = names.get(&referent.guild_id);
+        let who = of_server.and_then(|names| names.get(&referent.user_id));
+        referent.name = who.map(|who| who.name.clone());
     }
     Ok(referents)
+}
+
+type Names = HashMap<String, identities::Identity>;
+
+/// The server, and how its members `user_ids` are called there.
+async fn names_in(
+    db: ADb,
+    guild_id: String,
+    user_ids: Vec<String>,
+) -> Result<(String, Names), DbErr> {
+    let user_ids: Vec<&str> = user_ids.iter().map(String::as_str).collect();
+    let names = identities::of_members(&db, &guild_id, &user_ids, PICTURE).await?;
+    Ok((guild_id, names))
 }
 
 /// How many open cases each one already follows for the network.

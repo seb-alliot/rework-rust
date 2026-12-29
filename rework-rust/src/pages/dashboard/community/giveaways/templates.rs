@@ -1,5 +1,5 @@
 //! The contests kept ready under a name, and the settings saved under one.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
 

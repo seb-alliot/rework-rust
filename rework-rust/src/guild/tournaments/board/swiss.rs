@@ -16,7 +16,7 @@ type Pairs = Vec<(Slot, Slot)>;
 
 /// As many rounds as it takes for one player at most to stay unbeaten, and
 /// one less than the players at most.
-fn round_count(rounds: i64, players: usize) -> usize {
+pub fn round_count(rounds: i64, players: usize) -> usize {
     let most = Ord::max(1, players.saturating_sub(1));
     let wanted = match usize::try_from(rounds) {
         Ok(rounds) if rounds > 0 => rounds,

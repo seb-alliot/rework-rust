@@ -1,25 +1,31 @@
 //! The polls of the staff.
 use runique::{
     http::request::Request as Page,
-    prelude::{serde_json::json, *},
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
 
 use super::{Done, Then, answer, clock_of, instant, words};
 use crate::staff_management::polls;
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    staff::answers::{answer_of_write, by_bot, named, sent_form_and_values},
+    staff::answers::{answer_of_write, named, sent_form_and_values},
     visit::member_visit::{OwnVisit, Visit},
 };
 use guild_core::access::Own;
-use guild_staff::{agenda::polls as poll_routes, formulaires::NewPoll};
+use guild_staff::{
+    agenda::{new_poll, polls as poll_routes},
+    formulaires::NewPoll,
+};
 use tools::writing::clock::read_field;
 use tools::{answers::route_answers::path_with, forms::htmx_forms::check_action};
 
 /// `POST /staff-management/new/poll`: the open ones are then shown.
 pub async fn add_poll(
     Extension(engine): Extension<AEngine>,
-    OwnVisit(visit): OwnVisit,
+    visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     let done: Result<Done, Failure> = async {
@@ -28,7 +34,8 @@ pub async fn add_poll(
             let clock = clock_of(&engine, &visit).await?;
             body.insert("closesAt".into(), instant(clock.instant(end)));
         }
-        by_bot(&visit, Method::POST, "/staff/polls", body).await?;
+        let body = JsonBody(Value::Object(body));
+        answer_of_write(new_poll::open(visit.engine(), visit.member.clone(), body)).await?;
         Ok(Done {
             then: Then::Asks(polls::OPEN_ONES.to_owned()),
             ..Done::quietly()

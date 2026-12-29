@@ -1,7 +1,7 @@
 //! What the page shows of the tab opened.
 use std::borrow::Cow;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{

@@ -1,23 +1,25 @@
 //! The contests.
-use chrono_tz::Tz;
-use runique::{
-    http::request::Request as Page,
-    prelude::{serde_json::json, *},
-};
+use runique::chrono_tz::Tz;
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{answer, settings::look_of_the_bot};
-use crate::{Bonus, PATH};
-use base_web::response::Failure;
+use crate::Bonus;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    community::bot_deeds::ask_bot,
+    community::bot_deeds::done_by,
     visit::{
         member_visit::{OwnVisit, Visit, render_page},
         server_choices,
     },
 };
-use guild_giveaways::formulaires::{Ending, GiveawayTemplate};
+use guild_core::access::Own;
+use guild_giveaways::{
+    draws,
+    formulaires::{Ending, GiveawayTemplate},
+};
 use tools::writing::clock::Clock;
 use tools::{
+    answers::route_answers::path_with,
     forms::htmx_forms::{check_action, why_refused},
     writing::translated_texts::{Texts, text, texts},
 };
@@ -37,7 +39,9 @@ pub async fn launch(
         Ok(window) => {
             let minutes = lasts(&engine, &visit, &window).await?;
             let contest = window.contest(minutes, &look_of_the_bot(&visit).await);
-            let launched = ask_bot(&visit, Method::POST, PATH, &contest).await;
+            let member = Own(visit.member.clone());
+            let launched = draws::launch(visit.engine(), member, JsonBody(contest));
+            let launched = done_by(launched).await;
             launched.map(|_| vec!["api_ok_create_giveaway"])
         }
         Err(failure) => Err(failure),
@@ -53,26 +57,24 @@ pub async fn change_contest(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = urlencoding::encode(request.get_path("contest_id").unwrap_or_default());
-    let (method, path, said) = match request.get_path("deed") {
+    let id = request.get_path("contest_id").unwrap_or_default();
+    let named = || path_with("giveaway_id", id);
+    let (shared, member) = (visit.engine(), Own(visit.member.clone()));
+    let (written, said) = match request.get_path("deed") {
         Some("end") => (
-            Method::POST,
-            format!("{PATH}/{id}/end"),
+            done_by(draws::end(shared, member, named()?)).await,
             "e8_giveaways_success_end",
         ),
         Some("reroll") => (
-            Method::POST,
-            format!("{PATH}/{id}/reroll"),
+            done_by(draws::draw_again(shared, member, named()?)).await,
             "e8_giveaways_success_reroll",
         ),
         Some("delete") => (
-            Method::DELETE,
-            format!("{PATH}/{id}"),
+            done_by(draws::remove(shared, member, named()?)).await,
             "e8_giveaways_success_delete",
         ),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    let written = ask_bot(&visit, method, &path, &json!({})).await;
     let written = written.map(|_| Vec::new());
     answer(&engine, &visit, request, written, &text(said)).await
 }

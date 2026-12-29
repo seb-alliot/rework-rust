@@ -1,7 +1,7 @@
 //! Salons et catégories: each category with its channels, the written and the
 //! voice on the same line. Sorted as on Discord, or by activity. It follows
 //! the period alone.
-use chrono::NaiveDate;
+use runique::chrono::NaiveDate;
 use runique::prelude::*;
 
 use guild_analytics::channels::channel_tree;
@@ -114,7 +114,7 @@ struct Line {
     tone: &'static str,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>, asked: &Asked) -> Option<ChannelTree> {
     let address = format!("/analytics/channel-tree?{}", ask.settings.period_query());
     let tree = read_answer::<Tree>(async {
@@ -127,7 +127,9 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked) -> Option<ChannelTree> {
     })
     .await?;
     let by_activity = asked.sort.as_deref() == Some("activity");
-    let today = chrono::Utc::now().with_timezone(ask.zone).date_naive();
+    let today = runique::chrono::Utc::now()
+        .with_timezone(ask.zone)
+        .date_naive();
     let totals = &tree.totals;
     let mut categories = tree.categories;
     if by_activity {

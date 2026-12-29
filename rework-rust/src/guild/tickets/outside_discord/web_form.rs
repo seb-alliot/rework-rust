@@ -1,4 +1,5 @@
 //! The form of the website, and the answers of the visitor.
+use runique::sea_orm::TransactionTrait;
 use runique::{
     axum::body::Bytes,
     prelude::{
@@ -7,7 +8,6 @@ use runique::{
     },
     translation::t,
 };
-use sea_orm::TransactionTrait;
 
 use super::{
     DECLARED_ACCOUNT, LONGEST_MESSAGE, LONGEST_SUBJECT, pattern, refused, said_by_asker, sent_body,
@@ -44,7 +44,7 @@ pub struct ServerInPath {
 
 #[derive(Deserialize)]
 pub struct TokenInPath {
-    token: String,
+    pub(super) token: String,
 }
 
 /// The bot's limit answers in plain text.
@@ -77,11 +77,15 @@ fn open_type<'a>(types: Option<&'a Value>, asked: &str) -> Option<&'a Value> {
         .as_array()?
         .iter()
         .find(|kind| kind.get("id").and_then(Value::as_str) == Some(asked))?;
-    let is_kept = named
+    is_open_on_web(named).then_some(named)
+}
+
+/// Whether the web form offers the type `kind`.
+pub(super) fn is_open_on_web(kind: &Value) -> bool {
+    let is_kept = kind
         .get("openerRoleIds")
         .is_some_and(|roles| strings_in(roles).any(|role| !role.trim().is_empty()));
-    let is_offered = named.get("webEnabled") != Some(&Value::Bool(false));
-    (is_offered && !is_kept).then_some(named)
+    kind.get("webEnabled") != Some(&Value::Bool(false)) && !is_kept
 }
 
 /// `POST /api/public/tickets/{guild_id}`: a ticket from the web form.

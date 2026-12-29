@@ -1,9 +1,8 @@
-//! What the planning changes. The bot plans the meetings, the calls, the absences and
-//! the new tasks, which it tells Discord; the rest is written here. Each route checks by
-//! itself who may write.
+//! What the planning changes. Each rule checks by itself who may write.
 mod absences;
 mod calls;
 mod meetings;
+mod planned;
 mod reminders;
 mod tasks;
 mod team_times;
@@ -17,14 +16,14 @@ use runique::{
 };
 
 use super::{CONTENT, NAME, PATH, Shown, read_browser_address, show};
-use base_bot::relay::Refusal;
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::server_clock::clock_of;
 use dashboard_frame::{
-    staff::answers::{from_bot, sent_form_and_values},
+    staff::answers::{answer_of_write, sent_form_and_values},
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
 use forms_planning::{ItemFields, ItemMove, NewServerEvent};
+use guild_events::creation;
 use tools::{
     forms::htmx_forms::{
         check_action, is_from_htmx, leaving_for, moved_to, refused, saved_form, saying_failed,
@@ -40,6 +39,7 @@ pub use meetings::{
     add_meeting, answer_meeting, change_meeting, excuse_from_meeting, move_meeting, remove_meeting,
     rename_meeting, set_meeting_status,
 };
+use planned::Planned;
 pub use reminders::{add_pin, add_reminder, add_reminder_about, remove_pin, remove_reminder};
 pub use tasks::{
     add_task, change_task_field, move_task, remove_task, set_task_length, set_task_status,
@@ -78,19 +78,6 @@ fn planning_of(visit: &Visit) -> String {
 /// What the address calls `name`.
 fn named(request: &Page, name: &str) -> String {
     request.get_path(name).unwrap_or_default().to_owned()
-}
-
-/// Has the bot write `body` in `{kind}/{id}`.
-async fn tell_bot(
-    visit: &Visit,
-    method: Method,
-    kind: &str,
-    id: &str,
-    body: &Value,
-) -> Result<Value, Failure> {
-    let path = format!("/{kind}/{}", urlencoding::encode(id));
-    let answer = visit.send_to_bot(method, &path, body).await;
-    answer.map_err(from_bot)
 }
 
 /// The planning as it is after what was `done`, at the address the browser is at.
@@ -139,23 +126,20 @@ async fn show_page_again(
     Ok(shown.unwrap_or_else(|| StatusCode::NOT_FOUND.into_response()))
 }
 
-/// Has the bot plan each of `bodies` in `kind`. One refused after others went through
-/// stops there, and says how many are.
+/// Plans each of `bodies`. One refused after others went through stops there, and says
+/// how many are.
 async fn plan(
     engine: &AEngine,
     visit: &Visit,
     request: Page,
-    kind: &str,
+    kind: Planned,
     bodies: Vec<Value>,
 ) -> Result<Response, Failure> {
-    let path = format!("/{kind}");
-    for (done, body) in bodies.iter().enumerate() {
-        let sent: Result<Value, Refusal> = visit.send_to_bot(Method::POST, &path, body).await;
-        let Err(refusal) = sent else {
+    for (done, body) in bodies.into_iter().enumerate() {
+        let Err(failure) = kind.add(visit, body).await else {
             continue;
         };
         if done == 0 {
-            let failure = from_bot(refusal);
             return Ok(refused(&request, failure, &planning_of(visit)).await);
         }
         let said = text_with(
@@ -168,7 +152,7 @@ async fn plan(
     answer(engine, visit, request, Ok(Value::Null), Then::Closes).await
 }
 
-/// `POST /planning/new/server_event`: on Discord too, which only the bot does.
+/// `POST /planning/new/server_event`: on Discord too.
 pub async fn add_server_event(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
@@ -177,54 +161,50 @@ pub async fn add_server_event(
     let form = sent!(NewServerEvent, visit, request);
     let clock = clock_of(&engine, &visit).await?;
     let body = form.body(&|time| clock.instant(time));
-    plan(&engine, &visit, request, "events", vec![body]).await
+    let member = visit.member.clone();
+    let added = creation::create(visit.engine(), member, JsonBody(body));
+    let added = answer_of_write(added).await;
+    answer(&engine, &visit, request, added, Then::Closes).await
 }
 
-async fn set_status_by_bot(
+async fn set_status(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
-    kind: &str,
+    kind: Planned,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let id = named(&request, "item_id");
     let body = json!({ "status": named(&request, "status") });
-    let changed = tell_bot(&visit, Method::PATCH, kind, &id, &body).await;
+    let changed = kind.change(&visit, &id, body).await;
     answer(&engine, &visit, request, changed, Then::Stays).await
 }
 
-async fn rename_by_bot(
+async fn rename(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
-    kind: &str,
+    kind: Planned,
 ) -> Result<Response, Failure> {
     let renamed = async {
         let (_, sent) = sent_form_and_values::<ItemFields>(&request).await?;
         let body = json!({ "title": sent.get("title") });
-        tell_bot(
-            &visit,
-            Method::PATCH,
-            kind,
-            &named(&request, "item_id"),
-            &body,
-        )
-        .await
+        kind.change(&visit, &named(&request, "item_id"), body).await
     }
     .await;
     answer(&engine, &visit, request, renamed, Then::Stays).await
 }
 
-async fn move_by_bot(
+async fn move_to(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
-    kind: &str,
+    kind: Planned,
 ) -> Result<Response, Failure> {
     let form = sent!(ItemMove, visit, request);
     let clock = clock_of(&engine, &visit).await?;
     let id = named(&request, "item_id");
     let body = form.hours(&|time| clock.instant(time));
-    let moved = tell_bot(&visit, Method::PATCH, kind, &id, &body).await;
+    let moved = kind.change(&visit, &id, body).await;
     answer(&engine, &visit, request, moved, Then::Stays).await
 }

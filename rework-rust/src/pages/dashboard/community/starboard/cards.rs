@@ -1,5 +1,5 @@
 //! A message of the starboard, with what the staff can do of it.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{address, answer::Entry};

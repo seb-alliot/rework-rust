@@ -1,16 +1,15 @@
 //! `POST /api/site/{site_id}/report`: a visitor tells Kotbo's administrators
 //! that a site is a scam, illegal, hateful or passing for someone else.
 //! Neither an address nor an account is kept.
-use chrono::Utc;
+use runique::chrono::Utc;
 use runique::prelude::serde_json::{Map, Value, json};
+use runique::sea_orm::TransactionTrait;
 use runique::{
     axum::{body::Bytes, http::HeaderMap},
     prelude::*,
-    translation::Lang,
 };
-use sea_orm::TransactionTrait;
 
-use super::is_row_id;
+use super::{is_row_id, visitors::language};
 use base_security::crypto::sha256_hex;
 use base_web::{request::VisitorIp, response::Failure};
 use base_writing::sent_values::cut_text;
@@ -122,33 +121,4 @@ pub async fn add(
     transaction.commit().await?;
     tracing::warn!(reason, site = %slug, %guild_id, "site signalé");
     Ok((StatusCode::CREATED, Json(json!({ "ok": true }))).into_response())
-}
-
-/// The language of the site's pages: the one in the address, else the first
-/// the browser asks for among those the sites speak, else French.
-fn language(chosen: Option<&str>, headers: &HeaderMap) -> Lang {
-    fn known(code: &str) -> Option<&'static str> {
-        match code {
-            "fr" => Some("fr"),
-            "en" => Some("en"),
-            _ => None,
-        }
-    }
-    let asked = headers
-        .get("accept-language")
-        .and_then(|value| value.to_str().ok())
-        .unwrap_or_default();
-    let code = chosen.and_then(known).or_else(|| {
-        asked
-            .split(',')
-            .map(|part| {
-                part.trim()
-                    .chars()
-                    .take(2)
-                    .collect::<String>()
-                    .to_lowercase()
-            })
-            .find_map(|code| known(&code))
-    });
-    Lang::from(code.unwrap_or("fr"))
 }

@@ -4,41 +4,16 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { Client } from 'discord.js';
 import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
-import { getOrCreateEconomyConfig, getRpgRules } from '../../../services/features/economyService.js';
 import { getGuildName, pushAudit, resolveMemberFeatureAccess } from '../../shared.js';
 import {
   grantTitle,
   revokeTitle,
   TitleError,
 } from '../../../services/features/rpg/rpgTitleService.js';
-import {
-  getOpenRaid,
-  getRaidRecap,
-  getRaidState,
-  listGuildRaidBosses,
-  listRaidHistory,
-  listRaidTeams,
-  RaidError,
-  seedGuildRaidBosses,
-  startRaidNow,
-} from '../../../services/features/rpg/rpgRaidService.js';
-import { announceOpenRaid } from '../../../services/features/rpg/rpgRaidPanel.js';
-import { RAID_SPELLS } from '../../../services/features/rpg/rpgRaidContent.js';
 import { fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
 import {
-  DungeonError,
-  deleteGuildDungeon,
-  listDungeonBossChoices,
-  listGuildDungeons,
-  saveGuildDungeon,
-  setGuildDungeonEnabled,
-} from '../../../services/features/rpg/rpgDungeonService.js';
-import { DUNGEON_FLOORS_MAX, type DungeonInput } from '../../../services/features/rpg/rpgDungeonPolicy.js';
-import {
   TowerError,
-  getTowerDashboard,
   previewTowerFloor,
-  simulateTower,
 } from '../../../services/features/rpg/rpgTowerService.js';
 import {
   ClanTowerError,
@@ -126,90 +101,6 @@ export function createEconomyRouter(client: Client) {
     }
   });
 
-  router.get(`${base}/economy/dungeons`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const [dungeons, bosses] = await Promise.all([listGuildDungeons(guildId), listDungeonBossChoices(guildId)]);
-      const discordGuild = client.guilds.cache.get(guildId);
-      const withFirstClear = dungeons.map((dungeon) => ({
-        ...dungeon,
-        firstClear: dungeon.firstClearUserId
-          ? {
-            userId: dungeon.firstClearUserId,
-            displayName: discordGuild?.members.cache.get(dungeon.firstClearUserId)?.displayName
-              ?? client.users.cache.get(dungeon.firstClearUserId)?.username
-              ?? null,
-            at: dungeon.firstClearAt,
-          }
-          : null,
-      }));
-      return send(c, { dungeons: withFirstClear, bosses, limits: { floorsMax: DUNGEON_FLOORS_MAX, dungeonsMax: (await getRpgRules(guildId)).dungeonsPerGuildMax } });
-    } catch (err) {
-      return rpgFailure(c, err, 'Erreur lors de la récupération des donjons.', DungeonError);
-    }
-  });
-
-  router.post(`${base}/economy/dungeons`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const body = await readBody<DungeonInput & { id?: string }>(c);
-      if (!body) {
-        return send(c, { error: 'Corps de requête manquant.' }, 400);
-      }
-      const { dungeon, created } = await saveGuildDungeon(client, guildId, body, body.id || undefined);
-      await rpgAudit(c, client, created ? 'Création donjon RPG' : 'Modification donjon RPG', `${dungeon.name} (${dungeon.bossNames.length} étages)`);
-      return send(c, { dungeon });
-    } catch (err) {
-      return rpgFailure(c, err, 'Erreur lors de la sauvegarde du donjon.', DungeonError);
-    }
-  });
-
-  router.on(['PATCH', 'DELETE'], `${base}/economy/dungeons/:id`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const id = c.req.param('id');
-    try {
-      const dungeonId = id;
-      if (c.req.method === 'PATCH') {
-        const body = await readBody<{ enabled?: boolean }>(c);
-        if (!body || typeof body.enabled !== 'boolean') {
-          return send(c, { error: "Champ « enabled » manquant." }, 400);
-        }
-        const dungeon = await setGuildDungeonEnabled(guildId, dungeonId, body.enabled);
-        await rpgAudit(c, client, body.enabled ? 'Ouverture donjon RPG' : 'Fermeture donjon RPG', dungeon.name);
-        return send(c, { dungeon });
-      }
-      const { dungeon, settledRuns } = await deleteGuildDungeon(guildId, dungeonId);
-      await rpgAudit(c, client,
-        'Suppression donjon RPG',
-        settledRuns > 0 ? `${dungeon.name} (${settledRuns} partie(s) en cours soldée(s))` : dungeon.name,
-      );
-      return send(c, { success: true, settledRuns });
-    } catch (err) {
-      return rpgFailure(c, err, 'Erreur lors de la mise à jour du donjon.', DungeonError);
-    }
-  });
-
-  router.get(`${base}/economy/tower`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const dashboard = await getTowerDashboard(guildId);
-      const discordGuild = client.guilds.cache.get(guildId);
-      const who = (userId: string) => {
-        const member = discordGuild?.members.cache.get(userId);
-        const user = member?.user ?? client.users.cache.get(userId);
-        return {
-          displayName: member?.displayName ?? user?.username ?? userId,
-          avatarUrl: member?.displayAvatarURL({ size: 64 }) ?? user?.displayAvatarURL({ size: 64 }) ?? null,
-        };
-      };
-      const leaderboard = dashboard.leaderboard.map((entry) => ({ ...entry, ...who(entry.userId) }));
-      const daily = { ...dashboard.daily, leaderboard: dashboard.daily.leaderboard.map((entry) => ({ ...entry, ...who(entry.userId) })) };
-      return send(c, { ...dashboard, leaderboard, daily });
-    } catch (err) {
-      return rpgFailure(c, err, 'Erreur lors de la récupération de la Tour.', TowerError, ClanTowerError);
-    }
-  });
-
   router.post(`${base}/economy/tower/preview`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     try {
@@ -220,102 +111,6 @@ export function createEconomyRouter(client: Client) {
       return send(c, { image: await previewTowerFloor(guildId, body) });
     } catch (err) {
       return rpgFailure(c, err, 'Erreur lors de l\'aperçu de l\'étage.', TowerError, ClanTowerError);
-    }
-  });
-
-  router.post(`${base}/economy/tower/simulate`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      const body = await readBody<{ className?: unknown; runs?: unknown; skills?: unknown; heatMask?: unknown }>(c).catch(() => null);
-      return send(c, await simulateTower(guildId, body ?? {}));
-    } catch (err) {
-      return rpgFailure(c, err, 'Erreur lors de la simulation.', TowerError, ClanTowerError);
-    }
-  });
-
-  router.get(`${base}/economy/raid`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    try {
-      // Le catalogue livré est déposé à la première consultation : sans ça, une page de
-      // réglage vide donnerait l'impression qu'il faut tout écrire soi-même.
-      await seedGuildRaidBosses(guildId);
-      const [bosses, state, recap, history] = await Promise.all([
-        listGuildRaidBosses(guildId),
-        getRaidState(guildId),
-        // Sans borne d'âge : côté réglages, le bilan de la dernière fenêtre reste tant
-        // que la suivante n'a pas ouvert, puisque c'est sur lui qu'on ajuste la prochaine.
-        getRaidRecap(guildId),
-        // L'historique, lui, ne périme pas : sans lui l'onglet se vidait dès que le
-        // bilan expirait, sans plus rien dire des semaines passées.
-        listRaidHistory(guildId),
-      ]);
-
-      // Le bilan ne porte que des identifiants : la page afficherait sinon une colonne de
-      // nombres, là où le classement d'un raid n'a d'intérêt qu'avec des noms.
-      // Un raid en cours chasse le bilan du précédent : c'est celui qui tourne qui
-      // intéresse, et les deux côte à côte se confondraient.
-      const discordGuild = client.guilds.cache.get(guildId);
-      const recapWithNames = recap && !state.open && {
-        ...recap,
-        strikers: recap.strikers.map((striker) => ({
-          ...striker,
-          displayName: discordGuild?.members.cache.get(striker.userId)?.displayName
-            ?? `Utilisateur ${striker.userId}`,
-        })),
-      };
-
-      return send(c, {
-        bosses,
-        spells: RAID_SPELLS,
-        state: {
-          enabled: state.enabled,
-          teamMode: state.teamMode,
-          nextOpensAt: state.nextOpensAt,
-          open: state.open,
-          teams: state.open ? await listRaidTeams(state.open.id) : [],
-        },
-        recap: recapWithNames || null,
-        history,
-      });
-    } catch (err) {
-      logger.error('EconomyAPI', 'Error fetching raid:', err);
-      return fail(c, err, 'Erreur lors de la récupération du raid.', 'EconomyAPI');
-    }
-  });
-
-  router.post(`${base}/economy/raid/start`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const auditUser = `${user.username} (${user.userId})`;
-    try {
-      const config = await getOrCreateEconomyConfig(guildId);
-      const { id } = await startRaidNow(guildId, config);
-
-      // L'annonce part tout de suite : le cycle l'aurait publiée, mais jusqu'à une
-      // minute plus tard, et un lancement manuel se fait justement parce que l'équipe
-      // est là maintenant.
-      const raid = await getOpenRaid(guildId);
-      if (raid) {
-        await announceOpenRaid(client, raid, config.raidAnnounce, config.raidRoleId);
-      }
-
-      await pushAudit(guildId, {
-        user: auditUser,
-        action: 'Lancement manuel du raid',
-        context: getGuildName(client, guildId),
-        module: 'Économie',
-        eventType: 'Manuel',
-        details: raid ? `${raid.bossName} jusqu'au ${raid.closesAt.toISOString()}` : id,
-        channelId: null
-      });
-
-      return send(c, { success: true, raid });
-    } catch (err) {
-      if (err instanceof RaidError) {
-        return send(c, { error: err.message }, err.status);
-      }
-      logger.error('EconomyAPI', 'Error starting raid:', err);
-      return fail(c, err, 'Erreur lors du lancement du raid.', 'EconomyAPI');
     }
   });
 

@@ -1,10 +1,14 @@
 //! `GET /clans/bets`: the latest bets, and the points members owe. A debt
 //! outlives the seasons: they are listed whatever the one under way.
 mod answers;
+mod refunded_message;
+pub(crate) mod refunds;
+pub mod single_refund;
+pub mod standings;
 
 pub use answers::{BetsAnswer, ListedDebt, ShownBet, ShownMember, ShownSide};
-use runique::prelude::*;
-use sea_orm::QueryTrait;
+use runique::sea_orm::QueryTrait;
+use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{CLANS, LEVELING};
 use base_discord_people::identities;
@@ -27,9 +31,9 @@ const MOST_DEBTS_SHOWN: usize = 50;
 const PICTURE: u16 = 128;
 
 /// The states of a bet nobody settled yet.
-const OPEN: [&str; 3] = ["PENDING", "LOCKED", "ACTIVE"];
+pub(crate) const OPEN: [&str; 3] = ["PENDING", "LOCKED", "ACTIVE"];
 /// Those who bet, and those who refused to.
-const JOINED: &str = "JOINED";
+pub(crate) const JOINED: &str = "JOINED";
 const DECLINED: &str = "DECLINED";
 
 /// A debt, and the part of it still at stake in open bets.
@@ -76,6 +80,25 @@ pub(super) async fn at_stake<C: ConnectionTrait>(
         .into_iter()
         .map(|(user_id, sum)| (user_id, sum.unwrap_or(0)))
         .collect())
+}
+
+/// What is at stake on credit in the open bets of the whole server.
+pub(super) async fn stake_of_all(db: &ADb, data_id: &str) -> Result<i64, DbErr> {
+    let open = bet::Entity::find()
+        .select_only()
+        .column(bet::Column::Id)
+        .filter(bet::Column::GuildId.eq(data_id))
+        .filter(bet::Column::Status.is_in(OPEN))
+        .into_query();
+    let sum: Option<Option<i64>> = search!(participant::Entity => Status eq JOINED, Debt gt 0)
+        .filter(participant::Column::BetId.in_subquery(open))
+        .into_select()
+        .select_only()
+        .column_as(participant::Column::Debt.sum(), "at_stake")
+        .into_tuple()
+        .one(db)
+        .await?;
+    Ok(sum.flatten().unwrap_or(0))
 }
 
 /// The debts shown, what is owed for good first.

@@ -2,6 +2,7 @@
 //! and `…/ban-notice`, the switch of one of these settings. Written by
 //! `guild::moderation::ban_appeals::change_settings`, or by the bot, which takes them all
 //! when the module is turned on or off.
+use runique::sea_orm::ActiveValue;
 use runique::{
     prelude::{
         serde_json::{Map, Value, json},
@@ -9,7 +10,6 @@ use runique::{
     },
     translation::t,
 };
-use sea_orm::ActiveValue;
 
 use base_web::response::Failure;
 use base_writing::sent_values::{is_truthy, number};
@@ -193,10 +193,13 @@ impl AppealSettings {
             _ => NotSet,
         };
         // What is set for some of the sanctions only.
-        let by_type = |name: &str| {
+        let by_type = |name: &str, read: fn(&Value) -> Option<Value>| {
             sent.get(name).map_or(NotSet, |sent| {
-                let set = sent.as_object().filter(|set| !set.is_empty());
-                Set(set.cloned().map(Value::Object))
+                let known = CONTESTABLE
+                    .into_iter()
+                    .filter_map(|kind| Some((kind.to_string(), read(sent.get(kind)?)?)));
+                let known: Map<String, Value> = known.collect();
+                Set((!known.is_empty()).then_some(Value::Object(known)))
             })
         };
 
@@ -223,8 +226,13 @@ impl AppealSettings {
                 let days = number(Some(days)).filter(|days| *days > 0.0);
                 Set(days.map(|days| days.round().min(LONGEST_WINDOW) as i32))
             }),
-            cooldown_by_type: by_type("cooldownByType"),
-            form_id_by_type: by_type("formIdByType"),
+            cooldown_by_type: by_type("cooldownByType", |days| {
+                number(Some(days)).and_then(cooldown)
+            }),
+            form_id_by_type: by_type("formIdByType", |form| {
+                let form = form.as_str()?.trim();
+                (!form.is_empty()).then(|| json!(form))
+            }),
             notify_on_sanction_dm: is_on("notifyOnSanctionDM"),
             exclude_issuing_moderator: is_on("excludeIssuingModerator"),
             notify_issuing_moderator: is_on("notifyIssuingModerator"),

@@ -1,4 +1,5 @@
 //! The deleted sanctions, kept a while and brought back.
+use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -6,7 +7,6 @@ use runique::{
     },
     translation::t,
 };
-use sea_orm::TransactionTrait;
 
 use super::archive_and_removal::note;
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -102,9 +102,9 @@ fn row_in(snapshot: &Value) -> Option<sanction::ActiveModel> {
 }
 
 /// Brings back the sanction of the deletion `id`, under its own identifier, with
-/// its reports and its evidence. Whoever calls it has gone through
-/// [`check_removal`].
-pub async fn restore(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
+/// its reports and its evidence; gives that identifier. Whoever calls it has gone
+/// through [`super::check_removal`].
+pub async fn restore(engine: &AEngine, member: &InGuild, id: &str) -> Result<String, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
     let refused = |status, why: &str| Failure::refused(status, &t(why));
@@ -184,5 +184,5 @@ pub async fn restore(engine: &AEngine, member: &InGuild, id: &str) -> Result<(),
     let details = format!("Infraction {sanction_id} restaurée depuis les suppressions.");
     note(db, member, "Restauration infraction", &details).await;
     forget_server_at_once(engine, &member.guild_id).await;
-    Ok(())
+    Ok(deletion.sanction_id)
 }

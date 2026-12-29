@@ -153,7 +153,7 @@ function solvedPill(o: { locale: SiteLocale }): string {
   return `<span class="pill pill-ok">${siteIconSvg('check', 12)} ${esc(m.site_forum_solved({}, o))}</span>`;
 }
 
-export async function renderForumTopics(ctx: BlockContext, category: SiteForumCategory, page: number): Promise<{ html: string; pages: number }> {
+async function renderForumTopics(ctx: BlockContext, category: SiteForumCategory, page: number): Promise<{ html: string; pages: number }> {
   const o = { locale: ctx.locale };
   const { topics, pages } = await listForumTopics(category.id, page);
   if (topics.length === 0) return { html: emptyState(m.site_forum_no_topics({}, o)), pages };
@@ -205,7 +205,7 @@ export async function forumCategoryPage(ctx: BlockContext, slug: string, page: n
 
 // ─── Sujet ──────────────────────────────────────────────────────────────────
 
-export async function renderForumPosts(ctx: BlockContext, category: SiteForumCategory, topic: SiteForumTopic, page: number): Promise<{ html: string; pages: number }> {
+async function renderForumPosts(ctx: BlockContext, category: SiteForumCategory, topic: SiteForumTopic, page: number): Promise<{ html: string; pages: number }> {
   const o = { locale: ctx.locale };
   const { posts, pages } = await listForumPosts(topic.id, page);
   const base = topicPath(ctx.basePath, category.slug, topic);

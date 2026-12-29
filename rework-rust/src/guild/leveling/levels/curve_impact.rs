@@ -4,14 +4,14 @@
 //! (`countCurveImpact` of the bot's `levelingService.ts`).
 use runique::{prelude::*, utils::aliases::ADb};
 
-use super::curve::Curve;
+use super::bands::Bands;
 use crate::{LEVELING, enter_to_read};
 use base_cache as cache;
 use base_web::response::Failure;
 use base_writing::sent_values::number_in;
 use entities_progression::{level_role_reward as reward, member_level};
 use guild_core::{access::InGuild, network::data_server};
-use sea_query::{ExprTrait, Func};
+use guild_progression::levels::Curve;
 
 /// The levels the chart of the dashboard shows.
 const WINDOW: i64 = 30;
@@ -48,30 +48,22 @@ fn roles_at(rewards: &[(i32, String)], stacks: bool, level: i64) -> Vec<&str> {
     }
 }
 
-/// How many members go from one level to another: the level `curve` gives them, up
-/// to `highest`, the one written down, and their number. One query for every level.
+/// How many members go from one level to another: the level the bands give them,
+/// the one written down, and their number. One query for every level.
 async fn levels_after(
     db: &ADb,
     data_id: &str,
-    curve: &Curve,
-    highest: i64,
+    bands: Option<Bands>,
 ) -> Result<Vec<(i32, i32, i64)>, DbErr> {
-    // Where each level starts. The last one has no end: at the ceiling, XP keeps
-    // growing.
-    let starts: Vec<i64> = (0..highest).map(|level| curve.xp_for(level)).collect();
-    let Some(first) = starts.first().copied() else {
+    let Some(bands) = bands else {
         return Ok(Vec::new());
     };
-    let xp = Expr::col(member_level::Column::Xp).cast_as("bigint");
-    // The number of starts up to the XP, which is the level.
-    let level = Func::cust("width_bucket").args([xp, Expr::val(starts)]);
     member_level::Entity::find()
         .select_only()
-        .expr_as(level, LEVEL_AFTER)
+        .expr_as(bands.level(), LEVEL_AFTER)
         .column(member_level::Column::Level)
         .column_as(member_level::Column::UserId.count(), "members")
-        .filter(member_level::Column::GuildId.eq(data_id))
-        .filter(member_level::Column::Xp.gte(first))
+        .filter(bands.members(data_id))
         .group_by(Expr::col(LEVEL_AFTER))
         .group_by(member_level::Column::Level)
         .into_tuple()
@@ -166,12 +158,6 @@ pub async fn read(
     let mut distribution = vec![0_i64; usize::try_from(columns).unwrap_or(0)];
     let (mut total, mut changed, mut lowered, mut beyond) = (0_i64, 0_i64, 0_i64, 0_i64);
 
-    let top = search!(member_level::Entity => GuildId eq data_id.as_str(), desc Xp)
-        .into_select()
-        .select_only()
-        .column(member_level::Column::Xp)
-        .into_tuple::<i32>()
-        .one(db);
     // The roles belong to the server itself, even inside a network.
     let rewards = search!(reward::Entity => GuildId eq guild_id, asc Level)
         .into_select()
@@ -179,17 +165,19 @@ pub async fn read(
         .columns([reward::Column::Level, reward::Column::RoleId])
         .into_tuple::<(i32, String)>()
         .all(db);
-    let (top, rewards, stacks) =
-        tokio::join!(top, rewards, cache::leveling::stacks_rewards(db, guild_id));
-    let (top, rewards) = (top?, rewards?);
-    let highest = top.map_or(0, |top| curve.level_of(i64::from(top)));
+    let (bands, rewards, stacks) = tokio::join!(
+        Bands::read(db, &data_id, &curve),
+        rewards,
+        cache::leveling::stacks_rewards(db, guild_id)
+    );
+    let (bands, rewards) = (bands?, rewards?);
     // Settings that can't be read count as roles that don't stack.
     let stacks = stacks.unwrap_or(false);
     let mut moves = RoleMoves::default();
 
     // One band of XP for each level: the levels written down inside it tell
     // who moves, without reading a single member.
-    for (level, written, members) in levels_after(db, &data_id, &curve, highest).await? {
+    for (level, written, members) in levels_after(db, &data_id, bands).await? {
         let (level, written) = (i64::from(level), i64::from(written));
         total += members;
         match usize::try_from(level - 1)

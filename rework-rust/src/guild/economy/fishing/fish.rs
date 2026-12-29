@@ -10,7 +10,7 @@ use entities_games::{
 };
 use guild_core::{access::InGuild, network::data_server};
 use runique::prelude::*;
-use sea_orm::QueryTrait;
+use runique::sea_orm::QueryTrait;
 
 /// The rarities, the most common first, and the weight of each when a fish
 /// bites.

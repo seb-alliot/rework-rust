@@ -5,12 +5,11 @@
 //! blacklisted or on trial: without the section, that much stays and the
 //! reason goes.
 //!
-//! Adding someone, changing their grade and suspending them stay with the bot:
-//! they give and take Discord roles.
+//! Adding someone, changing their grade and suspending them are in `member_changes`.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::TransactionTrait;
 
 use super::member_sheet::ShownWarning;
 use crate::{
@@ -195,7 +194,7 @@ async fn ongoing_periods(db: &ADb, lines: &[&str], in_full: bool) -> Result<Told
 /// An entry of the blacklist.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct BlacklistEntry<'a> {
+pub(crate) struct BlacklistEntry<'a> {
     id: &'a str,
     guild_id: &'a str,
     staff_user_id: &'a str,

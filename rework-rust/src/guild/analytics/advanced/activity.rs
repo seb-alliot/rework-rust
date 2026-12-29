@@ -1,7 +1,7 @@
 //! How busy the server is: its active members by day, week and month, its
 //! last thirty days against the thirty before, and its records.
 use runique::prelude::*;
-use sea_orm::{Condition, DerivePartialModel};
+use runique::sea_orm::{Condition, DerivePartialModel};
 use sea_query::Func;
 
 use super::{Reading, change, key_days_ago, percent};

@@ -20,7 +20,8 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "guilds", "guilds_billingOwnerId_idx").await?;
+        runique_cli::migration::runtime::drop_index(manager, "guilds", "guilds_billingOwnerId_idx")
+            .await?;
         Ok(())
     }
 }

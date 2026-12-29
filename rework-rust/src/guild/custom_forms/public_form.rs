@@ -1,9 +1,8 @@
 //! `GET /api/public/forms/{form_id}` and `/api/public/custom-forms/{form_id}`:
-//! a form as its public page shows it, to anyone who has its address. Sending
-//! an answer stays with the bot: it tells the staff on Discord.
+//! a form as its public page shows it, to anyone who has its address.
 use runique::prelude::serde_json::Value;
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
 
 use super::appearance;
 use base_web::response::Failure;
@@ -17,7 +16,7 @@ const KEPT: [(&str, &str); 1] = [(
 
 #[derive(Deserialize)]
 pub struct FormInPath {
-    form_id: String,
+    pub(super) form_id: String,
 }
 
 fn not_found() -> Failure {

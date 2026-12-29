@@ -58,7 +58,7 @@ pub(super) async fn read_history(visit: &Visit, asked: &Asked) -> Result<History
         query.push(format!("type={kind}"));
     }
     if let Some(before) = &asked.before {
-        query.push(format!("before={}", urlencoding::encode(before)));
+        query.push(format!("before={}", runique::urlencoding::encode(before)));
     }
     let path = format!("{PATH}/history?{}", query.join("&"));
     read_answer_or_why::<HistoryAnswer>(async {

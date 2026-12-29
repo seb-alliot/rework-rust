@@ -1,7 +1,8 @@
 //! The monsters a server knows: the shipped ones and its own.
+use runique::sea_orm::{Condition, DerivePartialModel, PartialModelTrait};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{Condition, DerivePartialModel, PartialModelTrait};
 
+use super::shipped_monsters;
 use entities_games::rpg_monster::{Column, Entity, Model};
 
 /// The monsters of a server and the shipped ones, by level then by name.
@@ -66,6 +67,17 @@ impl<M: PartialModelTrait + Listed + Send + Sync> Bestiary<M> {
             .all(db)
             .await?;
         Ok(Self(monsters))
+    }
+
+    /// The same, with the shipped monsters written first on a database that has
+    /// none yet: what is built out of them needs them there.
+    pub(crate) async fn complete(db: &ADb, data_id: &str) -> Result<Self, DbErr> {
+        let known = Self::of_server(db, data_id).await?;
+        if known.shipped().next().is_some() {
+            return Ok(known);
+        }
+        shipped_monsters::write(db).await?;
+        Self::of_server(db, data_id).await
     }
 
     /// The shipped monsters, those the server rewrote included.

@@ -1,29 +1,41 @@
 //! `GET /announcement`: the messages of arrival, departure and boost.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use sea_orm::sea_query::OnConflict;
+use runique::sea_orm::sea_query::OnConflict;
+use runique::{prelude::*, utils::aliases::ADb};
 
 use super::enter;
 use base_database::db::read_column;
 use base_web::response::Failure;
 use entities_servers::{guild, welcome_config as settings};
-use guild_core::{access::InGuild, language};
+use guild_core::{
+    access::{Doing, InGuild},
+    language,
+};
 
-/// `GET /announcement`. A server that never opened the page gets its line
-/// here, everything off, with the usual messages in its own language.
+/// `GET /announcement`.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    enter(db, &member).await?;
-    let guild_id = member.guild_id.as_str();
+    enter(db, &member, Doing::Reading).await?;
+    let saved = settings_of(db, &member.guild_id).await?;
+    Ok(answer(&saved))
+}
+
+pub(super) fn answer(settings: &settings::Model) -> Response {
+    Json(json!({ "config": shown_settings(settings) })).into_response()
+}
+
+/// The line of the server. One that never opened the page gets its own here, everything
+/// off, with the usual messages in its own language.
+pub async fn settings_of(db: &ADb, guild_id: &str) -> Result<settings::Model, DbErr> {
     if let Some(saved) = search!(settings::Entity => GuildId eq guild_id)
         .first(db)
         .await?
     {
-        return Ok(Json(json!({ "config": shown_settings(&saved) })).into_response());
+        return Ok(saved);
     }
 
     let chosen: Option<Option<String>> =
@@ -32,7 +44,7 @@ pub async fn read(
     let lang = language::spoken(guild_id, chosen.flatten().as_deref()).await;
     // Two requests may write the line at once: the second one changes nothing, and
     // gets the line of the first.
-    let saved = settings::Entity::insert(settings::ActiveModel {
+    settings::Entity::insert(settings::ActiveModel {
         guild_id: Set(guild_id.to_string()),
         welcome_enabled: Set(false),
         welcome_message: Set(lang.get("bot.x6_welcome_default_welcome").into_owned()),
@@ -51,8 +63,7 @@ pub async fn read(
             .to_owned(),
     )
     .exec_with_returning(db)
-    .await?;
-    Ok(Json(json!({ "config": shown_settings(&saved) })).into_response())
+    .await
 }
 
 #[derive(Serialize)]

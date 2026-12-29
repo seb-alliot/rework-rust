@@ -7,8 +7,8 @@ pub mod periods;
 pub mod saved_views;
 pub mod sensitive_actions;
 
+use runique::sea_orm::Condition;
 use runique::{db::sql_dialect::like_pattern, prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use super::LOGS;
 use base_web::response::Failure;
@@ -202,7 +202,9 @@ pub async fn read_activity(
         filters: &filters,
         span,
     };
-    let zone = value_of(&asked, "tz").parse().unwrap_or(chrono_tz::UTC);
+    let zone = value_of(&asked, "tz")
+        .parse()
+        .unwrap_or(runique::chrono_tz::UTC);
     Ok(Json(activity::count(&engine.db, &reading, &zone).await?).into_response())
 }
 

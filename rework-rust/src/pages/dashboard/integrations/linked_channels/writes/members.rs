@@ -1,14 +1,16 @@
 //! The servers of a link, and those invited to it.
-use runique::{
-    http::request::Request as Page,
-    prelude::{serde_json::json, *},
-};
+use runique::{http::request::Request as Page, prelude::*};
 
-use super::{opened_again, path_of, redraw_link_window, sent_form, show_failure, told};
+use super::{link_of, opened_again, redraw_link_window, sent_form, show_failure};
 use crate::{Invite, WINDOW_TEXTS};
-use base_web::response::Failure;
-use dashboard_frame::visit::member_visit::{OwnVisit, render_page};
+use base_web::{request::JsonBody, response::Failure};
+use dashboard_frame::{
+    community::bot_deeds::done_by,
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
 use forms_linked_channels::{LinkSwitch, MemberSettings, NewMember};
+use guild_channels::bridges::channel_links::{linked_channels, server_invitations};
+use guild_core::access::Own;
 use tools::{
     forms::htmx_forms::{check_action, is_from_htmx, with_failure_message},
     writing::{kept_texts::kept_texts, translated_texts::text},
@@ -21,14 +23,9 @@ const INVITATION: &str = "pages/dashboard/integrations/_link_invitation.html";
 /// writes in the description of the channels.
 pub async fn invite(OwnVisit(visit): OwnVisit, mut request: Page) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let path = path_of(&request, "/invite");
-    let made = visit.send_to_bot(Method::POST, &path, &json!({})).await;
-    let made = match made {
-        Err(refusal) if refusal.is_unanswered() => {
-            return show_failure(&visit, &request, told(refusal)).await;
-        }
-        made => made,
-    };
+    let member = Own(visit.member.clone());
+    let link = link_of(&visit, &request);
+    let made = done_by(server_invitations::invite(visit.engine(), member, link)).await;
     let made = made.ok().and_then(|made| {
         Some(Invite {
             url: made["inviteUrl"].as_str()?.to_string(),
@@ -65,9 +62,11 @@ pub async fn add_member(
         Ok(form) => form,
         Err(failure) => return show_failure(&visit, &request, failure).await,
     };
-    let path = path_of(&request, "/members");
-    if let Err(refusal) = visit.send_to_bot(Method::POST, &path, &form.body()).await {
-        return show_failure(&visit, &request, told(refusal)).await;
+    let member = Own(visit.member.clone());
+    let link = link_of(&visit, &request);
+    let added = linked_channels::add(visit.engine(), member, link, JsonBody(form.body()));
+    if let Err(failure) = done_by(added).await {
+        return show_failure(&visit, &request, failure).await;
     }
     let said = text("channel_links_member_added_toast");
     redraw_link_window(&engine, &visit, request, false, &said).await
@@ -93,9 +92,11 @@ pub async fn change_member(
         Ok(None) => return Ok(StatusCode::NOT_FOUND.into_response()),
         Err(failure) => return show_failure(&visit, &request, failure).await,
     };
-    let path = path_of_member(&request);
-    if let Err(refusal) = visit.send_to_bot(Method::PATCH, &path, &change).await {
-        return show_failure(&visit, &request, told(refusal)).await;
+    let member = Own(visit.member.clone());
+    let linked = linked_of(&visit, &request);
+    let changed = linked_channels::change(visit.engine(), member, linked, JsonBody(change));
+    if let Err(failure) = done_by(changed).await {
+        return show_failure(&visit, &request, failure).await;
     }
     let said = text("channel_links_member_updated_toast");
     redraw_link_window(&engine, &visit, request, true, &said).await
@@ -109,15 +110,19 @@ pub async fn remove_member(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let path = path_of_member(&request);
-    if let Err(refusal) = visit.send_to_bot(Method::DELETE, &path, &json!({})).await {
-        return show_failure(&visit, &request, told(refusal)).await;
+    let member = Own(visit.member.clone());
+    let linked = linked_of(&visit, &request);
+    let removed = linked_channels::remove(visit.engine(), member, linked);
+    if let Err(failure) = done_by(removed).await {
+        return show_failure(&visit, &request, failure).await;
     }
     let said = text("channel_links_member_removed_toast");
     redraw_link_window(&engine, &visit, request, true, &said).await
 }
 
-fn path_of_member(request: &Page) -> String {
+/// The channel of the address, in its link.
+fn linked_of(visit: &Visit, request: &Page) -> Path<(String, String, String)> {
+    let Path((guild_id, link_id)) = link_of(visit, request);
     let id = request.get_path("member_id").unwrap_or_default();
-    path_of(request, &format!("/members/{}", urlencoding::encode(id)))
+    Path((guild_id, link_id, id.to_string()))
 }

@@ -2,14 +2,10 @@
 //! directors read them too.
 use std::collections::BTreeMap;
 
-use chrono::{Datelike, Months, NaiveDate, TimeDelta};
+use runique::chrono::{Datelike, Months, NaiveDate, TimeDelta};
 use runique::prelude::Serialize;
-use runique::{
-    axum::{body::Body, http},
-    prelude::*,
-    utils::aliases::ADb,
-};
-use sea_orm::{Condition, DerivePartialModel, QueryTrait};
+use runique::sea_orm::{Condition, DerivePartialModel, QueryTrait};
+use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::Func;
 
 use crate::{
@@ -17,7 +13,6 @@ use crate::{
     people::{profiles, team},
     setup::customization::{board_columns, tags_of},
 };
-use base_bot::relay::forward_to_bot;
 use base_database::db::now;
 use base_web::response::Failure;
 use entities_support::{
@@ -105,7 +100,6 @@ struct NoteFigures {
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let cell = Cell::enter_as_team_or_director(db, member).await?;
@@ -115,10 +109,7 @@ pub async fn read(
         .all(db);
     let of_database = async { tokio::try_join!(cases, moments(db, &cell), notes(db, &cell)) };
     let (read, members) = tokio::join!(of_database, team::members(&cell));
-    let (cases, moments, notes) = read?;
-    let Some(members) = members else {
-        return Ok(forward_to_bot(request).await);
-    };
+    let ((cases, moments, notes), members) = (read?, members?);
 
     let open: Vec<&Case> = cases.iter().filter(|case| case.is_open()).collect();
     let config = cell.config.as_ref();

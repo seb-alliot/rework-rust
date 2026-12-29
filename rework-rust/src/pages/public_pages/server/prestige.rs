@@ -6,9 +6,13 @@ use super::{
     FRAME_TEXTS, Face, GuildInPath, Notice, Server, open_public_page, rendered, safe_color,
     short_number,
 };
-use base_bot::relay::{Refusal, read_from_bot_or_why};
+use base_bot::relay::Refusal;
+use guild_prestige::public_ranking;
 use tools::{
-    answers::refusal_texts,
+    answers::{
+        refusal_texts,
+        route_answers::{path_with, read_answer_or_why},
+    },
     writing::{
         kept_texts::kept_lists,
         translated_texts::{Texts, number, text, text_with},
@@ -133,17 +137,14 @@ pub async fn prestige(
         Ok(request) => request,
         Err(answer) => return answer,
     };
-    let (parts, body) = request.into_parts();
-    let address = format!("/api/public/guilds/{guild_id}/ranked");
-    let answer = read_from_bot_or_why::<Answer>(&parts, &address).await;
+    let server = guild_id.clone();
+    let answer = read_answer_or_why::<Answer>(async move {
+        let path = path_with("guild_id", &server)?;
+        public_ranking::read(Extension(engine), path).await
+    })
+    .await;
     let page = PrestigePage::of(guild_id, answer);
-    rendered(
-        Request::from_parts(parts, body),
-        TEMPLATE,
-        "prestige",
-        &page,
-    )
-    .await
+    rendered(request, TEMPLATE, "prestige", &page).await
 }
 
 impl PrestigePage {

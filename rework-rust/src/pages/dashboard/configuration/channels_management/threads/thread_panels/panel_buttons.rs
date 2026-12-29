@@ -118,12 +118,12 @@ pub fn buttons_address(visit: &Visit, id: &str) -> String {
 }
 
 pub(super) fn buttons_list(here: &str, id: &str) -> String {
-    format!("{here}/panels/{}/buttons", urlencoding::encode(id))
+    format!("{here}/panels/{}/buttons", runique::urlencoding::encode(id))
 }
 
 /// The same for the questions of the button `id` of the list `buttons`.
 pub fn questions_address(buttons: &str, id: &str) -> String {
-    format!("{buttons}/{}/questions", urlencoding::encode(id))
+    format!("{buttons}/{}/questions", runique::urlencoding::encode(id))
 }
 
 /// What a panel starts with, and what another one starts as.

@@ -2,7 +2,7 @@
 mod definition;
 pub mod formulaires;
 mod routes;
-mod rules;
+pub mod rules;
 pub mod storage;
 
 pub use routes::routes;

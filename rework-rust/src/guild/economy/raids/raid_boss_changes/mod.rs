@@ -1,15 +1,15 @@
 //! `POST /economy/raid/bosses`, `DELETE /economy/raid/bosses/{boss_id}` and
 //! `POST /economy/raid/seed`: the bosses a server fights as a whole.
-//! Starting a raid announces it on Discord: the bot keeps it.
+//! `raids::raid_start` starts a raid.
 mod next_raid;
 mod shipped_bosses;
 
+use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{
     prelude::{serde_json::json, *},
     translation::tf,
     utils::aliases::ADb,
 };
-use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 
 use crate::{
     answer_of, enter,
@@ -24,6 +24,7 @@ use entities_games::rpg_raid_boss::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server};
 use next_raid::follow_in_settings;
 
+pub(super) use next_raid::boss_to_come;
 pub(crate) use next_raid::follow_in_next_raid;
 pub(crate) use shipped_bosses::{SHIPPED, Shipped};
 
@@ -129,16 +130,9 @@ pub async fn remove(
     Ok(answer_of("success", true))
 }
 
-/// `POST /economy/raid/seed`: brings back the shipped bosses the server no
-/// longer has.
-pub async fn restore(
-    Extension(engine): Extension<AEngine>,
-    member: InGuild,
-) -> Result<Response, Failure> {
-    let db = &engine.db;
-    enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
-    let known: Vec<String> = search!(Entity => GuildId eq data_id.as_str())
+/// Writes the shipped bosses the server doesn't have, and counts them.
+pub(super) async fn write_missing(db: &ADb, data_id: &str) -> Result<usize, DbErr> {
+    let known: Vec<String> = search!(Entity => GuildId eq data_id)
         .into_select()
         .select_only()
         .column(Column::Name)
@@ -150,7 +144,7 @@ pub async fn restore(
         .filter(|shipped| !known.iter().any(|name| name == shipped.name))
         .map(|shipped| ActiveModel {
             id: Set(Uuid::now_v7().to_string()),
-            guild_id: Set(data_id.clone()),
+            guild_id: Set(data_id.to_string()),
             name: Set(shipped.name.to_string()),
             description: Set(shipped.description.to_string()),
             emoji: Set(shipped.emoji.to_string()),
@@ -165,13 +159,26 @@ pub async fn restore(
             updated_at: Set(now()),
         })
         .collect();
-    let restored = missing.len();
-    if restored > 0 {
+    let written = missing.len();
+    if written > 0 {
         Entity::insert_many(missing)
             .on_conflict_do_nothing_on([Column::GuildId, Column::Name])
             .exec_without_returning(db)
             .await?;
     }
+    Ok(written)
+}
+
+/// `POST /economy/raid/seed`: brings back the shipped bosses the server no
+/// longer has.
+pub async fn restore(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    enter(db, &member).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+    let restored = write_missing(db, &data_id).await?;
 
     let details = format!("{restored} boss livré(s) de base rétabli(s)");
     let action = "Restauration des boss de raid";

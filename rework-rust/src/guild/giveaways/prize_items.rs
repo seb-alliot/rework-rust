@@ -3,7 +3,7 @@
 //! without touching the game still has to pick one.
 use runique::prelude::Serialize;
 use runique::prelude::*;
-use sea_orm::Condition;
+use runique::sea_orm::Condition;
 
 use super::{Doing, enter};
 use base_web::response::Failure;

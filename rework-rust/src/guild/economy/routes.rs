@@ -11,7 +11,8 @@ use crate::{
     game_settings::{difficulty, gambling, reset, rpg_channels, settings, settings_changes},
     objects::{inventories, item_changes, items, marketplace, recipe_changes, recipes},
     people::{guild_changes, guilds, player_changes, players, title_changes, titles},
-    raids::{raid, raid_boss_changes},
+    public_page,
+    raids::{raid, raid_boss_changes, raid_start},
     rewards::quests,
 };
 
@@ -51,11 +52,13 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/economy/guilds/{rpg_guild_id}" => patch(guild_changes::change).delete(guild_changes::dissolve), name = "economy_guild",
         "/api/dashboard/guilds/{guild_id}/economy/guilds/{rpg_guild_id}/members/{user_id}" => delete(guild_changes::exclude), name = "economy_guild_member",
         "/api/dashboard/guilds/{guild_id}/economy/raid" => get(raid::read), name = "economy_raid",
+        "/api/dashboard/guilds/{guild_id}/economy/raid/start" => post(raid_start::start), name = "economy_raid_start",
         "/api/dashboard/guilds/{guild_id}/economy/raid/bosses" => post(raid_boss_changes::save_boss), name = "economy_raid_bosses",
         "/api/dashboard/guilds/{guild_id}/economy/raid/bosses/{boss_id}" => delete(raid_boss_changes::remove), name = "economy_raid_boss",
         "/api/dashboard/guilds/{guild_id}/economy/raid/seed" => post(raid_boss_changes::restore), name = "economy_raid_shipped_bosses",
         "/api/dashboard/guilds/{guild_id}/economy/tower" => get(tower::read).post(tower::settings_changes::save_settings), name = "economy_tower",
         "/api/dashboard/guilds/{guild_id}/economy/tower/layout" => post(tower::settings_changes::draw), name = "economy_tower_floors",
+        "/api/dashboard/guilds/{guild_id}/economy/tower/simulate" => post(tower::simulation::simulate), name = "economy_tower_simulation",
         "/api/dashboard/guilds/{guild_id}/economy/tower/reset" => post(tower::restarts::reset), name = "economy_tower_reset",
         "/api/dashboard/guilds/{guild_id}/economy/tower/season" => post(tower::restarts::new_season), name = "economy_tower_season",
         "/api/dashboard/guilds/{guild_id}/economy/tower/rewards" => post(tower::reward_changes::save_reward), name = "economy_tower_rewards",
@@ -65,7 +68,6 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/economy/players" => get(players::read), name = "economy_players",
         "/api/dashboard/guilds/{guild_id}/marketplace" => get(marketplace::read), name = "marketplace",
         "/api/dashboard/guilds/{guild_id}/economy/monsters/export" => get(bestiary_export::read), name = "economy_bestiary_export",
-        // The shop of the server: its orders stay with the bot.
         "/api/shop-admin/{guild_id}" => get(shop::overview::read), name = "shop_overview",
         "/api/shop-admin/{guild_id}/settings" => put(shop::settings::save_settings), name = "shop_settings",
         "/api/shop-admin/{guild_id}/offers" => post(shop::offer_changes::create), name = "shop_offers",
@@ -73,5 +75,8 @@ pub fn routes() -> Routes {
         "/api/shop-admin/{guild_id}/offers/{offer_id}" => delete(shop::offers::remove).patch(shop::offer_changes::change), name = "shop_offer",
         "/api/shop-admin/{guild_id}/codes" => post(shop::promo_codes::create), name = "shop_promo_codes",
         "/api/shop-admin/{guild_id}/codes/{code_id}" => patch(shop::promo_codes::change).delete(shop::promo_codes::remove), name = "shop_promo_code",
+        "/api/shop-admin/{guild_id}/orders/{order_id}/decide" => post(shop::orders::decide), name = "shop_order_decision",
+        "/api/public/shop/{guild_id}" => get(shop::public_shop::read), name = "public_shop",
+        "/api/public/guilds/{guild_id}/rpg" => get(public_page::read), name = "public_rpg",
     }
 }

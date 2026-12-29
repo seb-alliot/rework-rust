@@ -1,6 +1,6 @@
 //! The staff member's week against the one before, and their last days of
 //! messages and voice.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::saved::{Activity, Scorecard};

@@ -15,6 +15,7 @@ mod stickers;
 use runique::prelude::*;
 
 use bot_answers::{Answer, BanList};
+use guild_analytics::conversation::posted_content;
 use guild_automod::emoji_bans;
 use guild_core::access::Own;
 use reading::Reading;
@@ -26,7 +27,7 @@ use server_analytics_frame::{
     overview::Ask,
 };
 use tools::{
-    answers::route_answers::read_answer,
+    answers::route_answers::{query_in, read_answer},
     figures::measures::{Figure, PageTab},
     writing::translated_texts::text_with,
 };
@@ -64,7 +65,7 @@ pub struct ContentView {
     description: String,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when the statistics can't be read.
 pub async fn load(ask: &Ask<'_>, view: &'static str, asked: &Asked) -> Option<ContentView> {
     let settings = ask.settings;
     let path = format!("/analytics/content?{}", settings.query());
@@ -80,7 +81,17 @@ pub async fn load(ask: &Ask<'_>, view: &'static str, asked: &Asked) -> Option<Co
             None
         }
     };
-    let (answer, bans) = tokio::join!(ask.visit.ask_bot::<Answer>(&path), bans);
+    let (answer, bans) = tokio::join!(
+        read_answer::<Answer>(async {
+            posted_content::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&path)?,
+            )
+            .await
+        }),
+        bans
+    );
     let answer = answer?;
     let messages = answer.totals.get("messages").copied().unwrap_or_default();
     let mut shown = ContentView {

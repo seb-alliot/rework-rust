@@ -1,9 +1,9 @@
 //! A page as it is sent, checked.
+use runique::sea_orm::SqlErr;
 use runique::{
     prelude::{serde_json::Value, *},
     translation::{t, tf},
 };
-use sea_orm::SqlErr;
 
 use super::refused;
 use crate::feature_pages::text::{Content, texts};

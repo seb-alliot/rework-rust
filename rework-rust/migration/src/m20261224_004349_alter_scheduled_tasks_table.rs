@@ -11,7 +11,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("scheduled_tasks"))
-                    .add_column(ColumnDef::new(Alias::new("giveawayTemplateId")).string().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("giveawayTemplateId"))
+                            .string()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -20,7 +24,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("scheduled_tasks"))
-                    .add_column(ColumnDef::new(Alias::new("xpBoostMultiplier")).double().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("xpBoostMultiplier"))
+                            .double()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -49,7 +57,10 @@ impl MigrationTrait for Migration {
             "scheduled_tasks",
             ForeignKey::create()
                 .name("scheduled_tasks_giveawayTemplateId_fkey")
-                .from(Alias::new("scheduled_tasks"), Alias::new("giveawayTemplateId"))
+                .from(
+                    Alias::new("scheduled_tasks"),
+                    Alias::new("giveawayTemplateId"),
+                )
                 .to(Alias::new("giveaway_templates"), Alias::new("id"))
                 .on_delete(ForeignKeyAction::SetNull)
                 .on_update(ForeignKeyAction::Cascade)
@@ -65,7 +76,10 @@ impl MigrationTrait for Migration {
             "scheduled_tasks",
             ForeignKey::create()
                 .name("scheduled_tasks_giveawayTemplateId_fkey")
-                .from(Alias::new("scheduled_tasks"), Alias::new("giveawayTemplateId"))
+                .from(
+                    Alias::new("scheduled_tasks"),
+                    Alias::new("giveawayTemplateId"),
+                )
                 .to(Alias::new("giveaway_templates"), Alias::new("id"))
                 .on_delete(ForeignKeyAction::SetNull)
                 .on_update(ForeignKeyAction::Cascade)
@@ -73,13 +87,29 @@ impl MigrationTrait for Migration {
         )
         .await?;
 
-        runique_cli::migration::runtime::drop_index(manager, "scheduled_tasks", "scheduled_tasks_giveawayTemplateId_idx").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "scheduled_tasks",
+            "scheduled_tasks_giveawayTemplateId_idx",
+        )
+        .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "scheduled_tasks", "xpBoostHours").await?;
+        runique_cli::migration::runtime::drop_column(manager, "scheduled_tasks", "xpBoostHours")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "scheduled_tasks", "xpBoostMultiplier").await?;
+        runique_cli::migration::runtime::drop_column(
+            manager,
+            "scheduled_tasks",
+            "xpBoostMultiplier",
+        )
+        .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "scheduled_tasks", "giveawayTemplateId").await?;
+        runique_cli::migration::runtime::drop_column(
+            manager,
+            "scheduled_tasks",
+            "giveawayTemplateId",
+        )
+        .await?;
         Ok(())
     }
 }

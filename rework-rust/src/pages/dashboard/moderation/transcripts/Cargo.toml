@@ -16,9 +16,8 @@ base_web.workspace = true
 base_writing.workspace = true
 dashboard_frame.workspace = true
 guild_core.workspace = true
+guild_tickets.workspace = true
 tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono-tz.workspace = true
-urlencoding.workspace = true

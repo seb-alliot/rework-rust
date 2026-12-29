@@ -50,7 +50,7 @@ struct Row {
     mentions: String,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Social> {
     let answer: Answer = advanced::read(ask, "social").await?;
     if !answer.available {

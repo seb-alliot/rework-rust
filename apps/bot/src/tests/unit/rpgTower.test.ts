@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { simulateTowerRuns } from '../../services/features/rpg/rpgTowerSim.js';
 import {
   TOWER_BASE_STATS,
   TowerRng,
@@ -1556,29 +1555,4 @@ describe('achats, chaleur, mentor et combat automatique', () => {
     expect(state.shards).toBe(3);
   });
 
-  test('le simulateur joue des ascensions complètes sans planter', async () => {
-    const result = await simulateTowerRuns({
-      base: STRONG, skills: [], potions: 2, rules: RULES, foes: FOES, floors: [], floorsAfter: 'GENERATE',
-      generatedFog: true, heat: [], deathShardPercent: 50, runs: 3, seed: 42,
-    });
-    expect(result.runs).toBe(3);
-    expect(result.averageFloor).toBeGreaterThanOrEqual(0);
-    expect(result.cards).toEqual([]);
-  });
-
-  test('le simulateur compte chaque variante à part', async () => {
-    const floors = [
-      { ...defaultTowerLayout(), name: 'A' },
-      { ...defaultTowerLayout(), name: 'A2', variant: true },
-      { ...defaultTowerLayout(), name: 'B' },
-    ];
-    const result = await simulateTowerRuns({
-      base: STRONG, skills: [], potions: 2, rules: RULES, foes: FOES, floors, floorsAfter: 'GENERATE',
-      generatedFog: true, heat: [], deathShardPercent: 50, runs: 20, seed: 7,
-    });
-    expect(result.cards.map((card) => [card.floor, card.variant])).toEqual([[1, 'A'], [1, 'B'], [2, '']]);
-    // Chaque ascension arrive sur une seule des deux variantes du premier étage.
-    expect(result.cards[0].arrivals + result.cards[1].arrivals).toBe(20);
-    for (const card of result.cards) expect(card.cleared + card.deaths).toBeLessThanOrEqual(card.arrivals);
-  });
 });

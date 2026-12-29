@@ -556,7 +556,7 @@ export async function applyTicketLockState(
  * Les jetons `{user}`, `{type_label}` et compagnie traversent la traduction
  * tels quels, ils sont remplaces au moment de l'envoi.
  */
-export function ticketDefaultTexts(locale: BotLocale) {
+function ticketDefaultTexts(locale: BotLocale) {
   return {
     ticketEmbedTitle: m.ticket_default_panel_title({}, { locale }),
     ticketEmbedDesc: m.ticket_default_panel_desc({}, { locale }),
@@ -1080,7 +1080,7 @@ async function buildStaffPanel(ticket: Ticket, member: GuildMember) {
  * son nom par webhook s'il l'a choisi, et tour de parole enregistre. Le suivi
  * des messages ignore bots et webhooks, comme pour la reponse du dashboard.
  */
-export async function postStaffMessage(params: {
+async function postStaffMessage(params: {
   channel: { send: (options: { content: string; allowedMentions?: MessageMentionOptions }) => Promise<{ id: string }> };
   ticket: Ticket;
   staff: GuildMember;
@@ -2299,7 +2299,7 @@ const LIFECYCLE_EVENTS = {
 } as const;
 
 /** Relaie aux abonnés (webhooks sortants, workflows) les changements d'état que `logTicketEvent` journalise. */
-export function publishTicketLifecycle(action: string, ticket: Record<string, unknown>, actorId: string): void {
+function publishTicketLifecycle(action: string, ticket: Record<string, unknown>, actorId: string): void {
   const event = LIFECYCLE_EVENTS[action as keyof typeof LIFECYCLE_EVENTS];
   if (!event || typeof ticket.guildId !== 'string') return;
   const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
@@ -4450,6 +4450,34 @@ export async function checkTicketInactivity(client: Client): Promise<void> {
   }
 }
 
+/**
+ * Suite d'un ticket ouvert par le serveur Rust, que ce processus est seul à savoir
+ * donner : les réponses automatiques des tickets, puis les questions de son type,
+ * posées là où le membre écrit.
+ */
+export async function followOpenedTicket(client: Client, guildId: string, ticketId: string, asksQuestions: boolean): Promise<void> {
+  const ticket = await prisma.ticket.findUnique({ where: { id: ticketId } });
+  if (!ticket) return;
+  await handleTicketTrigger(guildId, ticket.userId, ticket.ticketTypeId, ticket.reason, ticket.description, client, ticket.id);
+
+  // Un MP direct n'a pas de type, donc pas de questions.
+  if (!asksQuestions || !ticket.ticketTypeId) return;
+  const guildConfig = await prisma.guild.findUnique({ where: { id: guildId } });
+  if (!guildConfig) return;
+  const place = await placeOfMember(client, ticket);
+  if (!place) return;
+  const ticketType = resolveTicketPanelType(guildConfig, ticket.ticketTypeId, await ticketLocale(client, guildId));
+  await setupInteractiveTicketQuestions(client, place, ticket.userId, ticketType, guildConfig);
+}
+
+/** Là où l'auteur du ticket écrit : ses MP, le fil ou le salon. */
+async function placeOfMember(client: Client, ticket: Ticket): Promise<User | TextChannel | ThreadChannel | null> {
+  if (ticket.mode === 'DM') return client.users.fetch(ticket.userId).catch(() => null);
+  const channelId = ticket.threadId ?? ticket.channelId;
+  const channel = channelId ? await client.channels.fetch(channelId).catch(() => null) : null;
+  return channel instanceof TextChannel || channel?.isThread() ? (channel as TextChannel | ThreadChannel) : null;
+}
+
 async function setupInteractiveTicketQuestions(
   client: Client,
   channel: User | TextChannel | ThreadChannel,
@@ -4564,7 +4592,6 @@ async function setupInteractiveTicketQuestions(
     }
   }
 }
-
 
 // ── Salon de ticket supprime hors du bot ────────────────────────────────────
 

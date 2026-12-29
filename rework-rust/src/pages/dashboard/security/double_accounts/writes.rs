@@ -2,10 +2,7 @@
 //! filtered by (`Place`): the page comes back as it was.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::json, *},
     success,
 };
 
@@ -16,11 +13,11 @@ use super::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    security::answers::{from_bot, show_page_again},
+    security::answers::show_page_again,
     visit::member_visit::{OwnVisit, Visit},
 };
 use forms_settings_cards::{Kind, Setting};
-use guild_members::double_accounts;
+use guild_members::double_accounts::{self, young_accounts};
 use page_regulation::identity_writes;
 use page_settings_cards::read_sent;
 use tools::{
@@ -54,7 +51,9 @@ pub async fn change_link(
             "da_link_deleted",
         ),
         (Ok(()), change) => (
-            double_accounts::decide(&engine, member, &id, change == "confirm").await,
+            double_accounts::decide(&engine, member, &id, change == "confirm")
+                .await
+                .map(|_| ()),
             "da_status_updated",
         ),
     };
@@ -77,7 +76,7 @@ pub async fn decide_detection(
         (Err(why), _) => Err(why),
         (Ok(()), "link") => {
             let other = sent_field(&request, "altUserId");
-            double_accounts::link_detected(&engine, member, &id, other)
+            double_accounts::link_detected(&engine, member, &id, other, None)
                 .await
                 .map(|()| Some(text("da_linked_success")))
         }
@@ -92,69 +91,43 @@ pub async fn decide_detection(
     answer(&engine, &visit, request, written).await
 }
 
-/// `POST /security/accounts/scan`: the bot goes through the members Discord gives
-/// it, and checks who may ask for it.
+/// `POST /security/accounts/scan`: goes through the members of the server.
 pub async fn scan_members(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    #[derive(Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    struct Scanned {
-        scanned_count: u64,
-        flagged_count: u64,
-    }
-    let days = sent_field(&request, "thresholdDays").parse::<u32>().ok();
-    let body = json!({ "thresholdDays": days });
+    let days = json!(sent_field(&request, "thresholdDays"));
     let scanned = match check_token(&request) {
-        Ok(()) => ask_bot(&visit, Method::POST, "/detections/scan", &body).await,
+        Ok(()) => young_accounts::scan(&engine, &visit.member, Some(&days)).await,
         Err(why) => Err(why),
     };
     let said = scanned.map(|scanned| {
-        let Scanned {
-            scanned_count,
-            flagged_count,
-        } = serde_json::from_value(scanned).ok()?;
         Some(text_with(
             "da_scan_done",
             &[
-                ("scanned", &scanned_count.to_string()),
-                ("flagged", &flagged_count.to_string()),
+                ("scanned", &scanned.looked_at.to_string()),
+                ("flagged", &scanned.flagged.to_string()),
             ],
         ))
     });
     answer(&engine, &visit, request, said).await
 }
 
-/// `POST /security/accounts/telemetry`: keeps the messages from now on. It starts
-/// with those already on Discord, which only the bot reads.
+/// `POST /security/accounts/telemetry`: keeps the messages from now on, starting with
+/// those already on Discord.
 pub async fn keep_messages(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let body = json!({ "enabled": true });
-    let path = "/message-logs/config";
-    let kept = match check_action(&request).await {
-        Ok(()) => ask_bot(&visit, Method::PATCH, path, &body).await,
-        Err(why) => Err(why),
+    let kept = async {
+        guild_message_logs::check_settings(&engine.db, &visit.member).await?;
+        check_action(&request).await?;
+        guild_message_logs::record(&engine, visit.guild_id(), true).await
     };
-    let said = kept.map(|_| Some(text("da_telemetry_on")));
+    let said = kept.await.map(|()| Some(text("da_telemetry_on")));
     answer(&engine, &visit, request, said).await
-}
-
-/// Asks the bot, once what was sent is checked.
-async fn ask_bot(
-    visit: &Visit,
-    method: Method,
-    path: &str,
-    body: &Value,
-) -> Result<Value, Failure> {
-    visit
-        .send_to_bot(method, path, body)
-        .await
-        .map_err(from_bot)
 }
 
 /// `POST /security/accounts/config`: the roles, the automatic detection and what a

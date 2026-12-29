@@ -1,5 +1,5 @@
 //! The channel opened: the page, its side and its curve.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

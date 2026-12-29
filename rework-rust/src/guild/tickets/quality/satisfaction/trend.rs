@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 
 use runique::prelude::{Serialize, *};
 
-use sea_orm::{
+use runique::sea_orm::{
     ExprTrait, QueryTrait,
     sea_query::{Expr, Func, SelectStatement},
 };
@@ -101,7 +101,7 @@ pub async fn read_trend(
     let back = |days: u64| {
         let today = now().date();
         today
-            .checked_sub_days(chrono::Days::new(days))
+            .checked_sub_days(runique::chrono::Days::new(days))
             .unwrap_or(today)
     };
     let (start, start_before) = (back(days - 1), back(2 * days - 1));
@@ -113,7 +113,7 @@ pub async fn read_trend(
         .column(Column::Comment)
         .column_as(Expr::col(Column::CreatedAt).cast_as("date"), "day")
         .filter(Column::GuildId.eq(reader.data_id.as_str()))
-        .filter(Column::CreatedAt.gte(start_before.and_time(chrono::NaiveTime::MIN)))
+        .filter(Column::CreatedAt.gte(start_before.and_time(runique::chrono::NaiveTime::MIN)))
         .limit(MOST_COUNTED)
         .into_query();
     let each_day = SelectStatement::new()

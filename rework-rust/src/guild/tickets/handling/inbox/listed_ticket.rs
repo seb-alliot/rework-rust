@@ -1,7 +1,7 @@
 //! A ticket as the inbox lists it.
 use runique::prelude::Serialize;
 use runique::prelude::*;
-use sea_orm::DerivePartialModel;
+use runique::sea_orm::DerivePartialModel;
 
 use crate::quality::statistics::{Clock, ClockState, Objectives, Ticket, clock};
 use base_discord_people::present_members::WrittenAccounts;

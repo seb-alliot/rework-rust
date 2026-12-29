@@ -152,6 +152,16 @@ pub(super) struct ShownBoard {
     board: Tournament,
 }
 
+impl ShownBoard {
+    pub(super) fn is_seeded(&self) -> bool {
+        self.seeded
+    }
+
+    pub(super) fn podium(&self) -> impl Iterator<Item = (usize, &str)> {
+        self.board.podium()
+    }
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ShownTournament {

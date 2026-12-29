@@ -3,3 +3,4 @@ pub mod deleted_sanctions;
 pub mod sanction_changes;
 pub mod sanction_import;
 pub mod sanctions;
+pub mod sent_changes;

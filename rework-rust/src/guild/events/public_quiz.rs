@@ -1,17 +1,13 @@
 //! `GET /api/public/guilds/{guild_id}/quizzes/{event_id}`: a running quiz as
 //! its players' page and its big screen show it, with the visitor's own
-//! answer when they are signed in. Answering stays with the bot.
+//! answer when they are signed in.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::Value;
 use runique::{axum::http::HeaderMap, prelude::*, translation::t, utils::aliases::ADb};
 
 use super::{EVENTS, ShownServer, shown_server};
 use base_auth::session::session_of;
-use base_web::{
-    limits::rate_limiter,
-    request::VisitorIp,
-    response::{Failure, json_error},
-};
+use base_web::{limits::rate_limiter, request::VisitorIp, response::Failure};
 use base_writing::format::{is_discord_id, is_public_id, iso_date};
 use entities_community_life::{
     event::{self, EventType},
@@ -26,13 +22,13 @@ static READS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(1200, 60));
 const NEVER_KEPT: [(&str, &str); 1] = [("cache-control", "no-store")];
 const MOST_LEADERS: u64 = 10;
 const DRAFT: &str = "DRAFT";
-const ONGOING: &str = "ONGOING";
+pub(crate) const ONGOING: &str = "ONGOING";
 const COMPLETED: &str = "COMPLETED";
 
 #[derive(Deserialize)]
 pub struct QuizInPath {
-    guild_id: String,
-    event_id: String,
+    pub(crate) guild_id: String,
+    pub(crate) event_id: String,
 }
 
 /// Whether the events run on the server.
@@ -41,7 +37,7 @@ pub(crate) async fn runs(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
     Ok(known.is_some_and(|(.., running)| running.get(EVENTS) == Some(&true)))
 }
 
-fn options_of(question: &question::Model) -> &[Value] {
+pub(crate) fn options_of(question: &question::Model) -> &[Value] {
     question.options.as_array().map_or(&[], Vec::as_slice)
 }
 
@@ -91,6 +87,36 @@ struct RunningQuestion<'a> {
 struct ClosedQuestion<'a> {
     text: &'a str,
     answer: Option<&'a Value>,
+}
+
+/// The quiz at this address, for a visitor who doesn't ask too often. The
+/// server's filter keeps a quiz from being read or played from another
+/// server's address; a draft stays private.
+pub(crate) async fn running_quiz(
+    db: &ADb,
+    visitor: &VisitorIp,
+    guild_id: &str,
+    event_id: &str,
+) -> Result<event::Model, Failure> {
+    let refused = |status, key| Failure::refused(status, &t(key));
+    if !is_discord_id(guild_id) || !is_public_id(event_id) {
+        let key = "api.quiz_address_invalid";
+        return Err(refused(StatusCode::BAD_REQUEST, key));
+    }
+    if !READS.is_allowed(&visitor.key()) {
+        let key = "api.too_many_requests_later";
+        return Err(refused(StatusCode::TOO_MANY_REQUESTS, key));
+    }
+    let data_id = data_server(db, guild_id).await;
+    let event = search!(event::Entity =>
+        Id eq event_id, GuildId eq data_id, Kind eq EventType::Quiz)
+    .first(db)
+    .await?
+    .filter(|event| event.status.db_value() != DRAFT);
+    match event {
+        Some(event) if runs(db, guild_id).await? => Ok(event),
+        _ => Err(refused(StatusCode::NOT_FOUND, "api.public_quiz_not_found")),
+    }
 }
 
 /// The players with the best scores, the first to sign up first when equal.
@@ -150,31 +176,8 @@ pub async fn read(
     headers: HeaderMap,
     Path(QuizInPath { guild_id, event_id }): Path<QuizInPath>,
 ) -> Result<Response, Failure> {
-    if !is_discord_id(&guild_id) || !is_public_id(&event_id) {
-        let why = t("api.quiz_address_invalid");
-        return Ok(json_error(StatusCode::BAD_REQUEST, &why));
-    }
-    if !READS.is_allowed(&visitor.key()) {
-        let why = t("api.too_many_requests_later");
-        return Ok(json_error(StatusCode::TOO_MANY_REQUESTS, &why));
-    }
     let db = &engine.db;
-
-    // The server's filter keeps a quiz from being read from another server's
-    // address; a draft stays private.
-    let data_id = data_server(db, &guild_id).await;
-    let event = search!(event::Entity =>
-        Id eq event_id.as_str(), GuildId eq data_id, Kind eq EventType::Quiz)
-    .first(db)
-    .await?
-    .filter(|event| event.status.db_value() != DRAFT);
-    let event = match event {
-        Some(event) if runs(db, &guild_id).await? => event,
-        _ => {
-            let why = t("api.public_quiz_not_found");
-            return Ok(json_error(StatusCode::NOT_FOUND, &why));
-        }
-    };
+    let event = running_quiz(db, &visitor, &guild_id, &event_id).await?;
     // A session that can't be read is a visitor who isn't signed in.
     let viewer = session_of(Some(&engine), &headers)
         .await

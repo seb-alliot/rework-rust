@@ -1,5 +1,5 @@
 //! The settings in force: the period, the channels and the roles kept.
-use chrono::NaiveDateTime;
+use runique::chrono::NaiveDateTime;
 
 use super::{
     USUAL_DAYS,

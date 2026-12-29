@@ -8,7 +8,6 @@
  * l'apparence que prennent les concours du serveur.
  */
 import { PermissionFlagsBits, type GuildMember } from 'discord.js';
-import type { Prisma } from '@prisma/client';
 import prisma from '../../utils/db.js';
 import {
   defaultAppearance,
@@ -76,13 +75,6 @@ export function normalizeRoleIds(value: unknown): string[] {
 /** Identifiant de salon Discord, `null` dès qu'il n'est pas plausible. */
 export function normalizeChannelId(value: unknown): string | null {
   return typeof value === 'string' && /^\d{17,20}$/.test(value) ? value : null;
-}
-
-/** Entier borné, utilisé par les conditions de participation. */
-export function normalizeThreshold(value: unknown, max: number): number {
-  const parsed = typeof value === 'number' ? value : Number(value);
-  if (!Number.isFinite(parsed)) return 0;
-  return Math.min(Math.max(Math.trunc(parsed), 0), max);
 }
 
 /**
@@ -157,69 +149,6 @@ export async function getGiveawayConfig(guildId: string): Promise<GiveawayConfig
     resolveGuildLocale(guildId),
   ]);
   if (!config) return defaultGiveawayConfig(guildId, locale);
-  return toConfig(config as unknown as GiveawayConfigRow, locale);
-}
-
-type GiveawayConfigPatch = Partial<Omit<GiveawayConfig, 'guildId'>>;
-
-/**
- * Ne garde d'un objet libre que les réglages exploitables du serveur.
- *
- * Une clef absente reste absente : le patch dit ce qui change, et l'API comme
- * les sauvegardes nommées s'en servent pour ne jamais écraser au passage un
- * réglage que l'appel ne portait pas.
- */
-export function normalizeGiveawayConfigPatch(body: Record<string, unknown>): GiveawayConfigPatch {
-  const patch: GiveawayConfigPatch = { ...normalizeAppearancePatch(body) };
-
-  if ('managerRoleIds' in body) patch.managerRoleIds = normalizeRoleIds(body.managerRoleIds);
-  if ('requiredRoleIds' in body) patch.requiredRoleIds = normalizeRoleIds(body.requiredRoleIds);
-  if ('blockedRoleIds' in body) patch.blockedRoleIds = normalizeRoleIds(body.blockedRoleIds);
-  if ('minAccountAgeDays' in body) patch.minAccountAgeDays = normalizeThreshold(body.minAccountAgeDays, 3_650);
-  if ('minMemberAgeDays' in body) patch.minMemberAgeDays = normalizeThreshold(body.minMemberAgeDays, 3_650);
-  if ('minLevel' in body) patch.minLevel = normalizeThreshold(body.minLevel, 1_000);
-  if ('blockLinkedAccounts' in body) patch.blockLinkedAccounts = body.blockLinkedAccounts === true;
-  if ('bonusEntries' in body) patch.bonusEntries = normalizeBonusEntries(body.bonusEntries);
-  if ('clanBonusEnabled' in body) patch.clanBonusEnabled = body.clanBonusEnabled === true;
-  // Un poids de 1 revient à n'accorder aucun avantage : on remonte à 2 pour que
-  // la case cochée et le tirage disent la même chose.
-  if ('clanBonusWeight' in body) patch.clanBonusWeight = Math.max(normalizeThreshold(body.clanBonusWeight, 10), 2);
-  if ('showBonusRoles' in body) patch.showBonusRoles = body.showBonusRoles === true;
-  if ('defaultChannelId' in body) patch.defaultChannelId = normalizeChannelId(body.defaultChannelId);
-
-  return patch;
-}
-
-export async function updateGiveawayConfig(
-  guildId: string,
-  patch: GiveawayConfigPatch,
-  /**
-   * Gabarits à remettre au texte d'usine. Les vider en base plutôt que d'y
-   * recopier le texte courant garde le concours dans la langue du serveur,
-   * même si celle-ci change plus tard.
-   */
-  resetToDefault: (keyof GiveawayAppearance)[] = [],
-): Promise<GiveawayConfig> {
-  // Une clef absente du patch ne doit pas écraser la colonne : un appel qui ne
-  // porte que les rôles gestionnaires laisse l'apparence intacte.
-  // `guildId` et `locale` sont ecartes : la page renvoie la configuration telle
-  // qu'elle l'a recue, et ni l'identifiant ni la langue resolue ne sont des
-  // colonnes que l'on met a jour ici.
-  const data: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(patch)) {
-    if (key !== 'guildId' && key !== 'locale' && value !== undefined) data[key] = value;
-  }
-  for (const key of resetToDefault) data[key] = null;
-
-  const [config, locale] = await Promise.all([
-    prisma.giveawayConfig.upsert({
-      where: { guildId },
-      create: { guildId, ...data } as Prisma.GiveawayConfigUncheckedCreateInput,
-      update: data as Prisma.GiveawayConfigUncheckedUpdateInput,
-    }),
-    resolveGuildLocale(guildId),
-  ]);
-
   return toConfig(config as unknown as GiveawayConfigRow, locale);
 }
 

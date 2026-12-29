@@ -12,8 +12,9 @@ use crate::MODULE;
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     staff::answers::{answer_of_write, named, sent_form_and_values},
-    visit::member_visit::{OwnVisit, Visit},
+    visit::member_visit::OwnVisit,
 };
+use guild_core::access::Own;
 use guild_tickets::{
     self as tickets,
     formulaires::{ChannelName, DeletionLock, Priority, TicketTags},
@@ -26,7 +27,7 @@ use tools::{
 /// `POST /tickets/inbox/{ticket_id}/priority`.
 pub async fn change_priority(
     Extension(engine): Extension<AEngine>,
-    visit: Visit,
+    OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     let done: Result<Done, Failure> = async {
@@ -43,7 +44,7 @@ pub async fn change_priority(
 /// `POST /tickets/inbox/{ticket_id}/tags`.
 pub async fn change_tags(
     Extension(engine): Extension<AEngine>,
-    visit: Visit,
+    OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     let done: Result<Done, Failure> = async {
@@ -56,7 +57,8 @@ pub async fn change_tags(
         let id = named(&request, "ticket_id");
         answer_of_write(async {
             let ticket = path_with("ticket_id", &id)?;
-            let (member, body) = (visit.member.clone(), JsonBody(Value::Object(body)));
+            let member = Own(visit.member.clone());
+            let body = JsonBody(Value::Object(body));
             tickets::handling::priority_and_tags::change(visit.engine(), member, ticket, body).await
         })
         .await?;
@@ -69,7 +71,7 @@ pub async fn change_tags(
 /// `POST /tickets/inbox/{ticket_id}/lock`.
 pub async fn lock(
     Extension(engine): Extension<AEngine>,
-    visit: Visit,
+    OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     let done: Result<Done, Failure> = async {
@@ -87,14 +89,15 @@ pub async fn lock(
 /// `POST /tickets/inbox/{ticket_id}/unlock`.
 pub async fn unlock(
     Extension(engine): Extension<AEngine>,
-    visit: Visit,
+    OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let id = named(&request, "ticket_id");
     let unlocked = answer_of_write(async {
         let ticket = path_with("ticket_id", &id)?;
-        tickets::handling::deletion_lock::unlock(visit.engine(), visit.member.clone(), ticket).await
+        tickets::handling::deletion_lock::unlock(visit.engine(), Own(visit.member.clone()), ticket)
+            .await
     })
     .await;
     let done = unlocked.map(|_| Done::quietly());
@@ -104,7 +107,7 @@ pub async fn unlock(
 /// `POST /tickets/inbox/{ticket_id}/rename`.
 pub async fn rename(
     Extension(engine): Extension<AEngine>,
-    visit: Visit,
+    OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     let done: Result<Done, Failure> = async {
@@ -120,7 +123,7 @@ pub async fn rename(
             let body = JsonBody(json!({ "name": name }));
             tickets::handling::channel_name::rename(
                 visit.engine(),
-                visit.member.clone(),
+                Own(visit.member.clone()),
                 ticket,
                 body,
             )

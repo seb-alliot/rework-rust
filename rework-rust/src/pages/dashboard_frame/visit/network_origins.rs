@@ -3,8 +3,10 @@
 use runique::prelude::*;
 
 use super::member_visit::Visit;
+use guild_core::network::reading;
+use tools::answers::route_answers::read_answer;
 
-/// `/billing/network`, as the bot answers it. It refuses who doesn't administer the
+/// What `network::reading` answers. It refuses who doesn't administer the
 /// server: nothing more is shown then.
 #[derive(Deserialize)]
 struct Answer {
@@ -29,7 +31,8 @@ pub struct NetworkOrigins(HashMap<String, String>);
 
 impl NetworkOrigins {
     pub async fn read(visit: &Visit) -> Self {
-        let answer = visit.ask_bot::<Answer>("/billing/network").await;
+        let answer = reading::read(visit.engine(), visit.member.clone());
+        let answer = read_answer::<Answer>(answer).await;
         let servers = answer.and_then(|answer| answer.network);
         let servers = servers.map(|network| network.members).unwrap_or_default();
         if servers.len() < 2 {

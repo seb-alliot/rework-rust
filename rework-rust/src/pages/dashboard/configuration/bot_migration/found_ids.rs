@@ -1,21 +1,12 @@
 //! The identifiers found in what the member pastes.
-use runique::{
-    axum::http::Method,
-    http::request::Request as Page,
-    prelude::{
-        serde_json::{self, json},
-        *,
-    },
-};
+use runique::{http::request::Request as Page, prelude::*};
 
-use super::{FOUND_PART, PATH, plan::Inspected, show_page_again, texts::FOUND_TEXTS};
-use base_cache::shared_with_bot::forget_server_at_once;
+use super::{FOUND_PART, PATH, show_page_again, texts::FOUND_TEXTS};
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use forms_bot_migration::{Assignments, BotExport, SETTINGS, each_once};
-use guild_core::journal;
+use guild_bot_migration::{candidates_in, record_filled};
 use tools::{
-    answers::refusal_texts,
     forms::htmx_forms::{refused, saying_for_information, why_refused, with_failure_message},
     page::page_links::link_to,
     writing::{
@@ -49,7 +40,7 @@ struct Setting {
     label: String,
 }
 
-/// `POST /migration/found`: what the bot found in an export, each beside the
+/// `POST /migration/found`: what an export names of the server, each beside the
 /// settings it may fill. Nothing is written.
 pub async fn show_found_ids(visit: Visit, request: Page) -> Result<Response, Failure> {
     let back = link_to(visit.guild_id(), PATH);
@@ -62,18 +53,9 @@ pub async fn show_found_ids(visit: Visit, request: Page) -> Result<Response, Fai
         let failure = Failure::refused(StatusCode::BAD_REQUEST, &text("mig_invalid_json"));
         return Ok(refused(&request, failure, &back).await);
     };
-    let path = format!("{PATH}/inspect");
-    let body = json!({ "export": export });
-    let answer = match visit.send_to_bot(Method::POST, &path, &body).await {
-        Ok(answer) => answer,
-        Err(refusal) => {
-            let failure = refusal_texts::refused_by_bot(refusal);
-            return Ok(refused(&request, failure, &back).await);
-        }
-    };
-    let Ok(Inspected { candidates }) = serde_json::from_value(answer) else {
-        let failure = Failure::refused(StatusCode::BAD_GATEWAY, &text("common_read_failed"));
-        return Ok(refused(&request, failure, &back).await);
+    let candidates = match candidates_in(&visit.member, &export).await {
+        Ok(candidates) => candidates,
+        Err(failure) => return Ok(refused(&request, failure, &back).await),
     };
     let page = FoundPage {
         address: back,
@@ -125,19 +107,7 @@ pub async fn assign_ids(
         }
     };
     let filled = form.write(&engine.db, id).await?;
-    forget_server_at_once(&engine, id).await;
-    journal::note(
-        &engine.db,
-        &visit.member,
-        journal::Entry {
-            module: "Reprise",
-            action: &format!("Reprise depuis un export : {} réglage(s)", filled.len()),
-            details: &filled.join(", "),
-            kind: "Settings",
-            channel_id: None,
-        },
-    )
-    .await;
+    record_filled(&engine, &visit.member, &filled).await;
     let said = text_with("mig_matched", &[("count", &filled.len().to_string())]);
     show_page_again(&engine, &visit, request, &said, with_failure_message).await
 }

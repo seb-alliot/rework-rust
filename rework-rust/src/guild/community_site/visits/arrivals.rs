@@ -1,5 +1,5 @@
 //! Who joined the server through its site.
-use chrono::{NaiveDate, NaiveTime};
+use runique::chrono::{NaiveDate, NaiveTime};
 use runique::prelude::serde_json::Value;
 use runique::{prelude::*, utils::aliases::ADb};
 
@@ -65,7 +65,7 @@ pub(super) async fn arrivals_since(
     .await?;
 
     let today = now();
-    let long_enough = chrono::Duration::days(KEPT_AFTER_DAYS);
+    let long_enough = runique::chrono::Duration::days(KEPT_AFTER_DAYS);
     let mut arrivals = Arrivals {
         came: stays.len(),
         is_known: true,

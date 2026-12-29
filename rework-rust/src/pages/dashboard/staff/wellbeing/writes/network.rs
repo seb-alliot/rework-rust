@@ -1,14 +1,17 @@
 //! The cases of the network and the distress signals.
 use runique::{
     http::request::Request as Page,
-    prelude::{serde_json::from_value, *},
+    prelude::{
+        serde_json::{Value, from_value},
+        *,
+    },
 };
 
 use super::here;
 use crate::{cases::network_cases::ShownNote, saved::NetworkNote, show_signals};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    staff::answers::{answer_of_write, by_bot, encoded, named, sent_form_and_values},
+    staff::answers::{answer_of_write, named, sent_form_and_values},
     visit::member_visit::{OwnVisit, render_page},
 };
 use guild_core::access::Own;
@@ -33,9 +36,18 @@ pub async fn add_network_note(
     }
     let sent = async {
         let (_, body) = sent_form_and_values::<NoteText>(&request).await?;
-        let case = encoded(&request, "case_id");
-        let path = format!("/wellbeing/network/cases/{case}/notes");
-        by_bot(&visit, Method::POST, &path, body).await
+        answer_of_write(async {
+            let case = path_with("case_id", &named(&request, "case_id"))?;
+            let (engine, member) = (visit.engine(), Own(visit.member.clone()));
+            wellbeing::cases::network_changes::add_note(
+                engine,
+                member,
+                case,
+                JsonBody(Value::Object(body)),
+            )
+            .await
+        })
+        .await
     };
     let answer = match sent.await {
         Ok(answer) => answer,

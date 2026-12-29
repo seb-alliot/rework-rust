@@ -1,14 +1,21 @@
-//! `POST /evaluations/generate`: works out how each member of the staff did over
-//! the last days, from what the database holds.
-use runique::prelude::serde_json::json;
+//! `POST /evaluations/generate`: works out how the members of the staff did over the
+//! last days, from what the database holds; and the note a manager adds to one.
+use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::Condition;
 use runique::{prelude::*, utils::aliases::ADb};
 
-use super::done_over_period::{Done, Period, done_by};
+use super::{
+    done_over_period::{Done, Period, done_by},
+    evaluations::ShownEvaluation,
+};
+use crate::refused;
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_database::db::now;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::number;
 use entities_team::{staff_evaluation as evaluation, staff_member};
 use guild_core::{
-    access::Own,
+    access::{InGuild, Own},
     features::sections::{Sections, admins_only},
     network::data_server,
 };
@@ -17,6 +24,58 @@ use guild_core::{
 const EVALUATIONS: &str = "evaluations";
 /// What changes the trend of a score.
 const NOTABLE_CHANGE: i32 = 5;
+const USUAL_DAYS: f64 = 30.0;
+const MOST_DAYS: f64 = 365.0;
+
+/// Refuses who may not write in the section. Gives the server whose data is used.
+async fn enter_to_write(db: &ADb, member: &InGuild) -> Result<String, Failure> {
+    let sections = Sections::of(db, member, EVALUATIONS).await?;
+    if !member.access.can_manage_settings() && !sections.rights(EVALUATIONS).can_configure {
+        return Err(admins_only());
+    }
+    Ok(data_server(db, &member.guild_id).await)
+}
+
+/// `POST /evaluations/generate`: `{ staffUserId?, periodDays? }`, one member of the
+/// staff, named by their line or their account, or all of them.
+pub async fn generate_asked(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    JsonBody(sent): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let data_id = enter_to_write(db, &member).await?;
+    let days = number(sent.get("periodDays")).unwrap_or(USUAL_DAYS).floor();
+    let days = if days == 0.0 { USUAL_DAYS } else { days };
+    let period = Period::of_last(days.clamp(1.0, MOST_DAYS) as i64);
+    let asked = sent.get("staffUserId").and_then(Value::as_str);
+    let answer = match asked.filter(|asked| !asked.is_empty()) {
+        Some(asked) => {
+            let named = Condition::any()
+                .add(staff_member::Column::UserId.eq(asked))
+                .add(staff_member::Column::Id.eq(asked));
+            let known = lines_of(db, &data_id, Some(named)).await?;
+            // Someone who left the staff is still evaluated on their account.
+            let staff = match known.into_iter().next() {
+                Some(known) => [known],
+                None => [(asked.to_string(), asked.to_string())],
+            };
+            let done = done_by(db, &data_id, &staff, &period).await?;
+            let mut made = Vec::with_capacity(1);
+            for ((_, account), done) in staff.iter().zip(&done) {
+                made.push(evaluate(db, &data_id, account, done, &period).await?);
+            }
+            json!(made.first().map(ShownEvaluation::from))
+        }
+        None => {
+            let made = evaluate_all(db, &data_id, &period).await?;
+            let shown: Vec<ShownEvaluation> = made.iter().map(ShownEvaluation::from).collect();
+            json!({ "evaluations": shown, "count": made.len() })
+        }
+    };
+    forget_server_at_once(&engine, &member.guild_id).await;
+    Ok(Json(answer).into_response())
+}
 
 /// Evaluates the whole staff over the last `days`. A member who can't be is left
 /// out.
@@ -26,39 +85,85 @@ pub async fn generate(
     days: i64,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let sections = Sections::of(db, &member, EVALUATIONS).await?;
-    if !member.access.can_manage_settings() && !sections.rights(EVALUATIONS).can_configure {
-        return Err(admins_only());
-    }
+    let data_id = enter_to_write(db, &member).await?;
+    let made = evaluate_all(db, &data_id, &Period::of_last(days)).await?;
+    forget_server_at_once(&engine, &member.guild_id).await;
+    Ok(Json(json!({ "count": made.len() })).into_response())
+}
 
-    let data_id = data_server(db, &member.guild_id).await;
-    let staff: Vec<(String, String)> = search!(staff_member::Entity =>
-        GuildId eq data_id.as_str())
-    .into_select()
-    .select_only()
-    .columns([staff_member::Column::Id, staff_member::Column::UserId])
-    .into_tuple()
-    .all(db)
-    .await?;
-    let period = Period::of_last(days);
-    let done = match done_by(db, &data_id, &staff, &period).await {
-        Ok(done) => done,
-        Err(cause) => {
-            tracing::error!(error = %cause, "évaluation du staff impossible");
-            Vec::new()
-        }
-    };
-    let mut count = 0;
+/// The line and the account of the members of the staff, those `named` only.
+async fn lines_of(
+    db: &ADb,
+    data_id: &str,
+    named: Option<Condition>,
+) -> Result<Vec<(String, String)>, DbErr> {
+    search!(staff_member::Entity => GuildId eq data_id, asc CreatedAt)
+        .filter(named.unwrap_or_else(Condition::all))
+        .into_select()
+        .select_only()
+        .columns([staff_member::Column::Id, staff_member::Column::UserId])
+        .into_tuple()
+        .all(db)
+        .await
+}
+
+async fn evaluate_all(
+    db: &ADb,
+    data_id: &str,
+    period: &Period,
+) -> Result<Vec<evaluation::Model>, DbErr> {
+    let staff = lines_of(db, data_id, None).await?;
+    let done = done_by(db, data_id, &staff, period).await?;
+    let mut made = Vec::with_capacity(done.len());
     for ((_, account), done) in staff.iter().zip(&done) {
-        match evaluate(db, &data_id, account, done, &period).await {
-            Ok(()) => count += 1,
+        match evaluate(db, data_id, account, done, period).await {
+            Ok(evaluation) => made.push(evaluation),
             Err(cause) => {
                 tracing::error!(error = %cause, staff = account, "évaluation impossible");
             }
         }
     }
+    Ok(made)
+}
+
+#[derive(Deserialize)]
+pub struct EvaluationInPath {
+    pub evaluation_id: String,
+}
+
+/// `PATCH /evaluations/{evaluation_id}`: `{ managerNote }`, which publishes it.
+pub async fn add_note(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    Path(EvaluationInPath { evaluation_id }): Path<EvaluationInPath>,
+    JsonBody(sent): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let data_id = enter_to_write(db, &member).await?;
+    let note = match sent.get("managerNote") {
+        Some(Value::String(note)) => Some(note.clone()),
+        Some(Value::Null) => None,
+        _ => {
+            let why = "api.evaluation_note_missing";
+            return Err(refused(StatusCode::BAD_REQUEST, why));
+        }
+    };
+    let published = evaluation::Entity::update_many()
+        .set(evaluation::ActiveModel {
+            manager_note: Set(note),
+            status: Set("PUBLISHED".to_string()),
+            updated_at: Set(now()),
+            ..Default::default()
+        })
+        .filter(evaluation::Column::Id.eq(evaluation_id))
+        .filter(evaluation::Column::GuildId.eq(data_id))
+        .exec_with_returning(db)
+        .await?;
+    let Some(published) = published.first() else {
+        return Err(Failure::named(StatusCode::NOT_FOUND, "fail_not_found", &[]));
+    };
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "count": count })).into_response())
+    Ok(Json(ShownEvaluation::from(published)).into_response())
 }
 
 /// Writes the evaluation of `account` from what they did.
@@ -68,7 +173,7 @@ async fn evaluate(
     account: &str,
     done: &Done,
     period: &Period,
-) -> Result<(), DbErr> {
+) -> Result<evaluation::Model, DbErr> {
     let absence_days = done.absence_days;
     let days = period.days as f64;
     let active_days = (days - absence_days).max(1.0);
@@ -119,8 +224,7 @@ async fn evaluate(
         ..Default::default()
     }
     .insert(db)
-    .await?;
-    Ok(())
+    .await
 }
 
 /// Up to 100.

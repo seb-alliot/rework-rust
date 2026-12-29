@@ -2,8 +2,8 @@
 //! to: their tutor, the owner of the server, then the staff of a grade equal
 //! to theirs or above (`absenceSuperiors.ts`).
 use runique::prelude::Serialize;
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
 use sea_query::Query as Statement;
 
 use super::{Doing, calendar::blacklisted, enter};
@@ -47,8 +47,8 @@ struct Colleague {
     grade: String,
 }
 
-struct Superior {
-    user_id: String,
+pub(super) struct Superior {
+    pub(super) user_id: String,
     name: String,
     picture: Option<String>,
     grade: Option<String>,
@@ -116,8 +116,28 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let data_id = data_id.as_str();
     let my_id = member.session.user_id.as_str();
+    let superiors = candidates(db, &member.guild_id, &data_id, my_id).await?;
+    let superiors = superiors
+        .iter()
+        .map(|one| ListedSuperior {
+            user_id: &one.user_id,
+            display_name: &one.name,
+            avatar_url: one.picture.as_deref(),
+            grade: one.grade.as_deref(),
+            reason: one.reason.name(),
+        })
+        .collect();
+    Ok(Json(SuperiorsAnswer { superiors }).into_response())
+}
+
+/// Whom the member `my_id` may tell of an absence.
+pub(super) async fn candidates(
+    db: &ADb,
+    guild_id: &str,
+    data_id: &str,
+    my_id: &str,
+) -> Result<Vec<Superior>, DbErr> {
     let mine = search!(staff::Entity => GuildId eq data_id, UserId eq my_id)
         .into_select()
         .select_only()
@@ -137,20 +157,9 @@ pub async fn read(
         .into_tuple::<(String, i32)>()
         .all(db);
     let read = async { tokio::try_join!(mine, team, grades, tutorings(db, data_id)) };
-    let (read, owner) = tokio::join!(read, owner(&member.guild_id));
+    let (read, owner) = tokio::join!(read, owner(guild_id));
     let (mine, team, grades, tutorings) = read?;
-    let superiors = superiors_of(my_id, mine, team, grades, &tutorings, owner);
-    let superiors = superiors
-        .iter()
-        .map(|one| ListedSuperior {
-            user_id: &one.user_id,
-            display_name: &one.name,
-            avatar_url: one.picture.as_deref(),
-            grade: one.grade.as_deref(),
-            reason: one.reason.name(),
-        })
-        .collect();
-    Ok(Json(SuperiorsAnswer { superiors }).into_response())
+    Ok(superiors_of(my_id, mine, team, grades, &tutorings, owner))
 }
 
 /// Whom of the `team` the member may tell, the first to offer first. `mine` is

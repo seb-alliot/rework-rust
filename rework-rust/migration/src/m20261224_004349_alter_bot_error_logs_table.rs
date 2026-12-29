@@ -39,7 +39,12 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "bot_error_logs", "bot_error_logs_guildId_createdAt_idx").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "bot_error_logs",
+            "bot_error_logs_guildId_createdAt_idx",
+        )
+        .await?;
 
         runique_cli::migration::runtime::drop_column(manager, "bot_error_logs", "userId").await?;
 

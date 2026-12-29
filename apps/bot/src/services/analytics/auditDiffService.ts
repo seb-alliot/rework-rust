@@ -379,33 +379,6 @@ export const DEFAULT_AUDIT_CONFIG: Omit<AuditLoggerConfig, 'guildId'> = {
   ignoredUserIds: [],
 };
 
-const RETENTION_BOUNDS = { min: 0, max: 3650 };
-
-export function sanitizeAuditConfigPatch(body: Record<string, unknown>): Record<string, unknown> {
-  const patch: Record<string, unknown> = {};
-
-  for (const key of ['enabled', 'captureMessages', 'captureMembers', 'captureRoles', 'captureChannels'] as const) {
-    if (typeof body[key] === 'boolean') patch[key] = body[key];
-  }
-
-  if (typeof body.retentionDays === 'number' && Number.isFinite(body.retentionDays)) {
-    patch.retentionDays = Math.min(
-      RETENTION_BOUNDS.max,
-      Math.max(RETENTION_BOUNDS.min, Math.trunc(body.retentionDays)),
-    );
-  }
-
-  for (const key of ['ignoredChannelIds', 'ignoredUserIds'] as const) {
-    if (Array.isArray(body[key])) {
-      patch[key] = (body[key] as unknown[])
-        .filter((id): id is string => typeof id === 'string' && /^\d{5,25}$/.test(id))
-        .slice(0, 200);
-    }
-  }
-
-  return patch;
-}
-
 /** Cache court : les listeners consultent la config à chaque événement Discord. */
 const configCache = new Map<string, { config: AuditLoggerConfig; expiresAt: number }>();
 const CONFIG_TTL_MS = 60_000;
@@ -420,17 +393,9 @@ export async function getAuditConfig(guildId: string): Promise<AuditLoggerConfig
   return config;
 }
 
-export async function upsertAuditConfig(
-  guildId: string,
-  patch: Record<string, unknown>,
-): Promise<AuditLoggerConfig> {
-  const config = await prisma.auditLoggerConfig.upsert({
-    where: { guildId },
-    create: { guildId, ...DEFAULT_AUDIT_CONFIG, ...patch },
-    update: patch,
-  });
+/** La configuration a été écrite par le serveur Rust : elle est relue. */
+export function forgetAuditConfig(guildId: string): void {
   configCache.delete(guildId);
-  return config as AuditLoggerConfig;
 }
 
 /** Réservé aux tests : purge le cache de configuration. */

@@ -13,6 +13,7 @@ doctest = false
 base_bot.workspace = true
 base_cache.workspace = true
 base_database.workspace = true
+base_discord.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 entities_automations.workspace = true
@@ -21,5 +22,3 @@ guild_core.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true

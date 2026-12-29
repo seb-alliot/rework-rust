@@ -1,5 +1,5 @@
 //! A file of the logs: its columns, and the names it can hide.
-use chrono::SecondsFormat;
+use runique::chrono::SecondsFormat;
 use runique::{
     axum::http::header,
     prelude::{serde_json::Value, *},

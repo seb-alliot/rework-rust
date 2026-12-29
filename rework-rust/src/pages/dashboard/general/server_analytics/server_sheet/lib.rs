@@ -11,7 +11,10 @@ mod overview;
 mod routes;
 mod texts;
 
-use runique::{axum::extract::rejection::PathRejection, prelude::*};
+use runique::{
+    axum::extract::rejection::PathRejection,
+    prelude::{serde_json::json, *},
+};
 
 use self::answer::{Answer, Holder};
 use assets::{discord_image, emoji_name, sticker_name};
@@ -22,12 +25,14 @@ use dashboard_frame::{
     people::shown_members::{MemberFiles, ShownMember},
     visit::member_visit::Visit,
 };
+use guild_analytics::tagged_servers;
 use opened_server::{Opened, Sheet, Tag};
 use server_analytics_frame::{
     PATH,
     drawing::chart_card::{SERIES, day_and_month, written_number},
 };
 use tools::{
+    answers::route_answers::{path_of, read_long_answer_or_say},
     figures::charts::{Chart, Kind, Plot, Series},
     page::page_links::link_to,
     writing::{
@@ -66,7 +71,7 @@ pub struct InPath {
 #[derive(Serialize)]
 struct ServerPage {
     name: String,
-    /// `None` when the bot didn't answer, or nobody here is linked to that server.
+    /// `None` when it couldn't be read, or nobody here is linked to that server.
     sheet: Option<Sheet>,
     /// Why there is no sheet.
     refusal: Option<String>,
@@ -96,7 +101,14 @@ pub async fn server_sheet(
     let (shell, zone, answer) = tokio::join!(
         page_frame::load(&engine, &visit.member, PATH),
         visit.timezone(&engine),
-        visit.ask_bot_to_work_or_say::<Answer>(&path),
+        read_long_answer_or_say::<Answer>(async {
+            tagged_servers::sheet::read(
+                visit.engine(),
+                visit.member.clone(),
+                path_of(json!([visit.guild_id(), &id]))?,
+            )
+            .await
+        }),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());

@@ -1,5 +1,5 @@
 //! The offers and the sales, as the page shows them.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 use std::borrow::Cow;
 

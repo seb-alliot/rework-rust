@@ -29,12 +29,16 @@ const rankedMember = {
   },
   // Lot du decay, filtré comme en SQL.
   findMany: async ({ where }: {
-    where: { guildId: string; rp: { gt: number }; OR: Array<{ lastActiveDate: null | { lt: string } }>; NOT: { lastDecayDate: string } };
+    where: { guildId: string; rp: { gt: number }; OR: Array<{ lastActiveDate: null | { lt: string } }>; AND: Array<{ OR: Array<{ lastDecayDate: null | { not: string } }> }> };
   }) => {
     const inactif = where.OR.some(({ lastActiveDate: filtre }) => (filtre === null
       ? membre.lastActiveDate === null
       : membre.lastActiveDate !== null && membre.lastActiveDate < filtre.lt));
-    const lot = membre.guildId === where.guildId && membre.rp > where.rp.gt && inactif && membre.lastDecayDate !== where.NOT.lastDecayDate
+    // Comme en SQL : une date absente ne répond qu'à `null`, jamais à « différente de ».
+    const aFacturer = where.AND.every(({ OR }) => OR.some(({ lastDecayDate: filtre }) => (filtre === null
+      ? membre.lastDecayDate === null
+      : membre.lastDecayDate !== null && membre.lastDecayDate !== filtre.not)));
+    const lot = membre.guildId === where.guildId && membre.rp > where.rp.gt && inactif && aFacturer
       ? [{ ...membre }]
       : [];
     const ecriture = apresLecture;

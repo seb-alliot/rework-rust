@@ -1,4 +1,5 @@
 //! The mails that open a ticket or answer one.
+use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
     axum::{body::Bytes, http::HeaderMap},
     prelude::{
@@ -7,7 +8,6 @@ use runique::{
     },
     utils::aliases::ADb,
 };
-use sea_orm::{Condition, TransactionTrait};
 
 use super::{
     LONGEST_MESSAGE, LONGEST_SUBJECT, USUAL_SUBJECT, pattern, refused, said_by_asker, sent_body,

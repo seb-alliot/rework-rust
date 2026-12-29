@@ -10,7 +10,7 @@
  * L'abonnement à `sanction:applied` ferme aussi les incidents de signalement
  * ouverts contre le membre sanctionné.
  */
-import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Client, type Guild } from 'discord.js';
+import { EmbedBuilder, type Client } from 'discord.js';
 import type { SanctionAppliedEvent } from '@kotbo/core';
 import { kotboEventBus } from '@kotbo/core';
 import prisma from '../../utils/db.js';
@@ -146,35 +146,6 @@ export async function publishModlogEntry(client: Client, event: Pick<SanctionApp
   if (reason) embed.addFields({ name: m.mtr_modlog_reason({}, { locale }), value: reason });
 
   await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
-}
-
-/**
- * Crée en un clic un salon en lecture seule pour le modlog ou le récap : seul
- * Kotbo y écrit, tout le monde le lit.
- */
-export async function createReadOnlyChannel(guild: Guild): Promise<string> {
-  const locale = await resolveGuildLocale(guild.id, guild.preferredLocale);
-  const me = guild.members.me ?? (await guild.members.fetchMe());
-  const channel = await guild.channels.create({
-    name: m.mtr_channel_name({}, { locale }),
-    type: ChannelType.GuildText,
-    topic: m.mtr_channel_topic({}, { locale }),
-    permissionOverwrites: [
-      {
-        id: guild.roles.everyone.id,
-        deny: [
-          PermissionFlagsBits.SendMessages,
-          PermissionFlagsBits.SendMessagesInThreads,
-          PermissionFlagsBits.CreatePublicThreads,
-          PermissionFlagsBits.CreatePrivateThreads,
-          PermissionFlagsBits.AddReactions,
-        ],
-      },
-      { id: me.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks] },
-    ],
-    reason: 'Kotbo : salon de transparence de la modération',
-  });
-  return channel.id;
 }
 
 /** Modlog public et fermeture des incidents de signalement à chaque sanction. */

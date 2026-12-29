@@ -56,7 +56,7 @@ pub struct ShownSettings<'a> {
     pub updated_at: String,
 }
 
-pub(super) fn shown_settings(settings: &settings::Model) -> ShownSettings<'_> {
+pub(crate) fn shown_settings(settings: &settings::Model) -> ShownSettings<'_> {
     ShownSettings {
         guild_id: &settings.guild_id,
         arrivals: Arrivals::of(settings),

@@ -11,7 +11,7 @@ use runique::{
 use super::{NEW, Said, answer, named, own_address};
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    communication::answers::{ask_bot, written_by},
+    communication::answers::written_by,
     visit::member_visit::{OwnVisit, Visit},
 };
 use guild_analytics::{
@@ -126,8 +126,13 @@ pub async fn act_on_report(
     }
     let written = match check_action(&request).await {
         Ok(()) if deed == "test" => {
-            let path = format!("/analytics/reports/{}/test", urlencoding::encode(id));
-            ask_bot(&visit, Method::POST, &path, &json!({})).await
+            let schedule = path_with("id", id)?;
+            written_by(report_schedules::sent_report::send(
+                visit.engine(),
+                own_address(&visit),
+                schedule,
+            ))
+            .await
         }
         Ok(()) if deed == "delete" => {
             let schedule = path_with("id", id)?;

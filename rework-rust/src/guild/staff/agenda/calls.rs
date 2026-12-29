@@ -1,12 +1,10 @@
-//! `/api/dashboard/guilds/{guild_id}/calls`: the calls the staff planned.
-//!
-//! Planning, changing and canceling a call stay with the bot: it opens the
-//! voice channel and invites on Discord.
+//! `/api/dashboard/guilds/{guild_id}/calls`: the calls the staff planned, as they are
+//! read.
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use base_web::response::Failure;
-use entities_team::{staff_call as call, staff_call_invitee as invitee};
+use entities_team::{staff_call as call, staff_call_invitee as invitee, staff_member};
 use guild_core::{
     access::InGuild,
     network::data_server,
@@ -20,11 +18,32 @@ struct CallsAnswer<'a> {
 }
 
 #[derive(Serialize)]
-struct CallInFull<'a> {
+pub(super) struct CallInFull<'a> {
     #[serde(flatten)]
     call: Call<'a>,
     creator: Option<StaffMember<'a>>,
     invitees: Vec<InvitedMember<'a>>,
+}
+
+impl<'a> CallInFull<'a> {
+    pub(super) fn of(
+        call: &'a call::Model,
+        invited: impl IntoIterator<Item = &'a invitee::Model>,
+        staff: &'a HashMap<String, staff_member::Model>,
+    ) -> Self {
+        let known = |id: &str| staff.get(id).map(StaffMember::from);
+        Self {
+            call: call.into(),
+            creator: known(&call.creator_id),
+            invitees: invited
+                .into_iter()
+                .map(|invitee| InvitedMember {
+                    invitee: invitee.into(),
+                    staff_member: known(&invitee.staff_user_id),
+                })
+                .collect(),
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -60,23 +79,12 @@ pub async fn read(
     );
     let staff = staff_by_id(db, people).await?;
 
-    let known = |id: &str| staff.get(id).map(StaffMember::from);
     let mut invitees = by_owner(&invitees, |invitee| &invitee.call_id);
     let calls = calls
         .iter()
         .map(|call| {
             let invited = invitees.remove(call.id.as_str()).unwrap_or_default();
-            CallInFull {
-                call: call.into(),
-                creator: known(&call.creator_id),
-                invitees: invited
-                    .into_iter()
-                    .map(|invitee| InvitedMember {
-                        invitee: invitee.into(),
-                        staff_member: known(&invitee.staff_user_id),
-                    })
-                    .collect(),
-            }
+            CallInFull::of(call, invited, &staff)
         })
         .collect();
     Ok(Json(CallsAnswer { calls }).into_response())

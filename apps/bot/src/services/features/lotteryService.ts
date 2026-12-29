@@ -25,13 +25,10 @@ import {
 import type { Prisma } from '@prisma/client';
 import {
   LOTTERY_PAYOUT_MAX_ATTEMPTS,
-  drawLotteryReplacement,
   drawLotteryWinners,
   lotteryMemberLimitReached,
-  lotteryPublishBlocker,
   lotteryRoleAllowed,
   lotteryPurchaseBlocker,
-  lotteryRerollExcluded,
   lotteryWinChance,
   readStoredLotteryAppearance,
   readStoredLotteryOffers,
@@ -312,7 +309,7 @@ async function messageFor(lottery: LotteryRow, locale: BotLocale) {
 }
 
 /** Remet le message d'une loterie à son état en base (titre modifié, tirage, annulation). */
-export async function refreshLotteryMessage(client: Client, lotteryId: string): Promise<void> {
+async function refreshLotteryMessage(client: Client, lotteryId: string): Promise<void> {
   const lottery = await prisma.lottery.findUnique({ where: { id: lotteryId } });
   if (!lottery?.messageId) return;
 
@@ -357,7 +354,7 @@ export async function syncLotteryEvent(client: Client, lotteryId: string): Promi
 }
 
 /** Sans attendre : Discord limite fort les événements, l'action du staff n'a pas à patienter. */
-export function queueLotteryEventSync(client: Client, lotteryId: string): void {
+function queueLotteryEventSync(client: Client, lotteryId: string): void {
   syncLotteryEvent(client, lotteryId).catch((error: unknown) => {
     logger.warn('Lottery', `Événement Discord de la loterie ${lotteryId} non mis à jour:`, error);
   });
@@ -379,49 +376,6 @@ function scheduleLotteryRefresh(client: Client, lotteryId: string): void {
 }
 
 export type PublishLotteryResult = { ok: true } | { ok: false; reason: LotteryPublishBlocker | 'NOT_DRAFT' | 'CHANNEL_UNAVAILABLE' };
-
-/**
- * Publie un brouillon : pose le message dans le salon, puis passe la loterie à l'état
- * ouvert. Le passage est conditionné au brouillon : deux clics sur « Publier » ne
- * posent qu'un message, le second est retiré.
- */
-export async function publishLottery(client: Client, lotteryId: string): Promise<PublishLotteryResult> {
-  const lottery = await prisma.lottery.findUnique({ where: { id: lotteryId } });
-  if (!lottery || lottery.status !== 'DRAFT') return { ok: false, reason: 'NOT_DRAFT' };
-
-  const blocker = lotteryPublishBlocker({
-    channelId: lottery.channelId,
-    offers: readStoredLotteryOffers(lottery.offers),
-    prizes: readStoredLotteryPrizes(lottery.prizes),
-    endsAt: lottery.endsAt,
-  }, new Date());
-  if (blocker) return { ok: false, reason: blocker };
-
-  const channel = await fetchGuildChannel(client, lottery.guildId, lottery.channelId);
-  if (!channel?.isTextBased() || !channel.isSendable()) return { ok: false, reason: 'CHANNEL_UNAVAILABLE' };
-
-  const locale = await resolveGuildLocale(lottery.guildId);
-  // Le message est construit comme ouvert : c'est l'état qu'il aura une fois envoyé.
-  const message = await channel.send({ ...(await messageFor({ ...lottery, status: 'OPEN' }, locale)), allowedMentions: { parse: [] } })
-    .catch((error: unknown) => {
-      logger.error('Lottery', `Publication de la loterie ${lottery.id} impossible:`, error);
-      return null;
-    });
-  if (!message) return { ok: false, reason: 'CHANNEL_UNAVAILABLE' };
-
-  const opened = await prisma.lottery.updateMany({
-    where: { id: lottery.id, status: 'DRAFT' },
-    data: { status: 'OPEN', messageId: message.id, openedAt: new Date() },
-  });
-  if (opened.count === 0) {
-    await message.delete().catch(() => null);
-    return { ok: false, reason: 'NOT_DRAFT' };
-  }
-
-  queueLotteryEventSync(client, lottery.id);
-  logger.info('Lottery', `Loterie ${lottery.id} publiée sur ${lottery.guildId}.`);
-  return { ok: true };
-}
 
 type PurchaseRefusal =
   | 'closed'
@@ -825,7 +779,7 @@ async function acceptRequest(lottery: LotteryRow, request: { id: string; userId:
  * demande ne passe qu'une fois de l'attente à la décision ; le membre est prévenu, le
  * message du salon des demandes perd ses boutons et le compteur de la loterie suit.
  */
-export async function decideLotteryRequest(
+async function decideLotteryRequest(
   client: Client,
   lotteryId: string,
   requestId: string,
@@ -926,7 +880,7 @@ async function absentParticipants(client: Client, lottery: { id: string; guildId
  * condition sur l'état ouvert verrouille la ligne, un achat en cours attend donc sa fin
  * et se trouve refusé. Renvoie `false` quand la loterie n'était plus ouverte.
  */
-export async function drawLottery(client: Client, lotteryId: string, random: () => number = secureRandom): Promise<boolean> {
+async function drawLottery(client: Client, lotteryId: string, random: () => number = secureRandom): Promise<boolean> {
   const target = await prisma.lottery.findUnique({ where: { id: lotteryId }, select: { id: true, guildId: true, status: true } });
   if (!target || target.status !== 'OPEN') return false;
   // Présence lue avant la transaction : elle interroge Discord. Un membre qui achète
@@ -1045,6 +999,18 @@ async function announceLotteryResults(client: Client, lotteryId: string): Promis
   });
 }
 
+/** Pose la roue sur des résultats que le serveur Rust a déjà publiés : le texte, lui, ne change pas. */
+export async function addWheelToResults(client: Client, guildId: string, lotteryId: string, channelId: string, messageId: string): Promise<void> {
+  const lottery = await prisma.lottery.findUnique({ where: { id: lotteryId } });
+  if (!lottery?.wheelAnimation || lottery.guildId !== guildId) return;
+  const winner = await prisma.lotteryWinner.findFirst({ where: { lotteryId }, orderBy: { rank: 'asc' } });
+  if (!winner) return;
+  const wheel = await wheelAttachment(client, lottery, winner.userId, await resolveGuildLocale(lottery.guildId));
+  const channel = wheel ? await fetchGuildChannel(client, lottery.guildId, channelId) : null;
+  if (!wheel || !channel?.isTextBased()) return;
+  await channel.messages.edit(messageId, { files: [wheel] });
+}
+
 /**
  * Marque un lot remis, sous condition : `false` quand un autre passage l'a déjà fait, ou
  * quand un nouveau tirage a donné le rang à un autre membre entre-temps.
@@ -1145,88 +1111,7 @@ async function retryPendingPrizes(client: Client): Promise<void> {
   }
 }
 
-/**
- * Relance la remise des lots en attente d'une loterie, reprises remises à zéro : le staff
- * a pu corriger ce qui bloquait (rôle replacé sous celui du bot). Renvoie le nombre de
- * lots toujours en attente, lots libres exclus.
- */
-export async function retryLotteryPrizes(client: Client, lotteryId: string): Promise<number> {
-  const where = { lotteryId, paidAt: null, prizeKind: { not: 'CUSTOM' } };
-  await prisma.lotteryWinner.updateMany({ where, data: { attempts: 0, failure: null } });
-  for (const winner of await prisma.lotteryWinner.findMany({ where })) await settleWinner(client, winner);
-  return prisma.lotteryWinner.count({ where });
-}
-
 export type LotteryRerollResult = 'rerolled' | 'not_pending' | 'no_candidate';
-
-/**
- * Nouveau tirage pour le seul rang d'un gagnant dont le lot n'est pas remis (parti du
- * serveur, lot libre jamais réclamé). Les autres rangs gardent leur gagnant : eux, les
- * gagnants déjà remplacés et les membres qui ne sont plus là sont écartés.
- */
-export async function rerollLotteryWinner(
-  client: Client,
-  lotteryId: string,
-  winnerId: string,
-  random: () => number = secureRandom,
-): Promise<LotteryRerollResult> {
-  const current = await prisma.lotteryWinner.findFirst({ where: { id: winnerId, lotteryId, paidAt: null }, select: { guildId: true } });
-  if (!current) return 'not_pending';
-  const absent = await absentParticipants(client, { id: lotteryId, guildId: current.guildId });
-
-  const result = await prisma.$transaction(async (tx): Promise<LotteryRerollResult> => {
-    // Verrou de la loterie : deux nouveaux tirages simultanés ne désignent pas le même membre.
-    const locked = await tx.lottery.updateMany({ where: { id: lotteryId, status: 'DRAWN' }, data: { updatedAt: new Date() } });
-    if (locked.count === 0) return 'not_pending';
-
-    const winners = await tx.lotteryWinner.findMany({
-      where: { lotteryId },
-      select: { id: true, userId: true, replacedUserIds: true, paidAt: true },
-    });
-    const winner = winners.find((other) => other.id === winnerId);
-    if (!winner || winner.paidAt) return 'not_pending';
-
-    const entries = await tx.lotteryEntry.findMany({
-      where: { lotteryId, tickets: { gt: 0 } },
-      orderBy: { createdAt: 'asc' },
-      select: { userId: true, tickets: true },
-    });
-    const userId = drawLotteryReplacement(entries, new Set([...lotteryRerollExcluded(winners), ...absent]), random);
-    if (!userId) return 'no_candidate';
-
-    await tx.lotteryWinner.update({
-      where: { id: winnerId },
-      data: { userId, replacedUserIds: { push: winner.userId }, attempts: 0, failure: null, attemptedAt: new Date() },
-    });
-    return 'rerolled';
-  });
-  if (result !== 'rerolled') return result;
-
-  const winner = await prisma.lotteryWinner.findUniqueOrThrow({ where: { id: winnerId } });
-  logger.info('Lottery', `Rang ${winner.rank} de la loterie ${lotteryId} tiré à nouveau.`);
-  if (winner.prizeKind !== 'CUSTOM') await settleWinner(client, winner);
-  await refreshLotteryMessage(client, lotteryId);
-  await announceReplacement(client, winner);
-  await publishWinners(lotteryId, [winner]).catch((error: unknown) => {
-    logger.warn('Lottery', `Nouveau gagnant de la loterie ${lotteryId} non transmis aux workflows:`, error);
-  });
-  return 'rerolled';
-}
-
-/** Nouveau gagnant d'un rang, en réponse au message de la loterie. */
-async function announceReplacement(client: Client, winner: WinnerRow): Promise<void> {
-  const lottery = await prisma.lottery.findUnique({ where: { id: winner.lotteryId } });
-  if (!lottery) return;
-  const channel = await sendableLotteryChannel(client, lottery);
-  if (!channel) return;
-
-  const locale = await resolveGuildLocale(lottery.guildId);
-  const labels = await labelsFor(lottery.guildId, itemIdsOf([], readStoredLotteryPrizes([winner.prize])));
-  const content = [m.lottery_reroll_announce({ title: lottery.title }, { locale }), resultLine(winner, labels, locale)].join('\n');
-  await channel.send({ content, ...lotteryReply(lottery, [winner.userId]) }).catch((error: unknown) => {
-    logger.warn('Lottery', `Annonce du nouveau gagnant de la loterie ${lottery.id} impossible:`, error);
-  });
-}
 
 /** Tirage des loteries échues, puis reprise des lots en attente. Appelé chaque minute. */
 export async function runLotteryCycle(client: Client): Promise<void> {
@@ -1247,64 +1132,3 @@ export async function runLotteryCycle(client: Client): Promise<void> {
   await retryPendingPrizes(client);
 }
 
-/**
- * Rend un achat à son auteur, dans la transaction qui le marque remboursé. Un ticket
- * gratuit n'a rien à rendre ; un billet libre, payé hors de Discord, reste au staff.
- */
-async function refundPurchase(purchase: { id: string; guildId: string; userId: string; offer: Prisma.JsonValue }): Promise<boolean> {
-  const [offer] = readStoredLotteryOffers([purchase.offer]);
-  if (!offer || offer.kind === 'CUSTOM') return false;
-  const markRefunded = (db: Prisma.TransactionClient) =>
-    db.lotteryPurchase.updateMany({ where: { id: purchase.id, refundedAt: null }, data: { refundedAt: new Date() } });
-  if (offer.kind === 'FREE') return (await markRefunded(prisma)).count > 0;
-  const profile = await getOrCreateRpgProfile(purchase.guildId, purchase.userId);
-
-  return prisma.$transaction(async (tx) => {
-    const marked = await markRefunded(tx);
-    if (marked.count === 0) return false;
-    await lockRpgProfile(tx, profile.id);
-    if (offer.kind === 'COINS') {
-      await tx.rpgProfile.update({ where: { id: profile.id }, data: { balance: { increment: offer.coins } } });
-    } else {
-      await addInventoryQuantity(tx, profile.id, offer.itemId, offer.quantity);
-    }
-    return true;
-  });
-}
-
-/**
- * Annule une loterie ouverte et rembourse chaque achat. Un achat qui ne peut être rendu
- * (objet supprimé depuis, billet libre payé hors de Discord) reste non remboursé et
- * compté : la page le signale au staff.
- */
-export async function cancelLottery(client: Client, lotteryId: string): Promise<{ cancelled: boolean; refunded: number; failed: number }> {
-  const cancelled = await prisma.lottery.updateMany({
-    where: { id: lotteryId, status: 'OPEN' },
-    data: { status: 'CANCELLED', cancelledAt: new Date() },
-  });
-  if (cancelled.count === 0) return { cancelled: false, refunded: 0, failed: 0 };
-  queueLotteryEventSync(client, lotteryId);
-  await closePendingRequests(prisma, lotteryId);
-
-  const purchases = await prisma.lotteryPurchase.findMany({
-    where: { lotteryId, refundedAt: null, status: 'PAID' },
-    select: { id: true, guildId: true, userId: true, offer: true },
-  });
-  let refunded = 0;
-  let failed = 0;
-  for (const purchase of purchases) {
-    const ok = await refundPurchase(purchase).catch((error: unknown) => {
-      logger.error('Lottery', `Remboursement de l'achat ${purchase.id} (loterie ${lotteryId}) impossible:`, error);
-      return false;
-    });
-    if (ok) refunded += 1;
-    else failed += 1;
-  }
-
-  await refreshLotteryMessage(client, lotteryId);
-  await expireRequestNotices(client, lotteryId).catch((error: unknown) => {
-    logger.warn('Lottery', `Demandes closes de la loterie ${lotteryId} non mises à jour:`, error);
-  });
-  logger.info('Lottery', `Loterie ${lotteryId} annulée : ${refunded} achats remboursés, ${failed} en échec.`);
-  return { cancelled: true, refunded, failed };
-}

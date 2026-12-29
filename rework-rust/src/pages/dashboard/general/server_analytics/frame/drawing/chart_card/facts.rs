@@ -68,7 +68,7 @@ impl Card<'_> {
                 format!(
                     "{}/notes/{}/delete",
                     self.here,
-                    urlencoding::encode(&note.id)
+                    runique::urlencoding::encode(&note.id)
                 )
             }),
         });

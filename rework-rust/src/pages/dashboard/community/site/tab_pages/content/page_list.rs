@@ -1,8 +1,8 @@
 //! The pages, in the order of the menu.
 use std::collections::HashMap;
 
-use chrono::{DateTime, Utc};
-use chrono_tz::Tz;
+use runique::chrono::{DateTime, Utc};
+use runique::chrono_tz::Tz;
 use runique::prelude::Serialize;
 
 use super::Asked;

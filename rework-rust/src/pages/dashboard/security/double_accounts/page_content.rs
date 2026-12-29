@@ -20,11 +20,13 @@ use dashboard_frame::{
     },
 };
 use forms_settings_cards::CardSettings;
+use guild_core::access::Own;
+use guild_members::double_accounts::evidence::suspects;
 use guild_message_logs as message_logs;
 use page_discord_logs::automod_triggers::{self, AutomodTriggers};
 use page_regulation::{arrival::Lists, identity::Identity};
 use tools::{
-    answers::route_answers::read_answer,
+    answers::route_answers::{read_answer, read_long_answer},
     figures::measures::CountedTab,
     forms::htmx_forms::leaving_for,
     page::page_links::link_to,
@@ -99,7 +101,7 @@ pub(super) fn show(
     Box::pin(async move {
         let (shell, suspects, telemetry) = tokio::join!(
             page_frame::load_asked(engine, &visit.member, PATH, &request.headers),
-            visit.ask_bot::<Suspects>("/detections"),
+            read_long_answer::<Suspects>(suspects::read(visit.engine(), Own(visit.member.clone()))),
             read_answer::<Telemetry>(message_logs::read_state(
                 visit.engine(),
                 visit.member.clone()

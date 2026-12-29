@@ -5,6 +5,7 @@ use runique::prelude::*;
 use super::PATH;
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
+use guild_raid_protection::role_hierarchy::{self, Hierarchy, Missing, Reason};
 use tools::{
     page::page_links::link_to,
     writing::{
@@ -26,69 +27,14 @@ const TEXTS: &[&str] = &[
     "rhx_title",
 ];
 
-#[derive(Deserialize)]
-struct Answer {
-    hierarchy: Option<Hierarchy>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Hierarchy {
-    bot: Option<BotRole>,
-    missing: Missing,
-    blocked: Vec<Blocked>,
-    unsanctionable_members: u64,
-    /// Whether the bot knows every member of the server.
-    members_complete: bool,
-}
-
-/// The highest role of the bot.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct BotRole {
-    role_name: String,
-}
-
-/// The permissions the bot lacks.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Missing {
-    manage_roles: bool,
-    ban: bool,
-    kick: bool,
-    timeout: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Blocked {
-    name: String,
-    color: u32,
-    member_count: u64,
-    reasons: Vec<Reason>,
-    blocks_sanctions: bool,
-}
-
-#[derive(Clone, Copy, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum Reason {
-    AboveBot,
-    BotTopRole,
-    BotManaged,
-    Booster,
-    Integration,
-}
-
-impl Reason {
-    fn text(self) -> String {
-        text(match self {
-            Self::AboveBot => "rhx_reason_above_bot",
-            Self::BotTopRole => "rhx_reason_bot_top_role",
-            Self::BotManaged => "rhx_reason_bot_managed",
-            Self::Booster => "rhx_reason_booster",
-            Self::Integration => "rhx_reason_integration",
-        })
-    }
+fn reason_text(reason: Reason) -> String {
+    text(match reason {
+        Reason::AboveBot => "rhx_reason_above_bot",
+        Reason::BotTopRole => "rhx_reason_bot_top_role",
+        Reason::BotManaged => "rhx_reason_bot_managed",
+        Reason::Booster => "rhx_reason_booster",
+        Reason::Integration => "rhx_reason_integration",
+    })
 }
 
 #[derive(Serialize)]
@@ -115,16 +61,19 @@ struct ShownRole {
 struct RoleHierarchyPart {
     address: String,
     shown: Option<ShownHierarchy>,
-    /// Why there is nothing to show, when the bot says it.
+    /// Why there is nothing to show.
     failure: Option<String>,
     text: &'static Texts,
 }
 
 pub async fn role_hierarchy(visit: Visit) -> Result<Response, Failure> {
-    let path = "/raid-protection/hierarchy";
-    let (hierarchy, failure) = match visit.ask_bot_to_work_or_say::<Answer>(path).await {
-        Ok(answer) => (answer.hierarchy, None),
-        Err(why) => (None, Some(why)),
+    let read = role_hierarchy::of_server(&visit.engine().db, &visit.member).await;
+    let (hierarchy, failure) = match read {
+        Ok(hierarchy) => (Some(hierarchy), None),
+        Err(why) => {
+            let why = why.said().unwrap_or_else(|| text("rhx_load_failed"));
+            (None, Some(why))
+        }
     };
     let part = RoleHierarchyPart {
         address: link_to(visit.guild_id(), &format!("{PATH}/hierarchy")),
@@ -145,13 +94,13 @@ fn shown_hierarchy(hierarchy: Hierarchy) -> ShownHierarchy {
         format!(
             "{} {}",
             text_with("rhx_bot_role", &[("role", &bot.role_name)]),
-            told(reach, hierarchy.unsanctionable_members),
+            told(reach, hierarchy.unsanctionable_members.to_string()),
         )
     });
     let blocked = hierarchy.blocked.into_iter().map(|role| ShownRole {
         color: (role.color != 0).then(|| format!("#{:06x}", role.color)),
-        members: told("rhx_members", role.member_count),
-        reasons: role.reasons.into_iter().map(Reason::text).collect(),
+        members: told("rhx_members", role.member_count.to_string()),
+        reasons: role.reasons.into_iter().map(reason_text).collect(),
         blocks_sanctions: role.blocks_sanctions,
         name: role.name,
     });
@@ -176,6 +125,6 @@ fn missing_text(missing: &Missing) -> Option<String> {
     (!names.is_empty()).then(|| text_with("rhx_missing_desc", &[("perms", &names.join(", "))]))
 }
 
-fn told(name: &str, count: u64) -> String {
-    text_with(name, &[("count", &count.to_string())])
+fn told(name: &str, count: String) -> String {
+    text_with(name, &[("count", &count)])
 }

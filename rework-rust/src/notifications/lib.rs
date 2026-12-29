@@ -1,16 +1,20 @@
 //! `/api/dashboard/notifications`: the member's inbox, all servers together.
 //! They only ever reach their own notifications.
 mod answers;
+mod direct_message;
+mod inbox;
+pub mod kinds;
 pub mod preferences;
+mod queue;
 mod routes;
 pub mod sending;
 
 pub use answers::{NotificationsAnswer, ShownNotification, UpdatedAnswer};
 pub use routes::routes;
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::Condition;
 use runique::translation::t;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use base_auth::signed_in::SignedIn;
 use base_database::db::now;

@@ -102,7 +102,7 @@ async fn preset_in(request: &Page) -> Result<Map<String, Value>, Failure> {
     }
 }
 
-/// What the page reads, or its answer when the bot gives none: nothing can then
+/// What the page reads, or its answer when it can't be read: nothing can then
 /// be compared with what is saved.
 pub(super) async fn loaded_with_answer(
     engine: &AEngine,

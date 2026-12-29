@@ -2,17 +2,20 @@
 use runique::{
     axum::extract::rejection::QueryRejection,
     http::request::Request as Page,
-    prelude::{serde_json::json, *},
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
 
 use super::{tab::show_page_again, told};
 use crate::{Asked, Tab};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_core::access::Own;
-use guild_prestige::{formulaires::MemberPoints, inactivity_decay};
+use guild_prestige::{formulaires::MemberPoints, inactivity_decay, member_points};
 use tools::{
-    answers::route_answers::read_answer,
+    answers::route_answers::{path_with, read_answer, read_answer_or_why},
     forms::htmx_forms::{refused, why_refused},
     writing::translated_texts::{text, text_with},
 };
@@ -68,8 +71,13 @@ pub async fn adjust_points(
     if !form.reason().is_empty() {
         body["reason"] = json!(form.reason());
     }
-    let path = format!("/ranked/members/{}/adjust", urlencoding::encode(&member));
-    if let Err(refusal) = visit.send_to_bot(Method::POST, &path, &body).await {
+    let adjusted = read_answer_or_why::<Value>(async {
+        let (engine, own) = (visit.engine(), Own(visit.member.clone()));
+        let path = path_with("user_id", &member)?;
+        member_points::adjust(engine, own, path, JsonBody(body)).await
+    })
+    .await;
+    if let Err(refusal) = adjusted {
         return Ok(refused(&request, told(refusal), &here).await);
     }
     let said = text("prg_member_adjusted");

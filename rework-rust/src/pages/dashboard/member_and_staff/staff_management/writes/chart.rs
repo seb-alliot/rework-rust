@@ -15,15 +15,12 @@ use crate::staff_management::{
 };
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    staff::answers::{answer_of_write, by_bot, named, sent_form_and_values},
-    visit::{
-        member_visit::{OwnVisit, Visit},
-        opened_page::OpenedPage,
-    },
+    staff::answers::{answer_of_write, named, sent_form_and_values},
+    visit::{member_visit::Visit, opened_page::OpenedPage},
 };
 use guild_staff::{
     formulaires::{ChartDrawing, DrawnPole, StaffMove},
-    organisation::{organisation_chart, organisation_schema},
+    organisation::{organisation_chart, organisation_schema, pole_changes},
 };
 use tools::{
     answers::route_answers::read_answer,
@@ -62,7 +59,7 @@ pub async fn move_grade(
 /// `POST /staff-management/poles/{pole_id}/move`.
 pub async fn move_pole(
     Extension(engine): Extension<AEngine>,
-    OwnVisit(visit): OwnVisit,
+    visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     let done: Result<Done, Failure> = async {
@@ -87,7 +84,7 @@ pub async fn move_pole(
 /// `POST /staff-management/members/{user_id}/move`: to another grade of the chart.
 pub async fn move_member(
     Extension(engine): Extension<AEngine>,
-    OwnVisit(visit): OwnVisit,
+    visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     let done: Result<Done, Failure> = async {
@@ -143,7 +140,7 @@ async fn save_canvas(visit: &Visit, request: &Page) -> Result<(), Failure> {
 /// `POST /staff-management/canvas/poles`: a pole made from the drawing.
 pub async fn add_drawn_pole(
     Extension(engine): Extension<AEngine>,
-    OwnVisit(visit): OwnVisit,
+    visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     let done: Result<Done, Failure> = async {
@@ -152,7 +149,9 @@ pub async fn add_drawn_pole(
         for unset in ["description", "icon", "discordRoleId", "responsableUserId"] {
             body.insert(unset.into(), Value::Null);
         }
-        by_bot(&visit, Method::POST, "/staff/hierarchies", body).await?;
+        let member = visit.member.clone();
+        let body = JsonBody(Value::Object(body));
+        answer_of_write(pole_changes::add(visit.engine(), member, body)).await?;
         Ok(Done::quietly())
     }
     .await;

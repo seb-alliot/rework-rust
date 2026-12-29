@@ -82,6 +82,18 @@ pub fn is_from_dashboard(headers: &http::HeaderMap) -> bool {
                 .is_ok_and(|url| matches!(url.host_str(), Some("localhost" | "127.0.0.1")))
 }
 
+/// Whether a page read this, with `fetch`: a tool that copies rankings in bulk
+/// sends neither header, nor does the address opened by hand. They can be
+/// forged, so this only stops the simple ones.
+pub fn is_read_by_a_page(headers: &http::HeaderMap) -> bool {
+    let sent = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
+    if sent("sec-fetch-mode") == Some("navigate") {
+        return false;
+    }
+    matches!(sent("sec-fetch-site"), Some("same-origin" | "same-site"))
+        || sent("origin").is_some_and(|origin| !origin.is_empty())
+}
+
 /// Reads a field so that a `null` isn't taken for a missing one.
 pub fn keep_sent_null<'de, D: Deserializer<'de>>(field: D) -> Result<Option<Value>, D::Error> {
     Value::deserialize(field).map(Some)

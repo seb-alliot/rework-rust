@@ -1,5 +1,5 @@
 //! The tournaments of the server, the running ones first.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

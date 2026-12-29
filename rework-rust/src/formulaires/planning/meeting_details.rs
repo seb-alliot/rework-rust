@@ -1,6 +1,6 @@
 //! `POST /dashboard/{guild_id}/planning/new/meeting` and
 //! `POST /dashboard/{guild_id}/planning/meetings/{item_id}`: a meeting, new or changed.
-use chrono::NaiveDateTime;
+use runique::chrono::NaiveDateTime;
 use runique::prelude::{
     serde_json::{Value, json},
     *,

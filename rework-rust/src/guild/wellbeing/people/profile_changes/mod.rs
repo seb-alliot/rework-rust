@@ -2,6 +2,7 @@
 //! writes on a person. Never on oneself, and each note has its last day.
 mod person_notes;
 
+use runique::sea_orm::{ActiveValue::Unchanged, DerivePartialModel};
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -10,7 +11,6 @@ use runique::{
     },
     utils::aliases::ADb,
 };
-use sea_orm::{ActiveValue::Unchanged, DerivePartialModel};
 
 use crate::{Cell, formulaires::ProfileTags, refused, setup::customization::tags_of};
 use base_web::{request::JsonBody, response::Failure};
@@ -19,11 +19,12 @@ use entities_support::wellbeing_profile as profile;
 use form_shared::sent_columns::checked;
 use guild_core::access::{InGuild, Own};
 
+pub(super) use person_notes::{SHORT_MONTHS, ShownPersonNote};
 pub use person_notes::{add_note, add_note_sent, extend_note, extend_note_sent, remove_note};
 
 #[derive(Deserialize)]
 pub struct PersonInPath {
-    subject_user_id: String,
+    pub(super) subject_user_id: String,
 }
 
 fn no_profile() -> Failure {
@@ -31,7 +32,7 @@ fn no_profile() -> Failure {
 }
 
 /// The cell, for someone of the team writing about someone else.
-async fn enter(db: &ADb, member: InGuild, subject_id: &str) -> Result<Cell, Failure> {
+pub(super) async fn enter(db: &ADb, member: InGuild, subject_id: &str) -> Result<Cell, Failure> {
     let cell = Cell::enter_as_team(db, member).await?;
     if !is_discord_id(subject_id) {
         return Err(no_profile());

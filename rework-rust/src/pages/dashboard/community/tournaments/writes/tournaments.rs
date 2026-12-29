@@ -9,7 +9,7 @@ use runique::{
 };
 
 use super::{
-    answer, answer_here, id_in, not_found, results::instant_of, tournament_path, unreadable,
+    answer, answer_here, id_in, named_in, not_found, results::instant_of, unreadable, who,
 };
 use crate::{
     Asked, detail_of, hand_layout,
@@ -17,17 +17,17 @@ use crate::{
 };
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    community::bot_deeds::{ask_bot, refused_by},
+    community::bot_deeds::{done_by, refused_by},
     visit::member_visit::{OwnVisit, Visit},
 };
 use form_shared::sent_columns::checked;
-use guild_core::access::Own;
 use guild_tournaments::{
-    drafts,
+    changes, drafts,
     formulaires::{StartChoice, TournamentDetails},
+    running,
 };
 use tools::{
-    answers::route_answers::{path_with, read_answer_or_why},
+    answers::route_answers::read_answer_or_why,
     forms::htmx_forms::{check_action, check_token, why_refused},
 };
 
@@ -62,11 +62,7 @@ pub async fn save(
         form.body(request.prisme.checked_data().unwrap_or(&nothing), at)
     });
     let written = match changes {
-        Ok(changes) => {
-            let path = tournament_path(&id);
-            let changed = ask_bot(&visit, Method::PATCH, &path, &changes).await;
-            changed.map(drop)
-        }
+        Ok(sent) => save_over(&visit, &request, sent).await.map(drop),
         Err(failure) => Err(failure),
     };
     let said = "api_ok_tournament_update";
@@ -108,8 +104,9 @@ pub async fn start(
                 "live" if is_laid_out(&visit, &id).await => "order",
                 seeding => seeding,
             };
-            let path = format!("{}/start", tournament_path(&id));
-            ask_bot(&visit, Method::POST, &path, &json!({ "seeding": seeding })).await
+            let path = named_in(&request)?;
+            let sent = JsonBody(json!({ "seeding": seeding }));
+            done_by(running::start(visit.engine(), who(&visit), path, sent)).await
         }
         Err(form) => Err(why_refused(form.forms())),
     };
@@ -129,20 +126,28 @@ pub async fn change(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = id_in(&request)?;
-    let (deed, said) = match request.get_path("deed") {
-        Some("publish") => ("publish", "api_ok_tournament_publish"),
-        Some("reopen") => ("reopen", "api_ok_tournament_reopen"),
-        Some("cancel") => ("cancel", "api_ok_tournament_cancel"),
+    let path = named_in(&request)?;
+    let (here, member) = (visit.engine(), who(&visit));
+    let (written, said) = match request.get_path("deed") {
+        Some("publish") => (
+            done_by(running::publish(here, member, path)).await,
+            "api_ok_tournament_publish",
+        ),
+        Some("reopen") => (
+            done_by(running::reopen(here, member, path)).await,
+            "api_ok_tournament_reopen",
+        ),
+        Some("cancel") => (
+            done_by(running::cancel(here, member, path)).await,
+            "api_ok_tournament_cancel",
+        ),
         Some("delete") => {
-            let written = remove(&visit, &id).await;
-            let said = "api_ok_tournament_delete";
+            let written = done_by(running::remove(here, member, path)).await;
+            let (written, said) = (written.map(drop), "api_ok_tournament_delete");
             return answer(&engine, &visit, request, written, said, Asked::default()).await;
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    let path = format!("{}/{deed}", tournament_path(&id));
-    let written = ask_bot(&visit, Method::POST, &path, &json!({})).await;
     answer_here(&engine, &visit, request, written, said).await
 }
 
@@ -171,7 +176,19 @@ pub async fn reset_layout(
     answer_here(&engine, &visit, request, written, said).await
 }
 
-/// The bot takes every phase at once.
+/// `PATCH` of the API, with what `sent` changes.
+async fn save_over(visit: &Visit, request: &Page, sent: Value) -> Result<Value, Failure> {
+    let path = named_in(request)?;
+    done_by(changes::save(
+        visit.engine(),
+        who(visit),
+        path,
+        JsonBody(sent),
+    ))
+    .await
+}
+
+/// Every phase is sent at once.
 async fn save_layout(
     visit: &Visit,
     request: &Page,
@@ -196,30 +213,12 @@ async fn save_layout(
             Err(why) => return Ok(Err(Failure::refused(StatusCode::BAD_REQUEST, &why))),
         }
     };
-    Ok(ask_bot(
-        visit,
-        Method::PATCH,
-        &tournament_path(&id),
-        &json!({ "phases": phases }),
-    )
-    .await)
+    Ok(save_over(visit, request, json!({ "phases": phases })).await)
 }
 
 async fn create(visit: &Visit, tournament: Value) -> Result<Value, Failure> {
-    let member = Own(visit.member.clone());
-    let created = drafts::create(visit.engine(), member, JsonBody(tournament));
+    let created = drafts::create(visit.engine(), who(visit), JsonBody(tournament));
     read_answer_or_why::<Value>(created)
         .await
         .map_err(refused_by)
-}
-
-async fn remove(visit: &Visit, id: &str) -> Result<(), Failure> {
-    read_answer_or_why::<IgnoredAny>(async {
-        let named = path_with("tournament_id", id)?;
-        let sent = visit.request_with(Method::DELETE, &tournament_path(id), &json!({}));
-        drafts::remove(visit.engine(), Own(visit.member.clone()), named, sent).await
-    })
-    .await
-    .map(drop)
-    .map_err(refused_by)
 }

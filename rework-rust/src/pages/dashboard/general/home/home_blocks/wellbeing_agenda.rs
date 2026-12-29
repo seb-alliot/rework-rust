@@ -1,7 +1,7 @@
 //! « Mes échéances de suivi »: the follow-ups and the tasks of the next seven
 //! days the member has in the wellbeing cell, without a word of the cases. Shown
 //! to its members only, when something is due.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use dashboard_frame::{layout::page_frame::Overview, visit::member_visit::Visit};
@@ -77,7 +77,10 @@ impl Item {
         } else {
             ("clock", "wb_agenda_review")
         };
-        let case = format!("/wellbeing?case={}", urlencoding::encode(&self.case_id));
+        let case = format!(
+            "/wellbeing?case={}",
+            runique::urlencoding::encode(&self.case_id)
+        );
         Due {
             icon,
             label: text(label),

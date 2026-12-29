@@ -148,7 +148,7 @@ impl ReviewRow {
                 links.guild_id,
                 &format!(
                     "{PATH}/{}/{}",
-                    urlencoding::encode(&review.id),
+                    runique::urlencoding::encode(&review.id),
                     if links.deletes {
                         "delete"
                     } else {
@@ -173,7 +173,10 @@ impl ReviewRow {
             comment: review.comment.filter(|comment| !comment.is_empty()),
             ticket: link_to(
                 links.guild_id,
-                &format!("/tickets?ticket={}", urlencoding::encode(&review.ticket_id)),
+                &format!(
+                    "/tickets?ticket={}",
+                    runique::urlencoding::encode(&review.ticket_id)
+                ),
             ),
         }
     }

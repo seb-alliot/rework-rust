@@ -30,10 +30,10 @@ use dashboard_frame::{
     people::shown_members::MemberFiles,
     visit::member_visit::{Visit, render_page},
 };
-use guild_members::member_file::member_profile;
+use guild_members::member_file::{case, member_profile};
 use server_analytics_frame::drawing::member_curve;
 use tools::{
-    answers::route_answers::{path_with, query_in, read_answer},
+    answers::route_answers::{path_with, query_in, read_answer, read_long_answer_or_why},
     forms::htmx_forms::{is_from_htmx, leaving_for},
     page::page_links::link_to,
     writing::{
@@ -86,7 +86,7 @@ pub struct Asked {
 struct SheetPage {
     id: String,
     back: String,
-    /// `None` when the bot doesn't know them, or doesn't answer.
+    /// `None` when they aren't known, or can't be read.
     sheet: Option<Sheet>,
     /// Said in place of the sheet.
     why_not: String,
@@ -126,17 +126,22 @@ pub async fn member_sheet(
         .find(|id| asked.section.as_deref() == Some(*id))
         .unwrap_or(SUMMARY);
     let zone = visit.timezone(&engine).await?;
-    let (file_path, summary_path) = (
-        // The banner is asked for by the page once shown: see `Identity::banner_from`.
-        format!("{PATH}/{user_id}?banner=later"),
-        format!(
-            "{PATH}/{user_id}/summary?days=90&tz={}",
-            urlencoding::encode(zone.name())
-        ),
+    let summary_path = format!(
+        "{PATH}/{user_id}/summary?days=90&tz={}",
+        runique::urlencoding::encode(zone.name())
+    );
+    let file = case::read(
+        visit.engine(),
+        visit.member.clone(),
+        Path((visit.guild_id().to_string(), user_id.clone())),
+        // The page asks for the banner once shown: see `Identity::banner_from`.
+        Query(case::Asked {
+            banner: "later".to_string(),
+        }),
     );
     let (shell, file, answer) = tokio::join!(
         page_frame::load_asked(&engine, &visit.member, PATH, &request.headers),
-        visit.ask_bot_or_why::<CaseFile>(&file_path),
+        read_long_answer_or_why::<CaseFile>(file),
         read_answer::<activity::Answer>(async {
             member_profile::read_summary(
                 visit.engine(),

@@ -2,7 +2,7 @@
 use runique::{
     http::request::Request as Page,
     prelude::{
-        serde_json::{Map, json},
+        serde_json::{Value, json},
         *,
     },
     success,
@@ -10,9 +10,9 @@ use runique::{
 
 use super::here;
 use crate::{Asked, show};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    staff::answers::{answer_of_write, by_bot, encoded, named, sent_fields, sent_form_and_values},
+    staff::answers::{answer_of_write, named, sent_fields, sent_form_and_values},
     visit::member_visit::{OwnVisit, Visit},
 };
 use guild_core::access::Own;
@@ -21,6 +21,7 @@ use guild_wellbeing::{
     formulaires::{CellSettings, EmergencyReading},
 };
 use tools::{
+    answers::route_answers::path_with,
     forms::htmx_forms::{
         check_action, is_from_htmx, leaving_for, refused, saved_form, with_failure_message,
     },
@@ -57,7 +58,16 @@ pub async fn ask_access(
 ) -> Result<Response, Failure> {
     let asked = async {
         let (_, body) = sent_form_and_values::<EmergencyReading>(&request).await?;
-        by_bot(&visit, Method::POST, "/wellbeing/break-glass", body).await
+        answer_of_write(async {
+            let (engine, member) = (visit.engine(), Own(visit.member.clone()));
+            wellbeing::oversight::emergency_requests::ask(
+                engine,
+                member,
+                JsonBody(Value::Object(body)),
+            )
+            .await
+        })
+        .await
     };
     let done = match asked.await {
         Ok(answer) if answer["pending"] == true => Ok(text("toast_wb_break_glass_pending")),
@@ -71,12 +81,6 @@ pub async fn ask_access(
     page_after(&engine, &visit, request, done).await
 }
 
-/// Where the bot takes what is done with the access of the address.
-fn access_in_bot(request: &Page, deed: &str) -> String {
-    let access = encoded(request, "access_id");
-    format!("/wellbeing/break-glass/{access}/{deed}")
-}
-
 /// `POST /wellbeing/access/{access_id}/end`.
 pub async fn end_access(
     Extension(engine): Extension<AEngine>,
@@ -85,8 +89,12 @@ pub async fn end_access(
 ) -> Result<Response, Failure> {
     let ended = async {
         check_action(&request).await?;
-        let path = access_in_bot(&request, "end");
-        by_bot(&visit, Method::POST, &path, Map::new()).await
+        answer_of_write(async {
+            let access = path_with("log_id", &named(&request, "access_id"))?;
+            let (engine, member) = (visit.engine(), Own(visit.member.clone()));
+            wellbeing::oversight::emergency_requests::end(engine, member, access).await
+        })
+        .await
     };
     let done = ended.await.map(|_| text("toast_wb_bg_ended"));
     // Their own: the cases they were reading leave the page.
@@ -112,9 +120,13 @@ pub async fn decide_access(
     };
     let decided = async {
         check_action(&request).await?;
-        let body = Map::from_iter([("approve".to_owned(), json!(approve))]);
-        let path = access_in_bot(&request, "decide");
-        by_bot(&visit, Method::POST, &path, body).await
+        answer_of_write(async {
+            let access = path_with("log_id", &named(&request, "access_id"))?;
+            let body = JsonBody(json!({ "approve": approve }));
+            let (engine, member) = (visit.engine(), Own(visit.member.clone()));
+            wellbeing::oversight::emergency_requests::decide(engine, member, access, body).await
+        })
+        .await
     };
     let done = decided.await.map(|_| text("toast_wb_decided"));
     page_after(&engine, &visit, request, done).await
@@ -128,8 +140,11 @@ pub async fn cancel_dissolution(
 ) -> Result<Response, Failure> {
     let cancelled = async {
         check_action(&request).await?;
-        let path = "/wellbeing/dissolution/cancel";
-        by_bot(&visit, Method::POST, path, Map::new()).await
+        answer_of_write(async {
+            let (engine, member) = (visit.engine(), Own(visit.member.clone()));
+            wellbeing::setup::closing::cancel(engine, member).await
+        })
+        .await
     };
     let done = cancelled.await;
     let done = done.map(|_| text("toast_wb_dissolution_cancelled"));
@@ -165,7 +180,12 @@ pub async fn save_settings(
     let kept = async {
         let (form, mut body) = sent_form_and_values::<CellSettings>(&request).await?;
         form.completes(&mut body);
-        by_bot(&visit, Method::PUT, "/wellbeing/config", body).await
+        answer_of_write(async {
+            let (engine, member) = (visit.engine(), Own(visit.member.clone()));
+            wellbeing::setup::cell_settings::write(engine, member, JsonBody(Value::Object(body)))
+                .await
+        })
+        .await
     };
     let settings = format!("{}{}", here(&visit), query_of(&[("tab", "settings")]));
     let answer = match kept.await {

@@ -1,8 +1,8 @@
 //! The tab of the links.
 use std::borrow::Cow;
 
-use chrono::Utc;
-use chrono_tz::Tz;
+use runique::chrono::Utc;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

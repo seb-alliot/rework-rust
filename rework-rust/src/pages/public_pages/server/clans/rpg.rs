@@ -103,10 +103,8 @@ pub async fn quests_and_raid(
         Ok(request) => request,
         Err(answer) => return answer,
     };
-    let (parts, body) = request.into_parts();
-    let answer = rpg(&parts, &guild_id).await;
+    let answer = rpg(&engine, &guild_id).await;
     let page = RpgPage::of(guild_id, answer, asked.mode == SOLO);
-    let request = Request::from_parts(parts, body);
     rendered(request, TEMPLATE, "rpg", &page).await
 }
 

@@ -2,7 +2,7 @@
 //! decide, the member's day.
 mod member_day;
 
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::*;
 
 use super::{

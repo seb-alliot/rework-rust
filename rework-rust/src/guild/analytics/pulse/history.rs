@@ -1,10 +1,10 @@
 //! The scores of the past days, and the rank among the servers of the same size.
-use chrono::NaiveDate;
+use runique::chrono::NaiveDate;
+use runique::sea_orm::Condition;
 use runique::{
     prelude::{serde_json::Value, *},
     utils::aliases::ADb,
 };
-use sea_orm::Condition;
 
 use super::score_of_day::{Metrics, Scored};
 use crate::{

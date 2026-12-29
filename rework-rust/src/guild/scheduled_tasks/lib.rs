@@ -2,9 +2,12 @@
 //! bot to do at set times: empty a channel, export data, back up the server,
 //! post a message, run a giveaway, close or open a channel, boost the XP.
 //!
-//! Writing and running a task stay with the bot: it holds the timers.
+//! The bot holds the timers and does the tasks: it is told of each one written.
 pub mod formulaires;
 mod routes;
+mod sent_task;
+mod timer_cron;
+pub mod writes;
 
 pub use routes::routes;
 use runique::prelude::Serialize;

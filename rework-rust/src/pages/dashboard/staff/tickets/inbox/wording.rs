@@ -1,5 +1,5 @@
 //! How the inbox words a duration, a status or a date.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::DISCORD_IMAGES;

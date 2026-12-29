@@ -56,6 +56,13 @@ impl BotRights {
         bot.is_some_and(|bot| server.allows(&channel.id, bot, needed))
     }
 
+    /// Whether the bot's roles give it `needed` on the whole server; `None` when Discord
+    /// doesn't tell about the bot.
+    pub fn grants(&self, server: &Server, needed: u128) -> Option<bool> {
+        let bot = self.bot.as_deref().and_then(Option::as_ref);
+        bot.map(|bot| server.grants(bot, needed))
+    }
+
     /// Those of `needed` the bot lacks in the channel; none when Discord
     /// doesn't tell about the bot.
     pub fn lacks_in(

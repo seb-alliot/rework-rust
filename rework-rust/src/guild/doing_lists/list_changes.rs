@@ -1,9 +1,9 @@
 //! Changing a list, and removing it.
+use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     prelude::{serde_json::Value, *},
     translation::tf,
 };
-use sea_orm::ActiveValue::Unchanged;
 
 use super::{
     LONGEST_DESCRIPTION, ListInPath, answer_of, answer_ok,

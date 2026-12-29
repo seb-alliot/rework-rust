@@ -1,7 +1,7 @@
 //! The settings, and the seasons planned.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{
-    axum::{body::Body, extract::rejection::PathRejection, http},
+    axum::extract::rejection::PathRejection,
     http::request::Request as Page,
     prelude::{
         serde_json::{Map, Value, json},
@@ -12,7 +12,7 @@ use runique::{
 use super::{bad_request, show_page_again, told};
 use crate::{InPath, MODULE, PART, Tab, tab_in};
 use base_bot::relay::Refusal;
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_clans::{
@@ -22,7 +22,7 @@ use guild_clans::{
 use guild_core::{access::Own, modules::switch};
 use page_seasons::instant;
 use tools::{
-    answers::route_answers::read_answer_or_why,
+    answers::route_answers::{path_with, read_answer_or_why},
     forms::htmx_forms::{check_action, refused, why_refused},
     writing::translated_texts::text,
 };
@@ -66,18 +66,9 @@ pub async fn save(
 /// `PATCH /clans`: only what is sent changes.
 pub async fn change_settings(visit: &Visit, sent: Map<String, Value>) -> Result<(), Refusal> {
     read_answer_or_why::<Value>(async {
-        let mut request = http::Request::new(Body::from(Value::Object(sent).to_string()));
-        *request.method_mut() = Method::PATCH;
-        let json = HeaderValue::from_static("application/json");
-        request
-            .headers_mut()
-            .insert(http::header::CONTENT_TYPE, json);
-        Box::pin(settings::save_settings(
-            visit.engine(),
-            Own(visit.member.clone()),
-            request,
-        ))
-        .await
+        let own = Own(visit.member.clone());
+        let sent = JsonBody(Value::Object(sent));
+        Box::pin(settings::save_settings(visit.engine(), own, sent)).await
     })
     .await
     .map(|_| ())
@@ -162,15 +153,14 @@ pub async fn resume(
     check_action(&request).await?;
     // The button is over every tab: the address says which one.
     let tab = Tab::named(request.get_query("tab"));
-    let path = format!("/modules/{MODULE}");
-    let body = json!({ "status": "active" });
-    let answer = match visit.send_to_bot(Method::PUT, &path, &body).await {
-        Ok(answer) => answer,
-        Err(refusal) => {
-            let here = tab.address(visit.guild_id());
-            return Ok(refused(&request, told(refusal), &here).await);
-        }
+    let resumed = async {
+        let module = path_with("module_id", MODULE)?;
+        let body = JsonBody(json!({ "status": switch::ON }));
+        switch::switch_module(visit.engine(), visit.member.clone(), module, body).await
     };
-    switch::record_answer(&engine, &visit.member, answer).await?;
+    if let Err(refusal) = read_answer_or_why::<Value>(resumed).await {
+        let here = tab.address(visit.guild_id());
+        return Ok(refused(&request, told(refusal), &here).await);
+    }
     show_page_again(&engine, &visit, request, tab, PART, None).await
 }

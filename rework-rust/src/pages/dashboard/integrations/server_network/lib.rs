@@ -1,6 +1,5 @@
 //! `/dashboard/{guild_id}/network`: the servers that share their data under a
-//! main one. The bot reads the network, for the names Discord gives, and attaches a
-//! server, whose data it may merge; the rest is written here.
+//! main one. The bot attaches a server, whose data it may merge; the rest is written here.
 mod deeds;
 mod groups;
 mod routes;
@@ -16,9 +15,10 @@ use dashboard_frame::{
 };
 use deeds::{attach, create_network, remove, sync_group};
 use groups::{Answer, Content, Group, USUAL_SIZE};
-use guild_core::user::views::Reachable;
+use guild_core::{network::reading, user::views::Reachable};
 use teams::{change_grade, network_team};
 use tools::{
+    answers::route_answers::read_answer,
     forms::{
         form_choices::Choice,
         htmx_forms::{is_from_htmx, saying_also_for_information, with_failure_message},
@@ -64,8 +64,8 @@ const TEXTS: &[&str] = &[
 struct NetworkPage {
     address: String,
     description: String,
-    /// Why there is nothing to show: the bot keeps the network to the
-    /// administrators, or doesn't answer.
+    /// Why there is nothing to show: the network is kept to the administrators, or
+    /// couldn't be read.
     failure: Option<String>,
     content: Option<Content>,
     text: &'static Texts,
@@ -126,7 +126,7 @@ async fn load(
     let may_open = visit.member.access.can_manage_settings();
     let answer = async {
         if may_open {
-            visit.ask_bot::<Answer>("/billing/network").await
+            read_answer::<Answer>(reading::read(visit.engine(), visit.member.clone())).await
         } else {
             None
         }

@@ -16,7 +16,7 @@ use runique::prelude::{
     serde_json::{Value, json},
     *,
 };
-use sea_orm::{ActiveValue::Unchanged, IntoActiveModel, TransactionTrait};
+use runique::sea_orm::{ActiveValue::Unchanged, IntoActiveModel, TransactionTrait};
 
 use super::{
     difficulty_scale::{DIFFICULTIES, Move, PRICE, RESPAWN, STATISTICS, USUAL, known},

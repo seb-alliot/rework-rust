@@ -1,6 +1,4 @@
-//! What the page changes. The bot launches, draws and deletes the contests, and saves
-//! the settings, which rewrite the announcements already on Discord; the templates and
-//! the saved settings are written here.
+//! What the page changes. The rules are in `guild_giveaways`.
 mod contests;
 mod settings;
 mod templates;

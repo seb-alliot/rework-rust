@@ -1,4 +1,5 @@
 //! Adding a card, free or pinned to an element.
+use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -7,7 +8,6 @@ use runique::{
     translation::tf,
     utils::aliases::ADb,
 };
-use sea_orm::TransactionTrait;
 
 use super::pinned_element::{Pinned, pinned_in};
 use crate::{

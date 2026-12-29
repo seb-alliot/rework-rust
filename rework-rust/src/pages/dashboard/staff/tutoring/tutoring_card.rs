@@ -1,5 +1,5 @@
 //! A tutoring in a list: who, where it is and what comes next.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::PATH;

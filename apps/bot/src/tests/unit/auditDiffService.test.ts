@@ -25,7 +25,6 @@ mock.module(dbPath, () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb
 mock.module(dbJsPath, () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb }));
 
 const {
-  upsertAuditConfig,
   resolveExecutor,
   isSameScalar,
   diffScalarFields,
@@ -36,7 +35,6 @@ const {
   diffMembers,
   diffRoles,
   diffChannels,
-  sanitizeAuditConfigPatch,
   buildAuditSearchWhere,
   recordAuditEvent,
   getAuditConfig,
@@ -285,29 +283,6 @@ describe('diffChannels', () => {
   });
 });
 
-describe('sanitizeAuditConfigPatch', () => {
-  test('borne la rétention entre 0 et 3650 jours', () => {
-    expect(sanitizeAuditConfigPatch({ retentionDays: 99999 }).retentionDays).toBe(3650);
-    expect(sanitizeAuditConfigPatch({ retentionDays: -5 }).retentionDays).toBe(0);
-  });
-
-  test('ignore les types invalides', () => {
-    const patch = sanitizeAuditConfigPatch({ enabled: 'oui', retentionDays: 'beaucoup' });
-    expect(Object.keys(patch)).toEqual([]);
-  });
-
-  test('ne retient que des identifiants Discord plausibles', () => {
-    const patch = sanitizeAuditConfigPatch({ ignoredChannelIds: ['123456789012345678', 'nope', 7] });
-    expect(patch.ignoredChannelIds).toEqual(['123456789012345678']);
-  });
-
-  test('accepte les bascules de capture', () => {
-    const patch = sanitizeAuditConfigPatch({ captureMessages: false, captureRoles: true });
-    expect(patch.captureMessages).toBe(false);
-    expect(patch.captureRoles).toBe(true);
-  });
-});
-
 describe('buildAuditSearchWhere', () => {
   test('restreint toujours au serveur courant', () => {
     expect(buildAuditSearchWhere('g1', {}).guildId).toBe('g1');
@@ -388,33 +363,6 @@ describe('getAuditConfig', () => {
     await getAuditConfig('g1');
     await getAuditConfig('g1');
 
-    expect(mockDb.auditLoggerConfig.findUnique).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('upsertAuditConfig', () => {
-  test('complète la création avec les valeurs par défaut et invalide le cache', async () => {
-    mockDb.auditLoggerConfig.findUnique.mockResolvedValueOnce({
-      guildId: 'g1', ...DEFAULT_AUDIT_CONFIG, enabled: false,
-    });
-    await getAuditConfig('g1');
-
-    mockDb.auditLoggerConfig.upsert.mockResolvedValueOnce({
-      guildId: 'g1', ...DEFAULT_AUDIT_CONFIG, enabled: true,
-    });
-    await upsertAuditConfig('g1', { enabled: true });
-
-    const call = mockDb.auditLoggerConfig.upsert.mock.calls.at(-1)?.[0] as {
-      create: Record<string, unknown>;
-      update: Record<string, unknown>;
-    };
-    expect(call.create.retentionDays).toBe(90);
-    expect(call.update).toEqual({ enabled: true });
-
-    // Le cache doit avoir été vidé : une nouvelle lecture repasse par la base
-    mockDb.auditLoggerConfig.findUnique.mockClear();
-    mockDb.auditLoggerConfig.findUnique.mockResolvedValueOnce(null);
-    await getAuditConfig('g1');
     expect(mockDb.auditLoggerConfig.findUnique).toHaveBeenCalledTimes(1);
   });
 });

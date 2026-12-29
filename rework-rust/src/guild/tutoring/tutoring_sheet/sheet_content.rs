@@ -1,6 +1,6 @@
 //! What the sheet holds.
+use runique::sea_orm::{Condition, DerivePartialModel, JoinType};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{Condition, DerivePartialModel, JoinType};
 use std::slice;
 
 use crate::{

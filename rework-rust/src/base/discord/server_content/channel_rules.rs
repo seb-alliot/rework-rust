@@ -33,6 +33,28 @@ impl NewRule {
             deny: deny.to_string(),
         }
     }
+
+    /// The role or the member it is about.
+    pub fn target_id(&self) -> &str {
+        &self.id
+    }
+
+    pub fn is_about_role(&self) -> bool {
+        self.kind == Target::Role(&self.id).kind()
+    }
+
+    /// What it allows, then what it denies, as Discord writes them.
+    pub fn permissions(&self) -> (&str, &str) {
+        (&self.allow, &self.deny)
+    }
+
+    /// Whether Discord can take it: a rule kept elsewhere may be damaged.
+    pub fn makes_sense(&self) -> bool {
+        self.kind <= 1
+            && [&self.allow, &self.deny]
+                .iter()
+                .all(|bits| bits.parse::<u128>().is_ok())
+    }
 }
 
 /// What changes in a rule: the permissions it names nowhere stay as they were.

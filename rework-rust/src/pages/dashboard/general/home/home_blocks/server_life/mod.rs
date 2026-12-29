@@ -5,7 +5,7 @@ mod news;
 mod sections;
 mod staff_and_server;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::{

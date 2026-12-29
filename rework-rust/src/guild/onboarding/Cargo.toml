@@ -14,6 +14,7 @@ base_bot.workspace = true
 base_cache.workspace = true
 base_database.workspace = true
 base_scheduling.workspace = true
+base_security.workspace = true
 base_settings.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
@@ -23,5 +24,3 @@ guild_core.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true

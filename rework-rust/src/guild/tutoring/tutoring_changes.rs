@@ -1,38 +1,34 @@
 //! What changes one tutoring without touching Discord: its tutor and its
 //! aims, its list of missions, the newcomer's logbook, the modules it
-//! unlocked, and its removal.
-//!
-//! Objectives, reports and the final decision grant roles or notify: the bot
-//! keeps them.
+//! unlocked, and its removal. Its steps are in `tutoring_steps`.
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::TransactionTrait;
 
 use super::{
     note,
     objectives::pole_sent,
     ongoing_in_full::ShownLog,
     tutoring_sheet::{Entered, Role, TutoringInPath, answer, enter_tutoring},
+    tutoring_steps::open_list,
 };
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
 use entities_settings::dashboard_feature_user_access as granted;
 use entities_team::{staff_member, testing_period as period, tutoring_log as log};
-use guild_core::{access::Own, features, language, modules};
-use guild_doing_lists as doing_lists;
+use guild_core::{access::Own, features, modules};
 
-const LONGEST_TEXT: usize = 4000;
-const LONGEST_GRADE: usize = 80;
+pub(super) const LONGEST_TEXT: usize = 4000;
+pub(super) const LONGEST_GRADE: usize = 80;
 const PLANNED_DAYS: (f64, f64) = (1.0, 365.0);
 /// What marks a right as granted by a tutoring.
-const BY_TUTORING: &str = "TUTORING";
+pub(super) const BY_TUTORING: &str = "TUTORING";
 
-fn refused(status: StatusCode, why: &str) -> Failure {
+pub(super) fn refused(status: StatusCode, why: &str) -> Failure {
     Failure::refused(status, &t(why))
 }
 
-fn managers_only() -> Failure {
+pub(super) fn managers_only() -> Failure {
     refused(StatusCode::FORBIDDEN, "api.tutoring_managers_only")
 }
 
@@ -70,21 +66,18 @@ pub async fn change(
         changed.push("unlockFeatureKeys");
     }
     if let Some(sent) = body.get("mentorId") {
-        let mentor = mentor_sent(db, data_id, tutoring, sent).await?;
+        let mentor = mentor_sent(db, data_id, &tutoring.staff_user_id, sent).await?;
         changes.mentor_id = Set(mentor);
         changed.push("mentorId");
     }
     if let Some(sent) = body.get("plannedDurationDays") {
-        let days = sent
-            .as_f64()
-            .filter(|days| days.fract() == 0.0 && (PLANNED_DAYS.0..=PLANNED_DAYS.1).contains(days));
-        let Some(days) = days else {
+        let Some(days) = days_sent(sent) else {
             return Err(refused(
                 StatusCode::BAD_REQUEST,
                 "api.tutoring_planned_days_invalid",
             ));
         };
-        changes.planned_duration_days = Set(days as i32);
+        changes.planned_duration_days = Set(days);
         changed.push("plannedDurationDays");
     }
     if let Some(sent) = body.get("targetGrade") {
@@ -109,11 +102,18 @@ pub async fn change(
     Ok(answer(db, &entered).await?)
 }
 
+/// A whole number of days a tutoring may last.
+pub(super) fn days_sent(sent: &Value) -> Option<i32> {
+    let days = sent.as_f64().filter(|days| days.fract() == 0.0)?;
+    let allowed = (PLANNED_DAYS.0..=PLANNED_DAYS.1).contains(&days);
+    allowed.then_some(days as i32)
+}
+
 /// The tutor `sent`, none for `null` or an empty text. A newcomer isn't their own.
-async fn mentor_sent(
+pub(super) async fn mentor_sent(
     db: &ADb,
     data_id: &str,
-    tutoring: &period::Model,
+    newcomer: &str,
     sent: &Value,
 ) -> Result<Option<String>, Failure> {
     let found = match sent.as_str() {
@@ -131,7 +131,7 @@ async fn mentor_sent(
         }
     };
     match found {
-        Some(mentor) if mentor != tutoring.staff_user_id => Ok(Some(mentor)),
+        Some(mentor) if mentor != newcomer => Ok(Some(mentor)),
         _ => Err(refused(
             StatusCode::BAD_REQUEST,
             "api.tutoring_mentor_invalid",
@@ -141,7 +141,11 @@ async fn mentor_sent(
 
 /// Among the keys sent, the sections of the server a tutoring may unlock:
 /// neither a confidential module nor one withdrawn from the product.
-async fn unlockable(db: &ADb, guild_id: &str, sent: &Value) -> Result<Vec<String>, Failure> {
+pub(super) async fn unlockable(
+    db: &ADb,
+    guild_id: &str,
+    sent: &Value,
+) -> Result<Vec<String>, Failure> {
     let Some(sent) = sent.as_array() else {
         return Ok(Vec::new());
     };
@@ -201,26 +205,7 @@ pub async fn open_missions(
     if entered.tutoring.doing_list_id.is_some() {
         return Err(refused(StatusCode::CONFLICT, "api.tutoring_board_exists"));
     }
-
-    let lang = language::spoken_on(db, &member.guild_id).await;
-    let name = lang.format("defaults.tutoring_board_name", &[&entered.newcomer_name]);
-    let board = doing_lists::NewBoard {
-        name: cut_text(&name, doing_lists::LONGEST_BOARD_NAME).to_string(),
-        description: &lang.get("defaults.tutoring_board_description"),
-        wanted_keys: [format!("T{}", entered.newcomer_name), "TUTO".to_string()],
-        created_by_id: &member.session.user_id,
-        lang,
-    };
-    let transaction = db.begin().await?;
-    let list = doing_lists::open_board(&transaction, &entered.data_id, board).await?;
-    period::ActiveModel {
-        id: Set(entered.tutoring.id.clone()),
-        doing_list_id: Set(Some(list.id)),
-        ..Default::default()
-    }
-    .update(&transaction)
-    .await?;
-    transaction.commit().await?;
+    open_list(db, &member, &entered).await?;
 
     let answer = answer(db, &entered).await?;
     forget_server_at_once(&engine, &member.guild_id).await;

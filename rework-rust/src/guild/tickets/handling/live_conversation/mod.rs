@@ -155,11 +155,17 @@ pub(crate) async fn read(channel_id: Option<&str>) -> (Option<String>, Conversat
     messages.reverse();
 
     // The server of the channel: the staff's own, for some tickets.
-    let (known, members) =
-        tokio::join!(server::server(&guild_id), members_of(&guild_id, &messages));
+    let conversation = shown_in(&guild_id, &messages).await;
+    (Some(name), conversation)
+}
+
+/// The conversation `messages` make, the oldest first, in the channel of the server
+/// `guild_id`.
+pub(crate) async fn shown_in(guild_id: &str, messages: &[Value]) -> Conversation {
+    let (known, members) = tokio::join!(server::server(guild_id), members_of(guild_id, messages));
     let known = known.ok();
     let server = known.as_deref().and_then(Option::as_ref);
-    (Some(name), as_shown(&messages, server, &members))
+    as_shown(messages, server, &members)
 }
 
 fn as_shown(messages: &[Value], server: Option<&Server>, members: &Members) -> Conversation {

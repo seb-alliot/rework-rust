@@ -5,9 +5,9 @@ pub use answers::{
     ListedCategory, OverviewAnswer, OverviewStats, OwnSettings, ShownMessageLabelStatus,
     ShownMessageLabels,
 };
-use chrono::{NaiveDateTime, TimeDelta};
+use runique::chrono::{NaiveDateTime, TimeDelta};
+use runique::sea_orm::{Condition, ExprTrait};
 use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
-use sea_orm::{Condition, ExprTrait};
 use sea_query::{Asterisk, Func};
 
 use super::{ACCEPTED, DECIDED, Listed, PENDING, SUGGESTIONS, suggestions_as_json};
@@ -28,7 +28,10 @@ const STATS_DAYS: i64 = 30;
 const STALE_DAYS: i64 = 7;
 const SECONDS_IN_HOUR: f64 = 3600.0;
 
-fn settings(saved: Option<&config::Model>, channel_id: Option<String>) -> OwnSettings<'_> {
+pub(crate) fn settings(
+    saved: Option<&config::Model>,
+    channel_id: Option<String>,
+) -> OwnSettings<'_> {
     let Some(saved) = saved else {
         return OwnSettings {
             channel_id,
@@ -58,7 +61,7 @@ fn settings(saved: Option<&config::Model>, channel_id: Option<String>) -> OwnSet
 }
 
 /// The channel of the suggestions, which `/suggestion-config` writes too.
-async fn channel(db: &ADb, guild_id: &str) -> Result<Option<String>, DbErr> {
+pub(crate) async fn channel(db: &ADb, guild_id: &str) -> Result<Option<String>, DbErr> {
     let saved: Option<Option<String>> = search!(feature::Entity =>
         GuildId eq guild_id, FeatureKey eq SUGGESTIONS)
     .into_select()

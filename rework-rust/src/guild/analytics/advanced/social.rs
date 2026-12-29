@@ -1,6 +1,6 @@
 //! Who the others answer and call, and how fast someone called comes.
 use runique::prelude::{serde_json::json, *};
-use sea_orm::{ExprTrait, QueryTrait};
+use runique::sea_orm::{ExprTrait, QueryTrait};
 use sea_query::{Asterisk, Func, JoinType, Order, Query as Statement};
 
 use super::{Reading, days_ago, median, profiles};

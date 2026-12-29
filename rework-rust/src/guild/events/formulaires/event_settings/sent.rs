@@ -1,5 +1,5 @@
 //! What the bot is sent once the form is filled.
-use chrono::{NaiveDateTime, SecondsFormat};
+use runique::chrono::{NaiveDateTime, SecondsFormat};
 use runique::prelude::{
     serde_json::{Value, json},
     *,

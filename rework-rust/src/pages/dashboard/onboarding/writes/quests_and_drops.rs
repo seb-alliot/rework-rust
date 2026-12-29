@@ -1,6 +1,5 @@
 //! What the steps `animation` and `animation-drops` write.
 use runique::{
-    axum::http::Method,
     http::request::Request as Page,
     prelude::{serde_json::json, *},
 };
@@ -47,12 +46,11 @@ pub async fn set_up_drops(visit: Visit, request: Page) -> Result<Response, Failu
     if !channels::is_of_server(channel, visit.guild_id()).await? {
         return Err(refused("onb_drops_channel_required"));
     }
-    let settings = json!({
+    let settings = JsonBody(json!({
         "dropsEnabled": true,
         "dropChannelId": channel,
         "dropLifetimeMinutes": MINUTES_TO_TAKE_ONE,
-    });
-    let settings = visit.request_with(Method::PUT, "/drops", &settings);
+    }));
     let member = Own(visit.member.clone());
     let saved = settings_changes::save_settings(visit.engine(), member, settings);
     answer_of_write(saved).await?;

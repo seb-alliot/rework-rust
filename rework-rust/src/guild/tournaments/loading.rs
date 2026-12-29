@@ -1,7 +1,7 @@
 //! The entrants and the board of tournaments, read together whatever their
 //! number.
-use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
+use runique::prelude::*;
+use runique::sea_orm::DerivePartialModel;
 
 use super::board::{
     self, Board, Entrant, Stored,
@@ -103,8 +103,8 @@ fn stored(result: Played) -> (String, Stored) {
 }
 
 /// The board of each of `tournaments`, by identifier.
-pub async fn load(
-    db: &ADb,
+pub async fn load<C: ConnectionTrait>(
+    db: &C,
     tournaments: &[&tournament::Model],
 ) -> Result<HashMap<String, Loaded>, DbErr> {
     if tournaments.is_empty() {

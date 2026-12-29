@@ -3,7 +3,7 @@
 mod bot_answers;
 mod member_file;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{http::request::Request as Page, prelude::*};
 
 use crate::{
@@ -150,7 +150,7 @@ pub async fn load(
         let found = read_answer::<Ranking>(async {
             let path = format!(
                 "/ranked/leaderboard?page={page}&search={}",
-                urlencoding::encode(search)
+                runique::urlencoding::encode(search)
             );
             leaderboard::read(visit.engine(), Own(visit.member.clone()), query_in(&path)?).await
         })

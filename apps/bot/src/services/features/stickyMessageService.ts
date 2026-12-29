@@ -123,6 +123,16 @@ export async function invalidateStickyCache(guildId: string): Promise<void> {
   await cache.delete(cacheKey(guildId));
 }
 
+/**
+ * Suit un sticky que le serveur Rust vient de poster ou de retirer (`null`) :
+ * même remise à jour qu'après un envoi fait ici.
+ */
+export async function followStickyMessage(guildId: string, channelId: string, messageId: string | null): Promise<void> {
+  trackStickyMessage(channelId, messageId);
+  resetStickyCounter(channelId);
+  await invalidateStickyCache(guildId);
+}
+
 /** Remet à zéro le compteur mémoire d'un salon (suppression, renvoi manuel). */
 export function resetStickyCounter(channelId: string): void {
   pendingCounts.delete(channelId);
@@ -477,7 +487,7 @@ export async function deleteStickyWebhook(sticky: StickyMessage): Promise<void> 
   webhook.destroy();
 }
 
-export type StickyInput = {
+type StickyInput = {
   channelId?: string;
   enabled?: boolean;
   content?: string;

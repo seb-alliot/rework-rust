@@ -2,11 +2,11 @@
 //! `bestiary_export`. A monster already there under the same name is
 //! replaced, the others stay.
 use runique::prelude::serde_json::Value;
+use runique::sea_orm::{DerivePartialModel, Iterable};
 use runique::{
     prelude::*,
     translation::{t, tf},
 };
-use sea_orm::{DerivePartialModel, Iterable};
 use sea_query::OnConflict;
 
 use super::known_monsters::{Bestiary, Listed};

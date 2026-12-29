@@ -1,6 +1,5 @@
-//! What the page of AegisAI writes. Its settings are written here; trying a sentence
-//! and deciding a detection stay with the bot, which asks AegisAI and acts on
-//! Discord.
+//! What the page of AegisAI writes. Trying a sentence stays with the bot, which asks
+//! AegisAI.
 use runique::{
     axum::extract::rejection::QueryRejection,
     http::request::Request as Page,
@@ -19,7 +18,13 @@ use dashboard_frame::{
     security::answers::{from_bot, show_page_again},
     visit::member_visit::{OwnVisit, Visit},
 };
-use guild_automod::{aegis, formulaires::AegisSettings};
+use guild_automod::{
+    aegis::{
+        self,
+        detections::{self, Verdict},
+    },
+    formulaires::AegisSettings,
+};
 use tools::{
     forms::htmx_forms::{
         check_action, check_token, is_from_htmx, refused, saved_form, with_failure_message,
@@ -103,24 +108,23 @@ pub async fn decide_detection(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let (verdict, said) = match request.get_path("verdict") {
-        Some("confirm") => ("confirm", "aegis_decided_confirm"),
-        Some("dismiss") => ("dismiss", "aegis_decided_dismiss"),
-        Some("unslow") => ("unslow", "aegis_decided_unslow"),
-        _ => return Ok(StatusCode::NOT_FOUND.into_response()),
+    let verdict = request.get_path("verdict").and_then(Verdict::named);
+    let Some(verdict) = verdict else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    };
+    let said = match verdict {
+        Verdict::Confirm => "aegis_decided_confirm",
+        Verdict::Dismiss => "aegis_decided_dismiss",
+        Verdict::Unslow => "aegis_decided_unslow",
     };
     let detection = request.get_path("detection_id").unwrap_or_default();
-    let path = format!(
-        "/aegis/detections/{}/{verdict}",
-        urlencoding::encode(detection)
-    );
     let asked = Asked::sent(&request);
     let page = asked.address(visit.guild_id());
-    let told = match check_action(&request).await {
-        Ok(()) => tell_bot(&visit, &path, &json!({})).await,
+    let decided = match check_action(&request).await {
+        Ok(()) => detections::decide(&engine, &visit.member, detection, verdict).await,
         Err(why) => Err(why),
     };
-    if let Err(why) = told {
+    if let Err(why) = decided {
         return Ok(refused(&request, why, &page).await);
     }
     if !is_from_htmx(&request.headers) {

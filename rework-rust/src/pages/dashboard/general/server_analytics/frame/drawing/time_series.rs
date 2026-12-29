@@ -1,6 +1,6 @@
 //! Days gathered by week or month, averaged, smoothed, and the next ones
 //! foreseen: what the curves of Analytics are drawn from.
-use chrono::{Datelike, Duration, NaiveDate};
+use runique::chrono::{Datelike, Duration, NaiveDate};
 
 /// Under it, the period is too short to foresee anything.
 pub const FORECAST_LEAST_DAYS: usize = 28;

@@ -1,5 +1,5 @@
-//! What the cell writes about a case, from `/dashboard/{guild_id}/wellbeing`. The bot, or
-//! the route of `guild::wellbeing`, checks who writes, cuts and seals every text.
+//! What the cell writes about a case, from `/dashboard/{guild_id}/wellbeing`. The route
+//! checks who writes, cuts and seals every text.
 use runique::prelude::serde_json::{Map, Value, json};
 
 use form_shared::page_form::{
@@ -8,7 +8,7 @@ use form_shared::page_form::{
 };
 
 page_form!(
-    /// A case opened: `POST /wellbeing/cases` of the bot.
+    /// A case opened: `POST /wellbeing/cases`.
     CaseOpening,
     "case_opening",
     &[
@@ -60,7 +60,7 @@ page_form!(
 );
 
 impl NetworkReferent {
-    /// `{server}:{member}` in the field, two values for the bot.
+    /// `{server}:{member}` in the field, two values for the route.
     pub fn completes(&self, body: &mut Map<String, Value>) {
         let picked = body.remove("referent").unwrap_or_default();
         let picked = picked.as_str().and_then(|picked| picked.split_once(':'));

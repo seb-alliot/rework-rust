@@ -1,14 +1,11 @@
 //! `/api/dashboard/guilds/{guild_id}/audit-events`: what changed in the
 //! messages, members, roles and channels of a server, and who changed it.
-//!
-//! Changing what is kept stays with the bot: it holds these settings in its
-//! memory, and reads them on each event of Discord.
+use runique::sea_orm::Condition;
 use runique::{
     db::sql_dialect::like_pattern,
     prelude::{serde_json::Value, *},
     utils::aliases::ADb,
 };
-use sea_orm::Condition;
 
 use super::{LOGS, journal::Instant};
 use base_database::{db::read_column, whole_row::whole_row};

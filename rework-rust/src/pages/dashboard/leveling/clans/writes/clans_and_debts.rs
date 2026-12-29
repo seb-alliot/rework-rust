@@ -8,17 +8,20 @@ use runique::{
 };
 
 use super::{LIVE_PARTS, bad_request, show_page_again, told};
-use crate::{PART, PATH, Tab, answer::Overview, points};
+use crate::{PART, PATH, Tab, answer::Overview, points, read_overview};
 use base_bot::relay::Refusal;
+use base_database::data_server::data_server;
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_clans::{
     changes, debts,
     formulaires::{ClanDetails, DebtClearing, HandGivenPoints},
+    group_tasks::{clearing, distribution},
+    hand_given_points, seasons,
 };
 use guild_core::access::Own;
 use tools::{
-    answers::route_answers::{path_with, query_in, read_answer_or_why},
+    answers::route_answers::{path_with, query_in, read_answer_or_why, read_long_answer_or_why},
     forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
     writing::{
         kept_texts::kept_texts,
@@ -39,24 +42,72 @@ struct GivingPart {
     text: &'static Texts,
 }
 
-/// `POST /clans/deeds/{deed}`: what the bot does to all the clans.
+/// What is done to all the clans.
+#[derive(Clone, Copy)]
+enum Deed {
+    Clear,
+    Distribute,
+    ResetSeason,
+    ResetAll,
+    RollBackSeason,
+}
+
+impl Deed {
+    /// With the name of what is said once it is started.
+    fn named(name: &str) -> Option<(Self, &'static str)> {
+        match name {
+            "clear" => Some((Self::Clear, "clan_success_clear_started")),
+            "distribute" => Some((Self::Distribute, "clan_success_distribute_started")),
+            "reset-season" => Some((Self::ResetSeason, "clan_success_season_started")),
+            "reset-all" => Some((Self::ResetAll, "clan_success_reset_all")),
+            "rollback-season" => Some((Self::RollBackSeason, "clan_success_rollback")),
+            _ => None,
+        }
+    }
+
+    async fn run(self, visit: &Visit) -> Result<Value, Refusal> {
+        let (engine, own) = (visit.engine(), Own(visit.member.clone()));
+        match self {
+            Self::Clear => read_long_answer_or_why(clearing::clear(engine, own)).await,
+            Self::Distribute => {
+                read_long_answer_or_why(distribution::distribute(engine, own)).await
+            }
+            Self::ResetSeason => end_season(visit).await,
+            Self::ResetAll => read_long_answer_or_why(seasons::reset_all(engine, own)).await,
+            Self::RollBackSeason => read_long_answer_or_why(seasons::roll_back(engine, own)).await,
+        }
+    }
+}
+
+/// The bot does it while the clans fight a raid, which only it settles.
+async fn end_season(visit: &Visit) -> Result<Value, Refusal> {
+    let (Extension(engine), member) = (visit.engine(), &visit.member);
+    let data_id = data_server(&engine.db, &member.guild_id).await;
+    let waits = seasons::waits_for_raid(&engine.db, &data_id).await;
+    let waits = waits.map_err(|cause| {
+        tracing::error!(%cause, "combat de clans en cours illisible");
+        Refusal::from(StatusCode::INTERNAL_SERVER_ERROR)
+    })?;
+    if waits {
+        let path = format!("{PATH}/reset-season");
+        return visit.send_to_bot(Method::POST, &path, &json!({})).await;
+    }
+    read_long_answer_or_why(seasons::end_season(&engine, member)).await
+}
+
+/// `POST /clans/deeds/{deed}`: what is done to all the clans.
 pub async fn act_on_all_clans(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let (deed, said) = match request.get_path("deed") {
-        Some("clear") => ("clear", "clan_success_clear_started"),
-        Some("distribute") => ("distribute", "clan_success_distribute_started"),
-        Some("reset-season") => ("reset-season", "clan_success_season_started"),
-        Some("reset-all") => ("reset-all", "clan_success_reset_all"),
-        Some("rollback-season") => ("rollback-season", "clan_success_rollback"),
-        _ => return Ok(StatusCode::NOT_FOUND.into_response()),
+    let asked = request.get_path("deed").and_then(Deed::named);
+    let Some((deed, said)) = asked else {
+        return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let tab = Tab::named(request.get_query("tab"));
-    let path = format!("{PATH}/{deed}");
-    if let Err(refusal) = visit.send_to_bot(Method::POST, &path, &json!({})).await {
+    if let Err(refusal) = deed.run(&visit).await {
         let here = tab.address(visit.guild_id());
         return Ok(refused(&request, told(refusal), &here).await);
     }
@@ -163,8 +214,9 @@ pub async fn give_points(visit: Visit, request: Page) -> Result<Response, Failur
     } else {
         json!({ "clanId": form.clan(), "amount": amount })
     };
-    let path = format!("{PATH}/points");
-    let answer = match visit.send_to_bot(Method::POST, &path, &body).await {
+    let own = Own(visit.member.clone());
+    let given = hand_given_points::give_points(visit.engine(), own, JsonBody(body));
+    let answer = match read_long_answer_or_why::<Value>(given).await {
         Ok(answer) => answer,
         Err(refusal) => return Ok(refused(&request, told(refusal), &here).await),
     };
@@ -182,7 +234,7 @@ pub async fn give_points(visit: Visit, request: Page) -> Result<Response, Failur
     let overview = if is_member {
         None
     } else {
-        visit.ask_bot::<Overview>(PATH).await
+        read_overview::<Overview>(&visit).await
     };
     let part = GivingPart {
         shown: points::giving(overview.as_ref(), is_member, &request),

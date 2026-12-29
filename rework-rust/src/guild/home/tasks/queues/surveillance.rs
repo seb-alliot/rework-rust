@@ -1,7 +1,7 @@
 //! What the staff keeps an eye on: reports, suspects, alerts, workflows.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
+use runique::sea_orm::{QueryTrait, Select};
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
-use sea_orm::{QueryTrait, Select};
 
 use super::{Queue, Waiting, first_of, severity_after};
 use crate::tasks::{LONGEST_TITLE, Preview, Severity, Subject, first_filled, shortened};

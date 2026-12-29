@@ -1,5 +1,5 @@
 //! A meeting or a call planned several times: the hour stays the same.
-use chrono::{Datelike, Months, NaiveDateTime, TimeDelta};
+use runique::chrono::{Datelike, Months, NaiveDateTime, TimeDelta};
 use runique::prelude::{
     serde_json::{Value, json},
     *,

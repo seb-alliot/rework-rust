@@ -1,17 +1,14 @@
 //! The accounts known to be one member's, group by group, under the settings.
-use runique::{
-    http::request::Request as Page,
-    prelude::{serde_json::json, *},
-};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, Tab, show};
 use base_web::response::Failure;
 use dashboard_frame::{
     people::shown_members::MemberFiles,
-    security::answers::{from_bot, show_page_again},
+    security::answers::show_page_again,
     visit::member_visit::{OwnVisit, Visit},
 };
-use guild_members::double_accounts::{self, Group};
+use guild_members::double_accounts::{self, Group, sent_decisions};
 use tools::{
     forms::htmx_forms::{check_token, is_from_htmx, refused, saved_form, sent_field},
     writing::translated_texts::text_with,
@@ -65,19 +62,15 @@ pub(super) async fn shown_groups(
     groups.into_iter().map(shown).collect()
 }
 
-/// `POST /security/accounts/groups`: `account` becomes the main one of its group. The
-/// bot writes it, then applies the sanctions of the group.
+/// `POST /security/accounts/groups`: `account` becomes the main one of its group.
 pub async fn choose_main_account(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let body = json!({ "userId": sent_field(&request, "account") });
+    let account = sent_field(&request, "account");
     let chosen = match check_token(&request) {
-        Ok(()) => visit
-            .send_to_bot(Method::PUT, "/linked-groups/primary", &body)
-            .await
-            .map_err(from_bot),
+        Ok(()) => sent_decisions::choose_main_account(&engine, &visit.member, account).await,
         Err(why) => Err(why),
     };
     let page = Tab::CONFIG.address(visit.guild_id());

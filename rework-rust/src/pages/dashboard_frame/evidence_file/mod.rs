@@ -1,6 +1,6 @@
 //! `/sanction-evidence/{file_id}`: a file attached to a sanction report, on a page of its
-//! own, or in a dialog of the report that asks for it with htmx. The bot tells who may read
-//! it and signs its link: the staff of its server, or whoever holds a link they share.
+//! own, or in a dialog of the report that asks for it with htmx. It is read
+//! through a signed link: by the staff of its server, or by whoever holds a link they share.
 mod texts;
 
 use runique::{
@@ -10,10 +10,12 @@ use runique::{
 };
 
 use crate::rendered;
-use base_bot::relay::read_from_bot_or_why;
+use base_auth::signed_in::SignedIn;
 use base_settings::SETTINGS;
 use frontend::link_preview;
+use guild_moderation::written_reports::evidence_access;
 use tools::{
+    answers::route_answers::{path_with, read_answer_or_why},
     forms::htmx_forms::is_from_htmx,
     writing::{
         kept_texts::kept_texts,
@@ -23,8 +25,6 @@ use tools::{
 
 const PAGE: &str = "pages/evidence_file.html";
 const DIALOG: &str = "pages/_evidence_file_dialog.html";
-/// Where the signed file is served.
-const CONTENT: &str = "/api/public/sanction-evidence/";
 const KILO: f64 = 1e3;
 const MEGA: f64 = 1e6;
 
@@ -72,6 +72,7 @@ struct Evidence {
 
 pub async fn evidence_file(
     Path(InPath { file_id }): Path<InPath>,
+    Extension(engine): Extension<AEngine>,
     Query(asked): Query<Asked>,
     request: Request,
 ) -> Response {
@@ -84,26 +85,26 @@ pub async fn evidence_file(
     if file_id.is_empty() || !file_id.chars().all(is_plain) {
         return StatusCode::NOT_FOUND.into_response();
     }
-    let (parts, body) = request.into_parts();
-    let mut access_path = format!("{CONTENT}{file_id}/access");
-    if let Some(share) = &asked.share {
-        access_path = format!("{access_path}?share={}", urlencoding::encode(share));
-    }
+    let (mut parts, body) = request.into_parts();
+    let member = SignedIn::from_request_parts(&mut parts, &()).await;
+    let access = read_answer_or_why::<Access>(async {
+        let share = Query(evidence_access::Asked { share: asked.share });
+        let path = path_with("file_id", &file_id)?;
+        evidence_access::read(Extension(engine), path, share, member).await
+    });
     let refused = |name: &str| Evidence {
         error: Some(text(name)),
         ..Evidence::default()
     };
-    let file = match read_from_bot_or_why::<Access>(&parts, &access_path).await {
-        // The link is the bot's: followed only where the file is served.
-        Ok(access) if access.signed_url.starts_with(CONTENT) => Evidence::of(access, &file_id),
-        Ok(_) => refused("sef_err_load"),
+    let file = match access.await {
+        Ok(access) => Evidence::of(access, &file_id),
         Err(refusal) if refusal.status == StatusCode::UNAUTHORIZED => Evidence {
             login_href: Some(format!(
                 "/api/auth/discord/login?returnTo=/sanction-evidence/{file_id}"
             )),
             ..Evidence::default()
         },
-        Err(refusal) if refusal.is_unanswered() => refused("sef_err_fetch"),
+        Err(refusal) if refusal.status == StatusCode::GATEWAY_TIMEOUT => refused("sef_err_fetch"),
         Err(_) => refused("sef_err_load"),
     };
     let shown = EvidencePage {

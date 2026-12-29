@@ -18,7 +18,7 @@ use runique::{
 use base_web::response::Failure;
 use dashboard_frame::{
     layout::{page_frame, page_module::PageModule},
-    security::answers::{blank, from_bot, show_page_again},
+    security::answers::{blank, show_page_again},
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
 use forms_protection_level::ProtectionLevel;
@@ -138,8 +138,8 @@ pub async fn write_level(engine: &AEngine, visit: &Visit, request: &Page) -> Res
     apply_level(engine, visit, request).await.map(drop)
 }
 
-/// Writes the level picked: the bot saves the filters, which it copies to
-/// Discord's AutoMod, and answers them.
+/// Writes the level picked, and gives the filters saved, which the bot copies to
+/// Discord's AutoMod.
 async fn apply_level(engine: &AEngine, visit: &Visit, request: &Page) -> Result<Value, Failure> {
     let mut form = request.form::<ProtectionLevel>(ProtectionLevel::NAME);
     form.offer(&LEVELS.each_ref().map(|level| level.id));
@@ -154,10 +154,8 @@ async fn apply_level(engine: &AEngine, visit: &Visit, request: &Page) -> Result<
             &text("save_failed"),
         ));
     };
-    let answer = visit
-        .send_to_bot(Method::PATCH, "/automod", &level.filters)
-        .await
-        .map_err(from_bot)?;
+    let filters = level.filters.as_object().cloned().unwrap_or_default();
+    let answer = automod::filter_changes::change(engine, &visit.member, filters).await?;
     let raid = level.raid.as_object().cloned().unwrap_or_default();
     raid_protection::settings::change(engine, &visit.member, raid).await?;
     Ok(answer)

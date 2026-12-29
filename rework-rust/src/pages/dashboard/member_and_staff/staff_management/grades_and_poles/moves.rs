@@ -11,12 +11,15 @@ use runique::prelude::{
 use super::organisation::{Grade, Organisation};
 use crate::staff_management::chart_views::chart::{Schema, SchemaPole, can_attach, in_order};
 use base_web::{request::JsonBody, response::Failure};
-use dashboard_frame::{
-    staff::answers::{answer_of_write, from_bot},
-    visit::member_visit::Visit,
+use dashboard_frame::{staff::answers::answer_of_write, visit::member_visit::Visit};
+use guild_staff::{
+    organisation::{
+        grade_changes,
+        pole_changes::{self, pole_members},
+    },
+    team::member_changes,
 };
-use guild_staff::organisation::grade_changes;
-use tools::answers::route_answers::path_with;
+use tools::answers::route_answers::{path_of, path_with};
 
 /// How far apart the weights are written again, when there is no room left.
 const WEIGHT_STEP: i64 = 10;
@@ -126,7 +129,7 @@ fn placed<'a>(
 }
 
 /// Puts the pole `id` under `parent`, before `before` or last: its new siblings are
-/// numbered again. The bot writes it.
+/// numbered again.
 pub async fn move_pole(
     visit: &Visit,
     schema: &Schema,
@@ -158,18 +161,20 @@ pub async fn move_pole(
             change.insert("parentHierarchyId".into(), json!(parent));
         }
         if !change.is_empty() {
-            let path = format!("/staff/hierarchies/{}", urlencoding::encode(&pole.id));
-            let body = Value::Object(change);
-            let changed = visit.send_to_bot(Method::PATCH, &path, &body);
-            changed.await.map_err(from_bot)?;
+            answer_of_write(async {
+                let named = path_with("pole_id", &pole.id)?;
+                let (engine, member) = (visit.engine(), visit.member.clone());
+                let body = JsonBody(Value::Object(change));
+                pole_changes::change(engine, member, named, body).await
+            })
+            .await?;
         }
     }
     Ok(())
 }
 
 /// Gives a member `grade` in `pole`, out of `from`, the pole they were shown in: their
-/// own grade changes too, or the sync from Discord would bring them back. The bot
-/// writes it.
+/// own grade changes too, or the sync from Discord would bring them back.
 pub async fn move_member(
     visit: &Visit,
     user_id: &str,
@@ -177,23 +182,28 @@ pub async fn move_member(
     pole: &str,
     grade: &str,
 ) -> Result<(), Failure> {
-    let member = format!("/staff/members/{}", urlencoding::encode(user_id));
-    let of_pole = format!("{member}/hierarchy-grade");
-    let mut writes = vec![
-        (Method::PATCH, member, json!({ "grade": grade })),
-        (
-            Method::POST,
-            of_pole.clone(),
-            json!({ "hierarchyId": pole, "grade": grade }),
-        ),
-    ];
+    let writer = || (visit.engine(), visit.member.clone());
+    answer_of_write(async {
+        let account = path_with("user_id", user_id)?;
+        let (engine, member) = writer();
+        let body = JsonBody(json!({ "grade": grade }));
+        member_changes::change(engine, member, account, body).await
+    })
+    .await?;
+    answer_of_write(async {
+        let account = path_with("user_id", user_id)?;
+        let (engine, member) = writer();
+        let body = JsonBody(json!({ "hierarchyId": pole, "grade": grade }));
+        pole_members::add(engine, member, account, body).await
+    })
+    .await?;
     if from != pole {
-        let left = format!("{of_pole}/{}", urlencoding::encode(from));
-        writes.push((Method::DELETE, left, json!({})));
-    }
-    for (method, path, body) in writes {
-        let written = visit.send_to_bot(method, &path, &body);
-        written.await.map_err(from_bot)?;
+        answer_of_write(async {
+            let place = path_of(json!({ "user_id": user_id, "pole_id": from }))?;
+            let (engine, member) = writer();
+            pole_members::remove(engine, member, place).await
+        })
+        .await?;
     }
     Ok(())
 }

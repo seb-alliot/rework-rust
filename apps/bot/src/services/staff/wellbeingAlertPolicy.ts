@@ -24,8 +24,6 @@ export const WELLBEING_ALERT_EVENTS = [
 ] as const;
 export type WellbeingAlertEvent = (typeof WELLBEING_ALERT_EVENTS)[number];
 export const DEFAULT_ALERT_EVENTS: WellbeingAlertEvent[] = ['BREAK_GLASS', 'EMERGENCY_READ', 'CONFIG_CHANGE', 'REPORT', 'REMINDER', 'MEMBERSHIP_CHANGE', 'PURGE_SOON', 'UNUSUAL_ACCESS', 'DISSOLUTION', 'DISTRESS'];
-/** Destinataires prévenus en message privé, au plus. */
-export const MAX_ALERT_USERS = 10;
 /** Une même personne qui recharge la page ne déclenche qu'une alerte de consultation par période. */
 export const READ_ALERT_COOLDOWN_MS = 15 * 60 * 1000;
 
@@ -136,41 +134,10 @@ export function alertText(event: WellbeingAlertEvent, ctx: AlertContext, locale:
 
 /** Dossiers et fiches ouverts par une même personne dans la fenêtre au-delà desquels la cellule est prévenue. */
 export const UNUSUAL_ACCESS_THRESHOLD = 10;
-export const UNUSUAL_ACCESS_WINDOW_MS = 10 * 60 * 1000;
-/** Une même personne ne déclenche pas plus d'une alerte par heure. */
-export const UNUSUAL_ACCESS_COOLDOWN_MS = 60 * 60 * 1000;
-
-export function isUnusualAccess(openedInWindow: number): boolean {
-  return openedInWindow >= UNUSUAL_ACCESS_THRESHOLD;
-}
-
-/**
- * Compteur gardé en mémoire (horodatage en ms par clé) : passé `max` entrées,
- * celles plus anciennes que `maxAgeMs` sont oubliées, pour qu'il ne grossisse
- * pas sans fin.
- */
-export function forgetStale(map: Map<string, number>, now: number, maxAgeMs: number, max = 500): void {
-  if (map.size <= max) return;
-  for (const [key, at] of map) if (now - at > maxAgeMs) map.delete(key);
-}
-
-/** Ouvertures (horodatages en ms) encore dans la fenêtre de consultation inhabituelle. */
-export function openingsInWindow(times: readonly number[], now: number): number[] {
-  return times.filter((at) => now - at <= UNUSUAL_ACCESS_WINDOW_MS);
-}
+const UNUSUAL_ACCESS_WINDOW_MS = 10 * 60 * 1000;
 
 // ── Mentions dans une note ─────────────────────────────────────────────────
 
 export const MAX_NOTE_MENTIONS = 5;
-
-export function cleanMentionIds(input: unknown): string[] {
-  if (!Array.isArray(input)) return [];
-  return [...new Set(input.filter((id): id is string => typeof id === 'string' && /^\d{17,20}$/.test(id)))].slice(0, MAX_NOTE_MENTIONS);
-}
-
-/** Message privé à un collègue mentionné : qui l'appelle, rien du dossier. */
-export function mentionText(actorId: string, locale: BotLocale = 'fr'): string {
-  return m.x10_wb_alert_mention({ actorId }, { locale });
-}
 
 // ── Aperçu des alertes ─────────────────────────────────────────────────────

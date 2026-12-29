@@ -21,35 +21,17 @@ import { resolveEmojiShortcodes } from '../../utils/emojis.js';
 import { resolveTextMentions } from '../../utils/mentions.js';
 
 import { fetchGuildChannel } from '../../utils/panelMessage.js';
-import { customEventBlocker, readCustomEventSettings, isSeasonalEventType, normalizeAdventConfig, normalizeEggHuntConfig } from '@kotbo/shared';
-import type { Prisma } from '@prisma/client';
+import { customEventBlocker, readCustomEventSettings, isSeasonalEventType } from '@kotbo/shared';
 import { deliverOnce, type DeliveryStatus } from '../../utils/deliverOnce.js';
-import { publishCustomEventAnnouncement, queueCustomDiscordEventSync, removeCustomEventFromDiscord, syncCustomDiscordEvent } from './customEventDiscord.js';
+import { publishCustomEventAnnouncement, removeCustomEventFromDiscord, syncCustomDiscordEvent } from './customEventDiscord.js';
 import { replyRegistrationOutcome } from './customEventRegistration.js';
 import { mergeEventConfig } from './customEventUpdate.js';
-import { closeOpenEggs, finishSeasonalEvent, publishSeasonalEvent } from './seasonalEventService.js';
+import { closeOpenEggs, publishSeasonalEvent } from './seasonalEventService.js';
 export type EventQuizConfig = {
   themeColor?: string;
 };
 
-export async function createEvent(guildId: string, data: { title: string; description?: string; type: 'QUIZ' | 'CTF' | 'ADVENT' | 'EGG_HUNT'; channelId?: string; config?: unknown }) {
-  // Un saisonnier naît avec ses réglages par défaut (décembre, ou Pâques qui vient).
-  const config = data.type === 'ADVENT' ? normalizeAdventConfig(data.config)
-    : data.type === 'EGG_HUNT' ? normalizeEggHuntConfig(data.config)
-      : undefined;
-  return prisma.event.create({
-    data: {
-      guildId,
-      title: data.title,
-      description: data.description,
-      type: data.type,
-      channelId: data.channelId,
-      config: config as Prisma.InputJsonValue | undefined,
-    },
-  });
-}
-
-export async function publishEvent(client: Client, eventId: string) {
+async function publishEvent(client: Client, eventId: string) {
   const event = await prisma.event.findUnique({
     where: { id: eventId },
     include: { questions: true, ctfChallenges: true },
@@ -119,151 +101,9 @@ export async function publishEvent(client: Client, eventId: string) {
   });
 }
 
-type QuizQuestionRow = {
-  id: string;
-  text: string;
-  options: unknown;
-  correctOptionIndex: number;
-  imageUrl: string | null;
-};
-
-const QUIZ_DISCORD_TIMEOUT_MS = 15_000;
-
 /** Page web du quiz sur le dashboard : on y joue, et `/presentation` sert à projeter. */
 export function quizWebUrl(guildId: string, eventId: string) {
   return `${getDashboardOrigin()}/${guildId}/quiz/${eventId}`;
-}
-
-/**
- * Affiche `question` sur le message du quiz, avec la réponse de `answered` si elle existe.
- * Les appelants n'écrivent en base qu'après : si Discord échoue ou traîne, le quiz
- * n'avance pas, et un nouveau clic ne saute plus de question.
- */
-async function showQuizQuestion(
-  client: Client,
-  event: { id: string; guildId: string; channelId: string; messageId: string; questions: QuizQuestionRow[] },
-  question: QuizQuestionRow,
-  answered: QuizQuestionRow | undefined,
-) {
-  const render = async () => {
-    const channel = (await client.channels.fetch(event.channelId).catch(() => null)) as TextChannel | null;
-    if (!channel) throw new UserFacingError('Salon Discord du quiz introuvable.');
-    const message = await channel.messages.fetch(event.messageId).catch(() => null);
-    if (!message) throw new UserFacingError('Message du quiz introuvable sur Discord.');
-
-    const index = event.questions.findIndex((q) => q.id === question.id) + 1;
-    const embed = new EmbedBuilder()
-      .setTitle(truncate(`❓ Question ${index}/${event.questions.length} : ${question.text}`, 256))
-      .setDescription('Choisissez la bonne réponse ci-dessous !')
-      .setColor(COLORS.info)
-      .setTimestamp();
-
-    if (answered) {
-      const answer = (answered.options as string[])[answered.correctOptionIndex];
-      embed.addFields({
-        name: '✅ Dernière réponse',
-        value: truncate(`La bonne réponse à la question précédente était : **${answer}**`, 1024),
-      });
-    }
-    if (question.imageUrl) embed.setImage(question.imageUrl);
-
-    const options = question.options as string[];
-    const row = options.length <= 5
-      ? new ActionRowBuilder<ButtonBuilder>().addComponents(
-        options.map((opt, idx) => new ButtonBuilder()
-          .setCustomId(`event-quiz-answer:${question.id}:${idx}`)
-          .setLabel(truncate(opt, 80))
-          .setStyle(ButtonStyle.Primary)),
-      )
-      : new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-        new StringSelectMenuBuilder()
-          .setCustomId(`event-quiz-select:${question.id}`)
-          .setPlaceholder('Choisissez votre réponse...')
-          .addOptions(options.map((opt, idx) => ({ label: truncate(opt, 100), value: idx.toString() }))),
-      );
-
-    const components: ActionRowBuilder<ButtonBuilder | StringSelectMenuBuilder>[] = [row];
-    const webUrl = quizWebUrl(event.guildId, event.id);
-    // Discord refuse un bouton lien en http : en local, pas de bouton.
-    if (webUrl.startsWith('https://')) {
-      components.push(new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Jouer sur le web').setURL(webUrl),
-      ));
-    }
-
-    await message.edit({ embeds: [embed], components });
-  };
-
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new UserFacingError('Discord ne répond pas, le quiz n\'a pas avancé. Réessaie dans quelques secondes.')),
-      QUIZ_DISCORD_TIMEOUT_MS,
-    );
-  });
-  try {
-    await Promise.race([render(), timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function loadQuizForStep(eventId: string) {
-  const event = await prisma.event.findUnique({
-    where: { id: eventId },
-    include: { questions: { orderBy: { sortOrder: 'asc' } } },
-  });
-  if (!event || !event.messageId || !event.channelId) throw new UserFacingError('Événement non publié.');
-  return { ...event, channelId: event.channelId, messageId: event.messageId };
-}
-
-export async function nextQuestion(client: Client, eventId: string) {
-  const event = await loadQuizForStep(eventId);
-  const currentQuestion = event.questions.find((q) => q.status === 'ONGOING');
-  const nextQuestion = event.questions.find((q) => q.status === 'DRAFT');
-
-  if (!nextQuestion) {
-    if (currentQuestion) {
-      await prisma.eventQuizQuestion.update({
-        where: { id: currentQuestion.id },
-        data: { status: 'COMPLETED', endTime: new Date() },
-      });
-    }
-    return finishEvent(client, eventId);
-  }
-
-  await showQuizQuestion(client, event, nextQuestion, currentQuestion);
-
-  const now = new Date();
-  await prisma.$transaction([
-    ...(currentQuestion
-      ? [prisma.eventQuizQuestion.update({ where: { id: currentQuestion.id }, data: { status: 'COMPLETED', endTime: now } })]
-      : []),
-    prisma.eventQuizQuestion.update({ where: { id: nextQuestion.id }, data: { status: 'ONGOING', startTime: now } }),
-    prisma.event.update({ where: { id: eventId }, data: { status: 'ONGOING' } }),
-  ]);
-
-  return { status: 'next_question_launched', questionId: nextQuestion.id };
-}
-
-export async function prevQuestion(client: Client, eventId: string) {
-  const event = await loadQuizForStep(eventId);
-  const currentQuestion = event.questions.find((q) => q.status === 'ONGOING');
-  const completedQuestions = event.questions.filter((q) => q.status === 'COMPLETED');
-  const prevQuestion = completedQuestions[completedQuestions.length - 1];
-  if (!prevQuestion) throw new UserFacingError('Pas de question précédente.');
-
-  const prevIndex = event.questions.findIndex((q) => q.id === prevQuestion.id);
-  await showQuizQuestion(client, event, prevQuestion, event.questions[prevIndex - 1]);
-
-  await prisma.$transaction([
-    ...(currentQuestion
-      ? [prisma.eventQuizQuestion.update({ where: { id: currentQuestion.id }, data: { status: 'DRAFT', startTime: null, endTime: null } })]
-      : []),
-    prisma.eventQuizQuestion.update({ where: { id: prevQuestion.id }, data: { status: 'ONGOING', endTime: null } }),
-  ]);
-
-  return { status: 'ongoing', questionId: prevQuestion.id };
 }
 
 export type QuizAnswerer = {
@@ -279,7 +119,7 @@ export type QuizAnswerer = {
  * Enregistre la réponse d'un membre à une question en cours, depuis Discord ou le web,
  * et recalcule son score. Une nouvelle réponse remplace la précédente.
  */
-export async function recordQuizAnswer(
+async function recordQuizAnswer(
   question: { id: string; eventId: string; correctOptionIndex: number; startTime: Date | null },
   optionIndex: number,
   who: QuizAnswerer,
@@ -456,141 +296,6 @@ export async function getEventStats(eventId: string) {
       isCorrect: r.isCorrect
     }))
   };
-}
-
-export async function finishEvent(client: Client, eventId: string) {
-  const event = await prisma.event.findUnique({
-    where: { id: eventId },
-    include: {
-      participants: {
-        orderBy: [
-          { score: 'desc' },
-          { lastSolveAt: 'asc' }
-        ],
-      },
-    },
-  });
-
-  if (isSeasonalEventType(event?.type)) return finishSeasonalEvent(client, eventId);
-  if (event?.type === 'TOURNAMENT') {
-    const { finishTournament } = await import('./tournament/tournamentService.js');
-    const finished = await finishTournament(client, eventId);
-    queueCustomDiscordEventSync(client, eventId);
-    return finished;
-  }
-  // Un événement personnalisé n'a pas de message de jeu à clore : seul son statut change.
-  if (event?.type === 'CUSTOM') {
-    await prisma.event.update({ where: { id: eventId }, data: { status: 'COMPLETED' } });
-    queueCustomDiscordEventSync(client, eventId);
-    return { status: 'completed' };
-  }
-
-  if (!event || !event.messageId || !event.channelId) throw new Error('Événement introuvable');
-
-  const channel = (await client.channels.fetch(event.channelId).catch(() => null)) as TextChannel | null;
-  if (!channel) throw new Error('Salon Discord introuvable');
-
-  const message = await channel.messages.fetch(event.messageId).catch(() => null);
-
-  const leaderboard = event.participants
-    .slice(0, 10)
-    .map((p: Record<string, unknown>, i: number) => `${i + 1}. **${p.userTag || p.userId}** — ${p.score} pts`)
-    .join('\n') || 'Aucun participant.';
-
-  let description = `Bravo à tous les participants !
-
-**Classement Final :**
-${leaderboard}`;
-
-  if (event.type === 'CTF') {
-    const embed = new EmbedBuilder()
-      .setTitle(resolveEmojiShortcodes(`🏆 Capture The Flag terminé : ${event.title}`))
-      .setDescription(resolveEmojiShortcodes(description))
-      .setColor(COLORS.success)
-      .setTimestamp();
-
-    if (message) {
-      await message.edit({ embeds: [embed], components: [] });
-    } else {
-      await channel.send({ embeds: [embed], components: [] });
-    }
-
-    await prisma.event.update({
-      where: { id: eventId },
-      data: { status: 'COMPLETED' },
-    });
-
-    return { status: 'completed' };
-  }
-  
-  const lastQuestion = await prisma.eventQuizQuestion.findFirst({
-    where: { eventId },
-    orderBy: { sortOrder: 'desc' },
-  });
-
-  if (lastQuestion) {
-    const lastAnswer = (lastQuestion.options as string[])[lastQuestion.correctOptionIndex];
-    description = `✅ La bonne réponse à la dernière question était : **${lastAnswer}**
-
-` + description;
-  }
-
-  const embed = new EmbedBuilder()
-    .setTitle(resolveEmojiShortcodes(`🏆 Événement terminé : ${event.title}`))
-    .setDescription(resolveEmojiShortcodes(description))
-    .setColor(COLORS.success)
-    .setTimestamp();
-
-  if (message) {
-    const statsButton = new ButtonBuilder()
-      .setCustomId(`event-stats:${eventId}`)
-      .setLabel('📊 Stats/Analytics')
-      .setStyle(ButtonStyle.Secondary);
-
-    const detailsButton = new ButtonBuilder()
-      .setCustomId(`event-result-page:${eventId}:0`)
-      .setLabel('🔍 Détails')
-      .setStyle(ButtonStyle.Primary);
-
-    const DASHBOARD_URL = process.env.DASHBOARD_URL || 'http://localhost:5173';
-    const dashboardLink = `${DASHBOARD_URL.replace(/\/$/, '')}/events/control/${eventId}`;
-    const dashboardButton = new ButtonBuilder()
-      .setLabel('Ouvrir Dashboard')
-      .setStyle(ButtonStyle.Link)
-      .setURL(dashboardLink);
-
-    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(statsButton, detailsButton, dashboardButton);
-
-    await message.edit({ embeds: [embed], components: [row] });
-  } else {
-    const statsButton = new ButtonBuilder()
-      .setCustomId(`event-stats:${eventId}`)
-      .setLabel('📊 Stats/Analytics')
-      .setStyle(ButtonStyle.Secondary);
-
-    const detailsButton = new ButtonBuilder()
-      .setCustomId(`event-result-page:${eventId}:0`)
-      .setLabel('🔍 Détails')
-      .setStyle(ButtonStyle.Primary);
-
-    const DASHBOARD_URL = process.env.DASHBOARD_URL || 'http://localhost:5173';
-    const dashboardLink = `${DASHBOARD_URL.replace(/\/$/, '')}/events/control/${eventId}`;
-    const dashboardButton = new ButtonBuilder()
-      .setLabel('Ouvrir Dashboard')
-      .setStyle(ButtonStyle.Link)
-      .setURL(dashboardLink);
-
-    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(statsButton, detailsButton, dashboardButton);
-
-    await channel.send({ embeds: [embed], components: [row] });
-  }
-
-  await prisma.event.update({
-    where: { id: eventId },
-    data: { status: 'COMPLETED' },
-  });
-
-  return { status: 'completed' };
 }
 
 export async function buildEventResultsView(interaction: RepliableInteraction, eventId: string, page: number = 0) {

@@ -1,9 +1,6 @@
 //! `GET /raid-protection/lineage/{user_id}`: who invited a member, up to the
 //! root, and whom they brought in. A newcomer invited by someone banned
 //! deserves more caution; a raider unmasked rarely came alone.
-//!
-//! Putting a whole branch in quarantine stays with the bot: it acts on
-//! Discord.
 use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{Doing, answer_of, enter};
@@ -13,7 +10,7 @@ use entities_sanctions::sanction::{self, SanctionType};
 use guild_core::{access::Own, network::data_server};
 
 /// How far up and down the tree is walked: beyond it a link means nothing.
-const DEEPEST: usize = 8;
+pub(super) const DEEPEST: usize = 8;
 /// The latest arrivals the tree is built from.
 const MOST_ARRIVALS: u64 = 50_000;
 const MOST_SANCTIONS: u64 = 10_000;
@@ -26,8 +23,16 @@ pub struct MemberInPath {
     user_id: String,
 }
 
+/// Somebody `inviter_id` brought in, `depth` steps under the member looked at.
+#[derive(Clone, Copy)]
+pub(super) struct Descendant<'a> {
+    pub(super) user_id: &'a str,
+    pub(super) inviter_id: &'a str,
+    pub(super) depth: usize,
+}
+
 /// Who invited whom on a server.
-struct Tree<'a> {
+pub(super) struct Tree<'a> {
     inviter_of: HashMap<&'a str, &'a str>,
     /// In the order they arrived, the latest first; someone who came back
     /// through the same member is there twice.
@@ -37,7 +42,7 @@ struct Tree<'a> {
 impl<'a> Tree<'a> {
     /// `arrivals` are (member, who invited them), the latest first: of two
     /// arrivals of a member, the oldest tells who invited them.
-    fn of(arrivals: &'a [(String, Option<String>)]) -> Self {
+    pub(super) fn of(arrivals: &'a [(String, Option<String>)]) -> Self {
         let mut tree = Self {
             inviter_of: HashMap::new(),
             invited_by: HashMap::new(),
@@ -69,17 +74,21 @@ impl<'a> Tree<'a> {
     }
 
     /// Everyone `root` brought in, directly or through those they invited,
-    /// the closest first.
-    fn descendants(&self, root: &str) -> Vec<&'a str> {
-        let mut found: Vec<&'a str> = Vec::new();
+    /// the closest first, `deepest` steps down at the most.
+    pub(super) fn descendants(&self, root: &'a str, deepest: usize) -> Vec<Descendant<'a>> {
+        let mut found: Vec<Descendant<'a>> = Vec::new();
         let mut seen: HashSet<&str> = HashSet::from([root]);
-        let mut generation: Vec<&str> = vec![root];
-        for _ in 0..DEEPEST {
+        let mut generation: Vec<&'a str> = vec![root];
+        for depth in 1..=deepest {
             let mut next: Vec<&'a str> = Vec::new();
             for parent in &generation {
                 for child in self.invited_by.get(*parent).into_iter().flatten() {
                     if seen.insert(child) {
-                        found.push(child);
+                        found.push(Descendant {
+                            user_id: child,
+                            inviter_id: parent,
+                            depth,
+                        });
                         next.push(child);
                     }
                 }
@@ -139,7 +148,7 @@ pub async fn read(
     let tree = Tree::of(&arrivals);
 
     let chain = tree.ancestors(&user_id);
-    let descendants = tree.descendants(&user_id);
+    let descendants = tree.descendants(&user_id, DEEPEST);
     let nearest = chain
         .iter()
         .position(|ancestor| sanctioned.contains(*ancestor));
@@ -157,7 +166,7 @@ pub async fn read(
         total_descendants: descendants.len(),
         tainted_descendants: descendants
             .iter()
-            .filter(|descendant| sanctioned.contains(**descendant))
+            .filter(|descendant| sanctioned.contains(descendant.user_id))
             .count(),
     };
     Ok(answer_of("report", report))

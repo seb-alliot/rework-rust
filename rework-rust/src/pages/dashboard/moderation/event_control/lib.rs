@@ -1,6 +1,6 @@
 //! `/dashboard/{guild_id}/events/control/{event_id}`: following an event while
 //! it is played: the questions of a quiz moved forward, the challenges solved,
-//! the registrations, and the tree of a tournament. The bot runs it.
+//! the registrations, and the tree of a tournament.
 pub mod answer;
 mod followed_event;
 mod live_results;
@@ -48,7 +48,7 @@ fn address_of(guild_id: &str, event_id: &str) -> String {
 /// What the tab `tab` adds to the address.
 fn query_of(tab: Option<&str>) -> String {
     tab.map_or_else(String::new, |tab| {
-        format!("?tab={}", urlencoding::encode(tab))
+        format!("?tab={}", runique::urlencoding::encode(tab))
     })
 }
 

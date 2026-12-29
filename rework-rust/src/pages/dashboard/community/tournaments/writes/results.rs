@@ -1,17 +1,20 @@
 //! The results and the times of the matches.
-use chrono::NaiveDateTime;
+use runique::chrono::NaiveDateTime;
 use runique::{
     http::request::Request as Page,
     prelude::{serde_json::json, *},
 };
 
-use super::{answer_here, id_in, named, tournament_path};
-use base_web::response::Failure;
+use super::{answer_here, named_in, who};
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    community::bot_deeds::ask_bot,
+    community::bot_deeds::done_by,
     visit::member_visit::{OwnVisit, Visit},
 };
-use guild_tournaments::formulaires::{LobbyPlaces, MatchSchedule};
+use guild_tournaments::{
+    formulaires::{LobbyPlaces, MatchSchedule},
+    results,
+};
 use tools::forms::htmx_forms::{check_action, why_refused};
 use tools::writing::clock::Clock;
 
@@ -22,11 +25,7 @@ pub async fn enter_result(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let path = format!(
-        "{}/results/{}",
-        tournament_path(&id_in(&request)?),
-        match_in(&request)
-    );
+    let path = named_in(&request)?;
     let deed = request.get_path("deed").unwrap_or_default();
     let mut said = "api_ok_tournament_result";
     let written = match deed {
@@ -39,19 +38,35 @@ pub async fn enter_result(
                 .flat_map(|score| score.split('-'))
                 .filter_map(|sets| sets.trim().parse().ok())
                 .collect();
-            ask_bot(&visit, Method::PUT, &path, &json!({ "scores": scores })).await
+            let sent = JsonBody(json!({ "scores": scores }));
+            done_by(results::enter_result(
+                visit.engine(),
+                who(&visit),
+                path,
+                sent,
+            ))
+            .await
         }
         "places" => {
             let form = request.form::<LobbyPlaces>(LobbyPlaces::NAME);
             match ValidationForm::try_form(form, &request).await {
-                Ok(form) => ask_bot(&visit, Method::PUT, &path, &form.into_form().body()).await,
+                Ok(form) => {
+                    let sent = JsonBody(form.into_form().body());
+                    done_by(results::enter_result(
+                        visit.engine(),
+                        who(&visit),
+                        path,
+                        sent,
+                    ))
+                    .await
+                }
                 Err(form) => Err(why_refused(form.forms())),
             }
         }
         "clear" => {
             check_action(&request).await?;
             said = "api_ok_tournament_result_cleared";
-            ask_bot(&visit, Method::DELETE, &path, &json!({})).await
+            done_by(results::clear(visit.engine(), who(&visit), path)).await
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
@@ -64,17 +79,20 @@ pub async fn schedule(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let path = format!(
-        "{}/schedule/{}",
-        tournament_path(&id_in(&request)?),
-        match_in(&request)
-    );
+    let path = named_in(&request)?;
     let form = request.form::<MatchSchedule>(MatchSchedule::NAME);
     let written = match ValidationForm::try_form(form, &request).await {
         Ok(form) => {
             let form = form.into_form();
             let at = instant_of(&engine, &visit, form.starts_at()).await?;
-            ask_bot(&visit, Method::PUT, &path, &form.body(at)).await
+            let sent = JsonBody(form.body(at));
+            done_by(results::set_schedule(
+                visit.engine(),
+                who(&visit),
+                path,
+                sent,
+            ))
+            .await
         }
         Err(form) => Err(why_refused(form.forms())),
     };
@@ -89,12 +107,8 @@ pub async fn undo(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let change = named(&request, "change_id");
-    let path = format!(
-        "{}/history/{change}/undo",
-        tournament_path(&id_in(&request)?)
-    );
-    let written = ask_bot(&visit, Method::POST, &path, &json!({})).await;
+    let path = named_in(&request)?;
+    let written = done_by(results::undo(visit.engine(), who(&visit), path)).await;
     answer_here(&engine, &visit, request, written, "api_ok_tournament_undo").await
 }
 
@@ -112,10 +126,4 @@ pub(super) async fn instant_of(
         now: Utc::now(),
     };
     Ok(Some(clock.instant(written)))
-}
-
-fn match_in(request: &Page) -> String {
-    ["phase", "stage", "round", "position"]
-        .map(|name| named(request, name))
-        .join("/")
 }

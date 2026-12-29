@@ -126,7 +126,6 @@ pub async fn load(
             ask.visit.engine(),
             ask.visit.member.clone(),
             query_in(&path)?,
-            ask.visit.request_to(&path),
         )
         .await
     })

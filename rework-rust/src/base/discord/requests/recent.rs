@@ -20,7 +20,7 @@ const PAUSE_AFTER_FAILURE: Duration = Duration::from_secs(10);
 /// The least time between two questions when who asked the first left before its
 /// answer: nothing says whether Discord refused it.
 const PAUSE_AFTER_LEAVING: Duration = Duration::from_secs(1);
-/// Past this many answers, those too old to serve are dropped.
+/// How many answers are kept before those too old to serve are dropped.
 const MAX_KEPT: usize = 500;
 
 struct Known<T> {
@@ -90,6 +90,8 @@ pub struct Recent<T> {
     ttl: Duration,
     /// How long it still serves when Discord doesn't answer.
     stale: Duration,
+    /// Past this many answers, those too old to serve are dropped.
+    most_kept: usize,
     slots: StdMutex<HashMap<String, Slot<T>>>,
 }
 
@@ -98,8 +100,15 @@ impl<T> Recent<T> {
         Self {
             ttl,
             stale,
+            most_kept: MAX_KEPT,
             slots: StdMutex::default(),
         }
+    }
+
+    /// Drops the older answers past `most` of them, for heavy ones.
+    pub fn keeping_at_most(mut self, most: usize) -> Self {
+        self.most_kept = most;
+        self
     }
 
     /// The answer kept for `key`, else what `ask` brings back. With `refresh`,
@@ -193,7 +202,7 @@ impl<T> Recent<T> {
         if let Some(slot) = slots.get(key) {
             return Arc::clone(slot);
         }
-        if slots.len() > MAX_KEPT {
+        if slots.len() > self.most_kept {
             slots.retain(|_, slot| match slot.try_lock() {
                 Ok(slot) => {
                     let serves = |known: &Known<T>| known.asked_at.elapsed() < self.stale;

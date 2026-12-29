@@ -1,5 +1,5 @@
 //! What the page shows of what is asked.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, Config, MODULE, PART, PATH, Saved, TEMPLATE, Tab, page_texts::TEXTS};
@@ -79,7 +79,7 @@ impl Known<'_> {
     pub(super) fn adds(&self, what: &str, edited: Option<&str>) -> String {
         let opened = edited.map_or_else(
             || "new=1".to_owned(),
-            |id| format!("edit={}", urlencoding::encode(id)),
+            |id| format!("edit={}", runique::urlencoding::encode(id)),
         );
         format!("{}/{what}/line?{opened}", self.home)
     }

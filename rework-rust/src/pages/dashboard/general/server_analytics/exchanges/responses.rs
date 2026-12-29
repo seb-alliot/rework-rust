@@ -98,7 +98,7 @@ struct Row {
     sort_unanswered: f64,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>) -> Option<Responses> {
     let path = format!("/analytics/conversation/responses?{}", ask.settings.query());
     let (answer, annotations) = tokio::join!(

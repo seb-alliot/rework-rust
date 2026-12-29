@@ -42,11 +42,7 @@ impl Read {
     pub async fn of(visit: &Visit, asked: &Asked) -> Option<Self> {
         let is_writing = asked.is_writing();
         let (answer, roles, items, titles) = tokio::join!(
-            read_answer(dungeons::read(
-                visit.engine(),
-                visit.member.clone(),
-                visit.request_to("/economy/dungeons")
-            )),
+            read_answer(dungeons::read(visit.engine(), visit.member.clone())),
             server_choices::roles(visit),
             only_if(is_writing, saved_items(visit)),
             only_if(is_writing, saved_titles(visit)),

@@ -1,7 +1,7 @@
 //! `GET /staff/alerts`: for each member of the staff, a progression score and
 //! whether their messages fell by half against their usual month. The page of
 //! the leadership reads the same at `GET /leadership`.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::Func;

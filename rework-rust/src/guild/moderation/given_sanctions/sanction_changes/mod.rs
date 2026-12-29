@@ -7,7 +7,8 @@ mod bin;
 
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use archive_and_removal::{delete, note};
+use crate::applied_sanctions::{Person, linked_accounts::with_their_groups};
+use archive_and_removal::note;
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_sanctions::sanction::{self, SanctionType};
@@ -18,6 +19,7 @@ use guild_core::{
 };
 
 pub use archive_and_removal::change_many;
+pub(crate) use archive_and_removal::{change_sanctions, delete};
 pub use bin::restore;
 
 const SANCTIONS: &str = "sanctions";
@@ -66,7 +68,8 @@ pub async fn check_change(db: &ADb, member: &InGuild, change: Change) -> Result<
     check_moderation(db, member).await
 }
 
-/// Refuses those who may not add sanctions to the server, or change them.
+/// Refuses those who may not add sanctions to the server, or change them, from its
+/// page.
 pub async fn check_moderation(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     let rights = Sections::of(db, member, SANCTIONS).await?.rights(SANCTIONS);
     let access = member.access;
@@ -87,7 +90,7 @@ pub async fn check_removal(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     Err(Failure::refused(StatusCode::FORBIDDEN, &why))
 }
 
-/// Deletes the sanction `id`. Whoever calls it has gone through
+/// Deletes the sanction `id`, and those given with it to linked accounts. Whoever calls it has gone through
 /// [`check_removal`].
 pub async fn delete_one(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
     let db = &engine.db;
@@ -108,7 +111,9 @@ pub async fn delete_one(engine: &AEngine, member: &InGuild, id: &str) -> Result<
         let why = t("api.sanction_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-    delete(db, member, &data_id, &[id]).await?;
+    let all = with_their_groups(db, &data_id, &[id]).await?;
+    let all: Vec<&str> = all.iter().map(String::as_str).collect();
+    delete(db, &Person::from(member), &data_id, &all).await?;
     let details = format!(
         "Infraction {id} supprimée ({}) pour {}.",
         kind.db_value(),

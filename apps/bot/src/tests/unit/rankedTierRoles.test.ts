@@ -17,7 +17,6 @@ function nouvelleGuilde(): string {
 }
 
 const PREMIER = DEFAULT_RANKED_LADDER[0].key;
-const SECOND = DEFAULT_RANKED_LADDER[1].key;
 
 type Config = { guildId: string; enabled: boolean; ladder: null; tierRolesEnabled: boolean; tierRolesExclusive: boolean };
 type Membre = { id: string; guildId: string; userId: string; rp: number; peakRp: number; peakTierKey: string | null; previousTierKey: string | null; tierKey: string; streakDays: number; bestStreak: number };
@@ -99,9 +98,8 @@ for (const suffixe of ['.ts', '.js']) {
 }
 
 const { applyRpDelta } = await import('../../services/progression/ranked/rankedService.js');
-const { linkTierRole, planTierRoleRemap, provisionTierRoles, getTierRoleSyncStatus, startTierRoleSync } =
+const { linkTierRole, planTierRoleRemap } =
   await import('../../services/progression/ranked/rankedTierRoleService.js');
-const { closeRankedSeason } = await import('../../services/progression/ranked/rankedSeasonService.js');
 
 /** Guilde Discord réduite à ce que touchent les rôles de palier. */
 function discordFactice(options: { refus?: boolean } = {}) {
@@ -170,15 +168,6 @@ describe('activation de l\'attribution', () => {
     expect(associations).toContainEqual({ guildId, tierKey: PREMIER, roleId: 'role-bronze' });
   });
 
-  test('créer les rôles de l\'échelle active l\'attribution', async () => {
-    configurer(false);
-    const { client } = discordFactice();
-
-    const resultat = await provisionTierRoles(guildId, client);
-
-    expect(resultat.created).toBe(DEFAULT_RANKED_LADDER.length);
-    expect(configs.get(guildId)?.tierRolesEnabled).toBe(true);
-  });
 });
 
 describe('attribution au fil de l\'activité', () => {
@@ -204,59 +193,6 @@ describe('attribution au fil de l\'activité', () => {
     await applyRpDelta(guildId, 'actif', 10, client);
 
     expect(ajouts).toHaveLength(1);
-  });
-});
-
-async function attendreFinDePasse() {
-  for (let attente = 0; attente < 50 && getTierRoleSyncStatus(guildId).running; attente++) await Bun.sleep(100);
-}
-
-describe('attribution en masse', () => {
-  test('le bilan reste lisible une fois la passe terminée', async () => {
-    configurer(true);
-    associations = [{ guildId, tierKey: PREMIER, roleId: 'role-bronze' }];
-    membres = [membre('actif', 10)];
-    const { client } = discordFactice();
-
-    await startTierRoleSync(guildId, client);
-    await attendreFinDePasse();
-
-    expect(getTierRoleSyncStatus(guildId)).toMatchObject({ running: false, done: 1, updated: 1, failed: 0 });
-  });
-
-  test('un refus de Discord compte comme un échec, pas comme une mise à jour', async () => {
-    configurer(true);
-    associations = [{ guildId, tierKey: PREMIER, roleId: 'role-bronze' }];
-    membres = [membre('actif', 10)];
-    const { client } = discordFactice({ refus: true });
-
-    await startTierRoleSync(guildId, client);
-    await attendreFinDePasse();
-
-    expect(getTierRoleSyncStatus(guildId)).toMatchObject({ running: false, done: 1, updated: 0, failed: 1 });
-  });
-});
-
-describe('clôture de saison', () => {
-  test('les membres qui ont quitté leur palier récupèrent le rôle de leur nouveau palier', async () => {
-    configurer(true);
-    associations = [
-      { guildId, tierKey: PREMIER, roleId: 'role-bronze-1' },
-      { guildId, tierKey: SECOND, roleId: 'role-bronze-2' },
-    ];
-    const haut = membre('haut', DEFAULT_RANKED_LADDER[1].minRp + 10);
-    haut.tierKey = SECOND;
-    membres = [haut, membre('bas', 5)];
-    const { client, portes } = discordFactice();
-    portes.set('haut', new Set(['role-bronze-2']));
-
-    await closeRankedSeason(client, guildId, 'saison-1', { mode: 'FULL' });
-
-    // Seul le membre sorti du premier palier est repassé : `bas` y était déjà.
-    expect(getTierRoleSyncStatus(guildId).pending).toBe(1);
-    await attendreFinDePasse();
-
-    expect([...portes.get('haut')!]).toEqual(['role-bronze-1']);
   });
 });
 

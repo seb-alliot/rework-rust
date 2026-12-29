@@ -5,15 +5,13 @@ mod kinds;
 mod routes;
 
 use runique::{
-    axum::extract::rejection::QueryRejection,
-    http::request::Request as Page,
-    prelude::{serde_json::json, *},
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
 
 use base_web::response::Failure;
 use dashboard_frame::{
+    community::bot_deeds::done_by,
     layout::{page_frame, page_module::PageModule},
-    moderation::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
 use entities_community_life::event::EventType;
@@ -21,7 +19,7 @@ use event_list::{Answer, Content, Shown};
 use guild_events::{self as events, formulaires::NewEvent};
 use kinds::{KINDS, KindCard};
 use tools::{
-    answers::route_answers::read_answer,
+    answers::route_answers::{path_with, read_answer},
     forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused, why_refused},
     page::page_links::link_to,
     writing::{
@@ -122,8 +120,7 @@ pub async fn create_event(
     }
 }
 
-/// `POST /events/{event_id}/delete`. The bot does it: it takes its messages off
-/// Discord too.
+/// `POST /events/{event_id}/delete`: its messages leave Discord too.
 pub async fn delete_event(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
@@ -134,9 +131,11 @@ pub async fn delete_event(
     let Query(Asked { status: shown }) = asked.unwrap_or_default();
     let page = format!("{}{}", link_to(visit.guild_id(), PATH), shown.query());
     let event = request.get_path("event_id").unwrap_or_default();
-    let path = format!("{PATH}/{}", urlencoding::encode(event));
-    if let Err(refusal) = visit.send_to_bot(Method::DELETE, &path, &json!({})).await {
-        return Ok(refused(&request, from_bot(refusal), &page).await);
+    let path = path_with("event_id", event)?;
+    let member = visit.member.clone();
+    let removed = done_by(events::closing::remove(visit.engine(), member, path));
+    if let Err(why) = removed.await {
+        return Ok(refused(&request, why, &page).await);
     }
     if !is_from_htmx(&request.headers) {
         return Ok(Redirect::to(&page).into_response());

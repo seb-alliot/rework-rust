@@ -1,7 +1,6 @@
 //! What the bot publishes for the staff: the panel of the tickets, which the structure
 //! posts, and the rules.
 use runique::{
-    axum::http::Method,
     http::request::Request as Page,
     prelude::{
         serde_json::{Map, Value, json},
@@ -24,7 +23,7 @@ use dashboard_frame::{
 };
 use forms_server_settings::{ChosenRules, TicketReasons};
 use guild_core::access::Own;
-use guild_moderation::regulation::article_changes;
+use guild_moderation::regulation::{article_changes, publication};
 use guild_tickets::setup::{change_settings, settings};
 use tools::{
     answers::route_answers::read_answer_or_why,
@@ -55,7 +54,7 @@ pub async fn save_tickets(visit: Visit, request: Page) -> Result<Response, Failu
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
-/// `POST …/rules`: the articles kept are added, then the bot publishes them all. Without
+/// `POST …/rules`: the articles kept are added, then they are all published. Without
 /// a channel for them they wait for their page: nothing is lost.
 pub async fn publish_rules(
     Extension(engine): Extension<AEngine>,
@@ -76,14 +75,12 @@ pub async fn publish_rules(
         })
         .collect();
     article_changes::add_all(&engine, &visit.member, &kept).await?;
-    let published = visit
-        .send_to_bot(Method::POST, "/regulation/publish", &json!({}))
-        .await;
+    let published = publication::publish(&engine, &visit.member).await;
     let done = StatusCode::NO_CONTENT.into_response();
     Ok(match published {
         Ok(_) => done,
         Err(refusal) => {
-            tracing::info!(status = %refusal.status, "règlement enregistré mais pas publié");
+            tracing::info!(?refusal, "règlement enregistré mais pas publié");
             saying_for_information(done, &text("onb_rules_saved_publish_later"))
         }
     })

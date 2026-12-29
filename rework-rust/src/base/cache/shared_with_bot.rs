@@ -81,6 +81,18 @@ pub async fn keep_text(engine: &AEngine, key: &str, text: &str, seconds: u64) {
     }
 }
 
+/// Forgets what is kept under `key` alone, when a whole server isn't to be read
+/// again.
+pub async fn forget_key(engine: &AEngine, key: &str) {
+    let Some(mut redis) = shared_redis(engine) else {
+        return;
+    };
+    let forgotten: RedisResult<usize> = redis.del(key).await;
+    if let Err(error) = forgotten {
+        tracing::warn!(%error, key, "cache du bot impossible à vider");
+    }
+}
+
 async fn keep_key(
     redis: &mut ConnectionManager,
     key: &str,

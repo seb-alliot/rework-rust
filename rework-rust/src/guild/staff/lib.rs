@@ -17,12 +17,12 @@ pub use guild_tutoring::by_owner;
 pub use routes::routes;
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
-use entities_team::{staff_member, staff_role};
+use entities_team::staff_role;
 use guild_core::{access::InGuild, features::sections::Sections, journal};
+use guild_staff_file::line_named;
 
 const JOURNAL: &str = "Staff Management";
 /// The module of the directory.
@@ -61,24 +61,6 @@ fn account_in(staff_user_id: &str) -> Result<&str, Failure> {
 fn section_closed() -> Failure {
     let why = json!({ "error": t("api.section_closed"), "code": "feature_denied" });
     Failure::Refused(StatusCode::FORBIDDEN, why)
-}
-
-/// The line of the staff `named` points at, by its own identifier or by the
-/// Discord account of the member; the oldest one where an old database kept
-/// two. `None` for someone who isn't in the staff.
-async fn line_named(db: &ADb, data_id: &str, named: &str) -> Result<Option<String>, DbErr> {
-    let pointed_at = Condition::any()
-        .add(staff_member::Column::Id.eq(named))
-        .add(staff_member::Column::UserId.eq(named));
-    staff_member::Entity::find()
-        .select_only()
-        .column(staff_member::Column::Id)
-        .filter(staff_member::Column::GuildId.eq(data_id))
-        .filter(pointed_at)
-        .order_by_asc(staff_member::Column::CreatedAt)
-        .into_tuple::<String>()
-        .one(db)
-        .await
 }
 
 /// The Discord roles that open the dashboard: those of the staff and the

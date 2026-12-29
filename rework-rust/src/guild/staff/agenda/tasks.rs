@@ -1,23 +1,25 @@
 //! `/api/dashboard/guilds/{guild_id}/tasks`: what the staff was given to do.
-//!
-//! Giving a task stays with the bot: it tells the one in charge on Discord.
 use std::ops::RangeInclusive;
 
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use sea_orm::TransactionTrait;
+use runique::sea_orm::TransactionTrait;
 
 use crate::{record_write, refused};
 use base_bot::told::live_updates::{self, tell_pages};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{date, is_truthy};
-use entities_team::{staff_member, staff_task as task};
+use entities_team::{
+    staff_member, staff_task as task,
+    staff_task::{TaskPriority, TaskStatus},
+};
 use guild_core::{
     access::InGuild,
     network::data_server,
     staff_rows::{StaffMember, Task, staff_by_id},
 };
-use guild_doing_lists::planning_tasks;
+use guild_doing_lists::planning_tasks::{self, ToldTask, tell_of_task};
+use guild_staff_file::stopped;
 
 /// How long the planning may draw a task, in minutes.
 const LENGTHS: RangeInclusive<i32> = 15..=1440;
@@ -82,6 +84,74 @@ pub async fn read(
         .map(|task| TaskInFull::of(task, &staff))
         .collect();
     Ok(Json(TasksAnswer { tasks }).into_response())
+}
+
+/// `POST /tasks`: `{ title, assigneeId, description?, priority?, dueDate? }`. For
+/// administrators who are in the staff.
+pub async fn add(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+    JsonBody(sent): JsonBody,
+) -> Result<Response, Failure> {
+    let db = &engine.db;
+    let sent_text = |name: &str| {
+        let sent = sent.get(name).and_then(Value::as_str);
+        sent.filter(|sent| !sent.is_empty())
+    };
+    let (Some(title), Some(assignee_id)) = (sent_text("title"), sent_text("assigneeId")) else {
+        return Err(refused(
+            StatusCode::BAD_REQUEST,
+            "api.staff_task_incomplete",
+        ));
+    };
+    let of_wrong_kind = || refused(StatusCode::BAD_REQUEST, "api.task_value_invalid");
+    let priority = match sent_text("priority") {
+        Some(priority) => priority.parse().map_err(|_| of_wrong_kind())?,
+        None => TaskPriority::Medium,
+    };
+    let due_date = match sent.get("dueDate").filter(|due| is_truthy(due)) {
+        Some(due) => Some(date(due).ok_or_else(of_wrong_kind)?),
+        None => None,
+    };
+    let data_id = data_server(db, &member.guild_id).await;
+    let staff_of = |column: staff_member::Column, named: &str| {
+        search!(staff_member::Entity => GuildId eq data_id.as_str(), asc CreatedAt)
+            .filter(column.eq(named))
+    };
+    let creator_id = member.session.user_id.as_str();
+    let creator = staff_of(staff_member::Column::UserId, creator_id).first(db);
+    let assignee = staff_of(staff_member::Column::Id, assignee_id).first(db);
+    let (creator, assignee) = tokio::try_join!(creator, assignee)?;
+    let creator = creator.ok_or_else(|| stopped("api.staff_task_creator_not_staff"))?;
+    let assignee = assignee.ok_or_else(|| stopped("api.staff_task_assignee_not_found"))?;
+    let task = task::ActiveModel {
+        guild_id: Set(data_id.clone()),
+        title: Set(title.to_string()),
+        description: Set(sent_text("description").map(str::to_string)),
+        priority: Set(priority),
+        due_date: Set(due_date),
+        assignee_id: Set(assignee.id.clone()),
+        creator_id: Set(creator.id.clone()),
+        status: Set(TaskStatus::Pending),
+        ..Default::default()
+    }
+    .insert(db)
+    .await?;
+
+    let told = ToldTask {
+        id: &task.id,
+        title: &task.title,
+        priority: task.priority.clone(),
+        actor_id: &creator.user_id,
+    };
+    tell_of_task(db, &member, &assignee.user_id, told).await;
+    let details = format!("Tâche \"{title}\" créée pour {assignee_id}");
+    record_write(&engine, &member, "Création tâche", &details).await;
+    tell_pages(&member.guild_id, live_updates::PLANNING);
+    let staff = [creator, assignee].map(|person| (person.id.clone(), person));
+    let staff = HashMap::from(staff);
+    let task = TaskInFull::of(&task, &staff);
+    Ok((StatusCode::CREATED, Json(TaskAnswer { task })).into_response())
 }
 
 #[derive(Deserialize)]

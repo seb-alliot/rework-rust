@@ -1,8 +1,8 @@
 //! `/api/dashboard/guilds/{guild_id}/tutoring`: bringing a newcomer of the
 //! staff up to their grade, with a tutor and objectives to reach.
 //!
-//! Here are the settings and the objectives of the server. The tutorings
-//! themselves grant Discord roles and write to boards: the bot keeps them.
+//! The trial itself, its reports and its end are in `guild_staff_file`, which the staff
+//! pages share.
 pub mod candidates;
 pub mod formulaires;
 pub mod objectives;
@@ -11,8 +11,10 @@ pub mod overview;
 mod routes;
 pub mod settings;
 pub mod trial_periods;
+pub mod trial_writes;
 pub mod tutoring_changes;
 pub mod tutoring_sheet;
+pub mod tutoring_steps;
 
 pub use routes::routes;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};

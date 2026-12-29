@@ -1,7 +1,7 @@
 //! The member who opened the ticket: their roles, sanctions and other tickets.
 use std::borrow::Cow;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

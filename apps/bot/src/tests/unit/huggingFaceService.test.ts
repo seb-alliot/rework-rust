@@ -3,35 +3,8 @@ import {
   buildHfCommitsAlert,
   buildHfNewRepoAlert,
   huggingFaceUrl,
-  normalizeHuggingFaceTarget,
   reposPublishedAfter,
 } from '../../services/integrations/huggingFaceService';
-
-describe('normalizeHuggingFaceTarget', () => {
-  test('owner/nom pour un dépôt, nom seul pour un auteur', () => {
-    expect(normalizeHuggingFaceTarget('meta-llama/Llama-3.1-8B', 'MODEL')).toEqual({ kind: 'MODEL', target: 'meta-llama/Llama-3.1-8B' });
-    expect(normalizeHuggingFaceTarget('mistralai', 'AUTHOR')).toEqual({ kind: 'AUTHOR', target: 'mistralai' });
-    expect(normalizeHuggingFaceTarget('@mistralai', 'AUTHOR')).toEqual({ kind: 'AUTHOR', target: 'mistralai' });
-  });
-
-  test("le type porté par l'URL l'emporte sur le type choisi", () => {
-    expect(normalizeHuggingFaceTarget('https://huggingface.co/datasets/HuggingFaceFW/fineweb', 'MODEL'))
-      .toEqual({ kind: 'DATASET', target: 'HuggingFaceFW/fineweb' });
-    expect(normalizeHuggingFaceTarget('https://huggingface.co/spaces/owner/demo/tree/main', 'MODEL'))
-      .toEqual({ kind: 'SPACE', target: 'owner/demo' });
-    expect(normalizeHuggingFaceTarget('https://huggingface.co/openai/whisper-large-v3', 'AUTHOR'))
-      .toEqual({ kind: 'MODEL', target: 'openai/whisper-large-v3' });
-    expect(normalizeHuggingFaceTarget('https://huggingface.co/openai', 'MODEL'))
-      .toEqual({ kind: 'AUTHOR', target: 'openai' });
-  });
-
-  test('refuse une saisie inexploitable', () => {
-    expect(normalizeHuggingFaceTarget('', 'MODEL')).toBeNull();
-    expect(normalizeHuggingFaceTarget('owner', 'MODEL')).toBeNull();
-    expect(normalizeHuggingFaceTarget('a/b', 'AUTHOR')).toBeNull();
-    expect(normalizeHuggingFaceTarget('a/b c', 'MODEL')).toBeNull();
-  });
-});
 
 describe('huggingFaceUrl', () => {
   test('préfixe selon le type', () => {

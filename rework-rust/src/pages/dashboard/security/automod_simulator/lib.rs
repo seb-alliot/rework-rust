@@ -1,7 +1,7 @@
 //! `/dashboard/{guild_id}/security/filters/simulator?rule=…`: a rule of the
 //! filters played again on the server's past messages (`/automod/simulate`), as
-//! `RuleSimulator.svelte`. Its fields start from the saved settings; the bot plays
-//! the rule, with the roles of the members it keeps in its memory.
+//! `RuleSimulator.svelte`. Its fields start from the saved settings. The bot plays the
+//! rules about scams: their addresses are in its memory.
 mod report;
 mod routes;
 mod rule_in_service;
@@ -29,6 +29,7 @@ use dashboard_frame::{
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
 use forms_settings_cards::{CardSettings, Kind, Written};
+use guild_automod::rule_simulation;
 use page_settings_cards::{Config, read_sent};
 use saved_rule::{save_rule, saved_rule, saved_under};
 use tools::{
@@ -124,7 +125,7 @@ pub async fn simulate(
     request: Page,
 ) -> Result<Response, Failure> {
     let kind = asked.unwrap_or_default().kind();
-    let (report, sent) = match play(&visit, &request, kind).await {
+    let (report, sent) = match play(&engine, &visit, &request, kind).await {
         Ok(played) => played,
         Err(why) => return Ok(refused(&request, why, &address_of(&visit, kind)).await),
     };
@@ -175,8 +176,13 @@ fn address_of(visit: &Visit, kind: &str) -> String {
     format!("{}?rule={kind}", filter_page(visit.guild_id(), TAB))
 }
 
-/// What the bot answers to the rule sent, and that rule.
-async fn play(visit: &Visit, request: &Page, kind: &str) -> Result<(Report, Config), Failure> {
+/// What the rule sent finds, and that rule.
+async fn play(
+    engine: &AEngine,
+    visit: &Visit,
+    request: &Page,
+    kind: &str,
+) -> Result<(Report, Config), Failure> {
     let (fields, baseline) = fields_of(visit, kind).await?;
     let mut settings: Vec<_> = fields.iter().map(SimField::setting).collect();
     let days = DAYS.map(String::from).to_vec();
@@ -197,10 +203,16 @@ async fn play(visit: &Visit, request: &Page, kind: &str) -> Result<(Report, Conf
         "days": days,
         "tz": timezone,
     });
-    let answer = visit
-        .send_to_bot(Method::POST, "/automod/simulate", &body)
-        .await
-        .map_err(from_bot)?;
+    // The baseline is always of the same kind.
+    let answer = if rule_simulation::is_about_scams(body.get("rule")) {
+        visit
+            .send_to_bot(Method::POST, "/automod/simulate", &body)
+            .await
+            .map_err(from_bot)?
+    } else {
+        let played = rule_simulation::simulate(engine, &visit.member, &body).await?;
+        serde_json::to_value(played)?
+    };
     let answer = serde_json::from_value(answer).map_err(|why| {
         tracing::error!(%why, "simulation de règle illisible");
         Failure::refused(StatusCode::BAD_GATEWAY, &text("save_failed"))

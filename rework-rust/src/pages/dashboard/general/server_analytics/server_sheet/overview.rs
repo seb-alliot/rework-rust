@@ -180,7 +180,7 @@ impl About {
         }
         Self {
             invite: profile.default_invite.as_ref().map(|invite| {
-                let code = urlencoding::encode(&invite.code);
+                let code = runique::urlencoding::encode(&invite.code);
                 Invite {
                     kind: text(match invite.kind.as_str() {
                         "vanity" => "svd_default_invite_vanity",

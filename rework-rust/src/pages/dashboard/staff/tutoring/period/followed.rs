@@ -2,7 +2,7 @@
 //! the reports and the presence, as the page shows them.
 use std::borrow::Cow;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 
 use super::page_parts::{
     AbsenceRow, EditForm, Entry, Logbook, MissionList, MissionRow, Missions, ObjectiveRow, Ready,

@@ -1,8 +1,8 @@
 //! `/staff/blacklist/{user_id}`: letting someone back in the staff. Putting
-//! someone on the list stays with the bot: it takes their Discord roles.
+//! someone on the list is in `new_measures`.
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
-use sea_orm::TransactionTrait;
+use runique::sea_orm::TransactionTrait;
 
 use crate::{enter, record_write, refused};
 use base_database::db::now;

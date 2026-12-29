@@ -28,7 +28,7 @@ type Tx = Prisma.TransactionClient;
 export type Applicant = { userId: string; name: string; roleIds: string[] };
 
 /** Vrai quand une contrainte d'unicité a refusé l'écriture : deux clics simultanés, en général. */
-export const isDuplicate = (error: unknown): boolean => error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+const isDuplicate = (error: unknown): boolean => error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 
 /**
  * Verrouille la ligne du tournoi s'il est dans l'un des états donnés. Les écritures qui
@@ -42,7 +42,7 @@ export async function lockTournament(tx: Tx, tournamentId: string, statuses: str
 // ── Équipes ────────────────────────────────────────────────────────────
 
 /** Rattache une nouvelle équipe, et son premier joueur s'il y en a un, à une place ou à un rang d'attente. Rend son code. */
-export async function createTeam(
+async function createTeam(
   tx: Tx,
   holder: { tournamentId: string; guildId: string; entrantId?: string; waiterId?: string },
   captain?: Pick<Applicant, 'userId' | 'name'>,
@@ -56,25 +56,11 @@ export async function createTeam(
 }
 
 /** Donne une place à une équipe qui attendait. Le rang d'attente se retire après, pour ne pas emporter l'équipe. */
-export async function seatWaitingTeam(tx: Tx, waiter: { id: string; tournamentId: string; guildId: string; name: string }, teamId: string, seed = 0): Promise<void> {
+async function seatWaitingTeam(tx: Tx, waiter: { id: string; tournamentId: string; guildId: string; name: string }, teamId: string, seed = 0): Promise<void> {
   const { id, tournamentId, guildId, name } = waiter;
   const entrant = await tx.tournamentEntrant.create({ data: { tournamentId, guildId, name, seed } });
   await tx.tournamentTeam.update({ where: { id: teamId }, data: { entrantId: entrant.id, waiterId: null } });
   await tx.tournamentWaiter.delete({ where: { id } });
-}
-
-/**
- * Vrai si la taille d'équipe ne peut pas passer à `next` : les inscrits le sont seuls ou en
- * équipe, l'un ne devient pas l'autre, et une équipe ne perd pas de joueur en route.
- */
-export async function teamSizeLocked(tournamentId: string, current: number, next: number): Promise<boolean> {
-  if (current === next) return false;
-  if ((current > 1) !== (next > 1)) {
-    const [entrants, waiters] = await Promise.all([prisma.tournamentEntrant.count({ where: { tournamentId } }), prisma.tournamentWaiter.count({ where: { tournamentId } })]);
-    return entrants + waiters > 0;
-  }
-  const sizes = await prisma.tournamentTeamMember.groupBy({ by: ['teamId'], where: { tournamentId }, _count: { _all: true } });
-  return sizes.some((team) => team._count._all > next);
 }
 
 // ── Liste d'attente ────────────────────────────────────────────────────
@@ -83,7 +69,7 @@ export async function teamSizeLocked(tournamentId: string, current: number, next
  * Donne les places libres aux premiers de la liste d'attente, sous le verrou du tournoi.
  * Rend les membres inscrits, à prévenir une fois la transaction passée.
  */
-export async function promoteWaiters(tx: Tx, tournamentId: string): Promise<string[]> {
+async function promoteWaiters(tx: Tx, tournamentId: string): Promise<string[]> {
   const tournament = await tx.tournament.findUniqueOrThrow({ where: { id: tournamentId }, include: { _count: { select: { entrants: true } } } });
   const free = tournament.status === 'REGISTRATION' ? tournamentPlacesLeft(tournament.maxEntrants, tournament._count.entrants) : 0;
   if (free === 0) return [];

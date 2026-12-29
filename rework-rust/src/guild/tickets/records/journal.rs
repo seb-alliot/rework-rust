@@ -1,14 +1,18 @@
 //! The journal of the tickets: what the staff does to one, told in the channel
 //! the server chose for it.
-use chrono::SecondsFormat;
-use runique::prelude::serde_json::json;
+use runique::chrono::SecondsFormat;
 use runique::{prelude::*, translation::Lang};
 
-use crate::handling::one_ticket::Actor;
+pub(crate) use super::journal_events::Event;
+use crate::cycle::Actor;
+use base_bot::told::{
+    business_events::announce,
+    live_updates::{self, tell_pages},
+};
 use base_cache as cache;
 use base_database::db::{now, read_column};
 use base_discord::{
-    requests::messages::{self, Embed},
+    requests::messages::{self, Embed, Message},
     server_content::channels,
 };
 use entities_servers::guild;
@@ -18,17 +22,8 @@ use guild_core::language;
 /// The bot's colours.
 pub(crate) const PRIMARY: u32 = 0x58_65_f2;
 pub(crate) const SUCCESS: u32 = 0x57_f2_87;
-const WARNING: u32 = 0xfe_e7_5c;
-
-/// What happened to the ticket.
-pub(crate) enum Event<'a> {
-    /// Kept from deletion, until then when there is an end.
-    Locked(Option<NaiveDateTime>),
-    Unlocked,
-    /// Its channel took this name, at that time.
-    Renamed(&'a str, NaiveDateTime),
-    Unarchived,
-}
+pub(crate) const WARNING: u32 = 0xfe_e7_5c;
+pub(crate) const DANGER: u32 = 0xed_42_45;
 
 /// The language the bot speaks on the server of the ticket.
 // Bot: ticketService.ts, `ticketLocale`.
@@ -49,7 +44,6 @@ pub(crate) fn message_footer(ticket_id: &str) -> String {
 
 /// Tells the event in the journal of `settings_of`, the server whose dashboard
 /// is open. Never fails: a journal out of reach doesn't undo what was done.
-// Bot: ticketService.ts, `logTicketEvent`.
 pub(crate) async fn tell_ticket_event(
     engine: &AEngine,
     settings_of: &str,
@@ -63,85 +57,55 @@ pub(crate) async fn tell_ticket_event(
         (guild::Column::Id, settings_of),
     )
     .await;
-    let Some(channel_id) = chosen.ok().flatten().flatten() else {
-        return;
-    };
-    // The channel has to be one of the ticket's own server: the setting comes
-    // from the dashboard, and the bot can write on other servers.
-    let Ok(Some(journal)) = channels::read(&channel_id).await else {
-        tracing::warn!(channel_id, "salon du journal des tickets introuvable");
-        return;
-    };
-    if journal.guild_id.as_deref() != Some(&ticket.guild_id) || !journal.takes_messages() {
-        tracing::warn!(channel_id, "salon du journal des tickets inutilisable");
-        return;
-    }
-
+    let chosen = chosen.unwrap_or_else(|error| {
+        tracing::error!(%error, "salon du journal des tickets illisible");
+        None
+    });
+    let channel_id = chosen.flatten();
     let lang = spoken(engine, &ticket.guild_id).await;
-    let said = |key: &str| lang.get(&format!("bot.y3_ticket_{key}")).into_owned();
-    // The member's own name goes in last: it could hold another placeholder.
-    let about_owner = |key: &str| {
-        said(key)
-            .replace("{id}", actor.id)
-            .replace("{user}", &ticket.username)
-    };
-    let creator = (said("f_creator"), format!("<@{}>", ticket.user_id), true);
-    let by = |key: &str| (said(key), format!("<@{}>", actor.id), true);
-    let mut at = now();
-    let (title, description, color, fields) = match event {
-        Event::Locked(until) => {
-            let end = until.map_or_else(
-                || said("no_expiry"),
-                |until| format!("<t:{}:f>", until.and_utc().timestamp()),
-            );
-            (
-                said("log_locked_title"),
-                about_owner("log_locked_desc"),
-                WARNING,
-                vec![creator, by("f_locked_by"), (said("f_expiry"), end, true)],
-            )
-        }
-        Event::Unlocked => (
-            said("log_unlocked_title"),
-            about_owner("log_unlocked_desc"),
-            PRIMARY,
-            vec![creator, by("f_unlocked_by")],
-        ),
-        Event::Unarchived => (
-            said("log_unarchived_title"),
-            about_owner("log_unarchived_desc"),
-            PRIMARY,
-            vec![creator, by("f_unarchived_by")],
-        ),
-        Event::Renamed(name, renamed_at) => {
-            at = renamed_at;
-            let channel = ticket.channel_id.as_deref().unwrap_or("null");
-            let description = said("log_renamed_desc")
-                .replace("{channelId}", channel)
-                .replace("{name}", name)
-                .replace("{id}", actor.id);
-            (
-                said("log_renamed_title"),
-                description,
-                PRIMARY,
-                vec![creator, by("f_renamed_by")],
-            )
-        }
+    tell(channel_id.as_deref(), &lang, ticket, actor, event).await;
+}
+
+/// Tells the event to the pages and to who listens to the tickets, then in the
+/// journal `channel_id` when the server has one.
+// Bot: ticketService.ts, `logTicketEvent`.
+pub(crate) async fn tell(
+    channel_id: Option<&str>,
+    lang: &Lang,
+    ticket: &ticket::Model,
+    actor: &Actor<'_>,
+    event: Event<'_>,
+) {
+    tell_pages(&ticket.guild_id, live_updates::TICKETS);
+    if let Some(told) = event.announced(ticket, actor.id) {
+        announce(&ticket.guild_id, &told);
+    }
+    let Some(channel_id) = channel_id.filter(|id| !id.is_empty()) else {
+        return;
     };
     let embed = Embed {
-        title,
-        description: Some(description),
-        color,
-        fields,
         footer: Some(message_footer(&ticket.id)),
-        timestamp: timestamp(at),
-        ..Embed::default()
+        timestamp: timestamp(event.at(ticket).unwrap_or_else(now)),
+        ..event.embed(lang, ticket, actor)
     };
-    let message = json!({
-        "embeds": [embed.written()],
-        "allowed_mentions": { "parse": [] },
-    });
-    if let Err(error) = messages::send(&channel_id, &message).await {
+    write(channel_id, &ticket.guild_id, embed).await;
+}
+
+/// Writes `embed` in the journal. The channel has to be one of the server: the
+/// setting comes from the dashboard, and the bot can write on other servers.
+pub(crate) async fn write(channel_id: &str, guild_id: &str, embed: Embed) {
+    match channels::to_write_in(guild_id, channel_id).await {
+        Ok(Some(_)) => {}
+        Ok(None) => {
+            tracing::warn!(channel_id, "salon du journal des tickets inutilisable");
+            return;
+        }
+        Err(error) => {
+            tracing::warn!(%error, channel_id, "salon du journal des tickets illisible");
+            return;
+        }
+    }
+    if let Err(error) = messages::post(channel_id, &Message::embed(embed)).await {
         tracing::error!(%error, "journal des tickets non écrit");
     }
 }

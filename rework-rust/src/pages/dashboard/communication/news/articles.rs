@@ -1,5 +1,5 @@
 //! The articles of the server, as a table the page's script filters.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::saved::{Article, filled};

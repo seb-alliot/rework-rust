@@ -1,13 +1,12 @@
 //! What is written from the staff's page, and from the tab of the staff in the file of
-//! a member. The bot does what Discord has to hear of; the rest is written here. Each
-//! route checks by itself who may write.
+//! a member. Each route checks by itself who may write.
 mod chart;
 mod discipline;
 mod grades_and_poles;
 mod polls;
 mod staff_members;
 
-use chrono::{DateTime, Utc};
+use runique::chrono::{DateTime, Utc};
 use runique::{
     error,
     http::request::Request as Page,

@@ -11,7 +11,7 @@ use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_wellbeing as wellbeing;
 use tools::{
-    answers::route_answers::read_answer,
+    answers::route_answers::{query_in, read_answer},
     page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
@@ -19,7 +19,7 @@ use tools::{
 /// What `pages/dashboard/staff/wellbeing_bin.html` shows.
 #[derive(Serialize)]
 struct BinPart<'a> {
-    /// The bot didn't answer.
+    /// The cases of the bin couldn't be read.
     has_failed: bool,
     binned: Vec<Binned<'a>>,
     here: String,
@@ -51,7 +51,10 @@ pub(super) async fn show_bin(
 ) -> Result<Response, Failure> {
     let (zone, binned) = tokio::join!(
         visit.timezone(engine),
-        visit.ask_bot::<Cases>("/wellbeing/cases?trash=1"),
+        read_answer::<Cases>(async {
+            let wanted = query_in("/cases?trash=1")?;
+            wellbeing::cases::case_list::read(visit.engine(), visit.member.clone(), wanted).await
+        }),
     );
     let zone = zone?;
     let viewer = visit.member.session.user_id.as_str();
@@ -78,7 +81,10 @@ pub(super) async fn list(
             visit.engine(),
             visit.member.clone()
         )),
-        visit.ask_bot::<Cases>("/wellbeing/cases"),
+        read_answer::<Cases>(async {
+            let wanted = query_in("/cases")?;
+            wellbeing::cases::case_list::read(visit.engine(), visit.member.clone(), wanted).await
+        }),
         read_answer::<Profiles>(wellbeing::people::profiles::read(
             visit.engine(),
             visit.member.clone(),

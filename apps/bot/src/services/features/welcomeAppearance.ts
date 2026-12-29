@@ -7,11 +7,11 @@
 export const WELCOME_LAYOUTS = ['TEXT', 'EMBED', 'V2'] as const;
 export type WelcomeLayout = (typeof WELCOME_LAYOUTS)[number];
 
-export const CARD_BACKGROUNDS = ['KOTBO', 'LIGHT', 'DARK', 'CUSTOM'] as const;
+const CARD_BACKGROUNDS = ['KOTBO', 'LIGHT', 'DARK', 'CUSTOM'] as const;
 export type CardBackground = (typeof CARD_BACKGROUNDS)[number];
 
 export const MAX_WELCOME_TEXTS = 10;
-export const MAX_WELCOME_BUTTONS = 5;
+const MAX_WELCOME_BUTTONS = 5;
 
 export type WelcomeButton = { label: string; url: string; emoji: string | null };
 

@@ -71,7 +71,7 @@ const DAYS: [&str; 7] = [
 /// From this share of toxic messages, a channel's rate is shown as worrying.
 const HIGH_RATE: f64 = 5.0;
 
-/// `None` when the bot didn't answer.
+/// `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Climate> {
     let settings = ask.settings;
     let path = format!("/analytics/climate?{}", settings.period_query());

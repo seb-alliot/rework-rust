@@ -7,6 +7,7 @@ pub mod formulaires;
 pub mod invites;
 pub mod member_file;
 mod routes;
+pub mod staff_actions;
 pub mod verification;
 
 pub use routes::routes;

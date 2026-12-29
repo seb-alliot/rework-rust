@@ -46,12 +46,12 @@ const SWITCHES: [&str; 15] = [
 
 const DELETE_AND_WARN: &str = "DELETE_AND_WARN";
 const DELETE_AND_TIMEOUT: &str = "DELETE_AND_TIMEOUT";
-const AUTO_ACTIONS: [&str; 3] = ["DELETE", DELETE_AND_WARN, DELETE_AND_TIMEOUT];
-const HARASSMENT_ACTIONS: [&str; 2] = ["ALERT", "TIMEOUT"];
-const MOST_EXEMPTED: usize = 100;
+pub(crate) const AUTO_ACTIONS: [&str; 3] = ["DELETE", DELETE_AND_WARN, DELETE_AND_TIMEOUT];
+pub(crate) const HARASSMENT_ACTIONS: [&str; 2] = ["ALERT", "TIMEOUT"];
+pub(crate) const MOST_EXEMPTED: usize = 100;
 
 /// Each number, its limits and the key of its name.
-const NUMBERS: [(&str, i32, i32, &str); 14] = [
+pub(crate) const NUMBERS: [(&str, i32, i32, &str); 14] = [
     (
         AegisSettings::REVIEW_THRESHOLD,
         50,

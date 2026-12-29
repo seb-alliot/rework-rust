@@ -1,5 +1,5 @@
 //! A member and their account, as Discord describes them.
-use runique::prelude::Deserialize;
+use runique::prelude::{DateTime, Deserialize, Utc};
 
 #[derive(Deserialize)]
 pub struct Member {
@@ -7,6 +7,9 @@ pub struct Member {
     /// The hash of the picture chosen for this server, when there is one.
     #[serde(default)]
     pub avatar: Option<String>,
+    /// The same for their banner.
+    #[serde(default)]
+    pub banner: Option<String>,
     roles: Vec<String>,
     /// Since when the member boosts the server, when they do.
     #[serde(default)]
@@ -14,6 +17,9 @@ pub struct Member {
     /// Since when the member is on the server.
     #[serde(default)]
     pub joined_at: Option<String>,
+    /// Until when the member is silenced; a date gone by once they may speak again.
+    #[serde(default)]
+    pub communication_disabled_until: Option<String>,
     pub user: User,
 }
 
@@ -25,12 +31,19 @@ pub struct User {
     pub username: String,
     /// The four digits after the name, "0" for an account that has none left.
     #[serde(default)]
-    discriminator: String,
+    pub discriminator: String,
     #[serde(default)]
     pub global_name: Option<String>,
     /// The hash of its picture.
     #[serde(default)]
     pub avatar: Option<String>,
+    /// The hash of its banner, which Discord only gives with the account alone
+    /// ([`super::ask_user`]).
+    #[serde(default)]
+    pub banner: Option<String>,
+    /// The colour behind its name, given with the account alone too.
+    #[serde(default)]
+    pub accent_color: Option<i32>,
     #[serde(default)]
     pub bot: bool,
     #[serde(default)]
@@ -84,6 +97,14 @@ impl Member {
     /// Without the one everybody has.
     pub fn role_ids(&self) -> impl Iterator<Item = &str> {
         self.roles.iter().map(String::as_str)
+    }
+
+    /// Whether the member can't speak for now.
+    pub fn is_silenced(&self) -> bool {
+        let until = self.communication_disabled_until.as_deref();
+        until
+            .and_then(|until| DateTime::parse_from_rfc3339(until).ok())
+            .is_some_and(|until| until > Utc::now())
     }
 
     pub fn has_role(&self, role_id: &str) -> bool {

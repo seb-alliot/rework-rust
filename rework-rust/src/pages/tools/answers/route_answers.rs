@@ -81,6 +81,14 @@ pub fn read_answer_or_why<T: DeserializeOwned>(
     async move { read_within(PATIENCE, answer).await }
 }
 
+/// The same for what takes its time: thirty seconds.
+pub fn read_long_answer_or_why<T: DeserializeOwned>(
+    answer: impl Future<Output = impl IntoResponse>,
+) -> impl Future<Output = Result<T, Refusal>> {
+    let answer = Box::pin(answer);
+    async move { read_within(LONG_PATIENCE, answer).await }
+}
+
 async fn read_within<T: DeserializeOwned>(
     patience: Duration,
     answer: impl Future<Output = impl IntoResponse>,

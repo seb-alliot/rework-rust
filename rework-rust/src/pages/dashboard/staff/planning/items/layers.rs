@@ -1,5 +1,5 @@
 //! The layers of the planning, and what each of them says of itself.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 
 /// What can be shown or hidden as a whole.
 #[derive(Clone, Copy, Eq, Hash, PartialEq)]

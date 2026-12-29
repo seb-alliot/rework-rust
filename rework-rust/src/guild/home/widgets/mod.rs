@@ -12,7 +12,7 @@ mod server_state;
 
 use std::{fmt::Display, time::Duration};
 
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::{
     axum::http::request::Parts,
     prelude::{

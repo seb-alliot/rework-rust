@@ -14,16 +14,18 @@ use runique::{
 };
 
 use base_auth::signed_in::SignedIn;
-use base_bot::relay::read_from_bot;
 use base_writing::format::is_discord_id;
 use bot_answers::Profile;
 use dashboard_frame::last_server::of_last_server;
 use frontend::link_preview;
-use guild_core::user::views::Reachable;
+use guild_core::user::{public_profile, views::Reachable};
 use page_content::{Line, ProfilePage, Shown, last_seen, long_day, months_since};
-use tools::writing::{
-    kept_texts::kept_texts,
-    translated_texts::{text, text_with},
+use tools::{
+    answers::route_answers::read_answer_or_why,
+    writing::{
+        kept_texts::kept_texts,
+        translated_texts::{text, text_with},
+    },
 };
 
 pub use routes::routes;
@@ -69,13 +71,15 @@ pub async fn public_profile(
     }
 
     let (parts, body) = request.into_parts();
-    let answer = read_from_bot::<Profile>(&parts, &format!("/api/public/profile/{user_id}")).await;
+    let viewer = session.as_ref().map(|session| session.user_id.as_str());
+    let asked = public_profile::read_as(&engine, viewer, &user_id);
+    let answer = read_answer_or_why::<Profile>(asked).await;
     let is_own = session
         .as_ref()
         .is_some_and(|session| session.user_id == user_id);
     let shown = ProfilePage {
-        refusal: answer.as_ref().err().map(|status| {
-            let reason = text(if *status == StatusCode::NOT_FOUND {
+        refusal: answer.as_ref().err().map(|refusal| {
+            let reason = text(if refusal.status == StatusCode::NOT_FOUND {
                 "ppf_err_not_found"
             } else {
                 "ppf_err_fetch"
@@ -87,7 +91,7 @@ pub async fn public_profile(
             let back = format!("/profile/{user_id}");
             format!(
                 "/api/auth/discord/login?returnTo={}",
-                urlencoding::encode(&back)
+                runique::urlencoding::encode(&back)
             )
         }),
         text: kept_texts(texts::TEXTS),

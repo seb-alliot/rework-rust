@@ -4,13 +4,17 @@
 //! a slow mode.
 mod detection;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use dashboard_frame::{people::shown_members::MemberFiles, visit::member_visit::Visit};
 use detection::{Detection, Shown, shown_detection};
+use guild_automod::aegis::detections::{self, Wanted};
 use page_settings_cards::{self as settings_cards, Config};
-use tools::{page::filter_links::FilterLink, writing::translated_texts::text};
+use tools::{
+    answers::route_answers::read_answer, page::filter_links::FilterLink,
+    writing::translated_texts::text,
+};
 
 const STATUSES: [(&str, &str); 5] = [
     ("PENDING", "aegis_filter_pending"),
@@ -20,7 +24,7 @@ const STATUSES: [(&str, &str); 5] = [
     ("ALL", "aegis_filter_all"),
 ];
 
-/// `/aegis/detections`: 30 by page.
+/// What `guild_automod::aegis::detections` answers: 30 by page.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Page {
@@ -37,7 +41,7 @@ pub struct Review {
     status: &'static str,
     /// The pages of detections shown.
     pages: u32,
-    /// `None` when the bot doesn't answer.
+    /// `None` when they can't be read.
     detections: Option<Vec<Shown>>,
     /// The address of one more page, when there is.
     more: Option<String>,
@@ -62,19 +66,14 @@ impl Review {
         let mut found: Option<Vec<Detection>> = None;
         let mut has_more = false;
         for _ in 0..pages {
-            let mut asked = Vec::new();
-            if status != "ALL" {
-                asked.push(format!("status={status}"));
-            }
-            if let Some(last) = found.as_ref().and_then(|found| found.last()) {
-                asked.push(format!("before={}", urlencoding::encode(&last.created_at)));
-            }
-            let path = if asked.is_empty() {
-                "/aegis/detections".to_string()
-            } else {
-                format!("/aegis/detections?{}", asked.join("&"))
+            let last = found.as_ref().and_then(|found| found.last());
+            let wanted = Wanted {
+                status: (status != "ALL").then(|| status.to_string()),
+                before: last.map(|last| last.created_at.clone()),
+                kind: None,
             };
-            let Some(page) = visit.ask_bot::<Page>(&path).await else {
+            let asked = detections::read(visit.engine(), visit.member.clone(), Query(wanted));
+            let Some(page) = read_answer::<Page>(asked).await else {
                 has_more = false;
                 break;
             };

@@ -1,6 +1,6 @@
 //! Where a member stands on the server, by their XP and by their money.
+use runique::sea_orm::QueryTrait;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::QueryTrait;
 use sea_query::ExprTrait;
 
 use entities_games::rpg_profile as wallet;

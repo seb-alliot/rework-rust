@@ -20,7 +20,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("tickets"))
-                    .add_column(ColumnDef::new(Alias::new("closedSpans")).json().not_null().default(runique_cli::migration::runtime::text_default(manager, "[]")))
+                    .add_column(
+                        ColumnDef::new(Alias::new("closedSpans"))
+                            .json()
+                            .not_null()
+                            .default(runique_cli::migration::runtime::text_default(manager, "[]")),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -29,7 +34,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("tickets"))
-                    .add_column(ColumnDef::new(Alias::new("inactivityAlertAt")).date_time().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("inactivityAlertAt"))
+                            .date_time()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -38,7 +47,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("tickets"))
-                    .add_column(ColumnDef::new(Alias::new("aiAutoReplyAt")).date_time().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("aiAutoReplyAt"))
+                            .date_time()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -47,7 +60,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("tickets"))
-                    .add_column(ColumnDef::new(Alias::new("githubIssueNumber")).integer().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("githubIssueNumber"))
+                            .integer()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -74,7 +91,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("tickets"))
-                    .add_column(ColumnDef::new(Alias::new("slaBreachedAt")).date_time().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("slaBreachedAt"))
+                            .date_time()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -83,7 +104,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("tickets"))
-                    .add_column(ColumnDef::new(Alias::new("approvedBy")).array(ColumnType::Text).null().default("{}"))
+                    .add_column(
+                        ColumnDef::new(Alias::new("approvedBy"))
+                            .array(ColumnType::Text)
+                            .null()
+                            .default("{}"),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -92,7 +118,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("tickets"))
-                    .add_column(ColumnDef::new(Alias::new("paused")).boolean().not_null().default(false))
+                    .add_column(
+                        ColumnDef::new(Alias::new("paused"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -119,7 +150,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("tickets"))
-                    .add_column(ColumnDef::new(Alias::new("closeRequestedAt")).date_time().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("closeRequestedAt"))
+                            .date_time()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -128,7 +163,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("tickets"))
-                    .add_column(ColumnDef::new(Alias::new("closeRequestedById")).string().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("closeRequestedById"))
+                            .string()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -137,7 +176,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("tickets"))
-                    .add_column(ColumnDef::new(Alias::new("closeRequestReason")).string().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("closeRequestReason"))
+                            .string()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -146,7 +189,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("tickets"))
-                    .add_column(ColumnDef::new(Alias::new("closeRequestAutoHours")).integer().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("closeRequestAutoHours"))
+                            .integer()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -155,7 +202,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("tickets"))
-                    .add_column(ColumnDef::new(Alias::new("closeRequestMessageId")).string().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("closeRequestMessageId"))
+                            .string()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -200,7 +251,12 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "tickets", "tickets_closeRequestedAt_idx").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "tickets",
+            "tickets_closeRequestedAt_idx",
+        )
+        .await?;
 
         runique_cli::migration::runtime::drop_column(manager, "tickets", "staffNoteAt").await?;
 
@@ -208,15 +264,20 @@ impl MigrationTrait for Migration {
 
         runique_cli::migration::runtime::drop_column(manager, "tickets", "staffNote").await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "tickets", "closeRequestMessageId").await?;
+        runique_cli::migration::runtime::drop_column(manager, "tickets", "closeRequestMessageId")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "tickets", "closeRequestAutoHours").await?;
+        runique_cli::migration::runtime::drop_column(manager, "tickets", "closeRequestAutoHours")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "tickets", "closeRequestReason").await?;
+        runique_cli::migration::runtime::drop_column(manager, "tickets", "closeRequestReason")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "tickets", "closeRequestedById").await?;
+        runique_cli::migration::runtime::drop_column(manager, "tickets", "closeRequestedById")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "tickets", "closeRequestedAt").await?;
+        runique_cli::migration::runtime::drop_column(manager, "tickets", "closeRequestedAt")
+            .await?;
 
         runique_cli::migration::runtime::drop_column(manager, "tickets", "pausedById").await?;
 
@@ -232,11 +293,13 @@ impl MigrationTrait for Migration {
 
         runique_cli::migration::runtime::drop_column(manager, "tickets", "githubIssueUrl").await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "tickets", "githubIssueNumber").await?;
+        runique_cli::migration::runtime::drop_column(manager, "tickets", "githubIssueNumber")
+            .await?;
 
         runique_cli::migration::runtime::drop_column(manager, "tickets", "aiAutoReplyAt").await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "tickets", "inactivityAlertAt").await?;
+        runique_cli::migration::runtime::drop_column(manager, "tickets", "inactivityAlertAt")
+            .await?;
 
         runique_cli::migration::runtime::drop_column(manager, "tickets", "closedSpans").await?;
 

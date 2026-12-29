@@ -46,7 +46,7 @@ impl Place {
                 is_live,
             };
         };
-        let action = format!("{editor}/{list}/{}", urlencoding::encode(id));
+        let action = format!("{editor}/{list}/{}", runique::urlencoding::encode(id));
         Self {
             key: id.to_string(),
             delete: Some(format!("{action}/delete")),

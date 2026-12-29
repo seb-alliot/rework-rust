@@ -3,11 +3,11 @@
 mod climb_settings;
 
 use runique::prelude::Serialize;
+use runique::sea_orm::DerivePartialModel;
 use runique::{
     prelude::{serde_json::Value, *},
     utils::aliases::ADb,
 };
-use sea_orm::DerivePartialModel;
 
 use super::PICTURE;
 use crate::enter;

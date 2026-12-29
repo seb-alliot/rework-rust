@@ -18,7 +18,7 @@ use crate::{
         announcements::{self, Announcements},
         gains::{self, Multipliers},
         presets::LevelUpChannel,
-        progression::{self, Resync, Rewards},
+        progression::{self, Resync, Rewards, read_resync_now},
     },
 };
 use base_bot::relay::Refusal;
@@ -26,11 +26,13 @@ use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_core::access::Own;
 use guild_leveling::{
+    announcement_channel,
     formulaires::{LevelUpMessage, RoleMultiplier, RoleReward, XpGains},
-    levels::role_rewards,
+    levels::{role_catch_up, role_rewards},
 };
+use page_clans::read_overview;
 use tools::{
-    answers::route_answers::{path_with, read_answer_or_why},
+    answers::route_answers::{path_with, read_answer_or_why, read_long_answer_or_why},
     forms::htmx_forms::{check_action, refused, why_refused, with_failure_message},
     writing::translated_texts::text,
 };
@@ -45,12 +47,11 @@ const REWARDS: &str = "pages/dashboard/leveling/_level_rewards.html";
 
 const RESYNC: &str = "pages/dashboard/leveling/_level_role_resync.html";
 
-/// Has the bot make the channel of the announcements, and pick it.
-async fn make_channel(visit: &Visit) -> Result<(), Refusal> {
-    visit
-        .send_to_bot(Method::POST, "/leveling/level-up-channel", &json!({}))
-        .await
-        .map(|_| ())
+/// Makes the channel of the announcements, and picks it.
+async fn make_channel(visit: &Visit) -> Result<Value, Refusal> {
+    let member = Own(visit.member.clone());
+    // Several questions to Discord: longer than the other writes.
+    read_long_answer_or_why(announcement_channel::make(visit.engine(), member)).await
 }
 
 /// `POST /leveling/annonces/channel`, with the message as it is written: one that
@@ -128,7 +129,7 @@ pub async fn draw_multipliers(
         }
     }
     let (clans, roles) = tokio::join!(
-        visit.ask_bot::<Clans>("/clans"),
+        read_overview::<Clans>(&visit),
         server_choices::roles(&visit)
     );
     let part: Multipliers = gains::multipliers(&given, clans.as_ref(), roles.as_deref());
@@ -206,8 +207,8 @@ async fn show_rewards(
     Ok(part_or_page(visit, request, REWARDS, part, &here))
 }
 
-/// `POST /leveling/progression/resync/{deed}`: `start` has the bot give each member
-/// the roles of their level, `stop` stops it.
+/// `POST /leveling/progression/resync/{deed}`: `start` gives each member the roles
+/// of their level, `stop` stops it.
 pub async fn change_resync(visit: Visit, request: Page) -> Result<Response, Failure> {
     check_action(&request).await?;
     let body = match request.get_path("deed") {
@@ -216,19 +217,19 @@ pub async fn change_resync(visit: Visit, request: Page) -> Result<Response, Fail
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     let here = Tab::Progression.address(visit.guild_id());
-    let path = "/leveling/role-resync";
-    let answer = match visit.send_to_bot(Method::POST, path, &body).await {
-        Ok(answer) => answer,
+    let member = Own(visit.member.clone());
+    let changed = role_catch_up::change(visit.engine(), member, JsonBody(body));
+    let resync = match read_answer_or_why::<RoleResync>(changed).await {
+        Ok(resync) => resync,
         Err(refusal) => return Ok(refused(&request, told(refusal), &here).await),
     };
-    let resync = serde_json::from_value::<RoleResync>(answer).unwrap_or_default();
     let part = Resync::of(&resync);
     Ok(part_or_page(&visit, request, RESYNC, part, &here))
 }
 
 /// `GET /leveling/progression/resync-progress`, asked again while it runs.
 pub async fn read_resync(visit: Visit, request: Page) -> Result<Response, Failure> {
-    let Some(resync) = visit.ask_bot::<RoleResync>("/leveling/role-resync").await else {
+    let Some(resync) = read_resync_now(&visit).await else {
         // Asked again later.
         return Ok(StatusCode::NO_CONTENT.into_response());
     };

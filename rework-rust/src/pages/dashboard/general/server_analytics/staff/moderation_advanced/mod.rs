@@ -100,7 +100,7 @@ struct HourCell {
     title: String,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<ModerationAdvanced> {
     let answer: Answer = advanced::read(ask, "moderation").await?;
     let recidivism = &answer.recidivism;

@@ -10,12 +10,15 @@ use runique::{
 use super::{answer, answer_to_field, change, save_setting};
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    communication::answers::{ask_bot, written_by},
+    communication::answers::written_by,
     visit::member_visit::{OwnVisit, Visit},
 };
 use forms_regulation::{ArticlesOrder, RegulationChannel};
 use guild_core::access::Own;
-use guild_moderation::{formulaires::RegulationArticle, regulation::article_changes};
+use guild_moderation::{
+    formulaires::RegulationArticle,
+    regulation::{article_changes, publication},
+};
 use tools::{
     answers::route_answers::path_with,
     forms::htmx_forms::{check_action, is_from_htmx, why_refused, with_failure_message},
@@ -41,8 +44,8 @@ pub async fn choose_channel(
     answer_to_field(&engine, &visit, request, written, said).await
 }
 
-/// `POST /regulation/publication/publish`: the bot posts the message of the rules, or
-/// edits it, and checks who may ask for it.
+/// `POST /regulation/publication/publish`: posts the messages of the rules, or writes
+/// over them.
 pub async fn publish(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
@@ -53,7 +56,9 @@ pub async fn publish(
         .checked_data()
         .is_some_and(|sent| sent.contains_key("again"));
     let written = match check_action(&request).await {
-        Ok(()) => ask_bot(&visit, Method::POST, "/regulation/publish", &json!({})).await,
+        Ok(()) => publication::publish(&engine, &visit.member)
+            .await
+            .map(|_| Value::Null),
         Err(failure) => Err(failure),
     };
     let said = if was_published {

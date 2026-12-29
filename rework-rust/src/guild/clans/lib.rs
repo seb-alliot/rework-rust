@@ -1,14 +1,17 @@
 //! `/api/dashboard/guilds/{guild_id}/clans`: the clans of a server.
 //!
-//! The clans, their settings, their bets and the debts are handled here. The
-//! bot keeps the page itself, which follows the tasks that spread the members
-//! and that only its memory holds, and whatever moves roles or points: it writes
-//! on Discord.
+//! The bot keeps one thing: settling a raid under way before a season ends.
 pub mod bets;
 pub mod changes;
 pub mod debts;
 pub mod formulaires;
+pub mod group_tasks;
+pub mod hand_given_points;
+pub mod overview;
+pub mod public_page;
+pub mod rebalancing;
 mod routes;
+pub mod seasons;
 pub mod settings;
 
 pub use routes::routes;

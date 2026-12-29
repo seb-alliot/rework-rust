@@ -1,5 +1,5 @@
-//! What the panel of `/setup` sends, both to the bot: the language of its texts, and the
-//! channels, the roles and the modules to lay out. Its script says how it went.
+//! What the panel of `/setup` sends: the language of the bot's texts, which it writes
+//! itself, and the channels, the roles and the modules to lay out. Its script says how it went.
 use runique::{
     http::request::Request as Page,
     prelude::{serde_json::json, *},
@@ -35,11 +35,12 @@ pub async fn lay_out(visit: Visit, request: Page) -> Result<Response, Failure> {
             return answer_for_script(&visit, &request, Err(why_refused(form.forms()))).await;
         }
     };
-    let asked = visit.request_with(Method::POST, "/server-template/apply", &sent);
-    answer_for_script(&visit, &request, Ok(forward_to_bot(asked).await)).await
+    let laid = guild_server_template::lay_out(&visit.engine(), &visit.member, sent).await;
+    let answer = laid.map(Json).into_response();
+    answer_for_script(&visit, &request, Ok(answer)).await
 }
 
-/// The bot's own answer, for the script of the page.
+/// The answer as it is, for the script of the page.
 async fn answer_for_script(
     visit: &Visit,
     request: &Page,

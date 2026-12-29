@@ -1,43 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import { cellMemberIds } from '../../services/staff/wellbeingAccessPolicy';
 import {
-  CLOSE_REASONS,
-  NOTE_EDIT_HOURS,
-  canEditNote,
-  cleanCloseReason,
-} from '../../services/staff/wellbeingCasePolicy';
-import {
   absenceActive,
   digestCounts,
   digestDue,
   reminderRecipient,
   weeklyDigestText,
-  wellbeingCellStats,
 } from '../../services/staff/wellbeingWorkloadPolicy';
 
 const HOUR = 3_600_000;
 const NOW = new Date('2026-11-25T12:00:00Z');
 const ago = (hours: number) => new Date(NOW.getTime() - hours * HOUR);
-
-describe('motif de clôture', () => {
-  test('quatre motifs connus, un motif inconnu est écarté', () => {
-    expect([...CLOSE_REASONS]).toEqual(['RESOLVED', 'REFERRED', 'NO_FOLLOWUP', 'DUPLICATE']);
-    expect(cleanCloseReason('REFERRED')).toBe('REFERRED');
-    expect(cleanCloseReason('AUTRE')).toBeNull();
-    expect(cleanCloseReason(undefined)).toBeNull();
-  });
-
-  test('le bilan compte les dossiers fermés par motif', () => {
-    const base = { severity: 'NORMAL', category: 'SOUTIEN', source: 'DASHBOARD', assigneeId: null, createdAt: ago(100), events: [] };
-    const stats = wellbeingCellStats([
-      { ...base, status: 'CLOSED', closedReason: 'RESOLVED' },
-      { ...base, status: 'CLOSED', closedReason: 'RESOLVED' },
-      { ...base, status: 'CLOSED', closedReason: null },
-      { ...base, status: 'OPEN', closedReason: null },
-    ], NOW);
-    expect(stats.closedByReason).toEqual({ RESOLVED: 2, UNSPECIFIED: 1 });
-  });
-});
 
 describe('référent absent', () => {
   const absence = { status: 'APPROVED', isVoid: false, endedAt: null, startDate: ago(48), endDate: new Date(NOW.getTime() + 48 * HOUR), isIndefinite: false };
@@ -59,15 +32,6 @@ describe('référent absent', () => {
     expect(reminderRecipient('ref', new Set(['ref']), null)).toBe('ref');
     expect(reminderRecipient('ref', new Set(['ref']), 'ref')).toBe('ref');
     expect(reminderRecipient(null, new Set(), 'sup')).toBeNull();
-  });
-});
-
-describe('correction d une note', () => {
-  test("seul l'auteur corrige sa note, dans les 48 heures", () => {
-    expect(NOTE_EDIT_HOURS).toBe(48);
-    expect(canEditNote({ authorId: 'u1', createdAt: ago(2) }, 'u1', NOW)).toBe(true);
-    expect(canEditNote({ authorId: 'u1', createdAt: ago(2) }, 'u2', NOW)).toBe(false);
-    expect(canEditNote({ authorId: 'u1', createdAt: ago(48) }, 'u1', NOW)).toBe(false);
   });
 });
 

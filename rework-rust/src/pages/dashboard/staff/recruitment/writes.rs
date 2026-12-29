@@ -1,6 +1,4 @@
-//! What the recruitment changes. The bot decides of the candidatures, which it tells
-//! Discord and the candidate; the rest is written here. Each route checks by itself who
-//! may write.
+//! What the recruitment changes. Each route checks by itself who may write.
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -16,7 +14,7 @@ use super::{
 };
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    staff::answers::{answer_of_write, from_bot},
+    staff::answers::answer_of_write,
     visit::{
         member_visit::{OwnVisit, Visit},
         opened_page::OpenedPage,
@@ -24,7 +22,7 @@ use dashboard_frame::{
 };
 use guild_core::access::Own;
 use guild_recruitment::{
-    candidatures,
+    candidatures, decisions,
     formulaires::{
         AcceptedCandidate, ApprovedCandidate, CandidatureNotes, NewForm, RecruitmentSettings,
         Refusal,
@@ -66,12 +64,15 @@ fn named(request: &Page, name: &str) -> String {
     request.get_path(name).unwrap_or_default().to_owned()
 }
 
-/// Has the bot change the candidature of the address.
-async fn decide(visit: &Visit, request: &Page, body: &Value) -> Result<Value, Failure> {
+/// Decides of the candidature of the address.
+async fn decide(visit: &Visit, request: &Page, body: Value) -> Result<Value, Failure> {
     let id = named(request, "candidature_id");
-    let path = format!("/recruitment/candidatures/{}", urlencoding::encode(&id));
-    let decided = visit.send_to_bot(Method::PATCH, &path, body).await;
-    decided.map_err(from_bot)
+    answer_of_write(async {
+        let member = Own(visit.member.clone());
+        let candidature = path_with("candidature_id", &id)?;
+        decisions::decide(visit.engine(), member, candidature, JsonBody(body)).await
+    })
+    .await
 }
 
 /// The page as it is after what was `done`.
@@ -111,7 +112,7 @@ pub async fn approve(
     request: Page,
 ) -> Result<Response, Failure> {
     let form = sent!(ApprovedCandidate, visit, request);
-    let decided = decide(&visit, &request, &form.body()).await;
+    let decided = decide(&visit, &request, form.body()).await;
     answer(&engine, &visit, request, decided).await
 }
 
@@ -140,7 +141,7 @@ async fn turn_down(
     action: &str,
 ) -> Result<Response, Failure> {
     let form = sent!(Refusal, visit, request);
-    let decided = decide(&visit, &request, &form.body(action)).await;
+    let decided = decide(&visit, &request, form.body(action)).await;
     answer(&engine, &visit, request, decided).await
 }
 
@@ -151,7 +152,7 @@ pub async fn pass_candidature(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let decided = decide(&visit, &request, &json!({ "action": "oral_pass" })).await;
+    let decided = decide(&visit, &request, json!({ "action": "oral_pass" })).await;
     answer(&engine, &visit, request, decided).await
 }
 
@@ -163,9 +164,9 @@ pub async fn accept(
     request: Page,
 ) -> Result<Response, Failure> {
     let form = sent!(AcceptedCandidate, visit, request);
-    let decided = decide(&visit, &request, &form.body()).await;
+    let decided = decide(&visit, &request, form.body()).await;
     if let (Ok(_), Some(tutor)) = (&decided, form.tutor())
-        && let Err(failure) = decide(&visit, &request, &tutor).await
+        && let Err(failure) = decide(&visit, &request, tutor).await
     {
         // The candidate is accepted all the same: the page shows it.
         let why = match &failure {
@@ -182,7 +183,7 @@ pub async fn accept(
 /// `POST /recruitment/candidatures/{candidature_id}/notes`: the page stays as it is.
 pub async fn write_notes(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
     let form = sent!(CandidatureNotes, visit, request);
-    Ok(match decide(&visit, &request, &form.body()).await {
+    Ok(match decide(&visit, &request, form.body()).await {
         Ok(_) if is_from_htmx(&request.headers) => StatusCode::NO_CONTENT.into_response(),
         Ok(_) => leaving_for(&request, &opened_page(&visit, &request).address()),
         Err(failure) => refuse(&visit, &request, failure).await,
@@ -198,11 +199,9 @@ pub async fn remove(
     check_action(&request).await?;
     let id = named(&request, "candidature_id");
     let removed = answer_of_write(async {
-        let path = format!("/recruitment/candidatures/{}", urlencoding::encode(&id));
-        let asked = visit.request_with(Method::DELETE, &path, &json!({}));
         let member = Own(visit.member.clone());
         let candidature = path_with("candidature_id", &id)?;
-        candidatures::remove(visit.engine(), member, candidature, asked).await
+        candidatures::remove(visit.engine(), member, candidature).await
     })
     .await;
     answer(&engine, &visit, request, removed).await

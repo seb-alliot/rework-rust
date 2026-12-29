@@ -1,6 +1,6 @@
 //! What is watched on a server, Aegis, emojis and server tags:
 //! `/dashboard/{guild_id}/security/aegis` and `/dashboard/{guild_id}/security/filters`.
-mod aegis_settings;
+pub(crate) mod aegis_settings;
 pub mod emoji_ban;
 mod tag_automod_settings;
 mod tag_rule;

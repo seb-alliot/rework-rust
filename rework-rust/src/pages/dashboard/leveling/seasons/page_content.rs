@@ -1,5 +1,5 @@
 //! What the page shows of what is asked.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{

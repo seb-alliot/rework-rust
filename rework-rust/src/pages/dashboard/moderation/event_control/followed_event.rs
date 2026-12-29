@@ -1,5 +1,5 @@
 //! The event as it is followed: its figures, its steps, its people.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

@@ -11,23 +11,20 @@ mod shown_report;
 mod texts;
 
 use runique::{
-    axum::extract::rejection::QueryRejection,
-    http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    success, warning,
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*, success,
+    warning,
 };
 
 use base_web::response::Failure;
 use dashboard_frame::{
     layout::{page_frame, page_module::PageModule},
-    security::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
 use guild_core::access::Own;
-use guild_raid_protection::security_audit;
+use guild_raid_protection::security_audit::{
+    self,
+    fixes::{self, Batch},
+};
 use report::Answer;
 use shown_report::{Shown, shown_report};
 use tools::{
@@ -107,7 +104,7 @@ struct OverviewPage<'a> {
     /// Where the page asks for the audit once it is open; `None` in the part it asks.
     awaits: Option<String>,
     asked: Asked,
-    /// `None` when the bot doesn't answer, or while it is awaited.
+    /// `None` when it can't be read, or while it is awaited.
     shown: Option<Shown<'a>>,
     text: &'static Texts,
 }
@@ -122,21 +119,20 @@ pub async fn overview(
     show(&engine, &visit, request, asked).await
 }
 
-/// `POST /security/fixes/one`: fixes the finding `findingId`. The bot changes the
-/// server on Discord, as it does for all of them.
+/// `POST /security/fixes/one`: fixes the finding `findingId`.
 pub async fn fix_finding(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     let sent = request.prisme.checked_data();
-    let body = json!({ "findingId": sent.and_then(|sent| sent.get("findingId")) });
-    let fixed = ask_bot(&visit, &request, "/raid-protection/audit/fix", &body).await;
-    let said = fixed.map(|answer| {
-        let said = answer.get("message").and_then(Value::as_str);
-        Said::Done(said.map_or_else(|| text("sa_fix_applied"), str::to_string))
-    });
-    answer(&engine, &visit, request, said).await
+    let finding_id = sent.and_then(|sent| sent.get("findingId"));
+    let finding_id = finding_id.map_or("", String::as_str);
+    let fixed = match check_action(&request).await {
+        Ok(()) => fixes::fix(&engine, &visit.member, finding_id).await,
+        Err(why) => Err(why),
+    };
+    answer(&engine, &visit, request, fixed.map(Said::Done)).await
 }
 
 /// `POST /security/fixes/all`: makes all those that can't break anything.
@@ -145,20 +141,11 @@ pub async fn fix_all(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    #[derive(Default, Deserialize)]
-    #[serde(default)]
-    struct Outcome {
-        applied: Vec<Named>,
-        failed: Vec<Named>,
-    }
-    #[derive(Deserialize)]
-    struct Named {
-        title: String,
-    }
-    let path = "/raid-protection/audit/fix-all";
-    let fixed = ask_bot(&visit, &request, path, &json!({})).await;
-    let said = fixed.map(|answer| {
-        let Outcome { applied, failed } = serde_json::from_value(answer).unwrap_or_default();
+    let fixed = match check_action(&request).await {
+        Ok(()) => fixes::fix_all(&engine, &visit.member).await,
+        Err(why) => Err(why),
+    };
+    let said = fixed.map(|Batch { applied, failed }| {
         if failed.is_empty() {
             let count = applied.len().to_string();
             return Said::Done(text_with("sa_fixes_applied", &[("count", &count)]));
@@ -169,23 +156,10 @@ pub async fn fix_all(
     answer(&engine, &visit, request, said).await
 }
 
-/// What the page says once the bot has answered.
+/// What the page says of a fix.
 enum Said {
     Done(String),
     Partly(String),
-}
-
-async fn ask_bot(
-    visit: &Visit,
-    request: &Page,
-    path: &str,
-    body: &Value,
-) -> Result<Value, Failure> {
-    check_action(request).await?;
-    visit
-        .send_to_bot(Method::POST, path, body)
-        .await
-        .map_err(from_bot)
 }
 
 /// The page once it is fixed, or why it isn't.
@@ -235,7 +209,6 @@ async fn show(
                 visit.engine(),
                 Own(visit.member.clone()),
                 query_in("/raid-protection/audit")?,
-                visit.request_to("/raid-protection/audit"),
             )
             .await
         });

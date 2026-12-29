@@ -119,7 +119,7 @@ fn listed<'a>(request: &'a Page, name: &str, between: char) -> Vec<&'a str> {
     ids.filter(|id| !id.is_empty()).collect()
 }
 
-/// What the bot is sent.
+/// What is saved.
 pub fn body(request: &Page) -> Value {
     let is_on = |name: &str| !sent_field(request, name).is_empty();
     let mut body = json!({

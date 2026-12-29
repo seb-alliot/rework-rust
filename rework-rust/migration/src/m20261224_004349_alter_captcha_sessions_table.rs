@@ -20,7 +20,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("captcha_sessions"))
-                    .add_column(ColumnDef::new(Alias::new("input")).string().not_null().default(""))
+                    .add_column(
+                        ColumnDef::new(Alias::new("input"))
+                            .string()
+                            .not_null()
+                            .default(""),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -29,7 +34,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("captcha_sessions"))
-                    .add_column(ColumnDef::new(Alias::new("reverify")).boolean().not_null().default(false))
+                    .add_column(
+                        ColumnDef::new(Alias::new("reverify"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -38,7 +48,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("captcha_sessions"))
-                    .add_column(ColumnDef::new(Alias::new("heldRoleIds")).array(ColumnType::Text).null().default("{}"))
+                    .add_column(
+                        ColumnDef::new(Alias::new("heldRoleIds"))
+                            .array(ColumnType::Text)
+                            .null()
+                            .default("{}"),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -46,9 +61,11 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_column(manager, "captcha_sessions", "heldRoleIds").await?;
+        runique_cli::migration::runtime::drop_column(manager, "captcha_sessions", "heldRoleIds")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "captcha_sessions", "reverify").await?;
+        runique_cli::migration::runtime::drop_column(manager, "captcha_sessions", "reverify")
+            .await?;
 
         runique_cli::migration::runtime::drop_column(manager, "captcha_sessions", "input").await?;
 

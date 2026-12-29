@@ -17,6 +17,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 use runique::{
     axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
+    serde::de::DeserializeOwned,
 };
 
 use answer::Overview;
@@ -34,11 +35,14 @@ use dashboard_frame::{
         server_choices,
     },
 };
+use guild_clans::overview;
+use guild_core::access::Own;
 use places::{Places, places};
 use points::PointsTab;
 pub use rebalance::{launch as launch_rebalance, preview as preview_rebalance};
 use seasons::Seasons;
 use tools::{
+    answers::route_answers::read_answer,
     figures::measures::PageTab,
     page::page_links::link_to,
     writing::{
@@ -117,7 +121,7 @@ struct ClansPage {
     tabs: Vec<PageTab>,
     /// The module is on, but a full reset stopped the clans.
     is_paused: bool,
-    /// One of them, the tab's; none when the bot doesn't answer.
+    /// One of them, the tab's; none when the clans can't be read.
     list: Option<ClanList>,
     seasons: Option<Seasons>,
     points: Option<PointsTab>,
@@ -179,7 +183,7 @@ async fn load(
     let overview = if is_off {
         None
     } else {
-        visit.ask_bot::<Overview>(PATH).await
+        read_overview::<Overview>(visit).await
     };
     let module_runs = state
         .modules
@@ -232,6 +236,12 @@ async fn load(
         }
     }
     Ok(Some((shell, page)))
+}
+
+/// `GET /clans`, read as `T`: every tab is drawn from it, and the levels look at
+/// the clan that won. `None` when it can't be read.
+pub async fn read_overview<T: DeserializeOwned>(visit: &Visit) -> Option<T> {
+    read_answer(overview::read(visit.engine(), Own(visit.member.clone()))).await
 }
 
 /// What an action on every member asks first: its word is written to confirm.

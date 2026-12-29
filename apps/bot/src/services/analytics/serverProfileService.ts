@@ -7,7 +7,6 @@
 
 import type { Client, Guild } from 'discord.js';
 import prisma from '../../utils/db.js';
-import { getDashboardUrl } from '../../api/shared.js';
 
 export type DefaultInviteKind = 'vanity' | 'widget' | 'tracked';
 
@@ -34,23 +33,9 @@ export interface ServerProfile {
   verificationLevel: number | null;
 }
 
-const DISCORD_EPOCH = 1420070400000n;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 // shortcut: cache memoire par processus, a remplacer par cache.wrap si la fiche devient tres consultee.
 const remoteCache = new Map<string, { at: number; value: { widgetInvite: string | null; features: string[] | null } }>();
-
-/** Date de creation lue dans le snowflake : disponible meme pour un serveur externe. */
-export function guildCreatedAt(guildId: string): string {
-  try {
-    return new Date(Number((BigInt(guildId) >> 22n) + DISCORD_EPOCH)).toISOString();
-  } catch {
-    return new Date(0).toISOString();
-  }
-}
-
-function slugify(name: string | null): string {
-  return (name ?? '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
 
 /** Widget public (si active) et apercu de decouverte : seules sources pour un serveur ou le bot n'est pas. */
 async function fetchRemote(client: Client, guildId: string, live: Guild | undefined) {
@@ -93,30 +78,3 @@ export async function resolveDefaultInvite(client: Client, guildId: string, opts
   return tracked ? { code: tracked.code, url: `https://discord.gg/${tracked.code}`, kind: 'tracked' } : null;
 }
 
-export async function getServerProfile(client: Client, guildId: string, name: string | null): Promise<ServerProfile> {
-  const live = client.guilds.cache.get(guildId);
-  const [defaultInvite, remote, site] = await Promise.all([
-    resolveDefaultInvite(client, guildId, { includeTracked: false }),
-    fetchRemote(client, guildId, live),
-    prisma.communitySite.findUnique({ where: { guildId }, select: { slug: true, published: true } }).catch(() => null),
-  ]);
-
-  // Un apercu obtenu sans etre membre prouve que le serveur est dans la decouverte.
-  const features = live ? [...live.features] : remote.features ?? [];
-  const discoverable = live ? (live.features as string[]).includes('DISCOVERABLE') : remote.features !== null;
-  const slug = slugify(name);
-
-  return {
-    defaultInvite,
-    discoverable,
-    discoveryUrl: discoverable ? `https://discord.com/servers/${slug ? `${slug}-` : ''}${guildId}` : null,
-    siteUrl: site?.published ? `${getDashboardUrl().replace(/\/$/, '')}/s/${site.slug}` : null,
-    features: features.map(String).sort(),
-    vanityCode: live?.vanityURLCode ?? null,
-    createdAt: guildCreatedAt(guildId),
-    premiumTier: live ? live.premiumTier : null,
-    boostCount: live?.premiumSubscriptionCount ?? null,
-    locale: live?.preferredLocale ?? null,
-    verificationLevel: live ? live.verificationLevel : null,
-  };
-}

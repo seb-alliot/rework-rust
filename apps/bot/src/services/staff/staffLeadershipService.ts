@@ -2068,14 +2068,6 @@ export const updateCallPermissionConfig = async (
   });
 };
 
-export const canUserCreateCall = async (guildId: string, userId: string, roleIds: string[]): Promise<boolean> => {
-  const config = await getCallPermissionConfig(guildId);
-  if (config.mode === 'EVERYONE') return true;
-
-  if (config.allowedUserIds.includes(userId)) return true;
-  return config.allowedRoleIds.some((roleId) => roleIds.includes(roleId));
-};
-
 // ==========================================
 // TASKS SERVICES
 // ==========================================

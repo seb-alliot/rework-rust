@@ -68,7 +68,7 @@ fn with_reason(request: RequestBuilder, reason: &str) -> RequestBuilder {
     if reason.is_empty() {
         return request;
     }
-    let reason = urlencoding::encode(cut_text(reason, LONGEST_REASON));
+    let reason = runique::urlencoding::encode(cut_text(reason, LONGEST_REASON));
     request.header("x-audit-log-reason", reason.as_ref())
 }
 

@@ -1,7 +1,7 @@
 //! A repository or an author of Hugging Face, and where its news go:
 //! `POST /dashboard/{guild_id}/social-networks/huggingface/follows/save` and
-//! `POST /api/dashboard/guilds/{guild_id}/social-follows/huggingface`. One already followed
-//! is written by `guild::social_follows::hugging_face_changes`, a new one by the bot.
+//! `POST /api/dashboard/guilds/{guild_id}/social-follows/huggingface`. Written by
+//! `guild::social_follows::hugging_face_changes`.
 use runique::{
     prelude::{serde_json::Value, *},
     translation::t,
@@ -19,9 +19,9 @@ use form_shared::page_form::{
 const LONGEST_MESSAGE: usize = 500;
 
 const MODEL: &str = "MODEL";
-const DATASET: &str = "DATASET";
-const SPACE: &str = "SPACE";
-const AUTHOR: &str = "AUTHOR";
+pub const DATASET: &str = "DATASET";
+pub const SPACE: &str = "SPACE";
+pub const AUTHOR: &str = "AUTHOR";
 
 static HUB_ADDRESS: LazyLock<Regex> =
     LazyLock::new(|| pattern(r"(?i)huggingface\.co/(?:(datasets|spaces)/)?([^?#\s]+)"));

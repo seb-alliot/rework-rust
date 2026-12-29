@@ -1,12 +1,12 @@
 //! A lottery, new, copied or saved: `/dashboard/{guild_id}/lotteries/save/{lottery_id}`,
 //! `POST /api/dashboard/guilds/{guild_id}/lotteries` and
 //! `PUT /api/dashboard/guilds/{guild_id}/lotteries/{lottery_id}`. `guild::lotteries::drafts`
-//! writes a draft, the bot an open lottery.
+//! writes a draft, `guild::lotteries::open_changes` an open lottery.
 //!
 //! The refusals are the codes the route answers with, such as `lot_bad_title`.
 use std::ops::RangeInclusive;
 
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::{serde_json::Value, *};
 
 use base_database::db::now;
@@ -30,7 +30,7 @@ const MOST_ROLES: usize = 10;
 const PER_MEMBER: RangeInclusive<f64> = 0.0..=10_000.0;
 const IN_ALL: RangeInclusive<f64> = 1.0..=1_000_000.0;
 /// From now to the draw, in minutes.
-const SOONEST: i64 = 5;
+pub(crate) const SOONEST: i64 = 5;
 const LATEST: i64 = 90 * 24 * 60;
 
 const OFFER: &[Field] = &[
@@ -112,7 +112,7 @@ fn whole_number_within(sent: &Value, limits: &RangeInclusive<f64>) -> Option<i32
 }
 
 /// When the lottery is drawn, far enough for members to see it.
-fn drawn_at(sent: Option<&Value>) -> Result<NaiveDateTime, &'static str> {
+pub(crate) fn drawn_at(sent: Option<&Value>) -> Result<NaiveDateTime, &'static str> {
     let ends_at = sent.and_then(Value::as_str).and_then(date_in);
     let ends_at = ends_at.ok_or("lot_bad_end_date")?;
     let left = ends_at - now();
@@ -123,6 +123,26 @@ fn drawn_at(sent: Option<&Value>) -> Result<NaiveDateTime, &'static str> {
         return Err("lot_end_too_far");
     }
     Ok(ends_at)
+}
+
+/// The title and the description, without the spaces around them.
+pub(crate) fn texts<'a>(
+    title: Option<&'a Value>,
+    description: Option<&'a Value>,
+) -> Result<(&'a str, &'a str), &'static str> {
+    let title = title.and_then(Value::as_str).unwrap_or_default().trim();
+    if title.is_empty() || length(title) > LONGEST_TITLE {
+        return Err("lot_bad_title");
+    }
+    let description = match description {
+        None | Some(Value::Null) => "",
+        Some(Value::String(text)) => text.trim(),
+        Some(_) => return Err("lot_bad_description"),
+    };
+    if length(description) > LONGEST_DESCRIPTION {
+        return Err("lot_bad_description");
+    }
+    Ok((title, description))
 }
 
 /// The roles to hold one of to play, each once.
@@ -150,19 +170,7 @@ impl LotteryDetails {
     /// as it does those already saved.
     pub fn read(sent: &Value) -> Result<ActiveModel, &'static str> {
         let field = |name: &str| sent.get(name);
-        let title = field("title").and_then(Value::as_str).unwrap_or_default();
-        let title = title.trim();
-        if title.is_empty() || length(title) > LONGEST_TITLE {
-            return Err("lot_bad_title");
-        }
-        let description = match field("description") {
-            None | Some(Value::Null) => "",
-            Some(Value::String(text)) => text.trim(),
-            Some(_) => return Err("lot_bad_description"),
-        };
-        if length(description) > LONGEST_DESCRIPTION {
-            return Err("lot_bad_description");
-        }
+        let (title, description) = texts(field("title"), field("description"))?;
         let ends_at = drawn_at(field("endsAt"))?;
         let per_member =
             field("maxTicketsPerMember").and_then(|sent| whole_number_within(sent, &PER_MEMBER));

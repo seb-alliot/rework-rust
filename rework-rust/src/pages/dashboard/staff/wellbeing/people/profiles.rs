@@ -1,7 +1,7 @@
 //! The people the cell follows, one page each: who has a file of notes, cases,
-//! or both. A file is read one person at a time, since the bot writes down who
+//! or both. A file is read one person at a time, since its route writes down who
 //! opened which. A report without anyone named stays with the cases.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 use std::collections::{HashSet, hash_map::Entry};
 
@@ -155,7 +155,7 @@ impl<'a> Person<'a> {
 pub struct PersonFile<'a> {
     id: &'a str,
     name: &'a str,
-    /// The viewer's own: the bot keeps it from them, the page says so first.
+    /// The viewer's own: it is kept from them, the page says so first.
     is_self: bool,
     /// When they left the server, and what it does to their notes.
     left: Option<String>,

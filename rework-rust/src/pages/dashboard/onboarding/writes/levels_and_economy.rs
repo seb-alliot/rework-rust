@@ -1,6 +1,5 @@
 //! What the steps `levels`, `economy` and `economy-shop` write.
 use runique::{
-    axum::http::Method,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
@@ -28,26 +27,15 @@ use guild_economy::{
     objects::item_changes,
 };
 use guild_leveling::levels::role_rewards;
+use guild_server_template::NewRoles;
 use tools::{
-    answers::{refusal_texts, route_answers::read_answer_or_why},
+    answers::{
+        refusal_texts,
+        route_answers::{read_answer_or_why, read_long_answer_or_why},
+    },
     forms::htmx_forms::{accepted, with_failure_message},
     writing::translated_texts::{text, text_with},
 };
-
-/// What the bot answers for a role it made, or found there already.
-#[derive(Deserialize)]
-struct MadeRole {
-    key: String,
-    id: String,
-    created: bool,
-}
-
-#[derive(Default, Deserialize)]
-#[serde(default)]
-struct MadeRoles {
-    roles: Vec<MadeRole>,
-    warnings: Vec<String>,
-}
 
 fn refused(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &text(why))
@@ -74,9 +62,12 @@ pub async fn set_up_levels(visit: Visit, request: Page) -> Result<Response, Fail
     };
     check_roles(&visit, &picked).await?;
 
-    let settings = rhythm.settings();
-    let saved = visit.send_to_bot(Method::PATCH, "/leveling", &settings);
-    saved.await.map_err(told)?;
+    let settings = JsonBody(rhythm.settings());
+    let member = Own(visit.member.clone());
+    let saved = guild_leveling::settings_changes::change(visit.engine(), member, settings);
+    read_long_answer_or_why::<Value>(saved)
+        .await
+        .map_err(told)?;
 
     let mut notes = Vec::new();
     let mut count_made = 0;
@@ -125,12 +116,10 @@ async fn check_roles(visit: &Visit, picked: &[(i32, &str)]) -> Result<(), Failur
 }
 
 /// The highest first: Discord puts each new role under those already there.
-async fn make_roles(visit: &Visit, ladder: &[Tier]) -> Result<MadeRoles, Failure> {
+async fn make_roles(visit: &Visit, ladder: &[Tier]) -> Result<NewRoles, Failure> {
     let asked: Vec<Value> = ladder.iter().rev().map(Tier::asked).collect();
     let body = json!({ "roles": asked });
-    let made = visit.send_to_bot(Method::POST, "/server-template/roles", &body);
-    let made = made.await.map_err(told)?;
-    Ok(serde_json::from_value(made)?)
+    guild_server_template::make_roles(&visit.engine(), &visit.member, body).await
 }
 
 /// Gives `role_id` at `level`. What to say when it couldn't be: the other levels don't

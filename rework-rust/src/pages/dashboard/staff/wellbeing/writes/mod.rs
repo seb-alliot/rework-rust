@@ -1,8 +1,8 @@
-//! What is written from the page of the cell. The bot does what a member, a channel or
-//! its own memory has to hear of; the rest is written here. Each of them checks by itself
-//! who may write, seals the texts and keeps the journal.
+//! What is written from the page of the cell. Each write goes through its route of
+//! `guild_wellbeing`, which checks who may write, seals the texts and keeps the journal.
 mod accesses;
 mod board_steps;
+mod case_items;
 mod cases;
 mod help_resources;
 mod network;
@@ -32,11 +32,11 @@ pub use accesses::{
     ask_access, cancel_dissolution, confirm_accesses, decide_access, end_access, save_settings,
 };
 pub use board_steps::{add_step, remove_step, rename_step};
-pub use cases::{
-    act_on_case, add_case_document, add_case_note, add_case_task, answer_reporter, apply_case_plan,
-    change_case, correct_case_note, give_to_network, open_new_case, remove_case_document,
-    remove_case_task, tick_case_task,
+pub use case_items::{
+    add_case_document, add_case_note, add_case_task, answer_reporter, apply_case_plan,
+    correct_case_note, remove_case_document, remove_case_task, tick_case_task,
 };
+pub use cases::{act_on_case, change_case, give_to_network, open_new_case};
 pub use help_resources::{post_panel, save_resources};
 pub use network::{add_network_note, dismiss_signal};
 pub use own_words::{import_words, save_words, use_usual_steps};

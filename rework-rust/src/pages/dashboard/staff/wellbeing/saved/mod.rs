@@ -1,4 +1,4 @@
-//! What the bot answers about the follow-up cell, as its routes of
+//! What is answered about the follow-up cell, as the routes of
 //! `/wellbeing` write it.
 mod cases;
 mod cell_settings;

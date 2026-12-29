@@ -52,7 +52,7 @@ export const guildNameCache = new Map<string, string>();
 const failedRemoteFetchAt = new Map<string, number>();
 const externalBannerCache = new Map<string, { at: number; bannerUrl: string | null }>();
 
-export function cacheExternalGuildBanner(guildId: string, bannerUrl: string | null): void {
+function cacheExternalGuildBanner(guildId: string, bannerUrl: string | null): void {
   if (externalBannerCache.size >= MAX_CACHE_ENTRIES) externalBannerCache.clear();
   externalBannerCache.set(guildId, { at: Date.now(), bannerUrl });
 }

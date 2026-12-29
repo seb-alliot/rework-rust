@@ -212,7 +212,7 @@ impl Asked {
         ]
         .into_iter()
         .filter_map(|(name, value)| {
-            let value = urlencoding::encode(value.as_deref()?);
+            let value = runique::urlencoding::encode(value.as_deref()?);
             Some(format!("{name}={value}"))
         })
         .collect::<Vec<_>>()

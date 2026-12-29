@@ -1,5 +1,5 @@
 //! The list filtered, sorted and drawn.
-use chrono::{DateTime, Utc};
+use runique::chrono::{DateTime, Utc};
 use runique::prelude::*;
 
 use super::detection::Detection;

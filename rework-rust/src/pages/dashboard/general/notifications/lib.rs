@@ -19,7 +19,7 @@ use dashboard_frame::{
 use filters::{Choice, Filters, GuildNames, category_choices};
 use member_notifications::{InboxQuery, read_inbox};
 use member_servers::read_servers;
-use notification::{Decision, Notification};
+use notification::Notification;
 use tools::{
     forms::htmx_forms::is_from_htmx,
     page::{filter_links::CountedFilter, page_links::link_to},

@@ -56,10 +56,8 @@ const {
   archiveScoreFilter,
   archiveSanctions,
   deleteSanctions,
-  restoreDeletedSanction,
   runWarnAutoArchive,
   setSanctionAppealLock,
-  unarchiveSanctions,
 } = await import('../../services/moderation/sanctionArchiveService.js');
 
 /** Les ids retenus sont ceux que la base confirme appartenir à la guilde. */
@@ -119,19 +117,6 @@ describe('archiveSanctions', () => {
   });
 });
 
-describe('unarchiveSanctions', () => {
-  test('ne remet au casier que ce qui était archivé', async () => {
-    guildOwns(['a']);
-    prismaMock.sanction.updateMany = mock(async () => ({ count: 1 }));
-
-    await unarchiveSanctions(guildId, ['a'], actor);
-
-    const args = (prismaMock.sanction.updateMany as unknown as { mock: { calls: UpdateManyArgs[][] } }).mock.calls[0][0];
-    expect(args.where).toMatchObject({ archivedAt: { not: null } });
-    expect(args.data).toEqual({ archivedAt: null, archivedByUserId: null, archiveReason: null });
-  });
-});
-
 describe('setSanctionAppealLock', () => {
   test('verrouiller retire le droit de contester et trace l\'auteur', async () => {
     guildOwns(['a']);
@@ -186,48 +171,6 @@ describe('deleteSanctions', () => {
       guildId, sanctionId: 'a', reportIds: ['r1'], evidenceFileIds: ['f1'],
       deletedByUserId: actor.userId, deletedByTag: actor.tag,
     });
-  });
-});
-
-describe('restoreDeletedSanction', () => {
-  const deletion = {
-    id: 'd1', guildId, sanctionId: 'a', restoredAt: null,
-    snapshot: { id: 'a', guildId, type: 'WARN', sanctionTableId: 'gone' },
-    reportIds: ['r1'], evidenceFileIds: ['f1'],
-  };
-
-  beforeEach(() => {
-    prismaMock.sanctionDeletion.findFirst = mock(async () => ({ ...deletion }));
-    prismaMock.sanction.findUnique = mock(async () => null);
-    prismaMock.sanctionTable.findUnique = mock(async () => null);
-    prismaMock.sanction.create = mock(async () => ({}));
-  });
-
-  test('recrée la sanction avec son id et rattache rapports et preuves', async () => {
-    const result = await restoreDeletedSanction(guildId, 'd1', actor);
-
-    expect(result).toEqual({ ok: true, sanctionId: 'a' });
-    const created = (prismaMock.sanction.create as unknown as { mock: { calls: Array<[{ data: Record<string, unknown> }]> } }).mock.calls[0][0];
-    // La table de sanctions n'existe plus : la FK est retirée plutôt que de faire échouer.
-    expect(created.data).toMatchObject({ id: 'a', sanctionTableId: null });
-    const relink = (prismaMock.sanctionReport.updateMany as unknown as { mock: { calls: UpdateManyArgs[][] } }).mock.calls[0][0];
-    expect(relink.data).toEqual({ sanctionId: 'a' });
-  });
-
-  test('refuse une restauration déjà faite', async () => {
-    prismaMock.sanctionDeletion.findFirst = mock(async () => ({ ...deletion, restoredAt: new Date() }));
-    expect(await restoreDeletedSanction(guildId, 'd1', actor)).toEqual({ ok: false, reason: 'already_restored' });
-  });
-
-  test('refuse si l\'id est déjà pris et ne crée rien', async () => {
-    prismaMock.sanction.findUnique = mock(async () => ({ id: 'a' }));
-    expect(await restoreDeletedSanction(guildId, 'd1', actor)).toEqual({ ok: false, reason: 'id_taken' });
-    expect((prismaMock.sanction.create as unknown as { mock: { calls: unknown[] } }).mock.calls.length).toBe(0);
-  });
-
-  test('renvoie not_found hors du périmètre de la guilde', async () => {
-    prismaMock.sanctionDeletion.findFirst = mock(async () => null);
-    expect(await restoreDeletedSanction(guildId, 'd1', actor)).toEqual({ ok: false, reason: 'not_found' });
   });
 });
 

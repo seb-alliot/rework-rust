@@ -1,12 +1,12 @@
 //! `POST /tickets/{ticket_id}/lock` and `/unlock`: a ticket nobody may delete
 //! while the lock holds, from Discord or from the dashboard.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::serde_json::{self, Value};
 use runique::{axum::body::Bytes, http::request::Request as Page, prelude::*, translation::t};
 
 use super::one_ticket::{Actor, TicketInPath, changed_ticket, find_ticket};
 use crate::{
-    enter,
+    enter_to_write,
     formulaires::DeletionLock,
     records::journal::{self, Event},
 };
@@ -16,21 +16,22 @@ use base_database::db::now;
 use base_web::response::Failure;
 use entities_support::ticket;
 use form_shared::sent_columns::checked;
-use guild_core::access::InGuild;
+use guild_core::access::{InGuild, Own};
 
 /// How the member is named when their session has no name.
 const UNNAMED: &str = "Staff";
 
 /// `POST /tickets/{ticket_id}/lock`, with `durationMs` (none: no end) and a
-/// `reason`. For administrators.
+/// `reason`. For who may set
+/// tickets up.
 pub async fn lock(
     Extension(engine): Extension<AEngine>,
-    member: InGuild,
+    Own(member): Own,
     Path(TicketInPath { ticket_id }): Path<TicketInPath>,
     body: Bytes,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = enter(db, &member).await?;
+    let data_id = enter_to_write(db, &member).await?;
     let ticket = find_ticket(db, &data_id, ticket_id).await?;
     let sent: Value = serde_json::from_slice(&body).unwrap_or_default();
     let reason = sent["reason"].as_str().map(str::trim);
@@ -55,7 +56,7 @@ pub async fn lock_sent(
     request: &Page,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = enter(db, member).await?;
+    let data_id = enter_to_write(db, member).await?;
     let form = checked(sent, request).await?;
     let ticket = find_ticket(db, &data_id, ticket_id).await?;
     lock_ticket(engine, member, ticket, form.lasts(), form.reason()).await
@@ -93,14 +94,15 @@ async fn lock_ticket(
     Ok(changed_ticket(&ticket))
 }
 
-/// `POST /tickets/{ticket_id}/unlock`. For administrators.
+/// `POST /tickets/{ticket_id}/unlock`. For who may set
+/// tickets up.
 pub async fn unlock(
     Extension(engine): Extension<AEngine>,
-    member: InGuild,
+    Own(member): Own,
     Path(TicketInPath { ticket_id }): Path<TicketInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = enter(db, &member).await?;
+    let data_id = enter_to_write(db, &member).await?;
     let ticket = find_ticket(db, &data_id, ticket_id).await?;
     let session = &member.session;
     let actor = Actor::signed_in(&session.user_id, &session.username, UNNAMED);

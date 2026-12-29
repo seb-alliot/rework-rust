@@ -1,7 +1,7 @@
 //! A sanction in the list.
 use std::{cmp::Ordering, collections::HashSet};
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::{

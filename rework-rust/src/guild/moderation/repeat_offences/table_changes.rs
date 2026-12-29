@@ -1,21 +1,32 @@
 //! Saves the tables giving the sanction of each repetition: those sent take the
 //! place of the ones the server had.
-use runique::prelude::serde_json::Value;
+use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::{IntoActiveModel, TransactionTrait};
 use runique::{
     prelude::*,
     translation::{t, tf},
 };
-use sea_orm::{IntoActiveModel, TransactionTrait};
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
-use base_web::response::{Failure, refused_by_rule};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, refused_by_rule},
+};
 use base_writing::sent_values::{number, text};
 use entities_sanctions::{
     sanction_table,
     sanction_tier::{self, SanctionType as Action},
 };
-use guild_core::{access::InGuild, journal, network::data_server};
+use guild_core::{
+    access::{InGuild, Own},
+    features::sections::{self, Sections},
+    journal,
+    network::data_server,
+};
+
+/// The module, and its section.
+const SANCTIONS: &str = "sanctions";
 
 /// How serious the warn of a tier is: 0 is a reminder.
 const LARGEST_WEIGHT: f64 = 3.0;
@@ -99,6 +110,20 @@ fn tier_in(sent: &Value, table: &str) -> Result<Tier, Failure> {
         duration_seconds,
         custom_reason: (!reason.is_empty()).then(|| reason.to_string()),
     })
+}
+
+/// `PUT /sanctions/tables`
+pub async fn send(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    JsonBody(sent): JsonBody,
+) -> Result<Response, Failure> {
+    let sections = Sections::of(&engine.db, &member, SANCTIONS).await?;
+    if !member.access.can_manage_settings() && !sections.rights(SANCTIONS).can_configure {
+        return Err(sections::admins_only());
+    }
+    replace(&engine, &member, &sent).await?;
+    Ok(Json(json!({ "ok": true })).into_response())
 }
 
 /// Keeps `sent`, the whole list of tables: one left out is deleted. Whoever calls

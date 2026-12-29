@@ -1,7 +1,5 @@
-//! What the pages of the tutoring change. The bot opens a tutoring, notes an objective,
-//! a report and the decision: it gives the roles and tells them on Discord. The rest is
-//! written here. Each route checks by itself who manages the tutoring, coaches it or
-//! follows it.
+//! What the pages of the tutoring change. Each route checks by
+//! itself who manages the tutoring, coaches it or follows it.
 mod missions_and_log;
 mod objectives;
 
@@ -14,13 +12,13 @@ use runique::{
 use super::{Asked, PATH, PROGRAMS, show};
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    staff::answers::{answer_of_write, from_bot},
+    staff::answers::answer_of_write,
     visit::member_visit::{OwnVisit, Visit},
 };
 use guild_core::access::Own;
 use guild_tutoring::{
     formulaires::{NewTutoring, TutoringChanges, TutoringDecision, TutoringSettings},
-    settings, tutoring_changes,
+    settings, tutoring_changes, tutoring_steps,
 };
 use tools::{
     answers::route_answers::path_with,
@@ -43,14 +41,14 @@ pub async fn create(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response
         Ok(form) => form.into_form(),
         Err(form) => return Ok(refused(&request, why_refused(form.forms()), &home).await),
     };
-    let path = format!("{PATH}/periods");
-    let opened = visit.send_to_bot(Method::POST, &path, &form.body()).await;
-    match opened {
+    let own = Own(visit.member.clone());
+    let body = JsonBody(form.body());
+    match answer_of_write(tutoring_steps::create(visit.engine(), own, body)).await {
         Ok(opened) => {
             let id = opened["period"]["id"].as_str().unwrap_or_default();
             Ok(leaving_for(&request, &address_of(&visit, id)))
         }
-        Err(refusal) => Ok(refused(&request, from_bot(refusal), &home).await),
+        Err(failure) => Ok(refused(&request, failure, &home).await),
     }
 }
 
@@ -91,14 +89,18 @@ pub async fn decide(
             return Ok(refused(&request, failure, &address_of(&visit, &id)).await);
         }
     };
-    let path = format!("{}/decision", at_bot(&id));
-    let ended = visit.send_to_bot(Method::POST, &path, &form.body()).await;
+    let body = JsonBody(form.body());
+    let ended = answer_of_write(async {
+        let own = Own(visit.member.clone());
+        tutoring_steps::decide(visit.engine(), own, path_with("period_id", &id)?, body).await
+    })
+    .await;
     let said = Some(if form.passes() {
         "tu_decision_passed_done"
     } else {
         "tu_decision_failed_done"
     });
-    answer(&engine, &visit, request, &id, ended.map_err(from_bot), said).await
+    answer(&engine, &visit, request, &id, ended, said).await
 }
 
 /// `POST /tutoring/{view}/details`: the tutor, the length and what it aims at.
@@ -144,18 +146,13 @@ fn tutoring_in(request: &Page) -> String {
     request.get_path("view").unwrap_or_default().to_string()
 }
 
-/// A tutoring in the API of the bot.
-fn at_bot(id: &str) -> String {
-    format!("{PATH}/periods/{}", urlencoding::encode(id))
-}
-
 /// The address of a view; the home's name is empty.
 fn address_of(visit: &Visit, view: &str) -> String {
     let home = link_to(visit.guild_id(), PATH);
     if view.is_empty() {
         home
     } else {
-        format!("{home}/{}", urlencoding::encode(view))
+        format!("{home}/{}", runique::urlencoding::encode(view))
     }
 }
 

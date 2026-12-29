@@ -4,7 +4,7 @@
 //! small is brought back within its limits.
 use std::ops::RangeInclusive;
 
-use chrono::{Datelike, NaiveTime, TimeDelta};
+use runique::chrono::{Datelike, NaiveTime, TimeDelta};
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::{NaiveDate, NaiveDateTime};
 

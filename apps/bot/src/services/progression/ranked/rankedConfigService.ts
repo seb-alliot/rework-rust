@@ -70,7 +70,7 @@ export async function invalidateRankedConfigCache(guildId: string): Promise<void
 }
 
 /** Colonnes réellement modifiables depuis le dashboard ou les commandes. */
-export type RankedConfigPatch = Partial<Pick<RankedConfig,
+type RankedConfigPatch = Partial<Pick<RankedConfig,
   | 'enabled'
   | 'rpPerXp'
   | 'reactionRp'

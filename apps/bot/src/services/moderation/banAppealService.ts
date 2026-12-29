@@ -45,7 +45,7 @@ import {
 
 const DASHBOARD_URL = (process.env.DASHBOARD_URL || 'http://localhost:5173').replace(/\/+$/, '');
 
-export type AppealDecision = 'ACCEPTED' | 'DENIED' | 'DENIED_PERMANENT';
+type AppealDecision = 'ACCEPTED' | 'DENIED' | 'DENIED_PERMANENT';
 
 export type AppealConfigInput = {
   enabled?: boolean;
@@ -75,7 +75,7 @@ export type AppealConfigInput = {
 };
 
 /** Ordre d'affichage stable des types dans le dashboard et les embeds. */
-export const APPEALABLE_SANCTION_TYPES: SanctionType[] = [
+const APPEALABLE_SANCTION_TYPES: SanctionType[] = [
   SanctionType.WARN,
   SanctionType.TIMEOUT,
   SanctionType.KICK,
@@ -212,7 +212,7 @@ export type AppealableSanction = {
 type AppealConfigRecord = Awaited<ReturnType<typeof getAppealConfig>>;
 
 /** Types contestables declares par le serveur, BAN seul par defaut. */
-export function resolveAppealableTypes(config: AppealConfigRecord): SanctionType[] {
+function resolveAppealableTypes(config: AppealConfigRecord): SanctionType[] {
   const raw = config?.appealableTypes;
   if (!Array.isArray(raw) || raw.length === 0) return [SanctionType.BAN];
   return APPEALABLE_SANCTION_TYPES.filter(type => raw.includes(type));
@@ -419,163 +419,6 @@ export type SubmitAppealBlockReason =
   | 'invalid_sanction'
   | 'too_many_sanctions';
 
-export async function submitAppeal(
-  client: Client,
-  guildId: string,
-  user: { id: string; tag?: string; avatar?: string | null },
-  data: Record<string, unknown>,
-  options: SubmitAppealOptions = {}
-) {
-  const eligibility = await getAppealEligibility(client, guildId, user.id);
-  if (!eligibility.eligible) {
-    return { ok: false as const, blockedBy: eligibility.blockedBy as SubmitAppealBlockReason };
-  }
-
-  const config = await getAppealConfig(guildId);
-
-  // Le membre ne choisit que parmi les sanctions que l'eligibilite vient de
-  // calculer : un id envoye a la main ne peut pas viser la sanction d'un autre.
-  const eligibleById = new Map(eligibility.sanctions.map(entry => [entry.id, entry]));
-  const requested = [...new Set(options.sanctionIds ?? [])];
-  const unknown = requested.filter(id => !eligibleById.has(id));
-  if (unknown.length > 0) {
-    return { ok: false as const, blockedBy: 'invalid_sanction' as SubmitAppealBlockReason };
-  }
-  if (requested.length > eligibility.maxSelectable) {
-    return { ok: false as const, blockedBy: 'too_many_sanctions' as SubmitAppealBlockReason };
-  }
-  // Un membre non banni doit designer ce qu'il conteste : sans ban actif, un
-  // appel sans sanction ne porte sur rien.
-  if (requested.length === 0 && !eligibility.banned) {
-    return { ok: false as const, blockedBy: 'no_sanction_selected' as SubmitAppealBlockReason };
-  }
-
-  const selected = requested
-    .map(id => eligibleById.get(id))
-    .filter((entry): entry is AppealableSanction => !!entry);
-  const contestedTypes = [...new Set(selected.map(entry => entry.type))];
-
-  const appeal = await prisma.banAppeal.create({
-    data: {
-      guildId,
-      userId: user.id,
-      userTag: user.tag ?? null,
-      avatar: user.avatar ?? null,
-      data: data as Prisma.InputJsonValue,
-      formId: formIdForTypes(config, contestedTypes),
-      banReason: eligibility.banReason,
-      status: 'PENDING',
-      sanctions: {
-        create: selected.map(entry => ({
-          guildId,
-          sanctionId: entry.id,
-          sanctionType: entry.type,
-          sanctionReason: entry.reason,
-          sanctionCreatedAt: new Date(entry.createdAt),
-          moderatorTag: entry.moderatorTag,
-          memberStatement: options.statements?.[entry.id]?.trim().slice(0, 1500) || null,
-        })),
-      },
-    },
-    include: { sanctions: true },
-  });
-
-  // Le tag du moderateur suffit a l'affichage, mais pas a le prevenir : on
-  // complete l'id depuis le casier, la photo ne le porte pas.
-  if (selected.length > 0) {
-    await backfillItemModerators(appeal.id, selected.map(entry => entry.id)).catch(err =>
-      logger.warn('BanAppeal', 'Could not backfill appeal item moderators:', err)
-    );
-  }
-
-  kotboEventBus.publish('ban-appeal:submitted', {
-    guildId,
-    appealId: appeal.id,
-    userId: user.id,
-    userTag: user.tag ?? user.id,
-    sanctionCount: appeal.sanctions.length,
-    timestamp: Date.now(),
-  });
-
-  await postStaffEmbed(client, appeal, config).catch(err =>
-    logger.error('BanAppeal', `Failed to post staff embed for appeal ${appeal.id}:`, err)
-  );
-
-  await notifyIssuingModerators(client, guildId, appeal.id, config).catch(err =>
-    logger.warn('BanAppeal', 'Could not notify issuing moderators:', err)
-  );
-
-  return { ok: true as const, appeal };
-}
-
-/** Recopie l'id du moderateur emetteur sur les lignes d'appel. */
-async function backfillItemModerators(appealId: string, sanctionIds: string[]): Promise<void> {
-  const sanctions = await prisma.sanction.findMany({
-    where: { id: { in: sanctionIds } },
-    select: { id: true, moderatorUserId: true },
-  });
-  await Promise.all(
-    sanctions.map(sanction =>
-      prisma.banAppealSanction.updateMany({
-        where: { appealId, sanctionId: sanction.id },
-        data: { moderatorUserId: sanction.moderatorUserId },
-      })
-    )
-  );
-}
-
-/**
- * Previent en DM chaque moderateur dont une sanction est contestee, pour qu'il
- * puisse apporter son contexte avant le verdict.
- */
-async function notifyIssuingModerators(
-  client: Client,
-  guildId: string,
-  appealId: string,
-  config: AppealConfigRecord
-): Promise<void> {
-  if (!config?.notifyIssuingModerator) return;
-
-  const items = await prisma.banAppealSanction.findMany({
-    where: { appealId },
-    select: { moderatorUserId: true, sanctionType: true, sanctionReason: true },
-  });
-
-  const byModerator = new Map<string, { type: SanctionType; reason: string }[]>();
-  for (const item of items) {
-    if (!item.moderatorUserId) continue;
-    const list = byModerator.get(item.moderatorUserId) ?? [];
-    list.push({ type: item.sanctionType, reason: item.sanctionReason });
-    byModerator.set(item.moderatorUserId, list);
-  }
-  if (byModerator.size === 0) return;
-
-  const appeal = await prisma.banAppeal.findUnique({
-    where: { id: appealId },
-    select: { userId: true, userTag: true },
-  });
-  const guild = await fetchGuild(client, guildId);
-  const locale = await resolveGuildLocale(guildId, guild?.preferredLocale);
-  const serverName = guild?.name || m.y6_appeal_this_server({}, { locale });
-
-  for (const [moderatorId, entries] of byModerator) {
-    const lines = entries.map(entry => m.y6_appeal_mod_line({ type: sanctionTypeLabel(entry.type, locale), reason: entry.reason.slice(0, 150) }, { locale }));
-    await sendMemberDM(
-      client,
-      moderatorId,
-      [
-        m.y6_appeal_mod_intro({ server: serverName }, { locale }),
-        m.y6_appeal_mod_member({ member: appeal?.userTag || appeal?.userId || m.y6_appeal_unknown({}, { locale }) }, { locale }),
-        ...lines,
-        '',
-        m.y6_appeal_mod_context({ url: `${DASHBOARD_URL}/security/sanctions/appeals` }, { locale }),
-      ].join('\n'),
-      guildId,
-      'moderation.sanction_contested',
-    );
-  }
-}
-
 // ============================================================================
 // EMBED STAFF + BOUTONS
 // ============================================================================
@@ -773,24 +616,6 @@ async function fetchStaffChannel(client: Client, channelId: string) {
   return client.channels.cache.get(channelId) ?? (await client.channels.fetch(channelId).catch(() => null));
 }
 
-async function postStaffEmbed(client: Client, appeal: AppealRecord, config: { staffChannelId?: string | null } | null) {
-  if (!config?.staffChannelId) return;
-  const channel = await fetchStaffChannel(client, config.staffChannelId);
-  if (!channel?.isSendable()) return;
-
-  const items = appeal.sanctions ?? (await loadAppealItems(appeal.id));
-  const locale = await resolveGuildLocale(appeal.guildId, client.guilds.cache.get(appeal.guildId)?.preferredLocale);
-  const message = await channel.send({
-    embeds: [buildAppealEmbed({ ...appeal, sanctions: items }, locale)],
-    components: buildAppealButtons(appeal.id, appeal.status, items, locale),
-  });
-
-  await prisma.banAppeal.update({
-    where: { id: appeal.id },
-    data: { staffChannelId: channel.id, staffMessageId: message.id },
-  });
-}
-
 export async function refreshStaffEmbed(client: Client, appeal: AppealRecord) {
   if (!appeal.staffChannelId || !appeal.staffMessageId) return;
   try {
@@ -821,7 +646,7 @@ export type AppealActor = { userId: string; tag?: string | null };
  * Le moderateur qui a prononce une sanction ne peut pas trancher son propre
  * appel quand `excludeIssuingModerator` est actif. Renvoie les lignes bloquantes.
  */
-export async function findConflictingItems(
+async function findConflictingItems(
   appealId: string,
   staffUserId: string,
   config?: AppealConfigRecord
@@ -837,7 +662,7 @@ export async function findConflictingItems(
  * verrouillage passent par le service d'archivage, pour que le geste soit
  * strictement le meme que depuis la page Sanctions.
  */
-export async function applyItemOutcome(
+async function applyItemOutcome(
   client: Client,
   params: {
     guildId: string;
@@ -959,11 +784,11 @@ function defaultOutcomeFor(decision: AppealDecision): AppealItemOutcome {
 // DÉCISION
 // ============================================================================
 
-export function renderTemplate(template: string, vars: Record<string, string>): string {
+function renderTemplate(template: string, vars: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (_m, key: string) => vars[key] ?? `{${key}}`);
 }
 
-export async function createReturnInvite(client: Client, guildId: string, inviteChannelId?: string | null): Promise<string | null> {
+async function createReturnInvite(client: Client, guildId: string, inviteChannelId?: string | null): Promise<string | null> {
   const guild = await fetchGuild(client, guildId);
   if (!guild) return null;
 
@@ -999,7 +824,7 @@ const MEMBER_DM_TITLES = {
 };
 
 /** MP au membre via le gabarit des notifications ; `true` s'il est parti (ou en file). */
-export async function sendMemberDM(
+async function sendMemberDM(
   _client: Client,
   userId: string,
   content: string,
@@ -1380,36 +1205,6 @@ export async function requestAppealInfo(
     }, { locale }),
     params.guildId,
   );
-
-  await refreshStaffEmbed(client, updated);
-  return { ok: true as const, appeal: updated };
-}
-
-export async function submitAppealInfoResponse(client: Client, guildId: string, userId: string, response: string) {
-  const appeal = await prisma.banAppeal.findFirst({
-    where: { guildId, userId, status: 'NEEDS_INFO' },
-    orderBy: { createdAt: 'desc' },
-  });
-  if (!appeal) return { ok: false as const, error: "Aucune demande d'informations en attente" };
-
-  const currentMessages = Array.isArray(appeal.messages) ? appeal.messages : [];
-  const newMessages = [
-    ...currentMessages,
-    {
-      author: 'user',
-      content: response.slice(0, 2000),
-      createdAt: new Date().toISOString(),
-    },
-  ];
-
-  const updated = await prisma.banAppeal.update({
-    where: { id: appeal.id },
-    data: {
-      status: 'PENDING',
-      infoResponse: response.slice(0, 2000),
-      messages: newMessages,
-    },
-  });
 
   await refreshStaffEmbed(client, updated);
   return { ok: true as const, appeal: updated };

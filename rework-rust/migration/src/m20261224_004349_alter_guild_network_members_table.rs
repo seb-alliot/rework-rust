@@ -11,7 +11,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("guild_network_members"))
-                    .add_column(ColumnDef::new(Alias::new("localGroups")).array(ColumnType::Text).not_null().default("{}"))
+                    .add_column(
+                        ColumnDef::new(Alias::new("localGroups"))
+                            .array(ColumnType::Text)
+                            .not_null()
+                            .default("{}"),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -19,7 +24,12 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_column(manager, "guild_network_members", "localGroups").await?;
+        runique_cli::migration::runtime::drop_column(
+            manager,
+            "guild_network_members",
+            "localGroups",
+        )
+        .await?;
         Ok(())
     }
 }

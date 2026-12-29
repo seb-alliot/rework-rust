@@ -1,27 +1,19 @@
 //! Creating a form, changing it and removing it.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    utils::aliases::ADb,
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
 };
-use sea_orm::{ConnectionTrait, QueryTrait, TransactionTrait};
+use runique::sea_orm::{ConnectionTrait, QueryTrait, TransactionTrait};
 
 use super::{
     Doing, FOR_GOOGLE, FormInPath, MOST_ON_FREE_PLAN, NAMED_ON_FREE_PLAN, ShownForm, answer_ok,
     api_keys, enter, form_of, refused, templates,
 };
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::{now, read_column};
+use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use entities_questionnaires::{custom_form, recruitment_form as form};
-use entities_servers::guild;
-use guild_core::{
-    access::Own,
-    hold_server, language,
-    modules::plan::{FREE, opened_plan},
-};
+use guild_core::{access::Own, free_plan, hold_server};
 
 /// `POST /recruitment/forms`: the key of a form for Google Forms is given
 /// once, here.
@@ -44,14 +36,12 @@ pub async fn create(
         )
     })?;
     let description = body.get("description").and_then(Value::as_str);
-    let key = (guild::Column::Id, member.guild_id.as_str());
-    let (author, plan) = tokio::try_join!(
+    let (author, on_free_plan) = tokio::try_join!(
         api_keys::author(db, &data_id, &member.session.user_id),
-        read_column::<guild::Entity, String>(db, guild::Column::Plan, key),
+        free_plan::is_on(db, &member.guild_id),
     )?;
     let author =
         author.ok_or_else(|| refused(StatusCode::FORBIDDEN, "api.recruitment_form_no_staff"))?;
-    let on_free_plan = plan.is_none_or(|plan| opened_plan(&plan) == FREE);
 
     let transaction = db.begin().await?;
     // The server is held meanwhile: two requests at once could pass the limit
@@ -59,7 +49,7 @@ pub async fn create(
     hold_server(&transaction, data_id.as_str()).await?;
     if on_free_plan && how_many(&transaction, &data_id).await? >= MOST_ON_FREE_PLAN {
         let limit = (NAMED_ON_FREE_PLAN, MOST_ON_FREE_PLAN);
-        return Err(over_free_plan(db, &member.guild_id, limit).await);
+        return Err(free_plan::over_limit(db, &member.guild_id, limit).await);
     }
     // The key and its form are written together: no key is left without a form.
     let key = if structure["type"] == FOR_GOOGLE {
@@ -213,23 +203,4 @@ pub async fn how_many<C: ConnectionTrait>(db: &C, data_id: &str) -> Result<u64, 
         .await?
         .unwrap_or_default();
     Ok(u64::try_from(custom + dedicated).unwrap_or(0))
-}
-
-/// The refusal of one form more on the free plan, in the server's language.
-/// `limit` is how the forms are named, and how many the plan allows.
-pub async fn over_free_plan(db: &ADb, guild_id: &str, (named, most): (&str, u64)) -> Failure {
-    let chosen = guild::Entity::find_by_id(guild_id)
-        .select_only()
-        .column(guild::Column::Language)
-        .into_tuple::<Option<String>>()
-        .one(db)
-        .await;
-    let chosen = chosen.ok().flatten().flatten();
-    let lang = language::spoken(guild_id, chosen.as_deref()).await;
-    let label = lang.get(named);
-    let why = lang
-        .get("bot.x10_freequota_limit")
-        .replace("{limit}", &most.to_string())
-        .replace("{label}", &label);
-    Failure::refused(StatusCode::FORBIDDEN, &why)
 }

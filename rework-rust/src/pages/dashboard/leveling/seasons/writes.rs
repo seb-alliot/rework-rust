@@ -1,7 +1,6 @@
-//! What the page changes. The bot plans, opens and closes a season: it reads the
-//! experience of every member, writes on Discord and gives the roles.
-use chrono::{NaiveDateTime, NaiveTime, TimeDelta, TimeZone};
-use chrono_tz::Tz;
+//! What the page changes. The routes of the seasons plan them, open them and close them.
+use runique::chrono::{NaiveDateTime, NaiveTime, TimeDelta, TimeZone};
+use runique::chrono_tz::Tz;
 use runique::{
     axum::extract::rejection::QueryRejection,
     http::request::Request as Page,
@@ -13,17 +12,20 @@ use runique::{
 
 use super::{ALL, Asked, PATH, form, load, show};
 use base_bot::relay::Refusal;
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_core::access::Own;
 use guild_leveling::{
     formulaires::{PrizeLine, PrizeList, REWARDS, SeasonDetails},
-    ranked_seasons::seasons,
+    ranked_seasons::{
+        season_closing::{self, missing_rewards},
+        season_opening, season_planning, seasons,
+    },
 };
 use tools::{
     answers::{
         refusal_texts,
-        route_answers::{path_with, read_answer_or_why},
+        route_answers::{path_with, read_answer_or_why, read_long_answer_or_why},
     },
     forms::htmx_forms::{check_action, is_from_htmx, moved_to, refused},
     page::page_links::link_to,
@@ -82,18 +84,23 @@ pub async fn save_season(
             );
         }
     }
-    let (method, path) = match edited {
+    let body = JsonBody(Value::Object(body));
+    let member = Own(visit.member.clone());
+    let saved = match edited {
         Some(season) => {
-            let id = urlencoding::encode(&season.id);
-            (Method::PATCH, format!("{PATH}/{id}"))
+            read_long_answer_or_why::<Value>(async {
+                let season = path_with("season_id", &season.id)?;
+                season_planning::change(visit.engine(), member, season, body).await
+            })
+            .await
         }
-        None => (Method::POST, PATH.to_string()),
+        None => read_long_answer_or_why(season_planning::plan(visit.engine(), member, body)).await,
     };
     let is_running = answer
         .active_season
         .as_ref()
         .is_some_and(|season| Some(&season.id) == asked.edit.as_ref());
-    if let Err(refusal) = visit.send_to_bot(method, &path, &Value::Object(body)).await {
+    if let Err(refusal) = saved {
         form.forms_mut()
             .errors
             .push(refusal_texts::refusal_text(refusal));
@@ -120,28 +127,26 @@ pub async fn change_season(
         .get_path("season_id")
         .unwrap_or_default()
         .to_string();
-    let path = format!("{PATH}/{}", urlencoding::encode(&season));
-    let changed = match request.get_path("change") {
+    let member = Own(visit.member.clone());
+    let named = path_with("season_id", &season)?;
+    let changed: Result<Value, Refusal> = match request.get_path("change") {
         Some("start") => {
-            let changed = tell_bot(&visit, &format!("{path}/start")).await;
+            let started = season_opening::start(visit.engine(), member, named);
+            let changed = read_long_answer_or_why(started).await;
             if changed.is_ok() {
                 asked = Asked::default();
             }
             changed
         }
-        Some("end") => tell_bot(&visit, &format!("{path}/end")).await,
-        Some("retry") => tell_bot(&visit, &format!("{path}/rewards/retry")).await,
-        Some("delete") => {
-            read_answer_or_why::<Value>(async {
-                seasons::remove(
-                    visit.engine(),
-                    Own(visit.member.clone()),
-                    path_with("season_id", &season)?,
-                )
-                .await
-            })
-            .await
+        // Discord takes its time to give the roles: they are given even if the page leaves.
+        Some("end") => {
+            read_long_answer_or_why(season_closing::end(visit.engine(), member, named)).await
         }
+        Some("retry") => {
+            let retried = missing_rewards::give_again(visit.engine(), member, named);
+            read_long_answer_or_why(retried).await
+        }
+        Some("delete") => read_answer_or_why(seasons::remove(visit.engine(), member, named)).await,
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     if let Err(refusal) = changed {
@@ -149,10 +154,6 @@ pub async fn change_season(
         return Ok(refused(&request, failure, &asked.address(visit.guild_id())).await);
     }
     show_page_again(&engine, &visit, request, &asked).await
-}
-
-async fn tell_bot(visit: &Visit, path: &str) -> Result<Value, Refusal> {
-    visit.send_to_bot(Method::POST, path, &json!({})).await
 }
 
 /// The page once it is written, at the address `asked` gives.

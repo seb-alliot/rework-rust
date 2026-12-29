@@ -1,20 +1,17 @@
-//! A case of the cell, as the writes about it find it, mark it and give it
-//! back.
+//! A case of the cell, as the writes about it find it and mark it, and its
+//! history.
 use runique::prelude::serde_json::json;
-use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{DatabaseTransaction, DerivePartialModel};
+use runique::prelude::*;
+use runique::sea_orm::{
+    ActiveModelTrait, DatabaseTransaction, DerivePartialModel, IntoActiveModel,
+};
 
-use super::shown_case::{ShownCase, ShownDocument, ShownEvent, ShownMessage, ShownNote, ShownTask};
-use crate::{Cell, refused};
+use crate::{Cell, Place, refused};
 use base_database::db::now;
 use base_security::crypto::sha256_hex;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
-use entities_support::{
-    wellbeing_case as case, wellbeing_case_attachment as attachment, wellbeing_case_event as event,
-    wellbeing_case_note as note, wellbeing_case_task as task,
-    wellbeing_reporter_message as message,
-};
+use entities_support::{wellbeing_case as case, wellbeing_case_event as event};
 
 /// What a note, a document or a task of the case `id` is sealed with.
 pub fn context(id: &str) -> String {
@@ -50,6 +47,24 @@ pub async fn locked(
         .ok_or_else(not_found)
 }
 
+/// The case `id` as a whole, at `place`, locked in the same way.
+pub async fn locked_whole(
+    transaction: &DatabaseTransaction,
+    cell: &Cell,
+    id: &str,
+    place: Place,
+) -> Result<case::Model, Failure> {
+    case::Entity::find_by_id(id)
+        .filter(cell.cases_in(place))
+        .lock_exclusive()
+        .one(transaction)
+        .await?
+        .ok_or_else(|| match place {
+            Place::Desk => not_found(),
+            Place::Bin => refused(StatusCode::NOT_FOUND, "api.wellbeing_case_not_in_bin"),
+        })
+}
+
 /// Says the cell just worked on the case.
 pub async fn mark_case_active(transaction: &DatabaseTransaction, id: &str) -> Result<(), DbErr> {
     let worked_on = case::ActiveModel {
@@ -64,6 +79,9 @@ pub async fn mark_case_active(transaction: &DatabaseTransaction, id: &str) -> Re
 /// Something done on a case: its kind, and the value it leaves.
 pub type Done<'a> = (&'a str, Option<&'a str>);
 
+/// The same with the value it replaces, second.
+pub type Changed = (&'static str, Option<String>, Option<String>);
+
 /// Adds to the history of a case already [`locked`]. Each line carries the
 /// digest of the one before: a line changed or removed by hand shows.
 pub async fn add_events(
@@ -71,6 +89,31 @@ pub async fn add_events(
     cell: &Cell,
     case_id: &str,
     done: &[Done<'_>],
+) -> Result<(), DbErr> {
+    let done = done.iter().map(|(kind, to)| (*kind, None, *to));
+    write_down(transaction, cell, case_id, done.collect()).await
+}
+
+/// The same for what replaces a value.
+pub async fn add_changes(
+    transaction: &DatabaseTransaction,
+    cell: &Cell,
+    case_id: &str,
+    changes: &[Changed],
+) -> Result<(), DbErr> {
+    let changes = changes
+        .iter()
+        .map(|(kind, from, to)| (*kind, from.as_deref(), to.as_deref()));
+    write_down(transaction, cell, case_id, changes.collect()).await
+}
+
+type Line<'a> = (&'a str, Option<&'a str>, Option<&'a str>);
+
+async fn write_down(
+    transaction: &DatabaseTransaction,
+    cell: &Cell,
+    case_id: &str,
+    done: Vec<Line<'_>>,
 ) -> Result<(), DbErr> {
     if done.is_empty() {
         return Ok(());
@@ -89,32 +132,26 @@ pub async fn add_events(
     let first_at = Ord::max(Utc::now().timestamp_millis(), last_at + 1);
 
     let mut lines = Vec::with_capacity(done.len());
-    for (at, (kind, to)) in (first_at..).zip(done) {
-        let at = DateTime::from_timestamp_millis(at).map_or_else(now, |at| at.naive_utc());
-        let to = to.unwrap_or_default();
-        let hashed = json!([
-            previous.as_deref().unwrap_or_default(),
-            case_id,
-            kind,
-            cell.user_id(),
-            cell.user_name(),
-            "",
-            to,
-            iso_date(&at),
-        ]);
-        let hash = sha256_hex(&hashed.to_string());
-        lines.push(event::ActiveModel {
-            id: Set(Uuid::now_v7().to_string()),
-            case_id: Set(case_id.to_owned()),
-            kind: Set((*kind).to_owned()),
-            actor_id: Set(Some(cell.user_id().to_owned())),
-            actor_name: Set(cell.user_name().to_owned()),
-            from_value: Set(None),
-            to_value: Set((!to.is_empty()).then(|| to.to_owned())),
-            created_at: Set(at),
-            hash: Set(Some(hash.clone())),
-        });
-        previous = Some(hash);
+    for (at, (kind, from, to)) in (first_at..).zip(done) {
+        let filled = |value: Option<&str>| {
+            value
+                .filter(|value| !value.is_empty())
+                .map(ToOwned::to_owned)
+        };
+        let mut line = event::Model {
+            id: Uuid::now_v7().to_string(),
+            case_id: case_id.to_owned(),
+            kind: kind.to_owned(),
+            actor_id: Some(cell.user_id().to_owned()),
+            actor_name: cell.user_name().to_owned(),
+            from_value: filled(from),
+            to_value: filled(to),
+            created_at: DateTime::from_timestamp_millis(at).map_or_else(now, |at| at.naive_utc()),
+            hash: None,
+        };
+        line.hash = Some(digest(previous.as_deref(), &line));
+        previous.clone_from(&line.hash);
+        lines.push(line.into_active_model().reset_all());
     }
     event::Entity::insert_many(lines)
         .exec_without_returning(transaction)
@@ -122,65 +159,40 @@ pub async fn add_events(
     Ok(())
 }
 
-/// Answers with the case and everything it holds, readable. `added`: how many tasks a
-/// plan just put in it.
-pub async fn case_answer(
-    db: &ADb,
-    id: &str,
-    status: StatusCode,
-    added: Option<usize>,
-) -> Result<Response, Failure> {
-    let notes = search!(note::Entity => CaseId eq id, asc CreatedAt).all(db);
-    let events = search!(event::Entity => CaseId eq id, asc CreatedAt).all(db);
-    let attachments = search!(attachment::Entity => CaseId eq id, asc CreatedAt).all(db);
-    let tasks = search!(task::Entity => CaseId eq id, asc CreatedAt).all(db);
-    let messages = search!(message::Entity => CaseId eq id, asc CreatedAt).all(db);
-    let case = search!(case::Entity => Id eq id).first(db);
-    let (case, notes, events, attachments, tasks, messages) =
-        tokio::try_join!(case, notes, events, attachments, tasks, messages)?;
-    let case = case.ok_or_else(not_found)?;
-
-    // The case and the exchange with who reported it are bound to the server,
-    // the rest to the case.
-    let (of_server, of_case) = (case.guild_id.as_str(), context(id));
-    let item = CaseInFull {
-        case: ShownCase::of(&case, of_server),
-        events: events.iter().map(ShownEvent::from).collect(),
-        notes: notes
-            .iter()
-            .map(|note| ShownNote::of(note, &of_case))
-            .collect(),
-        attachments: attachments
-            .iter()
-            .map(|document| ShownDocument::of(document, &of_case))
-            .collect(),
-        tasks: tasks
-            .iter()
-            .map(|task| ShownTask::of(task, &of_case))
-            .collect(),
-        reporter_messages: messages
-            .iter()
-            .map(|message| ShownMessage::of(message, of_server))
-            .collect(),
-    };
-    Ok((status, Json(CaseAnswer { item, added })).into_response())
+/// The digest of a line of the history, bound to the one before.
+// Bot: wellbeingCasePolicy.ts, `caseEventHash`.
+fn digest(previous: Option<&str>, line: &event::Model) -> String {
+    let hashed = json!([
+        previous.unwrap_or_default(),
+        line.case_id,
+        line.kind,
+        line.actor_id.as_deref().unwrap_or_default(),
+        line.actor_name,
+        line.from_value.as_deref().unwrap_or_default(),
+        line.to_value.as_deref().unwrap_or_default(),
+        iso_date(&line.created_at),
+    ]);
+    sha256_hex(&hashed.to_string())
 }
 
-#[derive(Serialize)]
-struct CaseAnswer<'a> {
-    item: CaseInFull<'a>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    added: Option<usize>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct CaseInFull<'a> {
-    #[serde(flatten)]
-    case: ShownCase<'a>,
-    events: Vec<ShownEvent<'a>>,
-    notes: Vec<ShownNote<'a>>,
-    attachments: Vec<ShownDocument<'a>>,
-    tasks: Vec<ShownTask<'a>>,
-    reporter_messages: Vec<ShownMessage<'a>>,
+/// Whether the history of a case, the oldest line first, is as the cell wrote it. The
+/// lines from before the digests are only taken at its start: `partial` then says that
+/// what follows alone is certain.
+pub fn integrity(lines: &[event::Model]) -> &'static str {
+    let mut previous: Option<&str> = None;
+    let mut has_unsigned = false;
+    for line in lines {
+        let Some(hash) = line.hash.as_deref().filter(|hash| !hash.is_empty()) else {
+            if previous.is_some() {
+                return "broken";
+            }
+            has_unsigned = true;
+            continue;
+        };
+        if digest(previous, line) != hash {
+            return "broken";
+        }
+        previous = Some(hash);
+    }
+    if has_unsigned { "partial" } else { "ok" }
 }

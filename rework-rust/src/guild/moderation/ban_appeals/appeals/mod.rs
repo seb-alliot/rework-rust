@@ -2,9 +2,10 @@
 //! of them with what the staff needs to judge it.
 mod answers;
 
+pub(super) use answers::ShownAppeal;
 use answers::{
     AppealAnswer, AppealsAnswer, ContestedLine, Contesting, ListedEarlierAppeal,
-    ListedPastSanction, ShownAppeal, ShownContested,
+    ListedPastSanction, ShownContested,
 };
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
@@ -28,7 +29,7 @@ pub struct Asked {
 
 #[derive(Deserialize)]
 pub struct AppealInPath {
-    appeal_id: String,
+    pub(super) appeal_id: String,
 }
 
 /// `GET /appeals?status=`: the latest appeals first, each with the sanctions

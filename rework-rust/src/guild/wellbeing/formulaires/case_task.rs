@@ -1,7 +1,7 @@
 //! `POST /dashboard/{guild_id}/wellbeing/cases/{case_id}/tasks`: what the cell plans to do
 //! about a case. `guild::wellbeing::case_tasks` seals its label, saves it, and holds its
 //! own route to the same rules.
-use chrono::NaiveDateTime;
+use runique::chrono::NaiveDateTime;
 use runique::{prelude::*, translation::t};
 
 use base_writing::sent_values::{cut_text, date_in};

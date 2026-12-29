@@ -26,7 +26,7 @@ const MOST_SIGNALS: u64 = 50;
 const PICTURE: u16 = 64;
 
 /// The models of the message, and the text of each one.
-const PANELS: [(&str, &str); 4] = [
+pub(super) const PANELS: [(&str, &str); 4] = [
     ("listening", "bot.wbc_panel_text"),
     ("short", "bot.wbc_panel_text_short"),
     ("staff", "bot.wbc_panel_text_staff"),
@@ -54,9 +54,37 @@ pub async fn read_resources(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let cell = Cell::enter_as_team_or_director(&engine.db, member).await?;
-    let resources = cell.config.as_ref().map(|config| &config.resources);
-    let resources = resources.map(checked).unwrap_or_default();
+    let resources = resources_of(cell.config.as_ref());
     Ok(Json(ResourcesAnswer { resources }).into_response())
+}
+
+/// The resources the cell wrote.
+pub fn resources_of(config: Option<&config::Model>) -> Vec<Resource<'_>> {
+    config
+        .map(|config| checked(&config.resources))
+        .unwrap_or_default()
+}
+
+/// The same as the message a member receives, from the cell of the server `guild_name`:
+/// in French, as the bot writes it.
+// Bot: wellbeingReportPolicy.ts, `resourcesMessage`.
+pub fn in_words(guild_name: &str, resources: &[Resource<'_>]) -> String {
+    let head = Lang::from("fr").get("api.wellbeing_resources_message");
+    let mut text = head.replacen("{}", guild_name, 1);
+    for resource in resources {
+        text.push_str(&format!("\n- **{}**", resource.label));
+        let details: Vec<&str> = [resource.phone, resource.url]
+            .into_iter()
+            .flatten()
+            .collect();
+        if !details.is_empty() {
+            text.push_str(&format!(" : {}", details.join(" · ")));
+        }
+        if let Some(description) = resource.description {
+            text.push_str(&format!("\n  {description}"));
+        }
+    }
+    text
 }
 
 fn checked(list: &Value) -> Vec<Resource<'_>> {

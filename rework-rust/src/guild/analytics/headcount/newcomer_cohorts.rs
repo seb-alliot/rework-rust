@@ -1,12 +1,8 @@
 //! `GET /analytics/audience/cohorts`: the newcomers of each of the last
 //! twelve weeks, and the share of them active in each week that followed.
-use chrono::{Datelike, NaiveDate};
-use runique::{
-    axum::{body::Body, http},
-    prelude::*,
-    utils::aliases::ADb,
-};
-use sea_orm::{Condition, ExprTrait, QueryTrait};
+use runique::chrono::{Datelike, NaiveDate};
+use runique::sea_orm::{Condition, ExprTrait, QueryTrait};
+use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{
     Asterisk, Func, JoinType, PgDateTruncUnit, Query as Statement, extension::postgres::PgFunc,
 };
@@ -21,7 +17,6 @@ use crate::{
     },
     share,
 };
-use base_bot::relay::forward_to_bot;
 use base_web::response::Failure;
 use entities_measures::member_daily_stat as stat;
 use entities_servers::member_profile as profile;
@@ -57,21 +52,16 @@ fn monday_of(day: NaiveDate) -> NaiveDate {
     moved(day, -i64::from(day.weekday().num_days_from_monday()))
 }
 
-/// `GET /analytics/audience/cohorts`. Filtered by role, tag or tenure, it is
-/// the bot's to answer.
+/// `GET /analytics/audience/cohorts`.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
     Query(asked): Query<Asked>,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_paid_analysis(db, &member).await?;
     let guild_id = member.guild_id.as_str();
     let scope = Scope::asked(db, guild_id, &asked).await?;
-    if scope.is_by_group {
-        return Ok(forward_to_bot(request).await);
-    }
     let cache_key = format!(
         "guild:{guild_id}:analytics:audience:cohorts:{}",
         scope.members_key()

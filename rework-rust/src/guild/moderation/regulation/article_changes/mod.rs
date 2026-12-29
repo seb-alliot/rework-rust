@@ -3,6 +3,7 @@
 //! the rules only follows when the staff publishes them again.
 mod article_order;
 
+use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -11,7 +12,6 @@ use runique::{
     translation::t,
     utils::aliases::ADb,
 };
-use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use article_order::{renumber, sent_rank};
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -51,7 +51,11 @@ fn article_not_found() -> Failure {
 /// Refuses a server where the module is off, and who may neither manage the
 /// server nor do what `may` asks of the section. Gives the server whose data
 /// this one uses.
-async fn enter(db: &ADb, member: &InGuild, may: fn(Rights) -> bool) -> Result<String, Failure> {
+pub(super) async fn enter(
+    db: &ADb,
+    member: &InGuild,
+    may: fn(Rights) -> bool,
+) -> Result<String, Failure> {
     let sections = Sections::of(db, member, REGULATION).await?;
     if !member.access.can_manage_settings() && !may(sections.rights(REGULATION)) {
         return Err(sections::admins_only());
@@ -61,7 +65,7 @@ async fn enter(db: &ADb, member: &InGuild, may: fn(Rights) -> bool) -> Result<St
 
 /// What follows a write: the journal, and what is kept of the server. The bot
 /// doesn't tell the open pages of it.
-async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
+pub(super) async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
     note(&engine.db, member, action, details).await;
     forget_server_at_once(engine, &member.guild_id).await;
 }

@@ -2,7 +2,7 @@
 //! servers of origin forbidden, one sanction each (`/emoji-bans`), as
 //! `EmojiBansPanel.svelte`. The servers are searched with `?q=`, the emojis of
 //! one of them opened with `?source=`.
-mod bot_answers;
+mod answers;
 mod page_content;
 mod routes;
 mod rules;
@@ -67,7 +67,7 @@ fn address(guild_id: &str, query: &str, source: Option<&str>) -> String {
     let mut here = filter_page(guild_id, TAB);
     if !query.is_empty() {
         here.push_str("?q=");
-        here.push_str(&urlencoding::encode(query));
+        here.push_str(&runique::urlencoding::encode(query));
         if let Some(source) = source {
             here.push_str("&source=");
             here.push_str(source);

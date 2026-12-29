@@ -1,6 +1,6 @@
 //! The server opened: the page and its side.
-use chrono_tz::Tz;
-use runique::prelude::*;
+use runique::chrono_tz::Tz;
+use runique::prelude::{serde_json::json, *};
 
 use super::{
     ASSETS, MEMBERS, MODERATION, OVERVIEW, PICTURES, TAGS_AUTOMOD,
@@ -19,7 +19,9 @@ use dashboard_frame::{
     },
     visit::member_visit::Visit,
 };
+use guild_analytics::tagged_servers::insights;
 use tools::{
+    answers::route_answers::{path_of, read_long_answer_or_say},
     figures::measures::PageTab,
     page::page_links::link_to,
     people::initial_avatars::{color_of, initial_of},
@@ -96,8 +98,15 @@ impl Opened<'_> {
     }
 
     async fn insights(&self) -> Result<Insights, String> {
-        let path = format!("/analytics/servers/{}/insights", self.id);
-        self.visit.ask_bot_to_work_or_say(&path).await
+        read_long_answer_or_say::<Insights>(async {
+            insights::read(
+                self.visit.engine(),
+                self.visit.member.clone(),
+                path_of(json!([self.visit.guild_id(), self.id]))?,
+            )
+            .await
+        })
+        .await
     }
 
     pub(super) async fn sheet(&self, wanted: Option<&str>) -> Sheet {

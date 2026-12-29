@@ -1,6 +1,6 @@
 //! The members of the staff, where only their names are shown.
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
 
 use entities_team::staff_member;
 

@@ -10,7 +10,7 @@ use runique::prelude::{
 use base_writing::sent_values::{cut_text, length, number, text};
 
 const MOST_PHASES: usize = 8;
-const MOST_ENTRANTS: i64 = 256;
+pub const MOST_ENTRANTS: i64 = 256;
 const LONGEST_NAME: usize = 60;
 const LONGEST_ID: usize = 64;
 const BEST_OF: [f64; 4] = [1.0, 3.0, 5.0, 7.0];

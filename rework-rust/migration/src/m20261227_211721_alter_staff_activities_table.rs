@@ -7,7 +7,12 @@ pub struct Migration;
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "staff_activities", "idx_staff_activities_staffUserId").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "staff_activities",
+            "idx_staff_activities_staffUserId",
+        )
+        .await?;
 
         manager
             .create_index(
@@ -23,7 +28,12 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "staff_activities", "staff_activities_staffUserId_activityDate_idx").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "staff_activities",
+            "staff_activities_staffUserId_activityDate_idx",
+        )
+        .await?;
 
         manager
             .create_index(

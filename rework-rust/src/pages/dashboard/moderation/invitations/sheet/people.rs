@@ -1,6 +1,6 @@
 //! Who came by this invitation.
-use chrono::{DateTime, Utc};
-use chrono_tz::Tz;
+use runique::chrono::{DateTime, Utc};
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::Opened;

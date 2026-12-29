@@ -1,7 +1,7 @@
 //! The daily counters of messages and voice, added up by day, by channel or
 //! by member, from the table that holds them for the scope asked.
+use runique::sea_orm::{Condition, TryGetableMany};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{Condition, TryGetableMany};
 use sea_query::{DynIden, ExprTrait, Func, IntoIden, Query as Statement, SelectStatement};
 
 use crate::{

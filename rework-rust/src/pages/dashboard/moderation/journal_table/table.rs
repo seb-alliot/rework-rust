@@ -1,7 +1,7 @@
 //! The table: its columns, its filters and its rows.
 use std::collections::BTreeSet;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
@@ -185,7 +185,7 @@ impl Journal {
                 address.push('&');
                 address.push_str(key);
                 address.push('=');
-                address.push_str(&urlencoding::encode(value));
+                address.push_str(&runique::urlencoding::encode(value));
             }
         }
         address

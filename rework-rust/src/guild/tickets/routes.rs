@@ -3,15 +3,16 @@ use runique::prelude::*;
 
 use super::outside_discord;
 use crate::{
+    foreign_tickets,
     handling::{
-        agents, channel_name, deletion_lock, inbox, out_of_archives, priority_and_tags,
-        ticket_sheet,
+        after_closing, agents, assignment, channel_name, deletion_lock, inbox, out_of_archives,
+        priority_and_tags, requests, staff_message, ticket_sheet, ticket_steps,
     },
+    panel,
     quality::{satisfaction, statistics},
-    records::{signed_transcript, transcript_reading, transcripts},
+    records::{signed_transcript, transcript_access, transcript_reading, transcripts},
     setup::{articles, blacklist, change_settings, macros, settings, signature},
 };
-use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {
@@ -24,12 +25,25 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/tickets/macros" => get(macros::read).post(macros::add), name = "ticket_macros",
         "/api/dashboard/guilds/{guild_id}/tickets/macros/{macro_id}" => patch(macros::change).delete(macros::remove), name = "ticket_macro",
         "/api/dashboard/guilds/{guild_id}/tickets/signature" => get(signature::read).put(signature::save_signature), name = "ticket_signature",
-        // Sending the panel again (`tickets/config/send-embed`) stays with the bot.
+        "/api/dashboard/guilds/{guild_id}/tickets/config/send-embed" => post(panel::send), name = "ticket_panel",
+        "/api/dashboard/guilds/{guild_id}/tickets/config/setup" => post(panel::set_up), name = "ticket_setup",
+        "/api/dashboard/guilds/{guild_id}/tickets/import/scan" => post(foreign_tickets::scan), name = "foreign_tickets_scan",
+        "/api/dashboard/guilds/{guild_id}/tickets/import/apply" => post(foreign_tickets::apply), name = "foreign_tickets_import",
         "/api/dashboard/guilds/{guild_id}/tickets/config" => get(settings::read).patch(change_settings::change), name = "ticket_settings",
         "/api/dashboard/guilds/{guild_id}/tickets/stats" => get(statistics::read), name = "ticket_statistics",
         "/api/dashboard/guilds/{guild_id}/tickets/transcripts" => get(transcript_reading::read), name = "ticket_transcripts",
         "/api/dashboard/guilds/{guild_id}/tickets/transcripts/{transcript_id}" => delete(transcripts::remove).get(transcript_reading::read_one), name = "ticket_transcript",
-        // Archiving writes the transcript, which the bot still does.
+        "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/approve" => post(requests::approve), name = "ticket_approve",
+        "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/reject" => post(requests::reject), name = "ticket_reject",
+        "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/assign" => post(assignment::assign), name = "ticket_assign",
+        "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/message" => post(staff_message::send), name = "ticket_message",
+        "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/claim" => post(ticket_steps::claim), name = "ticket_claim",
+        "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/transfer" => post(ticket_steps::transfer), name = "ticket_transfer",
+        "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/close" => post(ticket_steps::close), name = "ticket_close",
+        "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/reopen" => post(ticket_steps::reopen), name = "ticket_reopen",
+        "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/archive" => post(after_closing::archive), name = "ticket_archive",
+        "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/restore" => post(after_closing::restore), name = "ticket_restore",
+        "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/delete" => post(after_closing::delete), name = "ticket_delete",
         "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/lock" => post(deletion_lock::lock), name = "ticket_lock",
         "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/unlock" => post(deletion_lock::unlock), name = "ticket_unlock",
         "/api/dashboard/guilds/{guild_id}/tickets/{ticket_id}/rename" => post(channel_name::rename), name = "ticket_rename",
@@ -41,8 +55,10 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/satisfaction/reviews" => get(satisfaction::read_reviews), name = "satisfaction_reviews",
         "/api/dashboard/guilds/{guild_id}/satisfaction/staff/{staff_id}/reviews" => get(satisfaction::read_of_staff), name = "satisfaction_of_staff",
         "/api/public/transcripts/{transcript_id}" => get(signed_transcript::read), name = "signed_transcript",
-        // The form's own page and following a ticket show the server's name: the bot's.
-        "/api/public/tickets/{guild_id}" => post(outside_discord::open).get(forward_to_bot), name = "public_ticket",
+        "/api/public/transcripts/{transcript_id}/access" => get(transcript_access::read), name = "transcript_access",
+        "/api/public/tickets/{guild_id}" => post(outside_discord::open), name = "public_ticket",
+        "/api/public/tickets/{guild_id}/info" => get(outside_discord::shown::read_desk), name = "public_ticket_desk",
+        "/api/public/tickets/track/{token}" => get(outside_discord::shown::read_followed), name = "public_ticket_followed",
         "/api/public/tickets/track/{token}/reply" => post(outside_discord::answer), name = "public_ticket_answer",
         "/api/public/tickets/{guild_id}/inbound-email" => post(outside_discord::receive_mail), name = "public_ticket_mail",
     }

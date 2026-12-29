@@ -57,6 +57,10 @@ pub const CALLED_BY_SERVICES: [&str; 7] = [
     "/api/dashboard/guilds/{guild_id}/recruitment/candidatures",
 ];
 
+/// The clicks on a website's « Join »: sent by the browser while it leaves the
+/// page, which can carry no header. Only counted, whoever is signed in.
+pub const COUNTED_CLICKS: &str = "/api/site/{site_id}/join";
+
 /// What a request the bot didn't answer is refused with.
 const UNREACHABLE: &str = "bot_unreachable";
 

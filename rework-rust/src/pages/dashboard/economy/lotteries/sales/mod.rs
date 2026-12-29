@@ -3,8 +3,8 @@
 mod bot_answers;
 mod member_sheet;
 
-use chrono::{TimeDelta, Timelike};
-use chrono_tz::Tz;
+use runique::chrono::{TimeDelta, Timelike};
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 use std::hash::Hash;
 

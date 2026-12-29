@@ -1,14 +1,5 @@
-//! What is written from the appeals and from the permissions waiting for an
-//! approval. The bot decides on both: it lifts the bans, writes to the members and
-//! gives the roles; it checks who may.
-use runique::{
-    http::request::Request as Page,
-    prelude::{
-        serde_json::{Map, Value, json},
-        *,
-    },
-};
-use urlencoding::encode;
+//! What is written from the appeals and from the permissions waiting for an approval.
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     ADMIN_APPROVAL,
@@ -16,22 +7,17 @@ use super::{
 };
 use crate::tab_pages::history::Asked;
 use base_web::response::Failure;
-use dashboard_frame::{
-    security::answers::from_bot,
-    visit::member_visit::{OwnVisit, Visit},
-};
+use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use form_shared::page_form::PageForm;
-use guild_moderation::{ban_appeals, formulaires::AppealSettings};
+use guild_moderation::{
+    admin_lock,
+    ban_appeals::{self, staff_changes},
+    formulaires::AppealSettings,
+};
 use tools::{
     forms::htmx_forms::{check_action, check_token, why_refused},
     writing::translated_texts::text,
 };
-
-async fn ask_bot(visit: &Visit, request: &Page, path: &str, body: &Value) -> Result<(), Failure> {
-    check_token(request)?;
-    let answer = visit.send_to_bot(Method::POST, path, body).await;
-    answer.map(|_| ()).map_err(from_bot)
-}
 
 /// What the member wrote for the one who appeals, if anything.
 fn reason(request: &Page) -> Option<&str> {
@@ -43,14 +29,6 @@ fn missing(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &text(why))
 }
 
-/// Adds `reason` to `body` under `name`, when there is one.
-fn with_reason(mut body: Value, name: &str, reason: Option<&str>) -> Value {
-    if let Some(reason) = reason {
-        body[name] = json!(reason);
-    }
-    body
-}
-
 /// `POST /security/sanctions/appeals/{appeal_id}/items/{item_id}`: the verdict on
 /// one of the sanctions contested. The appeal stays open.
 pub async fn decide_item(
@@ -60,10 +38,12 @@ pub async fn decide_item(
 ) -> Result<Response, Failure> {
     let (appeal, item) = (in_path(&request, "appeal_id"), in_path(&request, "item_id"));
     let outcome = sent_field(&request, &format!("outcome-{item}"));
-    let body = with_reason(json!({ "outcome": outcome }), "note", reason(&request));
-    let path = format!("/appeals/{}/items/{}", encode(&appeal), encode(&item));
-    let decided = ask_bot(&visit, &request, &path, &body).await;
-    let said = decided.map(|()| Some(text("ba_item_applied")));
+    let decided = async {
+        check_token(&request)?;
+        let place = (appeal.as_str(), item.as_str());
+        staff_changes::judge_item(&engine.db, &visit.member, place, outcome, reason(&request)).await
+    };
+    let said = decided.await.map(|_| Some(text("ba_item_applied")));
     let place = Place::of(&request);
     answer(&engine, &visit, request, place, said).await
 }
@@ -76,20 +56,9 @@ pub async fn decide_appeal(
     request: Page,
 ) -> Result<Response, Failure> {
     let appeal = in_path(&request, "appeal_id");
-    let path = format!("/appeals/{}", encode(&appeal));
     let said = match request.get_path("step") {
-        Some("decide") => decide(&visit, &request, &path).await,
-        Some("info") => match reason(&request) {
-            None => Err(missing("ba_ask_question")),
-            Some(question) => {
-                let (path, body) = (
-                    format!("{path}/request-info"),
-                    json!({ "question": question }),
-                );
-                let asked = ask_bot(&visit, &request, &path, &body).await;
-                asked.map(|()| "ba_info_sent")
-            }
-        },
+        Some("decide") => decide(&engine, &visit, &request, &appeal).await,
+        Some("info") => ask_more(&engine, &visit, &request, &appeal).await,
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     let said = said.map(|said| Some(text(said)));
@@ -102,7 +71,25 @@ pub async fn decide_appeal(
     answer(&engine, &visit, request, place, said).await
 }
 
-async fn decide(visit: &Visit, request: &Page, path: &str) -> Result<&'static str, Failure> {
+async fn ask_more(
+    engine: &AEngine,
+    visit: &Visit,
+    request: &Page,
+    appeal: &str,
+) -> Result<&'static str, Failure> {
+    check_token(request)?;
+    let question = reason(request).ok_or_else(|| missing("ba_ask_question"))?;
+    staff_changes::ask_more(&engine.db, &visit.member, appeal, question).await?;
+    Ok("ba_info_sent")
+}
+
+async fn decide(
+    engine: &AEngine,
+    visit: &Visit,
+    request: &Page,
+    appeal: &str,
+) -> Result<&'static str, Failure> {
+    check_token(request)?;
     let decision = sent_field(request, "decision");
     let is_accepted = decision == "ACCEPTED";
     let reason = reason(request);
@@ -111,15 +98,12 @@ async fn decide(visit: &Visit, request: &Page, path: &str) -> Result<&'static st
     }
     let nothing = StrMap::new();
     let fields = request.prisme.checked_data().unwrap_or(&nothing);
-    let outcomes: Map<String, Value> = fields
+    let outcomes: Vec<(&str, &str)> = fields
         .iter()
-        .filter_map(|(name, value)| {
-            Some((name.strip_prefix("outcome-")?.to_string(), json!(value)))
-        })
+        .filter_map(|(name, value)| Some((name.strip_prefix("outcome-")?, value.as_str())))
         .collect();
-    let body = json!({ "decision": decision, "outcomes": outcomes });
-    let body = with_reason(body, "reason", reason);
-    ask_bot(visit, request, &format!("{path}/decide"), &body).await?;
+    let member = &visit.member;
+    staff_changes::decide(&engine.db, member, appeal, decision, reason, &outcomes).await?;
     Ok(if is_accepted {
         "ba_accepted_toast"
     } else {
@@ -151,19 +135,21 @@ pub async fn decide_approval(
     request: Page,
 ) -> Result<Response, Failure> {
     let id = in_path(&request, "request_id");
-    let decision = json!({ "decision": sent_field(&request, "decision") });
-    let body = with_reason(decision, "reason", reason(&request));
-    let path = format!("/admin-lock/{}/decide", encode(&id));
-    let decided = ask_bot(&visit, &request, &path, &body).await;
+    let decided = async {
+        check_token(&request)?;
+        let reason = reason(&request).unwrap_or_default();
+        let decision = sent_field(&request, "decision");
+        admin_lock::decision::decide(&engine.db, &visit.member, &id, decision, reason).await
+    };
+    let decided = decided.await;
     let place = Place {
         tab: ADMIN_APPROVAL,
         asked: Asked::default(),
     };
-    answer(&engine, &visit, request, place, decided.map(|()| None)).await
+    answer(&engine, &visit, request, place, decided.map(|_| None)).await
 }
 
-/// Writes the settings of the appeals. Turning them on or off is for the bot, which
-/// then takes them all.
+/// Writes the settings of the appeals.
 pub(super) async fn write_config(
     engine: &AEngine,
     visit: &Visit,
@@ -174,13 +160,6 @@ pub(super) async fn write_config(
     let form = form.map_err(|form| why_refused(form.forms()))?.into_form();
     let sent = request.prisme.checked_data().cloned().unwrap_or_default();
     let config = form.settings(&sent);
-    let member = &visit.member;
-    if ban_appeals::turns_module(&engine.db, member, &config).await? {
-        let sent = visit
-            .send_to_bot(Method::PUT, "/appeals/config", &config)
-            .await;
-        return sent.map(|_| ()).map_err(from_bot);
-    }
-    ban_appeals::save_settings(engine, member, &config).await?;
+    ban_appeals::save_settings(engine, &visit.member, &config).await?;
     Ok(())
 }

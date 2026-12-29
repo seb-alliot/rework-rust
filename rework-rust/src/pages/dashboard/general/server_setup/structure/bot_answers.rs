@@ -1,10 +1,10 @@
-//! What the bot answers about what a server can be laid out with.
+//! What `guild_server_template` answers about what a server can be laid out with.
 use runique::prelude::*;
 
 use super::{modules::MODULES, planned_rows::Access};
 use tools::writing::translated_texts::text;
 
-/// What the bot answers to `/server-template`.
+/// The plan, and what the server already has of it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Answer {

@@ -1,7 +1,7 @@
 //! What a member wrote to Kotbo's team, in the window of the search palette
 //! (`components/feedback/feedback_dialog.html`): their reports, and the conversation of the
 //! one opened, where they answer.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{
     axum::http::request::Parts,
     http::request::Request as Page,
@@ -183,7 +183,10 @@ pub async fn reply(
 ) -> Result<Response, Failure> {
     let form = accepted::<FeedbackReply>(&request, FeedbackReply::NAME).await?;
     let id = request.get_path("report_id").unwrap_or_default();
-    let path = format!("/api/feedback/{}/messages", urlencoding::encode(id));
+    let path = format!(
+        "/api/feedback/{}/messages",
+        runique::urlencoding::encode(id)
+    );
     let body = json!({ "content": field_text(form.forms(), "content") });
     send_to_bot(&parts, Method::POST, &path, &body)
         .await

@@ -24,7 +24,7 @@ use crate::{
 };
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    staff::answers::{answer_of_write, by_bot, encoded, named, sent_form_and_values},
+    staff::answers::{answer_of_write, named, sent_form_and_values},
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
 use forms_planning::{DatePollAnswer, FreeHours, NewDatePoll};
@@ -75,7 +75,7 @@ async fn answer(
     Ok(render_page(request, PART, None, NAME, &part))
 }
 
-/// `POST /planning/date-polls`: the bot tells who is invited.
+/// `POST /planning/date-polls`: who is invited is told.
 pub async fn add_date_poll(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
@@ -90,7 +90,9 @@ pub async fn add_date_poll(
                 *slot = json!(time.map(|time| clock.instant(time)));
             }
         }
-        by_bot(&visit, Method::POST, date_polls::PATH, body).await
+        let body = JsonBody(Value::Object(body));
+        let member = Own(visit.member.clone());
+        answer_of_write(agenda::new_date_poll::open(visit.engine(), member, body)).await
     }
     .await;
     answer(&engine, &visit, request, added).await
@@ -131,7 +133,7 @@ pub async fn vote_on_date(
     answer(&engine, &visit, request, voted).await
 }
 
-/// `POST /planning/date-polls/{poll_id}/close`: the bot plans the meeting or the call.
+/// `POST /planning/date-polls/{poll_id}/close`: it plans the meeting or the call.
 pub async fn close_date_poll(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
@@ -140,12 +142,14 @@ pub async fn close_date_poll(
     let closed = async {
         let (_, sent) = sent_form_and_values::<DatePollAnswer>(&request).await?;
         let body = Map::from_iter([("slot".to_owned(), json!(sent.get("slot")))]);
-        let path = format!(
-            "{}/{}/close",
-            date_polls::PATH,
-            encoded(&request, "poll_id")
-        );
-        by_bot(&visit, Method::POST, &path, body).await
+        let id = named(&request, "poll_id");
+        answer_of_write(async {
+            let poll = path_with("poll_id", &id)?;
+            let body = JsonBody(Value::Object(body));
+            agenda::new_date_poll::close(visit.engine(), Own(visit.member.clone()), poll, body)
+                .await
+        })
+        .await
     }
     .await;
     let is_closed = closed.is_ok();

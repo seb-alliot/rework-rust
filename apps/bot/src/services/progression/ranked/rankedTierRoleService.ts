@@ -14,13 +14,10 @@ import { Client, PermissionFlagsBits, type Guild as DiscordGuild, type GuildMemb
 import { rankedTierIndex, type RankedLadder } from '@kotbo/shared';
 import prisma, { prismaRead } from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
-import * as m from '../../../lib/paraglide/messages.js';
-import { resolveGuildLocale } from '../../../utils/i18n.js';
 import {
   getGuildLadder,
   getRankedConfigSafe,
   getTierRoles,
-  removeTierRole,
   setTierRole,
   updateRankedConfig,
   type TierRoleMapping,
@@ -28,14 +25,8 @@ import {
 
 const LOG_TAG = 'RankedTierRoles';
 
-/** Plafond Discord : 250 rôles par serveur, bots et intégrations compris. */
-const DISCORD_ROLE_LIMIT = 250;
-
 /** Rythme de l'attribution en masse, calé sur celui du rangement de niveaux. */
 const SYNC_PAUSE_MS = 1_100;
-
-/** Au-delà, le bilan d'une passe terminée n'a plus de rapport avec l'état de la guilde. */
-const SYNC_TTL_MS = 60 * 60 * 1000;
 
 // ---------------------------------------------------------------------------
 // Association des rôles
@@ -110,130 +101,6 @@ export type TierRoleProvisionResult = {
   error?: string;
 };
 
-/**
- * Range les rôles de palier du plus haut vers le plus bas dans la liste Discord.
- *
- * Créer l'échelle en partant du sommet suffit à l'empiler correctement, mais
- * pas une seconde passe : un palier ajouté après coup serait déposé tout en
- * bas, sous des paliers qu'il domine. Seuls les emplacements déjà occupés par
- * les rôles de palier sont permutés, le reste de la liste ne bouge pas.
- */
-async function orderTierRoles(
-  discordGuild: DiscordGuild,
-  ladder: RankedLadder,
-  roleOf: Map<string, string>,
-): Promise<void> {
-  // Insérer un rôle décale tous ceux du dessus : sans relecture, les positions
-  // du cache dateraient d'avant les créations et deux rôles viseraient la même.
-  await discordGuild.roles.fetch().catch(() => null);
-
-  // Dans l'ordre de l'échelle : le palier le plus bas en premier.
-  const roles = ladder
-    .map((tier) => roleOf.get(tier.key))
-    .map((roleId) => (roleId ? discordGuild.roles.cache.get(roleId) ?? null : null))
-    .filter((role): role is NonNullable<typeof role> => role !== null);
-  if (roles.length < 2) return;
-
-  const slots = roles.map((role) => role.position).sort((a, b) => a - b);
-
-  await discordGuild.roles.setPositions(
-    roles.map((role, index) => ({ role, position: slots[index] })),
-  ).catch((err) => {
-    // Cosmétique : un rôle de palier hissé au-dessus du bot met la passe en
-    // échec, sans remettre en cause les rôles eux-mêmes.
-    logger.warn(LOG_TAG, `Ordre des rôles de palier non appliqué sur ${discordGuild.id}:`, err);
-    return null;
-  });
-}
-
-/**
- * Crée les rôles manquants de l'échelle et les associe à leur palier.
- *
- * Un palier déjà associé à un rôle qui existe encore n'est pas touché : la
- * fonction est rejouable après un ajout de paliers sans dupliquer l'existant.
- * Les rôles sont créés du haut vers le bas de l'échelle : Discord dépose chaque
- * rôle neuf juste au-dessus de `@everyone`, donc le dernier créé - le palier le
- * plus bas - finit en bas de la pile, et l'apex se retrouve au sommet.
- */
-export async function provisionTierRoles(
-  guildId: string,
-  client: Client,
-  options: { reason?: string } = {},
-): Promise<TierRoleProvisionResult> {
-  const discordGuild = client.guilds.cache.get(guildId)
-    || await client.guilds.fetch(guildId).catch(() => null);
-  if (!discordGuild) return { created: 0, kept: 0, failed: 0, error: 'guild_unavailable' };
-
-  const me = discordGuild.members.me ?? await discordGuild.members.fetchMe().catch(() => null);
-  if (!me?.permissions.has(PermissionFlagsBits.ManageRoles)) {
-    return { created: 0, kept: 0, failed: 0, error: 'missing_manage_roles' };
-  }
-
-  // Le cache des rôles peut être froid au démarrage : sans cette lecture, un
-  // palier déjà associé passerait pour orphelin et son rôle serait recréé.
-  await discordGuild.roles.fetch().catch(() => null);
-
-  const tierRolesReason = m.x9_ranked_tier_roles_reason({}, { locale: await resolveGuildLocale(guildId, discordGuild.preferredLocale) });
-  const ladder = await getGuildLadder(guildId);
-  const mappings = await getTierRoles(guildId);
-  const roleOf = new Map(mappings.map((mapping) => [mapping.tierKey, mapping.roleId]));
-
-  const missing = ladder.filter((tier) => {
-    const roleId = roleOf.get(tier.key);
-    return !roleId || !discordGuild.roles.cache.has(roleId);
-  });
-  const kept = ladder.length - missing.length;
-
-  if (missing.length === 0) return { created: 0, kept, failed: 0 };
-
-  // Le plafond est atteint pendant la création, pas après : refuser d'emblée
-  // évite de laisser la guilde avec la moitié de son échelle en place.
-  if (discordGuild.roles.cache.size + missing.length > DISCORD_ROLE_LIMIT) {
-    return { created: 0, kept, failed: missing.length, error: 'role_limit' };
-  }
-
-  let created = 0;
-  let failed = 0;
-
-  // Parcours à l'envers : `missing` suit l'échelle (le plus bas d'abord), et
-  // c'est le sommet qui doit être posé en premier.
-  for (let index = missing.length - 1; index >= 0; index--) {
-    const tier = missing[index];
-    const role = await discordGuild.roles.create({
-      name: tier.name,
-      color: tier.color as `#${string}`,
-      // Aucune permission et pas de mention : un rôle de palier est un badge,
-      // pas un droit. Le laisser mentionnable ouvrirait un ping de masse.
-      permissions: [],
-      mentionable: false,
-      hoist: false,
-      reason: options.reason ?? tierRolesReason,
-    }).catch((err) => {
-      logger.warn(LOG_TAG, `Création du rôle « ${tier.name} » impossible sur ${guildId}:`, err);
-      return null;
-    });
-
-    if (!role) {
-      failed++;
-      continue;
-    }
-
-    await setTierRole(guildId, tier.key, role.id);
-    roleOf.set(tier.key, role.id);
-    created++;
-  }
-
-  // Une création partielle laisse quand même la pile à ranger : les paliers
-  // déjà en place n'ont aucune raison d'attendre la passe suivante.
-  if (created > 0) {
-    await orderTierRoles(discordGuild, ladder, roleOf);
-    await enableTierRoles(guildId);
-  }
-
-  logger.info(LOG_TAG, `Rôles de palier sur ${guildId} : ${created} créés, ${kept} conservés, ${failed} en échec.`);
-  return { created, kept, failed };
-}
-
 export type TierRoleDeletionResult = {
   /** Rôles réellement supprimés de Discord. */
   deleted: number;
@@ -243,79 +110,6 @@ export type TierRoleDeletionResult = {
   failed: number;
   error?: string;
 };
-
-/**
- * Supprime de Discord les rôles de palier et leurs associations.
- *
- * Le pendant de `provisionTierRoles` : sans lui, une échelle refondue laisse
- * derrière elle une vingtaine de rôles à supprimer un par un dans Discord. Seuls
- * les rôles associés à un palier sont touchés - un rôle que l'admin a rattaché
- * lui-même en fait partie, d'où la confirmation côté dashboard.
- */
-export async function deleteTierRoles(
-  guildId: string,
-  client: Client,
-  options: { reason?: string } = {},
-): Promise<TierRoleDeletionResult> {
-  const discordGuild = client.guilds.cache.get(guildId)
-    || await client.guilds.fetch(guildId).catch(() => null);
-  if (!discordGuild) return { deleted: 0, cleared: 0, failed: 0, error: 'guild_unavailable' };
-
-  const me = discordGuild.members.me ?? await discordGuild.members.fetchMe().catch(() => null);
-  if (!me?.permissions.has(PermissionFlagsBits.ManageRoles)) {
-    return { deleted: 0, cleared: 0, failed: 0, error: 'missing_manage_roles' };
-  }
-
-  // Même raison qu'à la création : sur un cache froid, un rôle bien vivant
-  // passerait pour disparu et son association serait retirée sans rien supprimer.
-  await discordGuild.roles.fetch().catch(() => null);
-
-  const tierRolesReason = m.x9_ranked_tier_roles_reason({}, { locale: await resolveGuildLocale(guildId, discordGuild.preferredLocale) });
-  const mappings = await getTierRoles(guildId);
-  if (mappings.length === 0) return { deleted: 0, cleared: 0, failed: 0, error: 'no_tier_roles' };
-
-  let deleted = 0;
-  let cleared = 0;
-  let failed = 0;
-
-  for (const mapping of mappings) {
-    const role = discordGuild.roles.cache.get(mapping.roleId);
-
-    if (!role) {
-      await removeTierRole(guildId, mapping.tierKey);
-      cleared++;
-      continue;
-    }
-
-    // Un rôle d'intégration ne se supprime pas, et un rôle au-dessus du bot lui
-    // est hors de portée : les écarter vaut mieux qu'empiler des refus d'API.
-    if (role.managed || role.id === discordGuild.roles.everyone.id
-      || me.roles.highest.comparePositionTo(role) <= 0) {
-      failed++;
-      continue;
-    }
-
-    const removed = await role.delete(options.reason ?? tierRolesReason)
-      .then(() => true)
-      .catch((err) => {
-        logger.warn(LOG_TAG, `Suppression du rôle « ${role.name} » impossible sur ${guildId}:`, err);
-        return false;
-      });
-
-    if (!removed) {
-      failed++;
-      continue;
-    }
-
-    // L'association ne part qu'après la suppression : un rôle encore debout doit
-    // rester rattaché à son palier, sinon il devient introuvable.
-    await removeTierRole(guildId, mapping.tierKey);
-    deleted++;
-  }
-
-  logger.info(LOG_TAG, `Rôles de palier sur ${guildId} : ${deleted} supprimés, ${cleared} associations orphelines retirées, ${failed} en échec.`);
-  return { deleted, cleared, failed };
-}
 
 // ---------------------------------------------------------------------------
 // Paliers des membres après un changement d'échelle
@@ -394,18 +188,6 @@ export function planTierRoleRemap(
   return moves;
 }
 
-/** Applique `planTierRoleRemap` ; renvoie le nombre d'associations reportées. */
-export async function remapTierRoles(guildId: string, previous: RankedLadder, next: RankedLadder): Promise<number> {
-  const moves = planTierRoleRemap(previous, next, await getTierRoles(guildId));
-  for (const move of moves) {
-    // La nouvelle association d'abord : une coupure entre les deux laisse un
-    // rôle rattaché deux fois, jamais un rôle perdu.
-    await setTierRole(guildId, move.to, move.roleId);
-    await removeTierRole(guildId, move.from);
-  }
-  return moves.length;
-}
-
 export type LadderImpact = {
   total: number;
   /** Membres qui changeraient de palier avec l'échelle proposée. */
@@ -432,30 +214,6 @@ type TierRoleSyncJob = {
 };
 
 const syncJobs = new Map<string, TierRoleSyncJob>();
-
-/**
- * Avancement de la passe, puis son bilan : une passe terminée reste lisible
- * jusqu'à expiration, sinon le dashboard ne verrait jamais combien d'écritures
- * Discord a refusées.
- */
-export function getTierRoleSyncStatus(guildId: string) {
-  const idle = { pending: 0, done: 0, updated: 0, failed: 0, running: false };
-  const job = syncJobs.get(guildId);
-  if (!job) return idle;
-  if (!job.running && Date.now() - (job.finishedAt ?? job.startedAt) > SYNC_TTL_MS) {
-    syncJobs.delete(guildId);
-    return idle;
-  }
-  return { pending: job.members.length, done: job.done, updated: job.updated, failed: job.failed, running: job.running };
-}
-
-/** Interrompt la passe en cours : elle s'arrête au membre suivant. */
-export function stopTierRoleSync(guildId: string): boolean {
-  const job = syncJobs.get(guildId);
-  if (!job?.running) return false;
-  job.stopping = true;
-  return true;
-}
 
 /**
  * Attribue à chaque membre classé le rôle de son palier, ou aux seuls

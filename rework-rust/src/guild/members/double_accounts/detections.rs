@@ -2,8 +2,8 @@
 //! account, from the page of the double accounts; `/detections/{user_id}/restore`
 //! takes a dismissal back.
 use runique::prelude::serde_json::json;
+use runique::sea_orm::{ConnectionTrait, TransactionTrait};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{ConnectionTrait, TransactionTrait};
 
 use super::{
     Doing, MemberInPath,
@@ -37,6 +37,7 @@ pub async fn link(
     member: &InGuild,
     user_id: &str,
     other: &str,
+    reason: Option<&str>,
 ) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
@@ -49,21 +50,27 @@ pub async fn link(
 
     let pair = Pair::of(user_id, other);
     let lang = language::spoken_on(db, &member.guild_id).await;
+    let usual_reason = lang.get("defaults.detection_reason");
+    let linked_by = Some(member.session.user_id.as_str());
     let transaction = db.begin().await?;
     if let Some(pair) = &pair {
         let linking = Linking {
             pair,
             kind: LinkedAccountType::Automatic,
-            reason: &lang.get("defaults.detection_reason"),
+            reason: reason.unwrap_or(&usual_reason),
             metadata: None,
         };
-        pairing::write_link(&transaction, member, &data_id, linking).await?;
+        pairing::write_link(&transaction, linked_by, &data_id, linking).await?;
     }
     suspect(&transaction, &data_id, &[user_id, other], false).await?;
     transaction.commit().await?;
 
     if let Some(pair) = &pair {
-        pairing::tell_linked(db, member, &data_id, pair).await;
+        let server = Server {
+            own: &member.guild_id,
+            data: &data_id,
+        };
+        pairing::tell_linked(db, server, linked_by, pair).await;
     }
     forget_server_at_once(engine, &member.guild_id).await;
     Ok(())

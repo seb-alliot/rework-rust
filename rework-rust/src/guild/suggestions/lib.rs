@@ -1,17 +1,22 @@
 //! `/api/dashboard/guilds/{guild_id}/suggestions`: what the members suggest.
 //!
-//! Deciding, removing and saving the settings redraw messages on Discord: the
-//! bot does it.
+//! Every vote and every decision draws the message of a suggestion again on Discord.
+mod author_notice;
+pub mod decisions;
 pub mod formulaires;
 pub mod history;
 pub mod overview;
+mod public_message;
 mod routes;
+pub mod settings_changes;
+pub mod staff_actions;
+mod status;
 pub mod voters;
 
 pub use routes::routes;
 use runique::prelude::Serialize;
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
 use sea_query::Func;
 
 use base_discord_people::identities;

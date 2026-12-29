@@ -1,5 +1,5 @@
 //! How the logs look on Discord, and how long the messages are remembered.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{address_of, preview, saved::Saved};

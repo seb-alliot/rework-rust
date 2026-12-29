@@ -5,7 +5,7 @@ use runique::{
     utils::aliases::ADb,
 };
 
-use sea_orm::DerivePartialModel;
+use runique::sea_orm::DerivePartialModel;
 
 use super::SENT;
 use base_database::db::now;

@@ -1,24 +1,18 @@
 //! The modules turned on and off, one by one or by preset.
 use runique::{
-    axum::extract::rejection::QueryRejection,
-    http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
 
-use super::{Asked, PATH, catalog::name_of, show_page_again};
-use base_bot::relay::Refusal;
+use super::{Asked, catalog::name_of, show_page_again};
 use base_web::response::Failure;
 use dashboard_frame::visit::{
     member_visit::{OwnVisit, Visit},
     opened_page::OpenedPage,
 };
 use forms_server_modules::{AppliedModules, MODULE_PRESETS, ModuleSwitch};
-use guild_core::modules::{presets as sets, switch};
+use guild_core::modules::switch::{self, Switched};
+use guild_settings::module_presets;
 use tools::{
-    answers::refusal_texts,
     forms::htmx_forms::{
         check_action, is_from_htmx, leaving_for, refused, why_refused, with_failure_message,
     },
@@ -41,9 +35,8 @@ pub struct PresetButton {
     question: String,
 }
 
-/// `POST /modules/{module_id}`: the bot turns the module on or off, with those it
-/// needs or that need it. Its access is the bot's to check: whoever may configure
-/// the module may.
+/// `POST /modules/{module_id}`: turns the module on or off, with those it
+/// needs or that need it.
 pub async fn switch_module(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
@@ -103,41 +96,26 @@ pub async fn switch_module_in_place(
     Ok(with_failure_message(answer, &said))
 }
 
-/// Has the bot switch `module` to `status`, and writes here what it then runs. What to
-/// say when the change is put off until later.
+/// Switches `module` to `status`. What to say when the change is put off until later.
 async fn switch_to(
     engine: &AEngine,
     visit: &Visit,
     module: &str,
     status: &str,
 ) -> Result<Option<String>, Failure> {
-    let path = format!("{PATH}/{}", urlencoding::encode(module));
-    let body = json!({ "status": status });
-    let answer = match visit.send_to_bot(Method::PUT, &path, &body).await {
-        Ok(answer) => answer,
-        Err(refusal) => {
-            switch::opened_anyway(refusal.status, module).ok_or_else(|| refused_by(refusal))?
-        }
-    };
-    // Put off until later: the members are told when.
-    let at = answer["dissolutionAt"]
-        .as_str()
-        .filter(|_| answer["pending"] == true)
-        .and_then(|at| at.parse::<DateTime<Utc>>().ok());
-    let deferred = match at {
-        Some(at) => {
+    match switch::switch(engine, &visit.member, module, status).await? {
+        Switched::Now(_) => Ok(None),
+        // The members are told when.
+        Switched::Later { module_key, at } => {
             let zone = visit.timezone(engine).await?;
-            let date = date_and_time(&at, &zone);
-            let told = [("name", &*name_of(module)), ("date", &*date)];
-            Some(text_with("mc_toast_disable_deferred", &told))
+            let date = date_and_time(&at.and_utc(), &zone);
+            let told = [("name", &*name_of(module_key)), ("date", &*date)];
+            Ok(Some(text_with("mc_toast_disable_deferred", &told)))
         }
-        None => None,
-    };
-    switch::record_answer(engine, &visit.member, answer).await?;
-    Ok(deferred)
+    }
 }
 
-/// `POST /module-presets`: the bot turns a set of modules on.
+/// `POST /module-presets`: turns a set of modules on.
 pub async fn apply_modules(
     Extension(engine): Extension<AEngine>,
     asked: Result<Query<Asked>, QueryRejection>,
@@ -152,38 +130,17 @@ pub async fn apply_modules(
     show_page_again(&engine, &visit, request, &asked, None).await
 }
 
-/// Has the bot turn on the set of modules `request` names, and writes here those it
-/// then runs. The management center sends it too.
+/// Turns on the set of modules `request` names. The management center sends it too.
 pub async fn apply_sent_preset(
     engine: &AEngine,
     visit: &Visit,
     request: &Page,
 ) -> Result<(), Failure> {
     let sent = request.form::<AppliedModules>(AppliedModules::NAME);
-    let body = match ValidationForm::try_form(sent, request).await {
-        Ok(applied) => json!({ "presetKey": applied.preset() }),
-        Err(form) => return Err(why_refused(form.forms())),
-    };
-    sent_to_bot(visit, Method::POST, "/presets", &body).await?;
-    match visit.ask_bot_to_work::<sets::Applied>("/state").await {
-        Some(applied) => sets::record(engine, &visit.member, applied).await?,
-        None => tracing::error!("modules illisibles après un préréglage"),
+    match ValidationForm::try_form(sent, request).await {
+        Ok(applied) => module_presets::apply(engine, &visit.member, &applied.preset()).await,
+        Err(form) => Err(why_refused(form.forms())),
     }
-    Ok(())
-}
-
-async fn sent_to_bot(
-    visit: &Visit,
-    method: Method,
-    path: &str,
-    body: &Value,
-) -> Result<Value, Failure> {
-    let answer = visit.send_to_bot(method, path, body).await;
-    answer.map_err(refused_by)
-}
-
-fn refused_by(refusal: Refusal) -> Failure {
-    refusal_texts::refused_by_bot(refusal)
 }
 
 /// `title`, with its `{preset}`, and `detail`: the texts of the question.

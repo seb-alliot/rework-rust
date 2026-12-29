@@ -6,7 +6,7 @@ mod thread_settings;
 mod thread_steps;
 mod welcome_thread;
 
-pub use menu_pages::SentPage;
+pub use menu_pages::{GroupProblem, Groups, SentPage};
 pub use messages::{ArrivalMessage, AutoRolesSettings, BoostMessage, DepartureMessage};
 pub use welcome_thread::{SentThread, WelcomeThread};
 

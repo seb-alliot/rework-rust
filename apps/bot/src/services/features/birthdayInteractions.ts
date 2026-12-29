@@ -6,9 +6,6 @@
  * la commande : aucune voie ne permet d'écrire celle d'un autre membre.
  */
 import {
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
   ComponentType,
   LabelBuilder,
   MessageFlags,
@@ -19,7 +16,6 @@ import {
   UserSelectMenuBuilder,
   type ButtonInteraction,
   type Message,
-  type MessageCreateOptions,
   type ModalSubmitInteraction,
 } from 'discord.js';
 import { Prisma } from '@prisma/client';
@@ -57,19 +53,6 @@ const MENU_OPTIONS_MAX = 25;
 const DAY_FIELD = 'day';
 const MONTH_FIELD = 'month';
 const CALENDAR_FIELD = 'calendar';
-
-/** Message permanent : s'inscrire d'un clic, sans connaître la commande. */
-export function birthdayPanelMessage(locale: BotLocale, text: string | null = null): MessageCreateOptions {
-  return {
-    content: text?.trim() || m.bday_panel_text({}, { locale }),
-    components: [
-      new ActionRowBuilder<ButtonBuilder>().addComponents(
-        new ButtonBuilder().setCustomId(BIRTHDAY_PANEL_BUTTON_ID).setStyle(ButtonStyle.Primary).setLabel(m.bday_panel_button({}, { locale })),
-      ),
-    ],
-    allowedMentions: { parse: [] },
-  };
-}
 
 async function refuseIfDisabled(interaction: ButtonInteraction | ModalSubmitInteraction, locale: BotLocale): Promise<boolean> {
   if (interaction.guildId && (await isModuleEnabled(interaction.guildId, BIRTHDAY_MODULE))) return false;

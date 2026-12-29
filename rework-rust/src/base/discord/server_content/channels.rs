@@ -37,6 +37,8 @@ pub struct Found {
     pub guild_id: Option<String>,
     pub parent_id: Option<String>,
     #[serde(default)]
+    pub topic: Option<String>,
+    #[serde(default)]
     permission_overwrites: Vec<Rule>,
 }
 
@@ -44,6 +46,13 @@ impl Found {
     /// A plain text channel: what a ticket lives in.
     pub fn is_text(&self) -> bool {
         self.kind == kind::TEXT
+    }
+
+    pub fn is_thread(&self) -> bool {
+        matches!(
+            self.kind,
+            kind::ANNOUNCEMENT_THREAD | kind::PUBLIC_THREAD | kind::PRIVATE_THREAD
+        )
     }
 
     /// What the channel allows and denies to a role or a member.
@@ -79,6 +88,15 @@ pub async fn read(channel_id: &str) -> Result<Option<Found>, DiscordError> {
         Err(DiscordError::Refused(_)) => Ok(None),
         Err(error) => Err(error),
     }
+}
+
+/// The channel or the thread `channel_id` when it is of the server `guild_id` and
+/// takes messages: `isSendable` in the bot.
+pub async fn to_write_in(guild_id: &str, channel_id: &str) -> Result<Option<Found>, DiscordError> {
+    let found = read(channel_id).await?;
+    Ok(found.filter(|channel| {
+        channel.guild_id.as_deref() == Some(guild_id) && channel.takes_messages()
+    }))
 }
 
 /// Whether the channel or the thread is of the server `guild_id`. An archived

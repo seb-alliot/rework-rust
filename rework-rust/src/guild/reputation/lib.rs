@@ -1,14 +1,16 @@
 //! `/api/dashboard/guilds/{guild_id}/reputation`: who is thanked, and by whom.
-//! Changing a vote moves roles, experience and coins: the bot does it.
+//! Changing a vote moves roles, experience and coins.
 pub mod formulaires;
 pub mod member_summary;
 pub mod overview;
 mod routes;
 pub mod settings;
+pub mod staff_changes;
+pub mod tier_roles;
 pub mod votes;
 
-use chrono::{NaiveDateTime, TimeDelta};
 pub use routes::routes;
+use runique::chrono::{NaiveDateTime, TimeDelta};
 
 use base_database::db::now;
 

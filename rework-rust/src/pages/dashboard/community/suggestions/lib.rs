@@ -225,7 +225,11 @@ fn address(guild_id: &str, tab: &str, filters: &[(&str, &str)]) -> String {
 }
 
 /// What is saved, thus what runs on Discord.
-fn status_of(answer: &Answer, channels: Option<&[Choice]>, zone: &chrono_tz::Tz) -> Vec<StatusRow> {
+fn status_of(
+    answer: &Answer,
+    channels: Option<&[Choice]>,
+    zone: &runique::chrono_tz::Tz,
+) -> Vec<StatusRow> {
     let Answer { config, stats, .. } = answer;
     let one_of = |is_first, first: &str, second: &str| text(if is_first { first } else { second });
     let counted = |label: &str, count: usize| text_with(label, &[("count", &count.to_string())]);

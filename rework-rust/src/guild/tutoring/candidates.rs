@@ -1,8 +1,8 @@
 //! `GET /tutoring/candidates`: what "New tutoring" offers to choose from:
 //! the staff, the poles, the grades and the sections a newcomer can be given.
 use runique::prelude::Serialize;
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, translation::t};
-use sea_orm::DerivePartialModel;
 
 use super::{Doing, enter, is_in_charge, staff_line};
 use base_web::response::Failure;

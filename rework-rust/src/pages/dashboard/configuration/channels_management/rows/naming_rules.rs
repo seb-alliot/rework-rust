@@ -1,27 +1,22 @@
 //! `/channels-management/auto-thread/rules/{config_id}/naming/{row}`: how the threads
 //! opened by themselves are named, tried in their order. One more is there at once, as
-//! in the old dashboard. The bot checks a rule that reads a pattern: its engine alone
-//! tells whether it can. Those of a draft are checked once all of it is saved.
+//! in the old dashboard. Those of a draft are checked once all of it is saved.
 //!
 //! Those that are saved have no id: their key is a print of what they hold with their
 //! place, so that it changes with nothing but the rule itself.
 use runique::{
-    axum::http::Method,
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
 };
 use std::ops::ControlFlow;
 
 use super::{
     super::{
-        Asked, Tab, said_by_the_bot,
+        Asked, Tab,
         writes::{finish, in_path},
     },
     Asker, RowState, Which, alter_at, draw, ids, kept_as_it_is, prints, row_changed_meanwhile,
-    rows_in, sent_row, settled, unread,
+    rows_in, sent_row, settled,
 };
 use crate::threads::auto_threads as rules_page;
 use base_web::response::Failure;
@@ -33,13 +28,11 @@ use guild_channels::threads::{
 };
 use guild_core::access::Own;
 use tools::{
-    answers::{refusal_texts::refused_saying, route_answers::read_long_answer_or_say},
+    answers::route_answers::read_long_answer_or_say,
     forms::htmx_forms::{check_action, refused, saved_form},
 };
 
 const TEMPLATE: &str = "pages/dashboard/configuration/channels_management/_naming_rule.html";
-/// What the bot says of a rule without its text (`AutoThreadConfigError`).
-const VALUE_MISSING: &str = "naming_rule_value_required";
 
 pub async fn save_naming_rule(
     Extension(engine): Extension<AEngine>,
@@ -154,7 +147,6 @@ pub async fn put_all_rules(
     id: &str,
     rules: Vec<Value>,
 ) -> Result<(), Failure> {
-    check_patterns(visit, id, &rules).await?;
     let held = naming_rules::hold_configuration(engine, &visit.member, id).await?;
     held.save(engine, &visit.member, rules).await.map(|_| ())
 }
@@ -205,9 +197,6 @@ async fn store(
     key: &str,
     row: &Value,
 ) -> Result<(usize, Vec<Value>), Failure> {
-    if !is_draft(config_id) {
-        check_patterns(visit, config_id, std::slice::from_ref(row)).await?;
-    }
     let held = naming_rules::hold_configuration(engine, &visit.member, config_id).await?;
     let mut rows = held.rules();
     let at = put_rule(&mut rows, key, row)?;
@@ -227,29 +216,4 @@ async fn alter_saved(
     let row_keys = rule_keys(&rows);
     alter_at(&mut rows, &row_keys, &row_keys[at], change)?;
     held.save(engine, &visit.member, rows).await.map(|_| ())
-}
-
-/// Refuses the pattern the bot would refuse in `rules`. No route of it only checks one:
-/// it is asked to save the pattern before a rule without its text, which it always
-/// refuses. It checks them in their order and writes nothing when one is refused
-/// (`normalizeAutoThreadConfig`): once it gets to the second, the pattern is right.
-async fn check_patterns(visit: &Visit, config_id: &str, rules: &[Value]) -> Result<(), Failure> {
-    let path = format!("/auto-thread/configs/{}", urlencoding::encode(config_id));
-    let is_pattern = |rule: &&Value| rule["type"].as_str() == Some(naming_rules::PATTERN);
-    for pattern in rules.iter().filter(is_pattern) {
-        let without_text = json!({ "type": "template", "value": "" });
-        let sent = json!({
-            "name": "-",
-            "namingMode": "custom",
-            "namingRules": [pattern, without_text],
-        });
-        match visit.send_to_bot(Method::PUT, &path, &sent).await {
-            Err(refusal) if refusal.code.as_deref() == Some(VALUE_MISSING) => {}
-            Err(refusal) => {
-                return Err(refused_saying(refusal, said_by_the_bot::refusal_text));
-            }
-            Ok(_) => return Err(unread()),
-        }
-    }
-    Ok(())
 }

@@ -2,6 +2,7 @@
 //! server gets.
 mod added_words;
 
+use runique::sea_orm::ActiveValue;
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -10,7 +11,6 @@ use runique::{
     translation::t,
     utils::aliases::ADb,
 };
-use sea_orm::ActiveValue;
 
 use base_database::whole_row::whole_row;
 use base_web::{request::JsonBody, response::Failure};

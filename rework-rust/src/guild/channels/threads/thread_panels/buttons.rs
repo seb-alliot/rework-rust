@@ -5,11 +5,11 @@
 //! The bot writes the journal, and the message of a published panel again, once the
 //! panel is saved with them. Those of a draft are kept with it, and so are the new
 //! ones of a saved panel, until each is saved.
+use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     prelude::{serde_json::Value, *},
     translation::t,
 };
-use sea_orm::{DatabaseTransaction, TransactionTrait};
 use tokio::sync::OwnedMutexGuard;
 
 use super::{

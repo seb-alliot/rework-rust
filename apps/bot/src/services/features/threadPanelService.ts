@@ -123,38 +123,6 @@ export function buildThreadPanelMessage(panelId: string, data: ThreadPanelData) 
   return { embeds: [embed], components };
 }
 
-/**
- * Publie le panneau, ou met à jour le message déjà publié. Les erreurs de
- * Discord (permissions, emoji invalide) remontent à l'appelant.
- */
-export async function publishThreadPanel(client: Client, guildId: string, panelId: string): Promise<string> {
-  const panel = await loadThreadPanel(guildId, panelId);
-  if (!panel) throw new Error('Panneau introuvable.');
-  if (panel.data.buttons.length === 0) throw new Error('Ce panneau n’a plus de bouton valide : enregistre-le de nouveau.');
-  const channel = client.guilds.cache.get(guildId)?.channels.cache.get(panel.row.channelId);
-  if (!channel || !channel.isTextBased() || channel.isThread()) throw new Error('Le salon du panneau n’existe plus.');
-
-  const payload = buildThreadPanelMessage(panel.row.id, panel.data);
-  if (panel.row.messageId) {
-    const existing = await channel.messages.fetch(panel.row.messageId).catch(() => null);
-    if (existing) {
-      await existing.edit(payload);
-      return existing.id;
-    }
-  }
-  const sent = await channel.send(payload);
-  await prisma.threadPanel.update({ where: { id: panel.row.id }, data: { messageId: sent.id } });
-  return sent.id;
-}
-
-/** Retire le message publié, sans erreur s'il a déjà disparu. */
-export async function unpublishThreadPanel(client: Client, row: Pick<ThreadPanel, 'guildId' | 'channelId' | 'messageId'>): Promise<void> {
-  if (!row.messageId) return;
-  const channel = client.guilds.cache.get(row.guildId)?.channels.cache.get(row.channelId);
-  if (!channel?.isTextBased()) return;
-  await channel.messages.delete(row.messageId).catch(() => null);
-}
-
 // ── Ouverture d'un fil ──────────────────────────────────────────────────────
 
 type ForumLike = ForumChannel | MediaChannel;

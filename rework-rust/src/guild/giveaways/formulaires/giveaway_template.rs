@@ -3,7 +3,7 @@
 //! `/dashboard/{guild_id}/giveaways/contests/launch`. The rules of a template are in
 //! `read`, which `guild::giveaways::templates` calls for the page and for
 //! `/api/dashboard/guilds/{guild_id}/giveaways/templates`; the bot launches a contest.
-use chrono::NaiveDateTime;
+use runique::chrono::NaiveDateTime;
 use runique::{
     prelude::{
         serde_json::{self, Map, Value, json},

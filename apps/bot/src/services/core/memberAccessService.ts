@@ -75,7 +75,7 @@ export async function resolveMemberRoleId(guildId: string): Promise<string | nul
  * dehors. Hors de ce cas, un membre sans role qui doit se verifier est renvoye
  * dans le parcours plutot que servi.
  */
-export async function reconcileMemberAccess(
+async function reconcileMemberAccess(
   client: Client,
   guildId: string,
   options: { backfill?: boolean } = {},

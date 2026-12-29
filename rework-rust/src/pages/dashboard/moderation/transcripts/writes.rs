@@ -1,4 +1,5 @@
-//! What is done of a whole transcript: the bot does it, and checks who asks.
+//! What is done of a whole transcript: the bot does it, and checks who asks,
+//! but for the deletion.
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -16,9 +17,17 @@ use super::{
 };
 use base_bot::relay::Refusal;
 use base_web::response::Failure;
-use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use dashboard_frame::{
+    communication::answers::written_by,
+    visit::member_visit::{OwnVisit, Visit},
+};
+use guild_core::features::sections::admins_only;
+use guild_tickets::records::transcripts;
 use tools::{
-    answers::refusal_texts::{refused_by_bot, refused_saying},
+    answers::{
+        refusal_texts::{refused_by_bot, refused_saying},
+        route_answers::path_with,
+    },
     forms::htmx_forms::{check_token, refused, saved_form, sent_field, with_failure_message},
     page::page_links::link_to,
     writing::translated_texts::text,
@@ -142,17 +151,25 @@ pub async fn resync(
     Ok(with_failure_message(shown, &text("tl_ok_resynced")))
 }
 
-/// `POST /logs/transcripts/{transcript_id}/delete`: closes the window. The bot has one
-/// address to delete them all, among those of the tickets.
+/// `POST /logs/transcripts/{transcript_id}/delete`: closes the window. One rule
+/// deletes them all, that of the tickets: for administrators.
 pub async fn delete_transcript(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     let id = asked(&request)?;
-    let path = format!("/tickets/transcripts/{id}");
-    match visit.send_to_bot(Method::DELETE, &path, &json!({})).await {
+    let removed = if visit.member.access.can_manage_settings() {
+        written_by(async {
+            let transcript = path_with("transcript_id", &id)?;
+            transcripts::remove(visit.engine(), visit.member.clone(), transcript).await
+        })
+        .await
+    } else {
+        Err(admins_only())
+    };
+    match removed {
         Ok(_) => Ok(saved_form(StatusCode::OK.into_response())),
-        Err(refusal) => Ok(say_why(&request, &visit, failed(refusal)).await),
+        Err(failure) => Ok(say_why(&request, &visit, failure).await),
     }
 }
 

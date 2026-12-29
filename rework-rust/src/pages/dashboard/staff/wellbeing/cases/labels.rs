@@ -1,6 +1,6 @@
 //! How the cell names what a case is: its status, how serious it is, why it
 //! was closed, and its category, the cell's own or a usual one.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 use std::borrow::Cow;
 

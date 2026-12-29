@@ -2,13 +2,13 @@
 //! weighs the rules every five minutes; here they are read and written.
 mod alert_rules;
 
+use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     http::request::Request as Page,
     prelude::{serde_json::json, *},
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use crate::{enter, enter_to_configure, formulaires::AlertRule};
 use alert_rules::{ShownEvent, ShownRule, rule_as_json, rule_in, shown_event, wrong_field};

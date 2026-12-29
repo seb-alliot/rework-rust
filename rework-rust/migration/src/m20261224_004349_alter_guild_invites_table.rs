@@ -11,7 +11,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("guild_invites"))
-                    .add_column(ColumnDef::new(Alias::new("joinRoleIds")).array(ColumnType::Text).null().default("{}"))
+                    .add_column(
+                        ColumnDef::new(Alias::new("joinRoleIds"))
+                            .array(ColumnType::Text)
+                            .null()
+                            .default("{}"),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -20,7 +25,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("guild_invites"))
-                    .add_column(ColumnDef::new(Alias::new("allowedUserIds")).array(ColumnType::Text).null().default("{}"))
+                    .add_column(
+                        ColumnDef::new(Alias::new("allowedUserIds"))
+                            .array(ColumnType::Text)
+                            .null()
+                            .default("{}"),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -39,11 +49,18 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "guild_invites", "guild_invites_guildId_createdAt_idx").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "guild_invites",
+            "guild_invites_guildId_createdAt_idx",
+        )
+        .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "guild_invites", "allowedUserIds").await?;
+        runique_cli::migration::runtime::drop_column(manager, "guild_invites", "allowedUserIds")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "guild_invites", "joinRoleIds").await?;
+        runique_cli::migration::runtime::drop_column(manager, "guild_invites", "joinRoleIds")
+            .await?;
         Ok(())
     }
 }

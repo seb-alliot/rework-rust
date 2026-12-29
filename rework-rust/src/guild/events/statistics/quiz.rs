@@ -1,11 +1,11 @@
 //! How the answers to a question of a quiz are spread.
 use std::collections::BTreeMap;
 
+use runique::sea_orm::{DerivePartialModel, JoinType, QueryTrait, RelationDef};
 use runique::{
     prelude::{serde_json::Value, *},
     utils::aliases::ADb,
 };
-use sea_orm::{DerivePartialModel, JoinType, QueryTrait, RelationDef};
 
 use entities_community_life::{
     event_participant as participant, event_quiz_question as question,

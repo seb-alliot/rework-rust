@@ -21,7 +21,7 @@ const TAG = 'ChannelLink';
 
 export type LinkGroup = ChannelLinkGroup & { members: ChannelLinkGroupMember[] };
 export type LinkMemberMode = 'BOTH' | 'SEND_ONLY' | 'RECEIVE_ONLY';
-export type LinkRelayMode = 'WEBHOOK' | 'EMBED';
+type LinkRelayMode = 'WEBHOOK' | 'EMBED';
 
 /**
  * Le mapping message source → messages relayés n'existe que pour propager les
@@ -29,7 +29,7 @@ export type LinkRelayMode = 'WEBHOOK' | 'EMBED';
  * relaie rien de tout cela, l'écrire reviendrait à conserver un journal des
  * messages sans qu'aucune fonctionnalité ne s'en serve : on s'en abstient.
  */
-export function needsMessageMapping(group: ChannelLinkGroup): boolean {
+function needsMessageMapping(group: ChannelLinkGroup): boolean {
   return group.relayEdits || group.relayDeletes || group.relayReactions || group.relayPins;
 }
 
@@ -369,7 +369,6 @@ export async function acceptLinkInvite(opts: {
 
 export { canManageGuild };
 
-
 export async function createDirectGroup(opts: {
   ownerGuildId: string;
   ownerChannelId: string;
@@ -647,20 +646,6 @@ function stripLinkTopic(topic: string): string {
 }
 
 /**
- * Permissions d'un salon créé pour un pont. Une source que @everyone ne voit
- * pas ne doit pas ressortir dans un salon public du serveur d'en face : le
- * salon y reste caché, et ses admins l'ouvrent à qui ils veulent. L'id du
- * rôle @everyone est celui du serveur.
- */
-export function permissionsSalonDePont(sourcePublique: boolean, guildId: string, botId: string) {
-  if (sourcePublique) return [];
-  return [
-    { id: guildId, deny: [PermissionFlagsBits.ViewChannel] },
-    { id: botId, allow: [PermissionFlagsBits.ViewChannel] },
-  ];
-}
-
-/**
  * Réécrit le bloc de description de chaque salon du pont.
  *
  * Le bloc listait l'unique salon d'en face ; il énumère maintenant tous les
@@ -671,7 +656,7 @@ export function permissionsSalonDePont(sourcePublique: boolean, guildId: string,
  * par salon, et discord.js met la requête en file au lieu d'échouer. L'attendre
  * bloquait l'appel du dashboard jusqu'au timeout. Ne rejette jamais.
  */
-export async function refreshGroupTopics(client: Client, group: LinkGroup, includeLink = true): Promise<void> {
+async function refreshGroupTopics(client: Client, group: LinkGroup, includeLink = true): Promise<void> {
   await Promise.all(
     group.members.map(async (member) => {
       try {
@@ -1150,7 +1135,6 @@ function readForwardedContent(message: Message, group: ChannelLinkGroup) {
 
   return { text: texts.join('\n\n'), attachments, embeds };
 }
-
 
 // ── Relais des messages ─────────────────────────────────────
 
@@ -2023,22 +2007,6 @@ export async function updateGroupConfig(
   }
 
   return updated;
-}
-
-export async function updateGroupMemberConfig(
-  groupId: string,
-  memberId: string,
-  data: Partial<Pick<ChannelLinkGroupMember, 'mode' | 'relayMode' | 'enabled'>>,
-): Promise<LinkGroup | null> {
-  const group = await loadGroup(groupId);
-  if (!group || !group.members.some((m) => m.id === memberId)) return null;
-
-  await prisma.channelLinkGroupMember.update({ where: { id: memberId }, data });
-
-  const refreshed = (await loadGroup(groupId))!;
-  await invalidateGroupCache(refreshed);
-
-  return refreshed;
 }
 
 /**

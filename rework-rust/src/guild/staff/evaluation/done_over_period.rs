@@ -1,6 +1,6 @@
 //! What each member of the staff did over the last days, for their evaluation.
+use runique::sea_orm::Condition;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use base_database::db::now;
 use entities_sanctions::sanction;
@@ -24,7 +24,7 @@ impl Period {
         let end = now();
         Self {
             days,
-            start: end - chrono::TimeDelta::days(days),
+            start: end - runique::chrono::TimeDelta::days(days),
             end,
         }
     }

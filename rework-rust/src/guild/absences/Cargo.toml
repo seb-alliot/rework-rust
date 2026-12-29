@@ -28,11 +28,12 @@ entities_settings.workspace = true
 entities_team.workspace = true
 form_shared.workspace = true
 guild_core.workspace = true
+guild_outgoing_webhooks.workspace = true
 guild_planning_reminders.workspace = true
 guild_staff.workspace = true
+guild_staff_file.workspace = true
+member_notifications.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true
 base64.workspace = true

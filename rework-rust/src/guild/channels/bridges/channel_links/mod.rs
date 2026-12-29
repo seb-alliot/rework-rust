@@ -2,12 +2,21 @@
 //! channel lacks to relay everything, and their traffic of the last month.
 //! `GET /channel-links/other-guilds`: the servers one can be opened to.
 //!
-//! Opening, changing and closing a bridge stay with the bot: it relays the
-//! messages and keeps the bridges in its memory.
+//! The bot relays the messages. It keeps the bridges of a channel in Redis, where they
+//! are forgotten at each change.
+// Bot: channelLinks.ts, channelLinkService.ts.
+pub(super) mod bridge;
+pub mod changes;
+mod created_channels;
+pub mod linked_channels;
 mod missing_permissions;
+pub mod opening;
+pub mod server_invitations;
+mod topics;
 mod traffic;
 
 use runique::prelude::Serialize;
+use runique::sea_orm::QueryTrait;
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -15,7 +24,6 @@ use runique::{
     },
     tokio::task::JoinSet,
 };
-use sea_orm::QueryTrait;
 
 use super::channel_link_invites::enter;
 use base_database::whole_row::whole_row;
@@ -67,10 +75,34 @@ struct ListedBridge<'a> {
     local_members: Vec<&'a ShownMember<'a>>,
     members: &'a [ShownMember<'a>],
     remote_guild_count: usize,
-    /// Whether the bridge writes down which copy is whose: editing,
-    /// deleting, reacting and pinning need it.
+    /// Whether the bridge writes down which copy is whose.
     stores_message_map: bool,
-    stats: Option<&'a Traffic>,
+    /// Told in the list only, where a bridge that relayed nothing has none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    stats: Option<Option<&'a Traffic>>,
+}
+
+impl<'a> ListedBridge<'a> {
+    fn new(group: &group::Model, members: &'a [ShownMember<'a>]) -> Self {
+        let remote: HashSet<&str> = members
+            .iter()
+            .filter(|member| !member.is_local)
+            .map(|member| member.guild_id)
+            .collect();
+        Self {
+            bridge: whole_row(group),
+            local_members: members.iter().filter(|member| member.is_local).collect(),
+            members,
+            remote_guild_count: remote.len(),
+            stores_message_map: needs_message_map(group),
+            stats: None,
+        }
+    }
+}
+
+/// Editing, deleting, reacting and pinning find the copies of a message again.
+fn needs_message_map(group: &group::Model) -> bool {
+    group.relay_edits || group.relay_deletes || group.relay_reactions || group.relay_pins
 }
 
 /// `GET /channel-links`, the latest bridge first.
@@ -115,23 +147,9 @@ pub async fn read(
     let groups: Vec<_> = groups
         .iter()
         .zip(&shown_members)
-        .map(|(group, members)| {
-            let remote: HashSet<&str> = members
-                .iter()
-                .filter(|member| !member.is_local)
-                .map(|member| member.guild_id)
-                .collect();
-            ListedBridge {
-                bridge: whole_row(group),
-                local_members: members.iter().filter(|member| member.is_local).collect(),
-                members,
-                remote_guild_count: remote.len(),
-                stores_message_map: group.relay_edits
-                    || group.relay_deletes
-                    || group.relay_reactions
-                    || group.relay_pins,
-                stats: traffic.get(&group.id),
-            }
+        .map(|(group, members)| ListedBridge {
+            stats: Some(traffic.get(&group.id)),
+            ..ListedBridge::new(group, members)
         })
         .collect();
     Ok(Json(groups).into_response())

@@ -1,9 +1,9 @@
 //! `POST /dashboard/{guild_id}/tournaments/add` and `…/{tournament_id}/save`: what the
-//! studio says of a tournament. `guild::tournaments::drafts` saves a new one, and holds its
-//! own route to the same rules; the bot saves the others, whose message it draws again.
+//! studio says of a tournament. `guild::tournaments::drafts` saves a new one, and holds the
+//! API to the same rules; `guild::tournaments::changes` saves the others.
 use std::ops::RangeInclusive;
 
-use chrono::NaiveDateTime;
+use runique::chrono::NaiveDateTime;
 use runique::{
     prelude::{
         serde_json::{self, Map, Value, json},
@@ -173,7 +173,7 @@ impl TournamentDetails {
         }
     }
 
-    /// What the bot changes. `sent`: every field that came. Those the page locked didn't,
+    /// What the API changes. `sent`: every field that came. Those the page locked didn't,
     /// and stay as they were.
     pub fn body(&self, sent: &StrMap, scheduled_at: Option<DateTime<Utc>>) -> Value {
         let mut body = Map::new();
@@ -220,7 +220,7 @@ impl RuniqueForm for TournamentDetails {
         as_typed(form, &[REQUIRED_ROLES, RESULT_ROLES]);
         for (column, _) in NUMBERS {
             form.field_required(column, false);
-            // One that isn't sent stays empty: the bot then leaves it as it is.
+            // One that isn't sent stays empty: the API then leaves it as it is.
             if let Some(field) = form.field_mut(column) {
                 field.set_value("");
             }

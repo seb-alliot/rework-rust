@@ -1,5 +1,5 @@
 //! The alerts on a threshold.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
@@ -118,7 +118,7 @@ pub(super) fn told(
     format!("{who} · {then}").trim().to_string()
 }
 
-/// The alerts. `None` when the bot didn't answer.
+/// The alerts. `None` when it couldn't be read.
 pub async fn alerts(ask: &Ask<'_>, options: &Options) -> Option<Alerts> {
     let (answer, recipients) = tokio::join!(
         read_answer::<AlertsAnswer>(analytics::kept::alerts::read(
@@ -170,7 +170,7 @@ pub async fn alerts(ask: &Ask<'_>, options: &Options) -> Option<Alerts> {
 }
 
 fn rule_shown(rule: &Rule, address: &str, channels: &[Choice], zone: &Tz) -> RuleShown {
-    let id = urlencoding::encode(&rule.id);
+    let id = runique::urlencoding::encode(&rule.id);
     let last = rule
         .last_triggered_at
         .as_deref()

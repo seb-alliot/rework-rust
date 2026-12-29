@@ -1,7 +1,7 @@
 //! What the page of the double accounts does to a link: confirmed, rejected or
 //! removed.
+use runique::sea_orm::Condition;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use super::{Doing, links::enter_as_moderator};
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -10,6 +10,7 @@ use base_discord::server_content::server;
 use base_web::response::Failure;
 use entities_sanctions::linked_account::{ActiveModel, Column, Entity, LinkedAccountStatus, Model};
 use guild_core::{access::InGuild, journal, language, network::data_server};
+use guild_moderation::applied_sanctions::linked_accounts::catch_up;
 use member_notifications::sending::{self, Kind, Notice, Severity};
 
 const JOURNAL: &str = "Membres";
@@ -31,7 +32,7 @@ pub async fn decide(
     member: &InGuild,
     id: &str,
     is_confirmed: bool,
-) -> Result<(), Failure> {
+) -> Result<Model, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
     let status = if is_confirmed {
@@ -49,7 +50,12 @@ pub async fn decide(
         .filter(of_server(&data_id, id))
         .exec_with_returning(db)
         .await?;
-    let (first, second) = accounts_in(link)?;
+    let link = written(link)?;
+    let (first, second) = (link.user1_id.as_str(), link.user2_id.as_str());
+    // The sanctions of one follow the other.
+    if is_confirmed {
+        catch_up(db, &member.guild_id, &data_id, &[first, second]).await;
+    }
 
     let entry = journal::Entry {
         module: JOURNAL,
@@ -65,7 +71,7 @@ pub async fn decide(
         kind: "Settings",
         channel_id: None,
     };
-    journal::note_about(db, member, entry, accounts_of(&first, &second)).await;
+    journal::note_about(db, member, entry, accounts_of(first, second)).await;
     if is_confirmed {
         let told = Told {
             kind: &sending::ACCOUNTS_LINKED,
@@ -73,10 +79,10 @@ pub async fn decide(
             message: "api.accounts_linked_message",
             severity: Severity::Success,
         };
-        tell_both(db, member, [first.as_str(), second.as_str()], told).await;
+        tell_both(db, member, [first, second], told).await;
     }
     forget_server_at_once(engine, &member.guild_id).await;
-    Ok(())
+    Ok(link)
 }
 
 /// Removes the link `id`: both accounts are told. Whoever calls it has gone
@@ -89,7 +95,8 @@ pub async fn remove(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), 
         .filter(of_server(&data_id, id))
         .exec_with_returning(db)
         .await?;
-    let (first, second) = accounts_in(link)?;
+    let link = written(link)?;
+    let (first, second) = (link.user1_id.as_str(), link.user2_id.as_str());
 
     let entry = journal::Entry {
         module: JOURNAL,
@@ -98,14 +105,14 @@ pub async fn remove(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), 
         kind: "Settings",
         channel_id: None,
     };
-    journal::note_about(db, member, entry, accounts_of(&first, &second)).await;
+    journal::note_about(db, member, entry, accounts_of(first, second)).await;
     let told = Told {
         kind: &sending::ACCOUNTS_UNLINKED,
         title: "api.accounts_unlinked_title",
         message: "api.accounts_unlinked_message",
         severity: Severity::Warning,
     };
-    tell_both(db, member, [first.as_str(), second.as_str()], told).await;
+    tell_both(db, member, [first, second], told).await;
     forget_server_at_once(engine, &member.guild_id).await;
     Ok(())
 }
@@ -118,11 +125,10 @@ fn of_server(data_id: &str, id: &str) -> Condition {
         .add(Column::GuildId.eq(data_id))
 }
 
-/// The two accounts of the link just written, refused when none was.
-fn accounts_in(written: Vec<Model>) -> Result<(String, String), Failure> {
-    let link = written.into_iter().next();
-    link.map(|link| (link.user1_id, link.user2_id))
-        .ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.link_not_found")))
+/// The link just written, refused when none was.
+fn written(links: Vec<Model>) -> Result<Model, Failure> {
+    let missing = || Failure::refused(StatusCode::NOT_FOUND, &t("api.link_not_found"));
+    links.into_iter().next().ok_or_else(missing)
 }
 
 /// What the journal files the entry under.

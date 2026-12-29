@@ -1,17 +1,15 @@
 import { Hono, type Context } from 'hono';
-import { PermissionFlagsBits, type Client } from 'discord.js';
+import { type Client } from 'discord.js';
 import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
 import { safePushAudit, getGuildName } from '../../shared.js';
 import { fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
 import {
   addImagesToCatalog,
-  decideVisionReview,
   invalidateVisionCache,
   MAX_LISTS_PER_GUILD,
 } from '../../../services/moderation/visionService.js';
 import { MAX_AUTO_SANCTION_DURATION_MIN, normalizeAutoSanction } from '../../../services/moderation/autoSanction.js';
-import { provisionJail } from '../../../services/moderation/jailService.js';
 
 /** Image envoyée en base64 : le navigateur la réduit avant l'envoi. */
 const MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
@@ -67,19 +65,6 @@ export function createVisionRouter(client: Client) {
   router.onError((err, c) => {
     logger.error('VisionAPI', `Erreur ${c.req.method} ${c.req.path}`, err);
     return fail(c, err, 'Erreur Kotbo Vision', 'VisionAPI');
-  });
-
-  // ── Jail ──────────────────────────────────────────────────────────────
-  router.post(`${base}/jail/provision`, ...gate, async (c) => {
-    const guild = client.guilds.cache.get(c.req.param('guildId'));
-    if (!guild) return send(c, { error: 'Serveur introuvable' }, 404);
-    if (!guild.members.me?.permissions.has([PermissionFlagsBits.ManageRoles, PermissionFlagsBits.ManageChannels])) {
-      return send(c, { error: 'Kotbo a besoin des permissions « Gérer les rôles » et « Gérer les salons ».' }, 400);
-    }
-    const body = await readBody<{ createChannel?: boolean }>(c);
-    const result = await provisionJail(guild, { createChannel: body?.createChannel === true });
-    await audit(c, 'Rôle Jail provisionné', `Rôle ${result.roleId}, ${result.channelsUpdated} salon(s) masqué(s)`);
-    return send(c, result);
   });
 
   // ── Listes ────────────────────────────────────────────────────────────
@@ -179,19 +164,6 @@ export function createVisionRouter(client: Client) {
     invalidateVisionCache(guildId);
     await audit(c, 'Image retirée de Kotbo Vision', id);
     return send(c, { success: true });
-  });
-
-  // ── Revues ────────────────────────────────────────────────────────────
-  router.post(`${base}/vision/reviews/:id`, ...gate, async (c) => {
-    const id = c.req.param('id');
-    const review = await prisma.visionReview.findFirst({ where: { id, guildId: c.req.param('guildId') }, select: { id: true } });
-    if (!review) return send(c, { error: 'Revue introuvable' }, 404);
-    const body = await readBody(c);
-    const confirm = body?.decision === 'confirm';
-    const decision = await decideVisionReview(client, id, c.var.dashboardUser.userId, confirm);
-    if (!decision.ok) return send(c, { error: decision.reason }, 409);
-    await audit(c, confirm ? 'Image Kotbo Vision confirmée' : 'Image Kotbo Vision écartée', id);
-    return send(c, decision);
   });
 
   return router;

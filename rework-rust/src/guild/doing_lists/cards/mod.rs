@@ -6,7 +6,7 @@ mod pinned_element;
 mod sent_fields;
 
 use runique::prelude::*;
-use sea_orm::ActiveValue::Unchanged;
+use runique::sea_orm::ActiveValue::Unchanged;
 
 use super::{Board, Doing, answer_ok};
 use base_bot::told::live_updates;

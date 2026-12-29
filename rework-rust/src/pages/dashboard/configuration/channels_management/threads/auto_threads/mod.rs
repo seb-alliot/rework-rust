@@ -156,7 +156,7 @@ impl Addresses<'_> {
     /// `id`.
     pub fn shown(&self, id: Option<&str>) -> String {
         let kept = match self.other {
-            (name, Some(id)) => format!("&{name}={}", urlencoding::encode(id)),
+            (name, Some(id)) => format!("&{name}={}", runique::urlencoding::encode(id)),
             _ => String::new(),
         };
         format!("?{}={}{kept}", self.name, id.unwrap_or(NEW))

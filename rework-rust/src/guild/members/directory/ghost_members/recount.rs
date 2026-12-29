@@ -1,7 +1,7 @@
 //! Counting the active members again.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::*;
-use sea_orm::TransactionTrait;
+use runique::sea_orm::TransactionTrait;
 
 use super::{
     Counts, Doing, JOURNAL, STATUSES, enter, present,
@@ -17,7 +17,7 @@ use guild_core::{access::Own, journal, network::data_server};
 /// Profiles updated by one query: a larger list of identifiers slows it down.
 const MOST_UPDATED_AT_ONCE: usize = 1_000;
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Status {
     Active,
     Spectator,
@@ -37,7 +37,7 @@ impl Status {
 }
 
 /// What tells when a member last showed up.
-type Activity = (
+pub(super) type Activity = (
     String,
     Option<NaiveDateTime>,
     NaiveDateTime,
@@ -47,6 +47,19 @@ type Activity = (
     Option<NaiveDateTime>,
     Option<NaiveDateTime>,
 );
+
+pub(super) fn activity_of(member: &profile::Model) -> Activity {
+    (
+        member.user_id.clone(),
+        member.guild_joined_at,
+        member.first_seen_at,
+        member.last_message_at,
+        member.voice_last_joined_at,
+        member.voice_last_left_at,
+        member.last_reaction_at,
+        member.last_dashboard_login_at,
+    )
+}
 
 /// `POST /ghost-members/recompute`: gives every member of the server their
 /// status again.
@@ -124,13 +137,13 @@ struct Recounted {
 }
 
 /// The days, and parts of a day, from `since` to `at`.
-fn days_between(since: NaiveDateTime, at: NaiveDateTime) -> f64 {
+pub(super) fn days_between(since: NaiveDateTime, at: NaiveDateTime) -> f64 {
     (at - since).num_milliseconds() as f64 / TimeDelta::days(1).num_milliseconds() as f64
 }
 
 /// In this order: arrived within the days of grace, wrote lately, was lately in
 /// a voice channel, reacted or opened the dashboard, and else shows no sign.
-fn status_of(activity: &Activity, settings: &Settings, at: NaiveDateTime) -> Status {
+pub(super) fn status_of(activity: &Activity, settings: &Settings, at: NaiveDateTime) -> Status {
     let (_, joined_at, first_seen_at, last_message_at, voice_joined, voice_left, reacted, logged) =
         activity;
     let arrived_at = joined_at.unwrap_or(*first_seen_at);

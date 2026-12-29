@@ -1,8 +1,8 @@
 //! Linking two accounts as one member's and undoing it, from a detection or
 //! from the sheet of a member, and `/members/{user_id}/link`.
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::ConnectionTrait;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::ConnectionTrait;
 
 use super::{
     MemberInPath,
@@ -22,6 +22,7 @@ use entities_sanctions::linked_account::{
     ActiveModel, Column, Entity, LinkedAccountStatus, LinkedAccountType,
 };
 use guild_core::{access::InGuild, language, network::data_server};
+use guild_moderation::applied_sanctions::linked_accounts::catch_up;
 use member_notifications::sending::{self, Kind, Notice, Severity};
 
 /// Where a member reads their linked accounts.
@@ -69,11 +70,11 @@ struct Accounts {
     user2_id: String,
 }
 
-/// Saves the link as confirmed by `member`. [`tell_linked`] follows, once it is
-/// saved for good.
+/// Saves the link as confirmed by `linked_by`, `None` when nobody had to. [`tell_linked`]
+/// follows, once it is saved for good.
 pub async fn write_link<C: ConnectionTrait>(
     db: &C,
-    member: &InGuild,
+    linked_by: Option<&str>,
     data_id: &str,
     linking: Linking<'_>,
 ) -> Result<(), DbErr> {
@@ -85,7 +86,7 @@ pub async fn write_link<C: ConnectionTrait>(
         kind: Set(linking.kind),
         status: Set(LinkedAccountStatus::Validated),
         reason: Set(Some(linking.reason.to_string())),
-        linked_by_user_id: Set(Some(member.session.user_id.clone())),
+        linked_by_user_id: Set(linked_by.map(str::to_string)),
         metadata: set_if_present(linking.metadata.map(Some)),
         ..Default::default()
     };
@@ -94,26 +95,20 @@ pub async fn write_link<C: ConnectionTrait>(
     Ok(())
 }
 
-/// Tells both accounts they are linked, and lets the bot learn from it and give
-/// them the same clan.
-pub async fn tell_linked(db: &ADb, member: &InGuild, data_id: &str, pair: &Pair) {
+/// Tells both accounts they are linked, and lets the bot learn from who confirmed it and
+/// give them the same clan.
+pub async fn tell_linked(db: &ADb, server: Server<'_>, linked_by: Option<&str>, pair: &Pair) {
     let [first, second] = pair.accounts();
-    let moderator_id = member.session.user_id.as_str();
-    let guild_id = member.guild_id.as_str();
-
-    // A link confirms the detections waiting on these accounts.
-    let server = Server {
+    let Server {
         own: guild_id,
         data: data_id,
-    };
-    decisions::label_samples(
-        db,
-        server,
-        &[first, second],
-        Decision::Confirmed,
-        moderator_id,
-    )
-    .await;
+    } = server;
+
+    // A link somebody confirmed confirms the detections waiting on these accounts.
+    if let Some(moderator_id) = linked_by {
+        let accounts = [first, second];
+        decisions::label_samples(db, server, &accounts, Decision::Confirmed, moderator_id).await;
+    }
 
     let lang = language::chosen(db, guild_id).await;
     let title = lang.get("bot.y4_altAccountService_linked_title");
@@ -123,7 +118,7 @@ pub async fn tell_linked(db: &ADb, member: &InGuild, data_id: &str, pair: &Pair)
         title: &title,
         message: &message,
         severity: Severity::Success,
-        actor_id: Some(moderator_id),
+        actor_id: linked_by,
     };
     tell_both(db, guild_id, pair, told).await;
     let about = Accounts {
@@ -131,6 +126,13 @@ pub async fn tell_linked(db: &ADb, member: &InGuild, data_id: &str, pair: &Pair)
         user2_id: second.to_string(),
     };
     tell_bot_about(guild_id, after_write::LINKED_ACCOUNTS, about);
+
+    // The sanctions of one follow the other: Discord is asked a few times for it.
+    let (db, guild_id, data_id) = (db.clone(), guild_id.to_string(), data_id.to_string());
+    let accounts = [first.to_string(), second.to_string()];
+    tokio::spawn(async move {
+        catch_up(&db, &guild_id, &data_id, &[&accounts[0], &accounts[1]]).await;
+    });
 }
 
 /// Removes the link between the two accounts and tells them. `false` when
@@ -242,8 +244,13 @@ pub async fn link_member(
         reason,
         metadata: Some(metadata),
     };
-    write_link(db, &member, &data_id, linking).await?;
-    tell_linked(db, &member, &data_id, &pair).await;
+    let linked_by = Some(member.session.user_id.as_str());
+    write_link(db, linked_by, &data_id, linking).await?;
+    let server = Server {
+        own: &member.guild_id,
+        data: &data_id,
+    };
+    tell_linked(db, server, linked_by, &pair).await;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "success": true })).into_response())
 }

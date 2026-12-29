@@ -40,32 +40,3 @@ export function trashCutoff(now: Date): Date {
 /** Une demande d'effacement anticipé attend sa seconde clé ce nombre d'heures. */
 export const PURGE_REQUEST_HOURS = 72;
 
-interface PurgeRequestState {
-  deletedAt: Date | null;
-  purgeRequestedById: string | null;
-  purgeRequestedAt: Date | null;
-}
-
-const purgeRequestExpired = (requestedAt: Date, now: Date) =>
-  now.getTime() - requestedAt.getTime() >= PURGE_REQUEST_HOURS * 60 * 60 * 1000;
-
-/** Une demande d'effacement attend sa validation : elle ne peut pas être remplacée. */
-export function purgeRequestPending(item: PurgeRequestState, now: Date): boolean {
-  return !!item.purgeRequestedById && !!item.purgeRequestedAt && !purgeRequestExpired(item.purgeRequestedAt, now);
-}
-
-/**
- * Raison de refuser l'effacement définitif d'un dossier de la corbeille avant
- * son délai, ou `null`. Une seconde personne de la cellule doit valider.
- */
-export function purgeApprovalError(
-  item: PurgeRequestState,
-  approverId: string,
-  now: Date,
-): 'not_trashed' | 'not_requested' | 'self' | 'expired' | null {
-  if (!item.deletedAt) return 'not_trashed';
-  if (!item.purgeRequestedById || !item.purgeRequestedAt) return 'not_requested';
-  if (item.purgeRequestedById === approverId) return 'self';
-  if (purgeRequestExpired(item.purgeRequestedAt, now)) return 'expired';
-  return null;
-}

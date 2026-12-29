@@ -3,6 +3,7 @@ use runique::prelude::serde_json::{self, Map, Value};
 
 use super::{
     components::{Accessory, Component, Text},
+    embed::Embed,
     linked_titles::{emoji_for, link, starts_with_emoji},
     unwritable,
 };
@@ -83,7 +84,20 @@ fn text_at<'a>(embed: &'a Value, path: &[&str]) -> Option<&'a str> {
     found.as_str().filter(|text| !text.is_empty())
 }
 
+/// `embed` as a container which holds `rows` too, as a panel shows its buttons: under
+/// an embed posted as it is, they stay outside.
+pub async fn container_with(embed: &Embed, rows: Vec<Component>) -> Component {
+    let (color, mut parts) = color_and_parts(&embed.written(), &Emojis::of_discord().await);
+    parts.extend(rows);
+    Component::container(Some(color), parts)
+}
+
 fn container(embed: &Value, emojis: &Emojis) -> Component {
+    let (color, parts) = color_and_parts(embed, emojis);
+    Component::container(Some(color), parts)
+}
+
+fn color_and_parts(embed: &Value, emojis: &Emojis) -> (u32, Vec<Component>) {
     let color = embed
         .get("color")
         .and_then(Value::as_u64)
@@ -107,7 +121,7 @@ fn container(embed: &Value, emojis: &Emojis) -> Component {
         parts.push(Component::separator(false));
         parts.push(Component::text(format!("-# {footer}")));
     }
-    Component::container(Some(color), parts)
+    (color, parts)
 }
 
 /// The title and the description, with the small picture beside the first.

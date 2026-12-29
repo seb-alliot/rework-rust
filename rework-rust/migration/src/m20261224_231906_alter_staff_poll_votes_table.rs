@@ -16,7 +16,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("staff_poll_votes"))
-                    .add_column(ColumnDef::new(Alias::new("weight")).double().not_null().default(1.0))
+                    .add_column(
+                        ColumnDef::new(Alias::new("weight"))
+                            .double()
+                            .not_null()
+                            .default(1.0),
+                    )
                     .to_owned(),
             )
             .await?;

@@ -1,5 +1,4 @@
-//! What the page changes, all of it by the bot, which puts right the messages it
-//! already posted on Discord.
+//! What the page changes. The rules are in `guild_starboard`.
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -9,18 +8,21 @@ use runique::{
 };
 
 use super::{Asked, PATH, answer::Answer, settings, show};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    community::bot_deeds::ask_bot,
+    community::bot_deeds::done_by,
     visit::{
         member_visit::{OwnVisit, Visit, render_page},
         opened_page::OpenedPage,
         server_choices,
     },
 };
-use guild_starboard::{formulaires::BoardSettings, overview as guild_overview};
+use guild_core::access::Own;
+use guild_starboard::{
+    board_messages, changes, formulaires::BoardSettings, overview as guild_overview,
+};
 use tools::{
-    answers::route_answers::read_answer,
+    answers::route_answers::{path_of, read_answer},
     forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
     people::role_tiers::NewLine,
     writing::translated_texts::text,
@@ -40,7 +42,7 @@ pub async fn save_settings(
     let written = match ValidationForm::try_form(form, &request).await {
         Ok(form) => {
             let sent = Value::Object(form.into_form().settings());
-            ask_bot(&visit, Method::PATCH, PATH, &sent).await.map(drop)
+            save(&visit, sent).await
         }
         Err(form) => Err(why_refused(form.forms())),
     };
@@ -90,7 +92,7 @@ pub async fn exclude_author(
                 excluded.push(author);
             }
             let sent = json!({ "blockedUserIds": excluded });
-            ask_bot(&visit, Method::PATCH, PATH, &sent).await.map(drop)
+            save(&visit, sent).await
         }
         // Without the others, they would be let back in.
         None => Err(Failure::refused(
@@ -114,12 +116,17 @@ pub async fn change_entry(
         Some("unblock") => ("unblock", "starboard_unblock_success"),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    let entry = urlencoding::encode(request.get_path("entry_id").unwrap_or_default());
-    let path = format!("{PATH}/entries/{entry}/{deed}");
-    let written = ask_bot(&visit, Method::POST, &path, &json!({}))
-        .await
-        .map(drop);
+    let entry = request.get_path("entry_id").unwrap_or_default();
+    let named = path_of(json!({ "entry_id": entry, "deed": deed }))?;
+    let member = Own(visit.member.clone());
+    let changed = board_messages::change(visit.engine(), member, named);
+    let written = done_by(changed).await.map(drop);
     answer(&engine, &visit, request, written, said).await
+}
+
+async fn save(visit: &Visit, sent: Value) -> Result<(), Failure> {
+    let saved = changes::save(visit.engine(), visit.member.clone(), JsonBody(sent));
+    done_by(saved).await.map(drop)
 }
 
 /// The tab the form was sent from, which says `said`; or why it was refused.

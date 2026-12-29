@@ -1,19 +1,23 @@
-//! The addresses this crate answers, under `/api/dashboard/guilds/{guild_id}/giveaways`.
+//! The addresses this crate answers.
 use runique::prelude::*;
 
-use super::{listing, prize_items, saved_settings, settings, templates};
-use base_bot::relay::forward_to_bot;
+use super::{
+    draws, listing, prize_items, public_page, saved_settings, settings, settings_changes, templates,
+};
 
 pub fn routes() -> Routes {
     urlpatterns! {
         "/api/dashboard/guilds/{guild_id}/giveaways/items" => get(prize_items::read), name = "giveaway_prize_items",
         "/api/dashboard/guilds/{guild_id}/giveaways/templates" => get(templates::read).post(templates::add), name = "giveaway_templates",
         "/api/dashboard/guilds/{guild_id}/giveaways/templates/{template_id}" => put(templates::change).delete(templates::remove), name = "giveaway_template",
-        // Saving the settings rewrites the announcements on Discord: the bot keeps it.
-        "/api/dashboard/guilds/{guild_id}/giveaways/config" => get(settings::read).put(forward_to_bot), name = "giveaway_settings",
+        "/api/dashboard/guilds/{guild_id}/giveaways/config" => get(settings::read).put(settings_changes::save), name = "giveaway_settings",
         "/api/dashboard/guilds/{guild_id}/giveaways/config/presets" => get(saved_settings::read).post(saved_settings::add), name = "giveaway_saved_settings_list",
         "/api/dashboard/guilds/{guild_id}/giveaways/config/presets/{preset_id}" => put(saved_settings::change).delete(saved_settings::remove), name = "giveaway_saved_settings",
-        // Starting a draw and posting a menu write on Discord: the bot keeps them.
-        "/api/dashboard/guilds/{guild_id}/giveaways" => get(listing::read).post(forward_to_bot), name = "giveaways",
+        "/api/dashboard/guilds/{guild_id}/giveaways" => get(listing::read).post(draws::launch), name = "giveaways",
+        "/api/dashboard/guilds/{guild_id}/giveaways/{giveaway_id}" => delete(draws::remove), name = "giveaway",
+        "/api/dashboard/guilds/{guild_id}/giveaways/{giveaway_id}/end" => post(draws::end), name = "giveaway_end",
+        "/api/dashboard/guilds/{guild_id}/giveaways/{giveaway_id}/reroll" => post(draws::draw_again), name = "giveaway_reroll",
+        "/api/public/guilds/{guild_id}/giveaways" => get(public_page::read), name = "public_giveaways",
+        "/api/public/guilds/{guild_id}/giveaways/{giveaway_id}" => get(public_page::read_one), name = "public_giveaway",
     }
 }

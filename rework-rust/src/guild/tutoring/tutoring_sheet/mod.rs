@@ -94,7 +94,18 @@ pub(super) async fn enter_tutoring(
         return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
     };
 
-    let newcomer = staff_member::Entity::find_by_id(tutoring.staff_user_id.as_str())
+    let newcomer_name = staff_name(db, &tutoring.staff_user_id).await?;
+    Ok(Entered {
+        data_id,
+        tutoring,
+        role,
+        newcomer_name,
+    })
+}
+
+/// How the journal names the member of the staff `line`.
+pub(super) async fn staff_name(db: &ADb, line: &str) -> Result<String, DbErr> {
+    let newcomer = staff_member::Entity::find_by_id(line)
         .select_only()
         .columns([
             staff_member::Column::DisplayName,
@@ -104,8 +115,8 @@ pub(super) async fn enter_tutoring(
         .into_tuple::<(Option<String>, Option<String>, String)>()
         .one(db)
         .await?;
-    let newcomer_name = newcomer.map_or_else(
-        || tutoring.staff_user_id.clone(),
+    Ok(newcomer.map_or_else(
+        || line.to_string(),
         |(display_name, username, user_id)| {
             [display_name, username]
                 .into_iter()
@@ -113,13 +124,7 @@ pub(super) async fn enter_tutoring(
                 .find(|name| !name.is_empty())
                 .unwrap_or(user_id)
         },
-    );
-    Ok(Entered {
-        data_id,
-        tutoring,
-        role,
-        newcomer_name,
-    })
+    ))
 }
 
 /// `GET /tutoring/periods/{period_id}`

@@ -23,4 +23,3 @@ tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true

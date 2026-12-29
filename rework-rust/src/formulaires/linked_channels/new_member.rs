@@ -1,5 +1,5 @@
 //! `POST /dashboard/{guild_id}/channel-links/{link_id}/members`: one more channel in a
-//! link. The bot writes it, and the webhook of the channel.
+//! link.
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
@@ -12,7 +12,7 @@ pub struct NewMember;
 impl NewMember {
     pub const NAME: &'static str = "new_member";
 
-    /// What the bot's route reads.
+    /// What the route reads.
     pub fn body(&self) -> Value {
         json!({
             "guildId": field_text(&self.form, "guild_id"),

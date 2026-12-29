@@ -9,9 +9,13 @@ use runique::prelude::*;
 
 use bot_answers::{GraphAnswer, NetworkAnswer};
 use dashboard_frame::people::shown_members::MemberFiles;
+use guild_analytics::conversation;
 use network::{Network, read, status, status_label};
 use server_analytics_frame::overview::Ask;
-use tools::writing::translated_texts::{text, text_with};
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    writing::translated_texts::{text, text_with},
+};
 
 /// The members named at the top of the summary.
 const TOP_CONNECTORS: usize = 5;
@@ -19,7 +23,7 @@ const TOP_CONNECTORS: usize = 5;
 /// What `components/analytics/interactions.html` shows.
 #[derive(Serialize)]
 pub struct Interactions {
-    /// `None` when the bot didn't answer: the page offers to ask again.
+    /// `None` when it couldn't be read: the page offers to ask again.
     graph: Option<Graph>,
     retry: String,
     network: Option<Network>,
@@ -81,8 +85,22 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Interactions {
     let graph_path = format!("/analytics/interactions?{}", settings.period_query());
     let network_path = format!("/analytics/conversation/network?{}", settings.query());
     let (graph, network) = tokio::join!(
-        ask.visit.ask_bot::<GraphAnswer>(&graph_path),
-        ask.visit.ask_bot::<NetworkAnswer>(&network_path),
+        read_answer::<GraphAnswer>(async {
+            conversation::interactions::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&graph_path)?,
+            )
+            .await
+        }),
+        read_answer::<NetworkAnswer>(async {
+            conversation::network::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&network_path)?,
+            )
+            .await
+        }),
     );
     Interactions {
         graph: graph.map(|answer| drawn(answer, members)),

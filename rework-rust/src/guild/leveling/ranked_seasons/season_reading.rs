@@ -7,12 +7,12 @@ use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
 
 use super::{
     season_rewards,
-    season_standings::{self, SHOWN, SeasonLine, ShownTotal},
+    season_standings::{self, Counted, SHOWN, SeasonLine, ShownTotal},
     seasons::{SEASONS, SeasonInPath},
 };
 use crate::enter_to_read;
 use base_cache as cache;
-use base_database::whole_row::whole_row;
+use base_database::{db::now, whole_row::whole_row};
 use base_discord::rights::bot_rights;
 use base_discord_people::identities::{self, Identity};
 use base_web::response::Failure;
@@ -153,9 +153,13 @@ pub async fn read(
             return Ok((Vec::new(), None));
         };
         let kept_out = season_standings::kept_out(db, guild_id).await?;
-        let season = (active.id.as_str(), active.start_date);
+        let counted = Counted {
+            season_id: &active.id,
+            start: active.start_date,
+            end: now(),
+        };
         let (first, totals) = tokio::try_join!(
-            season_standings::under_way(db, guild_id, &data_id, season, &kept_out),
+            season_standings::under_way(db, guild_id, &data_id, counted, &kept_out, SHOWN),
             season_standings::totals(db, &data_id, &active.id, &kept_out),
         )?;
         Ok::<_, DbErr>((first, Some(totals)))
@@ -238,8 +242,12 @@ pub async fn read_leaderboard(
             None => Ok(Vec::new()),
             Some((SeasonStatus::Active, start)) => {
                 let kept_out = season_standings::kept_out(db, guild_id).await?;
-                let season = (season_id.as_str(), start);
-                season_standings::under_way(db, guild_id, &data_id, season, &kept_out).await
+                let counted = Counted {
+                    season_id: &season_id,
+                    start,
+                    end: now(),
+                };
+                season_standings::under_way(db, guild_id, &data_id, counted, &kept_out, SHOWN).await
             }
             Some(_) => season_standings::at_the_end(db, guild_id, &season_id).await,
         }

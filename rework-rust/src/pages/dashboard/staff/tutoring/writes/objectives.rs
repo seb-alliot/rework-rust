@@ -7,20 +7,17 @@ use runique::{
     },
 };
 
-use super::{address_of, answer, at_bot, tutoring_in};
+use super::{address_of, answer, tutoring_in};
 use crate::{PROGRAMS, answer::Items, programs};
 use base_web::{request::JsonBody, response::Failure};
-use dashboard_frame::{
-    staff::answers::{answer_of_write, from_bot},
-    visit::member_visit::OwnVisit,
-};
+use dashboard_frame::{staff::answers::answer_of_write, visit::member_visit::OwnVisit};
 use guild_core::access::Own;
 use guild_tutoring::{
     formulaires::{Objective, ObjectiveProgress},
-    objectives,
+    objectives, tutoring_steps,
 };
 use tools::{
-    answers::route_answers::{path_with, read_answer},
+    answers::route_answers::{path_of, path_with, read_answer},
     forms::htmx_forms::{check_action, refused, why_refused},
 };
 
@@ -88,11 +85,12 @@ pub async fn note_objective(
         }
     };
     let objective = request.get_path("item_id").unwrap_or_default();
-    let path = format!(
-        "{}/objectives/{}",
-        at_bot(&id),
-        urlencoding::encode(objective)
-    );
-    let noted = visit.send_to_bot(Method::PUT, &path, &form.body()).await;
-    answer(&engine, &visit, request, &id, noted.map_err(from_bot), None).await
+    let step = json!({ "period_id": id, "item_id": objective });
+    let body = JsonBody(form.body());
+    let noted = answer_of_write(async {
+        let own = Own(visit.member.clone());
+        tutoring_steps::note_objective(visit.engine(), own, path_of(step)?, body).await
+    })
+    .await;
+    answer(&engine, &visit, request, &id, noted, None).await
 }

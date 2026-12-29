@@ -8,7 +8,6 @@ import { containsBannedWord } from '../moderation/bannedWordsService.js';
 
 export const CONFESSION_MAX_LENGTH = 1500;
 export const CONFESSION_DEFAULT_COOLDOWN_SECONDS = 60;
-const CONFESSION_MAX_COOLDOWN_SECONDS = 86_400;
 
 export type ConfessionRefusal = 'empty' | 'too_long' | 'cooldown' | 'blocked';
 
@@ -38,8 +37,3 @@ export function checkConfession(input: {
   return { ok: true, content };
 }
 
-/** Délai saisi par le staff, ramené en secondes entières entre 0 et 24 h. */
-export function normalizeConfessionCooldown(value: unknown): number | null {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-  return Math.min(CONFESSION_MAX_COOLDOWN_SECONDS, Math.max(0, Math.round(value)));
-}

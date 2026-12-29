@@ -1,6 +1,6 @@
 //! The window a case is opened from: the button of the page, the file of
 //! someone the cell follows, or a distress signal.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 use std::borrow::Cow;
 
@@ -14,7 +14,7 @@ use tools::writing::translated_texts::text_with;
 /// As `wb_new_case` of `components/wellbeing/new_case.html` takes it.
 #[derive(Serialize)]
 pub struct NewCase<'a> {
-    /// A case about oneself would be hidden from its author: the bot refuses it.
+    /// A case about oneself would be hidden from its author: it is refused.
     viewer: &'a str,
     categories: Vec<Offered<'a>>,
     severities: Vec<Severity>,

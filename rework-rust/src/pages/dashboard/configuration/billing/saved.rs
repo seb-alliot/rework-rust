@@ -1,5 +1,5 @@
-//! What the bot answers at `/billing` and `/api/dashboard/billing/overview`.
-use chrono::{DateTime, Utc};
+//! What `guild_billing` answers of the plan of the server, and of all the member pays.
+use runique::chrono::{DateTime, Utc};
 use runique::prelude::*;
 
 /// The plan of the server, and the plans on sale.

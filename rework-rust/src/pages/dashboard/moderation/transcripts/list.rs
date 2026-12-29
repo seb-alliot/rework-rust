@@ -9,11 +9,11 @@ use super::{
 };
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
+use runique::urlencoding::encode;
 use tools::{
     page::page_links::link_to,
     writing::translated_texts::{date_and_time, text, text_with},
 };
-use urlencoding::encode;
 
 const PAGE_SIZE: usize = 30;
 

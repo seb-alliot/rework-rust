@@ -1,7 +1,7 @@
 //! `GET /economy/players/{user_id}/inventory`: what a player owns, what they
 //! wear and how far each item was forged.
+use runique::sea_orm::QueryTrait;
 use runique::{prelude::*, translation::t};
-use sea_orm::QueryTrait;
 
 use super::items::{ShownItem, item_as_json};
 use crate::{answer_of, enter, people::player_changes::SLOTS};

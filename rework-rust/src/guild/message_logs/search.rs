@@ -1,6 +1,7 @@
 //! Looking for a recorded message.
 use std::collections::hash_map::Entry;
 
+use runique::sea_orm::QueryTrait;
 use runique::{
     db::sql_dialect::like_pattern,
     prelude::{
@@ -9,7 +10,6 @@ use runique::{
     },
     utils::aliases::ADb,
 };
-use sea_orm::QueryTrait;
 use sea_query::{Asterisk, Func, Order, Query as Statement};
 
 use base_writing::{format::IsoDate, sent_values::date_in};

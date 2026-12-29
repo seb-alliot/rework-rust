@@ -5,10 +5,14 @@ pub mod aegis;
 pub mod banned_words;
 pub mod discord_triggers;
 pub mod emoji_bans;
+pub mod filter_changes;
 pub mod filters;
 pub mod formulaires;
+pub mod member_texts;
 pub mod nickname_moderation;
+pub mod recommended;
 mod routes;
+pub mod rule_simulation;
 pub mod tag_automod;
 
 pub use routes::routes;

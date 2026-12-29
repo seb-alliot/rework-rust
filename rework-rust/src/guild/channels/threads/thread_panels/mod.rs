@@ -2,20 +2,20 @@
 //! whose buttons each open a thread or a forum post after a form, and a new
 //! one.
 //!
-//! Publishing, changing or removing one touches its message on Discord: the
-//! bot keeps those. Its buttons are changed here; the bot writes the message
-//! once the panel is saved with them.
+//! Its buttons are also changed one at a time (`buttons`); its message on Discord is
+//! written once the panel is saved with them (`published`).
 pub mod buttons;
 pub mod overview;
+pub mod published;
 mod sent_panel;
 
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::*,
     translation::{t, tf},
 };
-use sea_orm::TransactionTrait;
 
 use super::{
     auto_threads::{Doing, enter},
@@ -124,14 +124,13 @@ pub struct ShownThreadPanel<'a> {
     pub stats: ShownThreadPanelStats,
 }
 
-#[derive(Serialize)]
+#[derive(Default, Serialize)]
 pub struct ShownThreadPanelStats {
-    pub total: i32,
-    pub open: i32,
+    pub total: i64,
+    pub open: i64,
 }
 
-/// A panel nobody opened a thread from yet.
-fn shown_new(panel: &Model) -> ShownThreadPanel<'_> {
+fn shown(panel: &Model, stats: ShownThreadPanelStats) -> ShownThreadPanel<'_> {
     ShownThreadPanel {
         id: &panel.id,
         guild_id: &panel.guild_id,
@@ -147,7 +146,7 @@ fn shown_new(panel: &Model) -> ShownThreadPanel<'_> {
         buttons: &panel.buttons,
         created_at: iso_date(&panel.created_at),
         updated_at: iso_date(&panel.updated_at),
-        stats: ShownThreadPanelStats { total: 0, open: 0 },
+        stats,
     }
 }
 
@@ -201,5 +200,7 @@ pub async fn add(
     };
     journal::note(db, &member, entry).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true, "panel": shown_new(&panel) })).into_response())
+    // Nobody opened a thread from it yet.
+    let shown = shown(&panel, ShownThreadPanelStats::default());
+    Ok(Json(json!({ "ok": true, "panel": shown })).into_response())
 }

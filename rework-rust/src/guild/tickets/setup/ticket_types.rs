@@ -17,10 +17,10 @@ use base_writing::{
 /// The choices of a menu, and the buttons of a radio question.
 const MOST_CHOICES: usize = 25;
 const MOST_BUTTONS: usize = 5;
-const LONGEST_ADDRESS: usize = 500;
-const LONGEST_FOOTER: usize = 2048;
+pub(crate) const LONGEST_ADDRESS: usize = 500;
+pub(crate) const LONGEST_FOOTER: usize = 2048;
 
-static COLOUR: LazyLock<Regex> =
+pub(crate) static COLOUR: LazyLock<Regex> =
     LazyLock::new(|| Regex::new("^#[0-9a-fA-F]{6}$").expect("the pattern is valid"));
 
 /// The roles named in a list, each once.
@@ -35,7 +35,7 @@ fn short(item: &Value, name: &str, longest: usize) -> Option<String> {
     (!text.is_empty()).then(|| text.to_string())
 }
 
-fn is_address(text: &str) -> bool {
+pub(crate) fn is_address(text: &str) -> bool {
     text.strip_prefix("https://")
         .is_some_and(|rest| !rest.is_empty() && !rest.contains(char::is_whitespace))
 }

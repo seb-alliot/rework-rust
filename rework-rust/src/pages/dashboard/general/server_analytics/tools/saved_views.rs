@@ -43,7 +43,7 @@ struct Shown {
     remove_label: String,
 }
 
-/// The menu, on the view `tab`. Empty when the bot didn't answer.
+/// The menu, on the view `tab`. Empty when it couldn't be read.
 pub async fn load(ask: &Ask<'_>, tab: &str) -> SavedViews {
     let saved = read_answer::<Vec<Saved>>(saved_views::read(
         ask.visit.engine(),
@@ -66,9 +66,12 @@ pub async fn load(ask: &Ask<'_>, tab: &str) -> SavedViews {
                         "anx_views_from_team"
                     })
                 }),
-                removes: view
-                    .mine
-                    .then(|| format!("{address}/{}/delete", urlencoding::encode(&view.id))),
+                removes: view.mine.then(|| {
+                    format!(
+                        "{address}/{}/delete",
+                        runique::urlencoding::encode(&view.id)
+                    )
+                }),
                 remove_label: text_with("anx_views_delete", &[("name", &view.name)]),
             })
             .collect(),

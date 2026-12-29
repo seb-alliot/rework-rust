@@ -1,6 +1,6 @@
 //! What each member of the staff did, and the hours when the tickets wait.
-use chrono::Datelike;
-use chrono_tz::Tz;
+use runique::chrono::Datelike;
+use runique::chrono_tz::Tz;
 use runique::prelude::HashMap;
 
 use super::{ListedStaffMember, Ticket};

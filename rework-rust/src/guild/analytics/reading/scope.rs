@@ -1,10 +1,13 @@
 //! What a reading of the statistics is narrowed to: some channels, one
-//! member, everyone but the staff.
+//! member, those with a role, a tag or a tenure, everyone but the staff.
+use runique::sea_orm::Condition;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::Condition;
-use sea_query::ExprTrait;
+use sea_query::{ExprTrait, extension::postgres::PgFunc};
 
-use super::periods::{Range, text_asked};
+use super::{
+    member_groups::MemberGroup,
+    periods::{Range, text_asked},
+};
 use crate::{Asked, discord_id, discord_server};
 use base_discord::server_content::server::{Server, kind};
 use base_web::response::Failure;
@@ -17,21 +20,16 @@ const CHANNEL_TYPES: [(&str, [u8; 2]); 3] = [
     ("voice", [kind::VOICE, kind::STAGE]),
     ("forum", [kind::FORUM, kind::MEDIA]),
 ];
-const TENURES: [&str; 4] = ["7d", "30d", "6m", "older"];
-/// The members without a tag.
-const NO_TAG: &str = "none";
-const LONGEST_TAG: usize = 8;
 
 pub(crate) struct Scope {
     /// The channels kept, all without a list. A category stands for its
     /// channels, a channel for its open threads too.
     channel_ids: Option<Vec<String>>,
-    /// The only member kept.
+    /// The only member asked.
     member_id: Option<String>,
+    /// The members kept, all without a list.
+    member_ids: Option<Vec<String>>,
     excluded_ids: Vec<String>,
-    /// Whether the members are chosen by role, tag or tenure: only the bot
-    /// holds the members with those.
-    pub is_by_group: bool,
     /// Whether Discord told which channels are kept, when it was asked.
     pub is_certain: bool,
     channel_asked: Option<String>,
@@ -50,11 +48,17 @@ impl Scope {
         let without_staff = text_asked(asked, "excludeStaff") == Some("1");
         let channel_type = text_asked(asked, "channelType")
             .and_then(|asked| CHANNEL_TYPES.iter().find(|(name, _)| *name == asked));
-        let tag = text_asked(asked, "tag")
-            .map(str::trim)
-            .filter(|tag| !tag.is_empty())
-            .filter(|tag| *tag == NO_TAG || tag.encode_utf16().count() <= LONGEST_TAG);
-        let tenure = text_asked(asked, "tenure").filter(|asked| TENURES.contains(asked));
+        let group = MemberGroup::asked(asked, role_asked.as_deref());
+        let member_ids = match (&member_id, &group) {
+            (Some(id), None) => Some(vec![id.clone()]),
+            (Some(id), Some(group)) => {
+                let mut kept = group.member_ids(guild_id).await?;
+                kept.retain(|kept| kept == id);
+                Some(kept)
+            }
+            (None, Some(group)) => Some(group.member_ids(guild_id).await?),
+            (None, None) => None,
+        };
 
         let mut channel_ids = None;
         let mut is_certain = true;
@@ -89,6 +93,7 @@ impl Scope {
             Vec::new()
         };
         let type_name = channel_type.map(|(name, _)| *name);
+        let (tag, tenure) = group.map_or((None, None), |group| (group.tag, group.tenure_name()));
         let others_asked = if type_name.is_some() || tag.is_some() || tenure.is_some() {
             [type_name, tag, tenure]
                 .map(Option::unwrap_or_default)
@@ -99,9 +104,9 @@ impl Scope {
         Ok(Self {
             channel_ids,
             member_id,
+            member_ids,
             excluded_ids,
             is_certain,
-            is_by_group: role_asked.is_some() || tag.is_some() || tenure.is_some(),
             channel_asked,
             role_asked,
             without_staff,
@@ -116,7 +121,7 @@ impl Scope {
 
     /// Whether some members only are kept.
     pub fn is_by_member(&self) -> bool {
-        self.is_by_group || self.member_id.is_some() || !self.excluded_ids.is_empty()
+        self.member_ids.is_some() || !self.excluded_ids.is_empty()
     }
 
     /// What tells this scope apart in a cache key. The member is always
@@ -150,8 +155,10 @@ impl Scope {
     /// The members kept, among those `member` names.
     pub fn of_members(&self, member: Expr) -> Condition {
         let mut kept = Condition::all();
-        if let Some(id) = &self.member_id {
-            kept = kept.add(member.clone().eq(id.as_str()));
+        if let Some(ids) = &self.member_ids {
+            // One value for them all: a role may have more members than a query
+            // takes values.
+            kept = kept.add(member.clone().eq(PgFunc::any(Expr::val(ids.clone()))));
         }
         if !self.excluded_ids.is_empty() {
             kept = kept.add(member.is_not_in(self.excluded_ids.iter().map(String::as_str)));

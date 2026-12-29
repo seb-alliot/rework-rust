@@ -1,6 +1,5 @@
-//! What the page changes. The bot saves the settings: a new curve gives the members
-//! other levels, and their roles with them. It also makes the channel and gives the
-//! roles, and keeps the boosts of XP; the rewards and the bonus of the clan are written here.
+//! What the page changes, all through our own routes. A new curve gives the members
+//! other levels, and their roles with them.
 mod boosts;
 mod channel_and_rewards;
 mod tab;

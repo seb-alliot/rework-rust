@@ -1,7 +1,7 @@
 //! `/dashboard/{guild_id}/events/edit/{event_id}`: preparing an event before it
 //! is published on Discord: its texts, where and when it happens, and the
-//! questions of a quiz or the challenges of a CTF (`rows`). The bot saves the rest,
-//! as it brings Discord up to date, and publishes.
+//! questions of a quiz or the challenges of a CTF (`rows`). The rest is saved
+//! by the routes of the events, which bring Discord up to date and publish.
 mod answer;
 mod edition;
 mod questions_import;
@@ -13,8 +13,10 @@ mod texts;
 use runique::{http::request::Request as Page, prelude::*};
 
 use answer::{Answer, Event};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
+    communication::answers::failure_text,
+    community::bot_deeds::done_by,
     layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
 };
@@ -26,10 +28,7 @@ use guild_events::{
 use rows::{ChallengeRow, QuestionRow};
 use tools::writing::clock::Clock;
 use tools::{
-    answers::{
-        refusal_texts,
-        route_answers::{path_with, read_answer},
-    },
+    answers::route_answers::{path_with, read_answer},
     forms::htmx_forms::{is_from_htmx, leaving_for, saved_form},
     page::{event_address::event_in, page_links::link_to},
     writing::{
@@ -132,17 +131,9 @@ async fn save(
             clock.elsewhere(Some(written_in)).instant(at)
         },
     );
-    let path = format!("{PATH}/{event_id}");
-    let mut written = visit.send_to_bot(Method::PATCH, &path, &body).await;
-    if written.is_ok() && is_published {
-        let publish = format!("{path}/publish");
-        let nothing = serde_json::json!({});
-        written = visit.send_to_bot(Method::POST, &publish, &nothing).await;
-    }
-    if let Err(refusal) = written {
-        form.forms_mut()
-            .errors
-            .push(refusal_texts::refusal_text(refusal));
+    if let Err(failure) = write(&visit, &event_id, body, is_published).await {
+        let why = failure_text(failure).await;
+        form.forms_mut().errors.push(why);
         return show(&engine, &visit, request, Some(event), Some(form)).await;
     }
     if is_published {
@@ -157,6 +148,30 @@ async fn save(
     }
     success!(request.notices => text("eve_saved_toast"));
     Ok(Redirect::to(&address_of(visit.guild_id(), &event_id)).into_response())
+}
+
+/// Saves the event, then publishes it when `is_published`.
+async fn write(
+    visit: &Visit,
+    event_id: &str,
+    body: serde_json::Value,
+    is_published: bool,
+) -> Result<(), Failure> {
+    let path = path_with("event_id", event_id)?;
+    let member = visit.member.clone();
+    done_by(events::changes::save(
+        visit.engine(),
+        member,
+        path,
+        JsonBody(body),
+    ))
+    .await?;
+    if is_published {
+        let path = path_with("event_id", event_id)?;
+        let member = visit.member.clone();
+        done_by(events::publication::publish(visit.engine(), member, path)).await?;
+    }
+    Ok(())
 }
 
 fn address_of(guild_id: &str, event_id: &str) -> String {

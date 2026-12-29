@@ -23,12 +23,6 @@ export const PROFILE_DEPARTURE_MONTHS = 3;
  */
 export const PROFILE_SENSITIVE_MONTHS = 3;
 
-/** Durée réglée par le propriétaire, bornée ; undefined si la valeur n'est pas un entier. */
-export function cleanProfileRetention(value: unknown): number | undefined {
-  if (typeof value !== 'number' || !Number.isInteger(value)) return undefined;
-  return Math.min(Math.max(value, PROFILE_RETENTION_MIN_MONTHS), PROFILE_RETENTION_MAX_MONTHS);
-}
-
 /** `months` mois après `date`, au calendrier : le 31 janvier plus un mois donne le 28 février. */
 export function addMonths(date: Date, months: number): Date {
   const result = new Date(date.getTime());
@@ -72,28 +66,6 @@ export function profilePurgeWarnedCutoff(now: Date): Date {
   return new Date(now.getTime() - PURGE_NOTICE_DAYS * DAY_MS);
 }
 
-/** Refus d'ouvrir sa propre fiche : elle serait lue ou écrite par la personne qu'elle concerne. */
-export const PROFILE_SELF_REFUSAL = 'Cette fiche vous concerne : seuls les autres membres de la cellule peuvent la tenir.';
-
-/**
- * Nouvelle échéance d'une note quand le propriétaire baisse la durée réglée :
- * la note ne vit pas plus que cette durée depuis son écriture ou sa dernière
- * prolongation, préavis d'une semaine tenu. null si elle n'a pas à changer :
- * une hausse ne rallonge rien, garder plus longtemps se justifie note par note.
- */
-export function shortenedExpiry(
-  note: { createdAt: Date; extendedAt: Date | null; expiresAt: Date; sensitive?: boolean },
-  retentionMonths: number,
-  now: Date,
-): Date | null {
-  // Le départ du serveur a déjà ramené l'échéance : seul le caractère sensible compte ici.
-  const months = noteRetentionMonths(retentionMonths, { subjectLeftAt: null, sensitive: note.sensitive === true });
-  const target = addMonths(note.extendedAt ?? note.createdAt, months);
-  const notice = profilePurgeNoticeCutoff(now);
-  const next = target > notice ? target : notice;
-  return next < note.expiresAt ? next : null;
-}
-
 /** Nouveau nom à écrire sur la fiche, ou null : seul un pseudo différent et non vide la réécrit. */
 export function profileNameChange(stored: string | null, current: string): string | null {
   const name = current.trim();
@@ -103,16 +75,3 @@ export function profileNameChange(stored: string | null, current: string): strin
 /** Une note qui expire avant ce nombre de jours compte, au bilan, parmi les effacements proches. */
 export const PROFILE_EXPIRING_SOON_DAYS = 30;
 
-/** Bilan des fiches, sans contenu : personnes, notes, notes sensibles, effacements proches. */
-export function profileStats(
-  notes: ReadonlyArray<{ profileId: string; expiresAt: Date; sensitive: boolean }>,
-  now: Date,
-): { people: number; notes: number; sensitive: number; expiringSoon: number } {
-  const soon = now.getTime() + PROFILE_EXPIRING_SOON_DAYS * DAY_MS;
-  return {
-    people: new Set(notes.map((note) => note.profileId)).size,
-    notes: notes.length,
-    sensitive: notes.filter((note) => note.sensitive).length,
-    expiringSoon: notes.filter((note) => note.expiresAt.getTime() <= soon).length,
-  };
-}

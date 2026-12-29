@@ -3,13 +3,14 @@
 //! `member_profiles`; Discord is only asked for those it never saw.
 use std::sync::OnceLock;
 
-use runique::{prelude::*, utils::aliases::ADb};
+use runique::{prelude::*, tokio::task::JoinSet, utils::aliases::ADb};
 
 use base_database::data_server::data_server;
 use base_discord::server_content::server::{self, Member, Server, User};
 use entities_servers::member_profile as profile;
 
-const IMAGES: &str = "https://cdn.discordapp.com";
+/// Where Discord keeps the pictures.
+pub const IMAGES: &str = "https://cdn.discordapp.com";
 /// Discord is asked about that many members at most for one page, unless
 /// `main` says otherwise: it limits how often it can be, and the others keep
 /// their identifier for a name.
@@ -87,6 +88,17 @@ pub fn account_avatar(user: &User, size: u16) -> Option<String> {
     ))
 }
 
+/// [`avatar_of`], Discord's own for someone who never set one.
+pub fn any_avatar_of(guild_id: &str, member: &Member, size: u16) -> String {
+    avatar_of(guild_id, member, size).unwrap_or_else(|| usual_avatar(member.id()))
+}
+
+/// The picture Discord gives to an account without one.
+pub fn usual_avatar(user_id: &str) -> String {
+    let id: u64 = user_id.parse().unwrap_or(0);
+    format!("{IMAGES}/embed/avatars/{}.png", (id >> 22) % 6)
+}
+
 /// The picture kept in `member_profiles`, asked in `size` pixels: the size is
 /// part of its address, and the bot keeps them in 256. Left as it is when it
 /// isn't one a member chose.
@@ -119,6 +131,18 @@ pub fn icon_of(server: &Server, size: u16) -> Option<String> {
     Some(server_icon(server.id(), hash, size))
 }
 
+/// The icon of a server in the format `kind`, still or not: some of the sites
+/// that show it don't read every format.
+pub fn still_icon_of(server: &Server, size: u16, kind: &str) -> Option<String> {
+    let hash = server.icon.as_deref()?;
+    Some(still_server_icon(server.id(), hash, size, kind))
+}
+
+/// The icon of the server `id` in the format `kind`, from its hash.
+pub fn still_server_icon(id: &str, hash: &str, size: u16, kind: &str) -> String {
+    format!("{IMAGES}/icons/{id}/{hash}.{kind}?size={size}")
+}
+
 /// The icon of the server `id`, from its hash.
 pub fn server_icon(id: &str, hash: &str, size: u16) -> String {
     let kind = image_format(hash);
@@ -132,12 +156,52 @@ pub fn banner_of(server: &Server, size: u16) -> Option<String> {
     Some(format!("{IMAGES}/banners/{id}/{hash}.{kind}?size={size}"))
 }
 
+/// The banner of an account, `None` for someone who never set one.
+pub fn account_banner(user: &User, size: u16) -> Option<String> {
+    let hash = user.banner.as_deref()?;
+    let (id, kind) = (&user.id, image_format(hash));
+    Some(format!("{IMAGES}/banners/{id}/{hash}.{kind}?size={size}"))
+}
+
+/// The banner a member chose for the server `guild_id` alone.
+pub fn member_banner(guild_id: &str, member: &Member, size: u16) -> Option<String> {
+    let hash = member.banner.as_deref()?;
+    let (id, kind) = (member.id(), image_format(hash));
+    Some(format!(
+        "{IMAGES}/guilds/{guild_id}/users/{id}/banners/{hash}.{kind}?size={size}"
+    ))
+}
+
+/// The picture behind the invitations of a server, `None` when it has none.
+pub fn splash_of(server: &Server, size: u16) -> Option<String> {
+    let hash = server.splash.as_deref()?;
+    let id = server.id();
+    Some(format!("{IMAGES}/splashes/{id}/{hash}.webp?size={size}"))
+}
+
 /// The name a server and its icon, for a public page: `None` for a server
 /// the bot isn't in or when Discord doesn't answer.
 pub async fn of_server(guild_id: &str, size: u16) -> Option<(String, Option<String>)> {
     let known = server::server(guild_id).await.ok()?;
     let known = (*known).as_ref()?;
     Some((known.name.clone(), icon_of(known, size)))
+}
+
+/// [`of_server`] for several servers at once, by identifier; those it doesn't know are
+/// left out.
+pub async fn of_servers(
+    guild_ids: &[&str],
+    size: u16,
+) -> HashMap<String, (String, Option<String>)> {
+    let mut asked = JoinSet::new();
+    for guild_id in guild_ids {
+        let guild_id = (*guild_id).to_string();
+        asked.spawn(async move {
+            let known = of_server(&guild_id, size).await;
+            known.map(|known| (guild_id, known))
+        });
+    }
+    asked.join_all().await.into_iter().flatten().collect()
 }
 
 /// Who `user_ids` are on the server, by identifier. Someone neither the bot

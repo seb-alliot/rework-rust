@@ -1,5 +1,5 @@
 //! The last transcripts kept, or those a search finds, to attach to a report.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use base_web::response::Failure;
@@ -59,7 +59,7 @@ pub async fn find_transcripts(
     let zone = visit.timezone(&engine).await?;
     let asked = format!(
         "/?includeTotal=false&limit={MOST_SHOWN}&q={}",
-        urlencoding::encode(q.trim())
+        runique::urlencoding::encode(q.trim())
     );
     let member = visit.member.clone();
     let answer = read_answer::<Answer>(async {

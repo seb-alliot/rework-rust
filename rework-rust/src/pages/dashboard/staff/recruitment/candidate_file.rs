@@ -2,7 +2,7 @@
 //! the member may decide about it.
 use std::{borrow::Cow, collections::BTreeMap};
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::serde_json;
 use runique::prelude::*;
 

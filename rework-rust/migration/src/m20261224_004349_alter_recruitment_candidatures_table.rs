@@ -19,7 +19,12 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_column(manager, "recruitment_candidatures", "originGuildId").await?;
+        runique_cli::migration::runtime::drop_column(
+            manager,
+            "recruitment_candidatures",
+            "originGuildId",
+        )
+        .await?;
         Ok(())
     }
 }

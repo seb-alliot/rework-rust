@@ -122,30 +122,6 @@ export async function setPresenceTrackingOptOut(
 }
 
 /**
- * Identifiants ayant refusé le suivi, parmi ceux passés.
- *
- * Version groupée pour les vues qui affichent des dizaines de membres : une
- * seule requête au lieu d'un aller-retour par ligne.
- */
-export async function findPresenceOptOuts(
-  guildId: string,
-  userIds: readonly string[],
-): Promise<Set<string>> {
-  if (userIds.length === 0) return new Set();
-
-  try {
-    const rows = await prisma.memberProfile.findMany({
-      where: { guildId, userId: { in: [...userIds] }, presenceTrackingOptOut: true },
-      select: { userId: true },
-    });
-    return new Set(rows.map((row) => row.userId));
-  } catch (err) {
-    logger.error('PresencePrivacy', `Lecture groupée des refus de suivi sur ${guildId} impossible`, err);
-    return new Set(userIds);
-  }
-}
-
-/**
  * Statut en ligne à exposer : `null` dès que le membre a refusé le suivi.
  *
  * Les vues du dashboard traitent déjà `null` comme « statut inconnu » et

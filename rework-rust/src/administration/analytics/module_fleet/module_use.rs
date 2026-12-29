@@ -1,6 +1,6 @@
 //! Who turned a module on, who uses it, and how it runs.
+use runique::sea_orm::FromQueryResult;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::FromQueryResult;
 
 use crate::UtcDays;
 use entities_measures::{

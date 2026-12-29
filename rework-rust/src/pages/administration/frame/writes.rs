@@ -123,7 +123,7 @@ pub fn same_in_address<T: DeserializeOwned>(
 
 /// `{name}` of the address, for the path of a route of the bot.
 pub fn part_of_address(request: &Page, name: &str) -> String {
-    urlencoding::encode(request.get_path(name).unwrap_or_default()).into_owned()
+    runique::urlencoding::encode(request.get_path(name).unwrap_or_default()).into_owned()
 }
 
 /// Has the bot do what a button without anything to fill in asks, at `path` of its API.

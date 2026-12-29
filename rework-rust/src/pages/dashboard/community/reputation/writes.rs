@@ -1,5 +1,4 @@
-//! What the page changes. The settings are written here; the bot gives, takes and
-//! resets the points, which may give a role or take one.
+//! What the page changes. The rules are in `guild_reputation`.
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -9,10 +8,10 @@ use runique::{
     serde::de::IgnoredAny,
 };
 
-use super::{MODULE, PATH, show, tiers};
+use super::{PATH, show, tiers};
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    community::bot_deeds::{ask_bot, refused_by},
+    community::bot_deeds::{done_by, refused_by},
     visit::{
         member_visit::{OwnVisit, Visit, render_page},
         opened_page::OpenedPage,
@@ -22,10 +21,10 @@ use form_shared::page_form::PageForm;
 use guild_core::access::Own;
 use guild_reputation::{
     formulaires::{MemberReset, PointsAdjustment, ReputationSettings, TierEditor},
-    settings,
+    settings, staff_changes,
 };
 use tools::{
-    answers::route_answers::read_answer_or_why,
+    answers::route_answers::{path_with, read_answer_or_why},
     forms::htmx_forms::{check_action, is_from_htmx, refused, why_refused, with_failure_message},
     people::role_tiers::NewLine,
     writing::translated_texts::text,
@@ -84,9 +83,9 @@ pub async fn adjust_points(
         Ok(form) => {
             let form = form.into_form();
             let body = form.body_for(form.member());
-            ask_bot(&visit, Method::POST, "/reputation/adjustments", &body)
-                .await
-                .map(drop)
+            let member = visit.member.clone();
+            let given = staff_changes::adjust(visit.engine(), member, JsonBody(body));
+            done_by(given).await.map(drop)
         }
         Err(form) => Err(why_refused(form.forms())),
     };
@@ -111,9 +110,7 @@ pub async fn reset_member(
         Ok(form) => {
             let form = form.into_form();
             let body = json!({ "scope": "member", "userId": form.member() });
-            ask_bot(&visit, Method::POST, "/reputation/reset", &body)
-                .await
-                .map(drop)
+            reset(&visit, body).await
         }
         Err(form) => Err(why_refused(form.forms())),
     };
@@ -135,9 +132,7 @@ pub async fn reset_everyone(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let body = json!({ "scope": "guild" });
-    let written = ask_bot(&visit, Method::POST, "/reputation/reset", &body)
-        .await
-        .map(drop);
+    let written = reset(&visit, body).await;
     Box::pin(answer(
         &engine,
         &visit,
@@ -155,11 +150,9 @@ pub async fn remove_vote(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let vote = urlencoding::encode(request.get_path("vote_id").unwrap_or_default());
-    let path = format!("/{MODULE}/votes/{vote}");
-    let written = ask_bot(&visit, Method::DELETE, &path, &json!({}))
-        .await
-        .map(drop);
+    let vote = path_with("vote_id", request.get_path("vote_id").unwrap_or_default())?;
+    let removed = staff_changes::remove_vote(visit.engine(), visit.member.clone(), vote);
+    let written = done_by(removed).await.map(drop);
     answer(
         &engine,
         &visit,
@@ -182,6 +175,13 @@ async fn change(visit: &Visit, sent: Value) -> Result<(), Failure> {
     .await
     .map(drop)
     .map_err(refused_by)
+}
+
+/// `POST /reputation/reset`.
+async fn reset(visit: &Visit, sent: Value) -> Result<(), Failure> {
+    let member = visit.member.clone();
+    let reset = staff_changes::reset(visit.engine(), member, JsonBody(sent));
+    done_by(reset).await.map(drop)
 }
 
 /// The tab the form was sent from, which says `said`; or why it was refused.

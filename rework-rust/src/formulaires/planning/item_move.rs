@@ -1,6 +1,6 @@
 //! `POST /dashboard/{guild_id}/planning/{kind}/{item_id}/move`: a meeting, a call or a
 //! task put elsewhere, or made longer.
-use chrono::NaiveDateTime;
+use runique::chrono::NaiveDateTime;
 use runique::prelude::{
     serde_json::{Value, json},
     *,

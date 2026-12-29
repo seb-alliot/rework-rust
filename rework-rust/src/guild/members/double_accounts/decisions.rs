@@ -2,6 +2,7 @@
 //! what raised it; the decision labels it, and the bot learns from the labels.
 use runique::{prelude::*, utils::aliases::ADb};
 
+use super::evidence;
 use base_bot::told::after_write::{self, tell_bot};
 use base_database::db::now;
 use entities_protection::dc_detection_sample::{Column, Entity};
@@ -42,7 +43,10 @@ pub async fn label_samples(
     match label_latest(db, server.data, accounts, decision, moderator_id).await {
         // Accounts never detected leave nothing to learn from.
         Ok(false) => {}
-        Ok(true) => tell_bot(server.own, after_write::DETECTION_DECISIONS),
+        Ok(true) => {
+            evidence::forget(server.data).await;
+            tell_bot(server.own, after_write::DETECTION_DECISIONS);
+        }
         Err(error) => tracing::warn!(%error, "décision sur une détection non enregistrée"),
     }
 }
@@ -52,7 +56,10 @@ pub async fn label_samples(
 pub async fn dismissal_undone(db: &ADb, server: Server<'_>, account: &str) {
     match unlabel_last_dismissal(db, server.data, account).await {
         Ok(false) => {}
-        Ok(true) => tell_bot(server.own, after_write::DETECTION_DECISIONS),
+        Ok(true) => {
+            evidence::forget(server.data).await;
+            tell_bot(server.own, after_write::DETECTION_DECISIONS);
+        }
         Err(error) => tracing::warn!(%error, "rejet d'une détection non annulé"),
     }
 }

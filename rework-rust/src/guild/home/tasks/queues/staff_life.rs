@@ -1,5 +1,5 @@
 //! The absences and the meetings of the staff.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Queue, Waiting, first_of};

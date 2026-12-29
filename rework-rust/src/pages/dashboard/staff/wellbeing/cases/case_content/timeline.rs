@@ -10,7 +10,7 @@ use dashboard_frame::people::shown_members::ShownMember;
 use tools::writing::translated_texts::{date_and_time, day, text_with};
 
 /// The author of a note corrects it for this long, as the bot allows it.
-const NOTE_CORRECTED_FOR: chrono::Duration = chrono::Duration::hours(48);
+const NOTE_CORRECTED_FOR: runique::chrono::Duration = runique::chrono::Duration::hours(48);
 
 #[derive(Serialize)]
 pub(super) struct Timeline<'a> {

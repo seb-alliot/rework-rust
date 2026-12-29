@@ -1,10 +1,10 @@
 //! The element of another module a card pins.
+use runique::sea_orm::{JoinType, RelationDef};
 use runique::{
     prelude::{serde_json::Value, *},
     translation::tf,
     utils::aliases::ADb,
 };
-use sea_orm::{JoinType, RelationDef};
 
 use crate::{
     Board, refused,

@@ -1,5 +1,6 @@
 //! The notes on a person, and their last day.
-use chrono::Months;
+use runique::chrono::Months;
+use runique::sea_orm::{ActiveValue::Unchanged, DerivePartialModel, TransactionTrait};
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -8,7 +9,6 @@ use runique::{
     },
     utils::aliases::ADb,
 };
-use sea_orm::{ActiveValue::Unchanged, DerivePartialModel, TransactionTrait};
 
 use super::{PersonFile, PersonInPath, context, enter, profile_of};
 use crate::{
@@ -28,7 +28,7 @@ use guild_core::access::{InGuild, Own};
 const USUAL_MONTHS: i32 = 12;
 
 /// The same for a note on health or private life, and for someone who left.
-const SHORT_MONTHS: i32 = 3;
+pub const SHORT_MONTHS: i32 = 3;
 
 #[derive(Deserialize)]
 pub struct NoteInPath {
@@ -62,7 +62,7 @@ fn note_answer(status: StatusCode, note: &note::Model) -> Response {
 /// A note on a person, its texts opened.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct ShownPersonNote<'a> {
+pub struct ShownPersonNote<'a> {
     id: &'a str,
     profile_id: &'a str,
     author_id: &'a str,
@@ -79,7 +79,7 @@ struct ShownPersonNote<'a> {
 }
 
 impl<'a> ShownPersonNote<'a> {
-    fn of(note: &'a note::Model) -> Self {
+    pub fn of(note: &'a note::Model) -> Self {
         let context = &context(&note.profile_id);
         Self {
             id: &note.id,

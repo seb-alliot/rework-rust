@@ -141,15 +141,6 @@ export async function syncTournamentVotes(client: Client, tournamentId: string):
   for (const match of plan.toOpen) if (!(await openVote(client, loaded, match))) break;
 }
 
-/** Efface les messages de vote d'un tournoi qu'on supprime ; les lignes partent avec lui. */
-export async function deleteVoteMessages(client: Client, tournamentId: string): Promise<void> {
-  const votes = await prisma.tournamentVote.findMany({ where: { tournamentId, messageId: { not: null } } });
-  for (const vote of votes) {
-    const channel = await fetchGuildChannel(client, vote.guildId, vote.channelId);
-    if (channel?.isTextBased()) await channel.messages.delete(vote.messageId!).catch(() => null);
-  }
-}
-
 /** Enregistre ou remplace la voix d'un membre, et rend le texte de sa confirmation. */
 export async function castTournamentVote(guildId: string, voteId: string, choice: number, userId: string, locale: BotLocale): Promise<string> {
   const closed = m.tourney_vote_closed({}, { locale });

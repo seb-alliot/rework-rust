@@ -1,17 +1,14 @@
 //! `/api/dashboard/guilds/{guild_id}/channel-health`: the channels that carry
 //! too many messages or too few, what the bot suggests doing about each, and
 //! the thresholds it judges them with.
-//!
-//! Splitting a channel and archiving one stay with the bot, which changes them
-//! on Discord.
 mod sent_and_shown;
 
+use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{serde_json::json, *},
     translation::t,
     utils::aliases::ADb,
 };
-use sea_orm::TransactionTrait;
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;

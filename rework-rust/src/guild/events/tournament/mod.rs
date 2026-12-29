@@ -1,9 +1,10 @@
 //! `/api/dashboard/guilds/{guild_id}/events/{event_id}/tournament`: the board
 //! of a tournament, its seeds and its scores, as the bot's
-//! `tournament/tournamentService.ts`. Registering stays on Discord, with the
+//! `tournament/tournamentService.ts`. Registering is done on Discord, with the
 //! bot.
 mod bracket;
 mod computed_board;
+pub(crate) mod podium;
 pub mod public_page;
 mod scores;
 pub mod seeding;

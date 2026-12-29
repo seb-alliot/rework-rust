@@ -1,7 +1,7 @@
 //! The reputation of a member, for the page of their file.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
+use runique::sea_orm::{Condition, DerivePartialModel, QueryTrait};
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::{Condition, DerivePartialModel, QueryTrait};
 use sea_query::{Asterisk, ExprTrait, Func};
 
 use super::{PICTURE, REPUTATION};

@@ -1,5 +1,4 @@
-//! What the page of the nicknames writes: the words refused here, the settings
-//! by the bot, which copies them to Discord's AutoMod.
+//! What the page of the nicknames writes: the words refused, and the settings.
 use runique::{
     axum::extract::rejection::QueryRejection,
     http::request::Request as Page,
@@ -13,20 +12,23 @@ use super::{MODULE, Sent, TAB, show};
 use base_web::response::Failure;
 use dashboard_frame::{
     security::{
-        answers::{check_action, check_token, from_bot, show_page_again},
+        answers::{check_action, check_token, show_page_again},
         filter_tabs::filter_page,
     },
     visit::member_visit::{OwnVisit, Visit},
 };
 use forms_nicknames::{AllowedNickname, BannedWord, BannedWordSwitch, ExemptMember};
-use guild_automod::{banned_words, nickname_moderation};
+use guild_automod::{
+    banned_words,
+    nickname_moderation::{self, changes},
+};
 use guild_core::modules::switch;
 use tools::{
     forms::htmx_forms::{is_from_htmx, refused, why_refused},
     writing::translated_texts::text,
 };
 
-/// The switches, as the bot names them.
+/// The switches, as they are saved.
 const SWITCHES: [&str; 6] = [
     "onJoin",
     "onUpdate",
@@ -52,7 +54,9 @@ pub async fn add_word(
     banned_words::check_write(&engine.db, &visit.member).await?;
     let sent = request.form::<BannedWord>(BannedWord::NAME);
     let added = match ValidationForm::try_form(sent, &request).await {
-        Ok(sent) => banned_words::add(&engine, &visit.member, &sent.word(), &sent.category()).await,
+        Ok(sent) => banned_words::add(&engine, &visit.member, &sent.word(), &sent.category())
+            .await
+            .map(|_| ()),
         Err(form) => return show(&engine, &visit, request, true, Sent::word(form)).await,
     };
     answer(&engine, &visit, request, true, added).await
@@ -103,7 +107,7 @@ pub async fn change_settings(
         },
         "switch" | "allow" | "disallow" | "exempt" | "check" => {
             match body_of(&engine, &visit, &request, &change).await {
-                Ok(body) => save(&visit, &body).await,
+                Ok(body) => changes::save(&engine, &visit.member, &body).await,
                 Err(why) => Err(why),
             }
         }
@@ -112,25 +116,13 @@ pub async fn change_settings(
     answer(&engine, &visit, request, is_own, changed).await
 }
 
-async fn save(visit: &Visit, body: &Value) -> Result<(), Failure> {
-    visit
-        .send_to_bot(Method::PATCH, "/nickname-moderation", body)
-        .await
-        .map(|_| ())
-        .map_err(from_bot)
-}
-
 /// The module is on, but its checks were off.
 async fn resume(engine: &AEngine, visit: &Visit) -> Result<(), Failure> {
-    let body = json!({ "status": "active" });
-    let answer = visit
-        .send_to_bot(Method::PUT, &format!("/modules/{MODULE}"), &body)
-        .await
-        .map_err(from_bot)?;
-    switch::record_answer(engine, &visit.member, answer).await
+    switch::switch(engine, &visit.member, MODULE, switch::ON).await?;
+    Ok(())
 }
 
-/// What the bot saves for `change`. It takes a list whole: it is read here, one
+/// What is saved for `change`. A list is saved whole: it is read here, one
 /// item is added or taken out.
 async fn body_of(
     engine: &AEngine,

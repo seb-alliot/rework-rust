@@ -1,36 +1,27 @@
-//! Saves how the server takes appeals. Turning the module on or off belongs to
-//! the bot, which knows the plan and the modules that follow: it then takes all
-//! the settings.
+//! Saves how the server takes appeals, and turns their module on or off.
 use runique::prelude::serde_json::{Map, Value, json};
+use runique::sea_orm::{ActiveValue, TransactionTrait};
 use runique::{
     prelude::*,
     translation::{Lang, t},
     utils::aliases::ADb,
 };
-use sea_orm::{ActiveValue, TransactionTrait};
 
-use super::settings::{ShownSettings, shown_settings};
+use super::{
+    BAN_APPEALS,
+    settings::{ShownSettings, shown_settings},
+};
 use crate::formulaires::AppealSettings;
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::{create_or_change, read_column};
+use base_database::db::create_or_change;
 use base_web::response::Failure;
 use base_writing::sent_values::is_truthy;
 use entities_questionnaires::custom_form as form;
 use entities_sanctions::ban_appeal_config::{ActiveModel, Column, Entity};
-use guild_core::{access::InGuild, language, network::data_server};
+use guild_core::{access::InGuild, language, modules::switch, network::data_server};
 
 fn refused(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &t(why))
-}
-
-/// Whether `sent` turns the module on or off: the bot then takes it all.
-pub async fn turns_module(db: &ADb, member: &InGuild, sent: &Value) -> Result<bool, DbErr> {
-    let Some(enabled) = sent.get("enabled") else {
-        return Ok(false);
-    };
-    let key = (Column::GuildId, member.guild_id.as_str());
-    let current = read_column::<Entity, bool>(db, Column::Enabled, key).await?;
-    Ok(*enabled != Value::Bool(current.unwrap_or(false)))
 }
 
 /// Saves the settings `sent`, and gives them as the page reads them. Whoever calls
@@ -65,8 +56,16 @@ pub async fn save(
         }
     }
     changes.guild_id = Set(guild_id.to_string());
-    let saved = create_or_change(&transaction, changes, &[Column::GuildId]).await?;
+    let mut saved = create_or_change(&transaction, changes, &[Column::GuildId]).await?;
     transaction.commit().await?;
+
+    // The switch of the page is that of the module: written alone, it would say the
+    // opposite of what the module does.
+    let turned_on = sent.get("enabled").and_then(Value::as_bool);
+    if let Some(turned_on) = turned_on.filter(|turned_on| *turned_on != saved.enabled) {
+        switch::change(engine, guild_id, BAN_APPEALS, turned_on).await?;
+        saved.enabled = turned_on;
+    }
 
     forget_server_at_once(engine, guild_id).await;
     Ok(shown_settings(db, saved).await?)

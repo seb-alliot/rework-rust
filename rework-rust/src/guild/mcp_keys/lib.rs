@@ -11,8 +11,8 @@ mod tone;
 pub use routes::routes;
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::DerivePartialModel;
 use runique::{axum::http::HeaderMap, prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
 pub use tone::tone;
 
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -243,7 +243,7 @@ pub async fn read_direct_link(
     };
 
     let now = Utc::now();
-    let end = now + chrono::Duration::seconds(DIRECT_LINK_SECONDS);
+    let end = now + runique::chrono::Duration::seconds(DIRECT_LINK_SECONDS);
     let claims = json!({
         "guildId": guild_id,
         "typ": "mcp_direct",

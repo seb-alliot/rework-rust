@@ -168,7 +168,7 @@ pub async fn read(
     let period = settings.analysis_period_days;
     let today = now();
     let since = today
-        .checked_sub_signed(chrono::TimeDelta::days(i64::from(period)))
+        .checked_sub_signed(runique::chrono::TimeDelta::days(i64::from(period)))
         .unwrap_or(today)
         .format(KEY)
         .to_string();

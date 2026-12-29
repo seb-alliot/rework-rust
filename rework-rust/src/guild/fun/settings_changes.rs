@@ -1,20 +1,15 @@
-//! `PATCH /fun`: the channels and the rules of the games. When a riddle has to
-//! be posted in its channel, the bot takes the whole request.
+//! `PATCH /fun`: the channels and the rules of the games. A riddle that starts, or
+//! moves to another channel, is posted there.
 use runique::prelude::serde_json::Value;
-use runique::{
-    axum::{body::Body, http},
-    prelude::*,
-    translation::t,
-    utils::aliases::ADb,
-};
-use sea_orm::{ActiveValue, DatabaseTransaction, TransactionTrait};
+use runique::sea_orm::{ActiveValue, DatabaseTransaction, TransactionTrait};
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 
-use super::{ServerGames, answer, enter, games, note, number_to_guess};
+use super::{
+    ServerGames, answer, emoji_riddles::riddle_under_way, enter, games, note, number_to_guess,
+};
 use crate::formulaires::FunSettings;
-use base_bot::relay::forward_to_bot;
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::read_column;
-use base_web::{request::json_and_request, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::is_truthy;
 use entities_community_life::fun_game_state as state;
 use entities_servers::guild as server_row;
@@ -71,9 +66,9 @@ fn changes_in(sent: &Value) -> Result<server_row::ActiveModel, Failure> {
     })
 }
 
-/// A channel really named: the bot takes an empty identifier for none.
-fn named(channel_id: &Option<String>) -> Option<&str> {
-    channel_id.as_deref().filter(|id| !id.is_empty())
+/// What is really there: the bot takes an empty text for none.
+fn named(text: &Option<String>) -> Option<&str> {
+    text.as_deref().filter(|text| !text.is_empty())
 }
 
 /// The server as it is before a change, and the one that holds its games.
@@ -92,41 +87,22 @@ impl Before {
                 .ok_or_else(unknown_server)?,
         })
     }
-
-    /// Whether a riddle has to be posted in `riddles_in`: the bot then saves the change.
-    async fn is_for_bot(&self, db: &ADb, riddles_in: Option<&str>) -> Result<bool, DbErr> {
-        if riddles_in.is_none() {
-            return Ok(false);
-        }
-        let riddle = read_column::<state::Entity, Option<String>>(
-            db,
-            state::Column::EmojiRiddleEmojis,
-            (state::Column::GuildId, self.data_id.as_str()),
-        );
-        let is_under_way = riddle
-            .await?
-            .flatten()
-            .is_some_and(|emojis| !emojis.is_empty());
-        // In another channel the riddle is posted again; without one, the bot
-        // draws it first.
-        Ok(!is_under_way || riddles_in != named(&self.server.fun_emoji_riddle_channel_id))
-    }
 }
 
-/// Ends the change written in `transaction`: a number to guess when the game starts,
-/// the journal, and what the bot remembers.
+/// Ends the change written in `transaction`: a number to guess and a riddle when these
+/// games start, the riddle in its channel, the journal, and what the bot remembers.
 async fn finish(
     engine: &AEngine,
     member: &InGuild,
-    data_id: String,
+    before: Before,
     transaction: DatabaseTransaction,
     has_number_to_guess: bool,
 ) -> Result<Response, Failure> {
     let guild_id = member.guild_id.as_str();
-    let mut games = games(&transaction, &data_id).await?;
+    let mut games = games(&transaction, &before.data_id).await?;
     if has_number_to_guess && games.guess_number_target == 0 {
         games = state::ActiveModel {
-            guild_id: Set(data_id),
+            guild_id: Set(before.data_id),
             guess_number_target: Set(number_to_guess()),
             ..Default::default()
         }
@@ -136,7 +112,20 @@ async fn finish(
     let after = ServerGames::read(&transaction, guild_id)
         .await?
         .ok_or_else(unknown_server)?;
+    let riddles_in = named(&after.fun_emoji_riddle_channel_id);
+    let is_under_way = named(&games.emoji_riddle_emojis).is_some();
+    if riddles_in.is_some() && !is_under_way {
+        let uses_given = after.fun_emoji_riddle_use_defaults;
+        games = riddle_under_way::change_riddle(&transaction, &games, uses_given).await?;
+    }
     transaction.commit().await?;
+
+    let has_moved = riddles_in != named(&before.server.fun_emoji_riddle_channel_id);
+    if let (Some(channel_id), Some(emojis)) = (riddles_in, &games.emoji_riddle_emojis)
+        && (has_moved || !is_under_way)
+    {
+        riddle_under_way::announce(&engine.db, guild_id, channel_id, emojis).await;
+    }
 
     let details = format!(
         "Configuration des salons fun modifiée. Actif: {}",
@@ -147,59 +136,35 @@ async fn finish(
     Ok(answer(&after, &games))
 }
 
-/// The settings of the page. `request` is the one of the member, for the bot when it is
-/// the one that saves them.
+/// The settings of the page.
 pub async fn save(
     engine: &AEngine,
     member: &InGuild,
     form: ValidationForm<FunSettings>,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, member).await?;
     let before = Before::of(db, member).await?;
-    if before.is_for_bot(db, form.riddles_in().as_deref()).await? {
-        return Ok(forward_to_bot(request).await);
-    }
     let has_number_to_guess = form.has_number_to_guess();
     let transaction = db.begin().await?;
     if let Err(form) = Box::pin(form.save(&transaction)).await {
         return Err(why_refused(form.forms()));
     }
-    finish(
-        engine,
-        member,
-        before.data_id,
-        transaction,
-        has_number_to_guess,
-    )
-    .await
+    finish(engine, member, before, transaction, has_number_to_guess).await
 }
 
 pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
-    request: http::Request<Body>,
+    JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let (sent, request) = match json_and_request(request).await {
-        Ok(read) => read,
-        Err(refusal) => return Ok(refusal),
-    };
     if !is_truthy(&sent) {
         return Err(bad_request("api.body_missing"));
     }
     let changes = changes_in(&sent)?;
     let before = Before::of(db, &member).await?;
-
-    let riddles_in = match &changes.fun_emoji_riddle_channel_id {
-        ActiveValue::Set(channel_id) => named(channel_id),
-        _ => named(&before.server.fun_emoji_riddle_channel_id),
-    };
-    if before.is_for_bot(db, riddles_in).await? {
-        return Ok(forward_to_bot(request).await);
-    }
 
     let has_number_to_guess = match &changes.fun_guess_number_channel_id {
         ActiveValue::Set(channel_id) => named(channel_id).is_some(),
@@ -207,12 +172,5 @@ pub async fn save_settings(
     };
     let transaction = db.begin().await?;
     guild_core::save(&transaction, &member.guild_id, changes).await?;
-    finish(
-        &engine,
-        &member,
-        before.data_id,
-        transaction,
-        has_number_to_guess,
-    )
-    .await
+    finish(&engine, &member, before, transaction, has_number_to_guess).await
 }

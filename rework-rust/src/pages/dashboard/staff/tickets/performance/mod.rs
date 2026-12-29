@@ -5,7 +5,7 @@ mod curve;
 mod queue_and_subjects;
 mod staff_table;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::PATH;
@@ -78,7 +78,7 @@ pub struct Performance<'a> {
 
 /// `None` when the bot doesn't answer.
 pub async fn read(visit: &Visit, asked: Shown, zone: &Tz) -> Option<Stats> {
-    let zone = urlencoding::encode(zone.name());
+    let zone = runique::urlencoding::encode(zone.name());
     let path = format!("/tickets/stats?days={}&tz={zone}", asked.days);
     read_answer(async {
         tickets::quality::statistics::read(visit.engine(), visit.member.clone(), query_in(&path)?)

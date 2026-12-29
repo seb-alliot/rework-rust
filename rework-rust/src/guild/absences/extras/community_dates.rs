@@ -2,7 +2,7 @@
 use std::borrow::Cow;
 
 use runique::prelude::*;
-use sea_orm::DerivePartialModel;
+use runique::sea_orm::DerivePartialModel;
 
 use super::{Item, Items, Meta, Period, shown_elsewhere};
 use base_cache::scheduled_events;

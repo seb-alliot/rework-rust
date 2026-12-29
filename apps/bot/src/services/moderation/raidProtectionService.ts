@@ -47,6 +47,11 @@ export async function upsertRaidProtectionConfig(guildId: string, data: RaidProt
 
 const recentJoins = new Map<string, number[]>(); // guildId -> timestamps
 
+/** Raid mode coupé ailleurs que par `deactivateRaidMode` (serveur Rust) : le compte des arrivées repart de zéro. */
+export function forgetRecentJoins(guildId: string): void {
+  recentJoins.delete(guildId);
+}
+
 /**
  * Enregistre une arrivée et déclenche le raid mode si le seuil est franchi.
  * Retourne true si un raid vient d'être détecté.

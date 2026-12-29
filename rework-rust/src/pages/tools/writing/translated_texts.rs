@@ -2,8 +2,8 @@
 //! the Svelte dashboard gives them.
 use std::fmt::Display;
 
-use chrono::NaiveDate;
-use chrono_tz::Tz;
+use runique::chrono::NaiveDate;
+use runique::chrono_tz::Tz;
 use runique::{
     prelude::{DateTime, HashMap, Utc},
     translation::{current_lang, t},

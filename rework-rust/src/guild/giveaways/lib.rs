@@ -1,16 +1,19 @@
 //! `/api/dashboard/guilds/{guild_id}/giveaways`: the draws of a server.
 //!
-//! Here is what the database alone answers: the settings, the configurations
-//! saved under a name, the items a draw may give, and the templates. Running a
-//! draw or saving the settings posts on Discord and stays with the bot.
+//! The settings, the configurations saved under a name, the items a draw may give, the
+//! templates, and the draws themselves. The bot answers the buttons of the announcements
+//! and ends the draws whose time has come.
 mod appearance;
+pub mod draws;
 mod entry_conditions;
 pub mod formulaires;
 pub mod listing;
 pub mod prize_items;
+pub mod public_page;
 mod routes;
 pub mod saved_settings;
 pub mod settings;
+pub mod settings_changes;
 pub mod templates;
 
 pub use routes::routes;
@@ -37,6 +40,9 @@ enum Doing {
     /// Writing what draws are run from: also for those who manage the draws on
     /// Discord.
     ChangingTemplate,
+    /// Starting, ending, drawing again or removing a draw: for administrators and
+    /// those who manage the draws on Discord.
+    RunningDraws,
     /// Removing a saved configuration: for administrators and the roles
     /// given "Delete" on the section.
     RemovingSettings,
@@ -58,6 +64,7 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<String, Failu
         Doing::ChangingTemplate => {
             is_admin || rights.can_configure || manages_draws(db, member).await?
         }
+        Doing::RunningDraws => is_admin || manages_draws(db, member).await?,
         Doing::RemovingTemplate => {
             is_admin || rights.can_delete || manages_draws(db, member).await?
         }
@@ -66,7 +73,9 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<String, Failu
         Ok(data_server(db, &member.guild_id).await)
     } else {
         let why = match doing {
-            Doing::ChangingTemplate | Doing::RemovingTemplate => t("api.giveaways_managers_only"),
+            Doing::ChangingTemplate | Doing::RemovingTemplate | Doing::RunningDraws => {
+                t("api.giveaways_managers_only")
+            }
             _ => t("api.admins_only"),
         };
         Err(Failure::refused(StatusCode::FORBIDDEN, &why))

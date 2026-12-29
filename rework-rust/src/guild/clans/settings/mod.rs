@@ -1,36 +1,33 @@
 //! `PATCH /clans`, and what the tabs of the page send, by the rules of
 //! `formulaires::clans::ClansSettings`: how the clans earn points, what the winners
-//! get, when the season runs and how members bet. Turning the clans on or off belongs
-//! to the bot, which knows the plan and the modules that follow: it then takes the
-//! whole request.
+//! get, when the season runs and how members bet.
 mod sent_settings;
 mod settings_in_force;
 
+use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
-    axum::{body::Body, http},
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    translation::t,
+    translation::{t, tf},
     utils::aliases::ADb,
 };
-use sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use super::{CLANS, LEVELING, record_write};
 use crate::formulaires::ClansSettings;
-use base_bot::relay::forward_to_bot;
-use base_database::db::{now, read_column};
-use base_web::{request::json_and_request, response::Failure};
+use base_database::db::now;
+use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild;
 use form_shared::{first_refusal, save_in_row};
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},
+    modules::switch,
 };
 use sent_settings::{changes_in, check_season, set_stakes};
-use settings_in_force::{ServerClans, settings_as_json};
+pub(crate) use settings_in_force::{ServerClans, ShownSettings, settings_as_json};
 
 /// The switch of the module.
 const ENABLED: &str = "clansEnabled";
@@ -147,26 +144,38 @@ pub async fn save_sent(
 pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
-    request: http::Request<Body>,
+    JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
     let sets_clans = sets_clans(db, &member).await?;
-    let (sent, request) = match json_and_request(request).await {
-        Ok(read) => read,
-        Err(refusal) => return Ok(refusal),
-    };
     if !sets_clans && goes_beyond_leveling(&sent) {
         return Err(not_theirs());
     }
-    if let Some(enabled) = sent.get(ENABLED) {
-        let owner = (guild::Column::Id, guild_id);
-        let current = read_column::<guild::Entity, bool>(db, guild::Column::ClansEnabled, owner);
-        if *enabled != Value::Bool(current.await?.unwrap_or(false)) {
-            return Ok(forward_to_bot(request).await);
+    let mut changes = changes_in(&sent)?;
+    let enabled = match sent.get(ENABLED) {
+        None => None,
+        Some(Value::Bool(enabled)) => Some(*enabled),
+        Some(_) => {
+            let why = tf("api.clan_setting_not_a_switch", &[ENABLED]);
+            return Err(bad_request(&why));
+        }
+    };
+    if !changes.is_changed() && enabled.is_none() {
+        return Err(bad_request(&t("api.no_valid_data_to_update")));
+    }
+    if let Some(enabled) = enabled {
+        let current: Option<ServerClans> = guild::Entity::find_by_id(guild_id)
+            .into_partial_model()
+            .one(db)
+            .await?;
+        let current = current.ok_or_else(unknown_server)?;
+        check_season(&changes, &current)?;
+        // Only when it changes: the page sends the switch at each save.
+        if current.clans_enabled != enabled {
+            switch::change(&engine, guild_id, CLANS, enabled).await?;
         }
     }
-    let mut changes = changes_in(&sent)?;
 
     // These settings belong to the server itself, in a network too.
     let transaction = db.begin().await?;
@@ -181,10 +190,8 @@ pub async fn save_settings(
             .exec(&transaction)
             .await?;
         held(&transaction, guild_id).await?
-    } else if sent.get(ENABLED).is_some() {
-        current
     } else {
-        return Err(bad_request(&t("api.no_valid_data_to_update")));
+        current
     };
     transaction.commit().await?;
 

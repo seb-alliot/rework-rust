@@ -1,6 +1,6 @@
 //! The newcomers, by day and by where they come from.
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
 
 use super::DAY_MILLISECONDS;
 use crate::share;

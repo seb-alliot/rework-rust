@@ -1,5 +1,4 @@
-//! The ranking of another bot, brought here. The bot matches the members, and
-//! writes their XP.
+//! The ranking of another bot, brought here. Ours only reads the captures.
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -10,11 +9,18 @@ use runique::{
 
 use super::import_report::{Answer, Report};
 use crate::{PATH, Tab, read, texts::TEXTS};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
-use guild_leveling::formulaires::{Deed, RankingImport, read_captures};
+use guild_core::access::Own;
+use guild_leveling::{
+    formulaires::{Deed, RankingImport, read_captures},
+    ranking_import,
+};
 use tools::{
-    answers::refusal_texts,
+    answers::{
+        refusal_texts,
+        route_answers::{query_in, read_long_answer_or_why},
+    },
     figures::measures::CountedTab,
     forms::{htmx_forms::is_from_htmx, htmx_places::placed_in},
     page::page_links::link_to,
@@ -40,7 +46,7 @@ pub struct ImportTab {
 struct Outcome {
     said: String,
     is_error: bool,
-    /// The button to push again: the bot still reads the ranking of the other one.
+    /// The button to push again: the ranking of the other bot is still being read.
     asks_again: Option<&'static str>,
     report: Option<Report>,
 }
@@ -151,15 +157,20 @@ async fn import(visit: &Visit, form: &RankingImport) -> Result<Outcome, String> 
             "" => json!({}),
             key => json!({ "apiKey": key }),
         };
-        (body, format!("&source={}", urlencoding::encode(source)))
+        (
+            body,
+            format!("&source={}", runique::urlencoding::encode(source)),
+        )
     };
-    let path = format!("/leveling/import?dry_run={}{from}", u8::from(is_dry));
-    let answer = visit
-        .send_to_bot(Method::POST, &path, &body)
-        .await
-        .map_err(refusal_texts::refusal_text)?;
-    let answer: Answer =
-        serde_json::from_value(answer).map_err(|_| text("lv_import_err_failed"))?;
+    let asked = format!("/leveling/import?dry_run={}{from}", u8::from(is_dry));
+    // Every member of the server may be read, then written.
+    let answer: Answer = read_long_answer_or_why(async {
+        let member = Own(visit.member.clone());
+        let asked = query_in(&asked)?;
+        ranking_import::import(visit.engine(), member, asked, JsonBody(body)).await
+    })
+    .await
+    .map_err(refusal_texts::refusal_text)?;
     if answer.pending {
         let count = number(answer.fetched);
         return Ok(Outcome {

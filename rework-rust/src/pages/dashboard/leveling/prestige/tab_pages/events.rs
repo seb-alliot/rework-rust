@@ -1,5 +1,5 @@
 //! The windows of time during which the points count more.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{http::request::Request as Page, prelude::*};
 
 use crate::answer::{Event, Overview};

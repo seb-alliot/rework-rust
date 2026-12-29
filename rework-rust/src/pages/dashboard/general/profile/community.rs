@@ -1,6 +1,6 @@
 //! The member as the server knows them: what they wrote, when they came, the
 //! events they took part in.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

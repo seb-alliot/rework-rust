@@ -85,11 +85,6 @@ export async function getAutoRoleConfig(guildId: string): Promise<AutoRoleConfig
   return config;
 }
 
-/** À appeler après toute écriture de la config depuis le dashboard. */
-export async function invalidateAutoRoleCache(guildId: string): Promise<void> {
-  await cache.delete(cacheKey(guildId));
-}
-
 /** true si au moins une des deux détections est active et exploitable. */
 export function isAutoRoleActive(config: AutoRoleConfig | null): boolean {
   if (!config) return false;

@@ -1,11 +1,14 @@
 //! `/api/dashboard/guilds/{guild_id}/backups`: the copies kept of a server,
 //! for its administrators only.
 //!
-//! Taking a backup and restoring one stay with the bot, which reads and writes
-//! the server on Discord; so does importing a file, which it checks against
-//! the plan of the server.
+//! Importing a file stays with the bot, which checks what it holds; so does
+//! working out what a restoration would change.
+pub mod copying;
 pub mod export;
+mod kotbo_settings;
+pub mod restoring;
 mod routes;
+mod saved_server;
 
 pub use routes::routes;
 use runique::prelude::serde_json::{Value, json};

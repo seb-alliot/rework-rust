@@ -42,7 +42,6 @@ for (const file of ['../../utils/db.ts', '../../utils/db.js']) {
 
 const {
   hasOptedOutOfPresenceTracking,
-  findPresenceOptOuts,
   visiblePresenceStatus,
   setPresenceTrackingOptOut,
 } = await import('../../services/core/presencePrivacyService.js');
@@ -91,30 +90,6 @@ describe('hasOptedOutOfPresenceTracking', () => {
     expect(await hasOptedOutOfPresenceTracking(null, 'user-5')).toBe(false);
     expect(await hasOptedOutOfPresenceTracking(GUILD, null)).toBe(false);
     expect(findUnique).not.toHaveBeenCalled();
-  });
-});
-
-describe('findPresenceOptOuts', () => {
-  test('ne remonte que les membres retirés', async () => {
-    optedOutIds = ['user-b'];
-
-    const optOuts = await findPresenceOptOuts(GUILD, ['user-a', 'user-b']);
-
-    expect(optOuts.has('user-b')).toBe(true);
-    expect(optOuts.has('user-a')).toBe(false);
-  });
-
-  test('n\'interroge pas la base sans membre à tester', async () => {
-    expect((await findPresenceOptOuts(GUILD, [])).size).toBe(0);
-    expect(findMany).not.toHaveBeenCalled();
-  });
-
-  test('retire tout le monde quand la lecture échoue', async () => {
-    findManyFails = true;
-
-    const optOuts = await findPresenceOptOuts(GUILD, ['user-a', 'user-b']);
-
-    expect(optOuts.size).toBe(2);
   });
 });
 

@@ -68,7 +68,7 @@ struct PerformanceRow {
     rate_width: f64,
 }
 
-/// The team and its ranking. `None` when the bot didn't answer.
+/// The team and its ranking. `None` when it couldn't be read.
 pub async fn directory(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Directory> {
     let legacy: Legacy = read_legacy_as(ask).await?;
     let team = legacy.staff.unwrap_or_default();
@@ -123,7 +123,7 @@ pub async fn directory(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Direc
     })
 }
 
-/// How each member of the staff moderates. `None` when the bot didn't answer.
+/// How each member of the staff moderates. `None` when it couldn't be read.
 pub async fn performance(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Performance> {
     let legacy: Legacy = read_legacy_as(ask).await?;
     Some(Performance {

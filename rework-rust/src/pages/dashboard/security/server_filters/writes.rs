@@ -1,20 +1,17 @@
 //! What the page changes: the filters, the servers and the rules.
-use runique::{
-    http::request::Request as Page,
-    prelude::{serde_json::json, *},
-};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{TAB, filters_form, rules::targets, show};
 use base_web::response::Failure;
 use dashboard_frame::{
-    security::{
-        answers::{from_bot, show_page_again},
-        filter_tabs::filter_page,
-    },
+    security::{answers::show_page_again, filter_tabs::filter_page},
     visit::member_visit::{OwnVisit, Visit},
 };
 use forms_file_filters::{FileRule, ServerFilters};
-use guild_raid_protection::{content::file_rules, settings};
+use guild_raid_protection::{
+    content::file_rules,
+    settings::{self, other_servers},
+};
 use tools::forms::htmx_forms::{
     check_action, check_token, is_from_htmx, refused, save_in_row_of_server, saved_form, sent_field,
 };
@@ -59,8 +56,7 @@ pub async fn save_filters(
     Ok(if is_saved { saved_form(shown) } else { shown })
 }
 
-/// `POST …/servers/listed`: a server more, from an invitation that the bot reads
-/// on Discord.
+/// `POST …/servers/listed`: a server more, from an invitation to it.
 pub async fn add_server(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
@@ -71,15 +67,9 @@ pub async fn add_server(
         Ok(()) => {
             let sent = request.prisme.checked_data();
             let invite = sent.and_then(|sent| sent.get("invite"));
-            visit
-                .send_to_bot(
-                    Method::POST,
-                    "/raid-protection/other-servers",
-                    &json!({ "invite": invite }),
-                )
-                .await
-                .map(|_| ())
-                .map_err(from_bot)
+            let invite = invite.map_or("", String::as_str);
+            let added = other_servers::add(&engine, &visit.member, invite).await;
+            added.map(|_| ())
         }
         Err(why) => Err(why),
     };
@@ -96,7 +86,10 @@ pub async fn add_rule(
     let mut form = request.form::<FileRule>(FileRule::NAME);
     form.offer(targets(&visit).await);
     let added = match ValidationForm::try_form(form, &request).await {
-        Ok(form) => file_rules::save_rule(&engine, &visit.member, form.rule()).await,
+        Ok(form) => {
+            let saved = file_rules::save_rule(&engine, &visit.member, form.rule()).await;
+            saved.map(|_| ())
+        }
         Err(form) => {
             let sent = Sent {
                 rule: Some(form),

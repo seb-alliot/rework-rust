@@ -1,6 +1,6 @@
 //! `POST /dashboard/{guild_id}/forms/{form}/settings`: a setting of a form, saved
 //! as soon as it is changed. The page sends that one alone.
-use chrono::{NaiveDateTime, SecondsFormat};
+use runique::chrono::{NaiveDateTime, SecondsFormat};
 use runique::{
     http::request::Request as Page,
     prelude::{

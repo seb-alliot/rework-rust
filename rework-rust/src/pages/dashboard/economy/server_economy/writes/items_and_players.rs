@@ -150,7 +150,7 @@ pub async fn take_item(
     check_action(&request).await?;
     let named = |name: &str| request.get_path(name).unwrap_or_default();
     let item = path_of(json!({ "user_id": named("user_id"), "item_id": named("item_id") }))?;
-    let quantity = urlencoding::encode(named("quantity")).into_owned();
+    let quantity = runique::urlencoding::encode(named("quantity")).into_owned();
     let quantity = query_in(&format!("/?quantity={quantity}"))?;
     let removal = player_changes::take(visit.engine(), visit.member.clone(), item, quantity);
     let done = answer_of_write(removal).await;

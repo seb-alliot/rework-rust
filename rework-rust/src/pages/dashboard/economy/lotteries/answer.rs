@@ -1,14 +1,14 @@
-//! The lotteries of the server, as the bot answers them.
-use chrono::TimeDelta;
+//! The lotteries of the server, as our routes answer them.
+use runique::chrono::TimeDelta;
 use runique::prelude::*;
 
 use dashboard_frame::people::assignable_roles::BotRights;
 
-/// The bot refuses to open a lottery drawn sooner or later than this.
+/// Our routes refuse to open a lottery drawn sooner or later than this.
 pub const SHORTEST: TimeDelta = TimeDelta::minutes(5);
 pub const LONGEST: TimeDelta = TimeDelta::days(90);
 
-/// `/lotteries`, as the bot answers it.
+/// What `/lotteries` answers.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Answer {

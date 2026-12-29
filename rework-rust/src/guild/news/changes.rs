@@ -1,18 +1,27 @@
-//! What the page of the news writes without the bot: an article removed, and the
-//! channel each category is announced in. Writing an article stays with the bot, which
-//! posts it on Discord.
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+//! An article removed, and the channel each category is announced in:
+//! `POST /news/category-configs` and `DELETE /news/category-configs/{link_id}`.
+use runique::{
+    prelude::{serde_json::json, *},
+    translation::t,
+    utils::aliases::ADb,
+};
 
-use super::NEWS;
+use super::{NEWS, articles, shown_category_channel};
 use base_database::db::{create_or_change, now};
 use base_discord::{DiscordError, server_content::server};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
+use base_writing::sent_values::text;
 use entities_channels::{news_article as article, news_category_config as category_channel};
-use guild_core::{access::InGuild, features::sections::Sections, journal, network::data_server};
+use guild_core::{
+    access::{InGuild, Own},
+    features::sections::Sections,
+    journal,
+    network::data_server,
+};
 
 /// Refuses a server where the module is off, and who may not moderate. Gives the
 /// server whose data this one uses.
-async fn enter(db: &ADb, member: &InGuild) -> Result<String, Failure> {
+pub(super) async fn enter(db: &ADb, member: &InGuild) -> Result<String, Failure> {
     Sections::of(db, member, NEWS).await?;
     if !member.access.can_moderate() {
         let why = t("api.news_moderators_only");
@@ -25,7 +34,7 @@ fn not_found(why: &str) -> Failure {
     Failure::refused(StatusCode::NOT_FOUND, &t(why))
 }
 
-async fn note(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
+pub(super) async fn note(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
     let entry = journal::Entry {
         module: "Actualités",
         action,
@@ -45,7 +54,7 @@ pub async fn remove_article(engine: &AEngine, member: &InGuild, id: &str) -> Res
         .exec_with_returning(db)
         .await?;
     let Some(article) = removed.first() else {
-        return Err(not_found("api.news_article_not_found"));
+        return Err(articles::not_found());
     };
     let details = format!("Article \"{}\" supprimé.", article.title);
     note(engine, member, "Suppression actualité", &details).await;
@@ -60,14 +69,14 @@ pub async fn link_category(
     category: &str,
     subcategory: &str,
     channel_id: &str,
-) -> Result<(), Failure> {
+) -> Result<category_channel::Model, Failure> {
     let db = &engine.db;
     let data_id = enter(db, member).await?;
     if category.is_empty() || channel_id.is_empty() {
         let why = t("api.news_link_incomplete");
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     }
-    let Some(channel) = channel_name(&data_id, channel_id).await? else {
+    let Some(channel) = channel_name(&member.guild_id, channel_id).await? else {
         let why = t("api.news_channel_unreachable");
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     };
@@ -84,13 +93,13 @@ pub async fn link_category(
         category_channel::Column::Category,
         category_channel::Column::Subcategory,
     ];
-    create_or_change(db, row, &key).await?;
+    let link = create_or_change(db, row, &key).await?;
     let details = format!(
         "Configuration du salon #{channel} pour la catégorie \"{category}\"{}.",
         subcategory_key(subcategory)
     );
     note(engine, member, "Config catégorie actualité", &details).await;
-    Ok(())
+    Ok(link)
 }
 
 pub async fn unlink_category(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
@@ -112,6 +121,33 @@ pub async fn unlink_category(engine: &AEngine, member: &InGuild, id: &str) -> Re
     let action = "Suppression config catégorie actualité";
     note(engine, member, action, &details).await;
     Ok(())
+}
+
+/// `POST /news/category-configs`: `{ category, subcategory, channelId }`.
+pub async fn save_link(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    JsonBody(sent): JsonBody,
+) -> Result<Response, Failure> {
+    let [category, subcategory, channel_id] =
+        ["category", "subcategory", "channelId"].map(|name| text(sent.get(name)));
+    let link = link_category(&engine, &member, category, subcategory, channel_id).await?;
+    Ok(Json(shown_category_channel(&link)).into_response())
+}
+
+#[derive(Deserialize)]
+pub struct LinkInPath {
+    link_id: String,
+}
+
+/// `DELETE /news/category-configs/{link_id}`
+pub async fn remove_link(
+    Extension(engine): Extension<AEngine>,
+    Own(member): Own,
+    Path(LinkInPath { link_id }): Path<LinkInPath>,
+) -> Result<Response, Failure> {
+    unlink_category(&engine, &member, &link_id).await?;
+    Ok(Json(json!({ "success": true })).into_response())
 }
 
 fn subcategory_key(subcategory: &str) -> String {

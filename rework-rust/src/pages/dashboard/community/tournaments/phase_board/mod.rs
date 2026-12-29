@@ -3,7 +3,7 @@
 mod cards;
 mod pictures;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

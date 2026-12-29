@@ -18,7 +18,5 @@ entities_support.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true
 redis.workspace = true
 reqwest.workspace = true

@@ -7,11 +7,15 @@ use runique::prelude::*;
 
 use super::answers::{Activity, Annotation, Content, TrendDay};
 use crate::drawing::chart_card::{Card, ChartCard, written_number};
+use guild_analytics::{activity::activity_by_day, conversation::posted_content};
 use highlights::{Highlight, highlights, peak_of};
-use tools::writing::translated_texts::{decimal, number, percent, text, text_with};
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    writing::translated_texts::{decimal, number, percent, text, text_with},
+};
 
 pub use requests::{
-    Ask, read_annotations, read_legacy, read_legacy_as, read_legacy_of_bot, read_on_demand,
+    Ask, read_annotations, read_legacy, read_legacy_as, read_on_demand, read_whole_legacy,
 };
 
 /// The step of an hour needs a short period.
@@ -68,15 +72,29 @@ pub fn activity_card<'a>(
     }
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when the statistics can't be read.
 pub async fn load(ask: &Ask<'_>) -> Option<Overview> {
     let settings = ask.settings;
     let query = settings.query();
     let activity_path = format!("/analytics/activity?{query}");
     let content_path = format!("/analytics/content?{query}");
     let (activity, content, legacy, annotations) = tokio::join!(
-        ask.visit.ask_bot::<Activity>(&activity_path),
-        ask.visit.ask_bot::<Content>(&content_path),
+        read_answer::<Activity>(async {
+            activity_by_day::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&activity_path)?,
+            )
+            .await
+        }),
+        read_answer::<Content>(async {
+            posted_content::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&content_path)?,
+            )
+            .await
+        }),
         read_legacy(ask),
         read_annotations(ask),
     );

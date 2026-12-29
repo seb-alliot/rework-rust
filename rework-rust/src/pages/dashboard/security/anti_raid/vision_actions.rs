@@ -1,5 +1,5 @@
-//! What the buttons and the lists of Kotbo Vision write. The bot does it all: it
-//! keeps the images refused in its memory, to compare each one posted.
+//! What the buttons and the lists of Kotbo Vision write. The bot writes the
+//! lists and their images: it keeps them in its memory, to compare each one posted.
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -19,7 +19,9 @@ use dashboard_frame::visit::{
     server_choices,
 };
 use forms_settings_cards::{Kind, Setting, Written};
+use guild_raid_protection::content::vision::review_decisions;
 use page_settings_cards::read_sent;
+use tools::forms::htmx_forms::check_action;
 use tools::writing::translated_texts::{text, text_with};
 
 const TAB: &str = "vision";
@@ -43,18 +45,17 @@ pub async fn judge_image(
     request: Page,
 ) -> Result<Response, Failure> {
     let is_confirmed = sent_field(&request, "decision") == "confirm";
-    let path = format!("/vision/reviews/{}", id_in_path(&request, "review_id"));
-    let body = json!({ "decision": if is_confirmed { "confirm" } else { "dismiss" } });
-    let answered = tell_bot(&visit, &request, Method::POST, &path, &body).await;
-    let done = answered.map(|answer| {
-        let sanction = answer.get("sanction").and_then(Value::as_str);
-        match (is_confirmed, sanction) {
-            (false, _) => text("vis_image_dismissed"),
-            (true, Some(sanction)) if !sanction.is_empty() => {
-                text_with("vis_image_banned_sanctioned", &[("sanction", sanction)])
-            }
-            (true, _) => text("vis_image_banned"),
+    let review_id = request.get_path("review_id").unwrap_or_default();
+    let decided = match check_action(&request).await {
+        Ok(()) => review_decisions::decide(&engine, &visit.member, review_id, is_confirmed).await,
+        Err(why) => Err(why),
+    };
+    let done = decided.map(|decided| match (is_confirmed, &decided.sanction) {
+        (false, _) => text("vis_image_dismissed"),
+        (true, Some(sanction)) => {
+            text_with("vis_image_banned_sanctioned", &[("sanction", sanction)])
         }
+        (true, None) => text("vis_image_banned"),
     });
     answer(&engine, &visit, request, TAB, done).await
 }

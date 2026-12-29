@@ -106,6 +106,14 @@ impl Sections {
         self.0.get(key).is_some_and(|rights| !rights.can_view)
     }
 
+    /// Whether the member moderates in the section `key`: its rules say so, or it has
+    /// none and `usually` does.
+    pub fn may_moderate(&self, key: &str, usually: bool) -> bool {
+        self.0
+            .get(key)
+            .map_or(usually, |rights| rights.can_moderate)
+    }
+
     /// Whether the module `key` was turned off. One the server doesn't know
     /// wasn't.
     pub fn is_off(&self, key: &str) -> bool {

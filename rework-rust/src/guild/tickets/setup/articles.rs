@@ -1,5 +1,6 @@
 //! `/tickets/articles`: the knowledge base of the support. The staff posts an article with
 //! `/kb`, and the bot offers them to who is about to open a ticket.
+use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -9,7 +10,6 @@ use runique::{
     },
     translation::t,
 };
-use sea_orm::ActiveValue::Unchanged;
 
 use crate::{enter, formulaires::ArticleDetails};
 use base_database::db::now;

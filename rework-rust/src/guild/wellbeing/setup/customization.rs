@@ -2,21 +2,16 @@
 //! plans, its tags, its note templates and the columns of its board. Read from
 //! the database, they are checked again.
 //!
-//! `GET /wellbeing/customization/sources`: the cells of the network they can
-//! be copied from: names, never a case. The writes are in
+//! The cells they can be copied from are in `network_words`, the writes in
 //! `customization_changes`.
 use std::borrow::Cow;
 
 use runique::prelude::serde_json::{Map, Value};
 use runique::{prelude::*, translation::t};
 
-use crate::{Cell, cases::network_cases::sharing_cells};
-use base_discord::server_content::server;
 use base_security::crypto::{hex, random_bytes};
-use base_web::response::Failure;
 use base_writing::sent_values::cut_text;
 use entities_support::wellbeing_config as config;
-use guild_core::access::InGuild;
 
 /// The longest text of a template.
 const LONGEST_TEMPLATE: usize = 2000;
@@ -24,7 +19,7 @@ const LONGEST_STEP: usize = 200;
 
 /// The steps of a crisis until the cell writes its own, by the key of their
 /// text, and the hours each one may take.
-const FIRST_CRISIS_STEPS: [(&str, i64); 5] = [
+pub(super) const FIRST_CRISIS_STEPS: [(&str, i64); 5] = [
     ("api.wellbeing_crisis_contact", 2),
     ("api.wellbeing_crisis_resources", 2),
     ("api.wellbeing_crisis_management", 4),
@@ -32,13 +27,24 @@ const FIRST_CRISIS_STEPS: [(&str, i64); 5] = [
     ("api.wellbeing_crisis_review", 48),
 ];
 
+/// How many of each a cell wrote.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Counts {
+    categories: usize,
+    crisis_tasks: usize,
+    task_plans: usize,
+    tags: usize,
+    note_templates: usize,
+}
+
 /// Something the cell named, with what goes with it.
 #[derive(Serialize)]
 pub struct Labeled<'a, More = Nothing> {
     pub id: Cow<'a, str>,
     pub label: &'a str,
     #[serde(flatten)]
-    more: More,
+    pub(super) more: More,
 }
 
 #[derive(Serialize)]
@@ -48,7 +54,7 @@ pub struct Nothing {}
 #[serde(rename_all = "camelCase")]
 pub struct OfCategory<'a> {
     template: &'a str,
-    plan_id: Option<&'a str>,
+    pub(super) plan_id: Option<&'a str>,
 }
 
 #[derive(Serialize)]
@@ -72,8 +78,8 @@ pub struct OfNoteTemplate<'a> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Step<'a> {
-    label: Cow<'a, str>,
-    due_hours: i64,
+    pub(super) label: Cow<'a, str>,
+    pub(super) due_hours: i64,
 }
 
 #[derive(Serialize)]
@@ -107,6 +113,24 @@ impl<'a> Customization<'a> {
             task_plans: task_plans(read(|config| &config.task_plans)),
             tags: tags_of(config),
             note_templates: note_templates(read(|config| &config.note_templates)),
+        }
+    }
+}
+
+impl Customization<'_> {
+    /// The first steps of a crisis don't count: every cell has them.
+    pub fn counts(&self) -> Counts {
+        let own_steps = if self.crisis_default {
+            0
+        } else {
+            self.crisis_tasks.len()
+        };
+        Counts {
+            categories: self.categories.len(),
+            crisis_tasks: own_steps,
+            task_plans: self.task_plans.len(),
+            tags: self.tags.len(),
+            note_templates: self.note_templates.len(),
         }
     }
 }
@@ -258,62 +282,4 @@ fn is_id(id: &str) -> bool {
 /// For an entry saved without one.
 fn new_id() -> String {
     random_bytes::<4>().map_or_else(String::new, |bytes| hex(&bytes))
-}
-
-/// `GET /wellbeing/customization/sources`.
-pub async fn read_sources(
-    Extension(engine): Extension<AEngine>,
-    member: InGuild,
-) -> Result<Response, Failure> {
-    let cell = Cell::enter_as_team(&engine.db, member).await?;
-    let mut sources = Vec::new();
-    for config in sharing_cells(&engine.db, cell.guild_id()).await? {
-        if config.guild_id == cell.guild_id() {
-            continue;
-        }
-        let theirs = Customization::of(Some(&config));
-        // Its name only helps to choose.
-        let server = server::server(&config.guild_id).await.ok();
-        let name = server.as_deref().and_then(Option::as_ref);
-        let counts = Counts {
-            categories: theirs.categories.len(),
-            crisis_tasks: if theirs.crisis_default {
-                0
-            } else {
-                theirs.crisis_tasks.len()
-            },
-            task_plans: theirs.task_plans.len(),
-            tags: theirs.tags.len(),
-            note_templates: theirs.note_templates.len(),
-        };
-        sources.push(Source {
-            guild_name: name.map_or_else(|| config.guild_id.clone(), |server| server.name.clone()),
-            guild_id: config.guild_id,
-            counts,
-        });
-    }
-    Ok(Json(SourcesAnswer { sources }).into_response())
-}
-
-#[derive(Serialize)]
-struct SourcesAnswer {
-    sources: Vec<Source>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Source {
-    guild_name: String,
-    guild_id: String,
-    counts: Counts,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Counts {
-    categories: usize,
-    crisis_tasks: usize,
-    task_plans: usize,
-    tags: usize,
-    note_templates: usize,
 }

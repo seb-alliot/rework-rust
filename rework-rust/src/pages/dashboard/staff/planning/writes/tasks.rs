@@ -7,12 +7,12 @@ use runique::{
     },
 };
 
-use super::{Then, answer, clock_of, named, plan, planning_of, sent};
+use super::{Planned, Then, answer, clock_of, named, plan, planning_of, sent};
 use crate::clock::read_field;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::response::Failure;
 use dashboard_frame::{
     staff::answers::{answer_of_write, sent_form_and_values},
-    visit::member_visit::{OwnVisit, Visit},
+    visit::member_visit::Visit,
 };
 use forms_planning::{ItemFields, ItemMove, NewTask};
 use guild_staff::agenda::tasks;
@@ -24,23 +24,19 @@ use tools::{
 /// `POST /planning/new/task`, and `POST /planning/tasks` beside the planning.
 pub async fn add_task(
     Extension(engine): Extension<AEngine>,
-    OwnVisit(visit): OwnVisit,
+    visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     let form = sent!(NewTask, visit, request);
     let clock = clock_of(&engine, &visit).await?;
     let body = form.body(&|time| clock.instant(time));
-    plan(&engine, &visit, request, "tasks", vec![body]).await
+    plan(&engine, &visit, request, Planned::Task, vec![body]).await
 }
 
 /// Writes `body` in the task of the address.
 async fn change_task(visit: &Visit, request: &Page, body: Value) -> Result<Value, Failure> {
     let id = named(request, "item_id");
-    answer_of_write(async {
-        let task = path_with("task_id", &id)?;
-        tasks::change(visit.engine(), visit.member.clone(), task, JsonBody(body)).await
-    })
-    .await
+    Planned::Task.change(visit, &id, body).await
 }
 
 /// `POST /planning/tasks/{item_id}/status/{status}`.

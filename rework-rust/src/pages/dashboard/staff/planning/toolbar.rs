@@ -1,7 +1,7 @@
 //! The bar above the week: the period, what is shown and whose.
 use std::{borrow::Cow, collections::HashSet};
 
-use chrono::{Datelike, Months, TimeDelta};
+use runique::chrono::{Datelike, Months, TimeDelta};
 use runique::prelude::*;
 
 use super::{EVERYONE, REQUESTS, content::Planning};

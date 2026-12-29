@@ -1,7 +1,7 @@
 //! The sanctions of a period, who gave them and who received them, and the
 //! latest of the server.
+use runique::sea_orm::{ActiveEnum, DerivePartialModel};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{ActiveEnum, DerivePartialModel};
 use std::borrow::Cow;
 
 use super::{members::Faces, name_or_unknown, period::Period};

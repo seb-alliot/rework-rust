@@ -10,7 +10,7 @@ use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_wellbeing as wellbeing;
 use tools::{
-    answers::route_answers::read_answer,
+    answers::route_answers::{path_with, query_in, read_answer, read_answer_or_why},
     page::page_links::link_to,
     writing::translated_texts::{Texts, texts},
 };
@@ -18,7 +18,7 @@ use tools::{
 /// What `pages/dashboard/staff/wellbeing_profile.html` shows.
 #[derive(Serialize)]
 struct ProfilePart<'a> {
-    /// `None` when the bot didn't answer.
+    /// `None` when it couldn't be read.
     file: Option<PersonFile<'a>>,
     /// Where what is written about them goes.
     here: String,
@@ -26,8 +26,8 @@ struct ProfilePart<'a> {
     text: Texts,
 }
 
-/// The file of notes the script opens, read from the bot which writes the
-/// opening down. The viewer's own is never asked: the bot keeps it from them.
+/// The file of notes the script opens; its route writes the opening down. The
+/// viewer's own is never asked: it is kept from them.
 pub(super) async fn person_file(
     engine: &AEngine,
     visit: &Visit,
@@ -36,7 +36,6 @@ pub(super) async fn person_file(
 ) -> Result<Response, Failure> {
     let viewer = visit.member.session.user_id.as_str();
     let is_self = subject == viewer;
-    let path = format!("/wellbeing/profiles/{}", urlencoding::encode(subject));
     let subjects = [subject];
     let (zone, status, opened, named) = tokio::join!(
         visit.timezone(engine),
@@ -48,7 +47,12 @@ pub(super) async fn person_file(
             if is_self {
                 Ok(OpenedProfile { profile: None })
             } else {
-                visit.ask_bot_or_why::<OpenedProfile>(&path).await
+                let opened = read_answer_or_why::<OpenedProfile>(async {
+                    let person = path_with("subject_user_id", subject)?;
+                    let (engine, member) = (visit.engine(), visit.member.clone());
+                    wellbeing::people::person_file::read(engine, member, person).await
+                });
+                opened.await
             }
         },
         named_members::members(visit, &subjects),
@@ -75,7 +79,7 @@ pub(super) async fn person_file(
     let here = link_to(visit.guild_id(), PATH);
     let part = ProfilePart {
         file,
-        here: format!("{here}/profiles/{}", urlencoding::encode(subject)),
+        here: format!("{here}/profiles/{}", runique::urlencoding::encode(subject)),
         must_sign_in_again,
         text: texts(TEXTS),
     };
@@ -83,7 +87,7 @@ pub(super) async fn person_file(
 }
 
 /// Who a case may be given to: the cell, and the other cells of the network
-/// for a referent there. The bot tells it to who writes in the cases only.
+/// for a referent there. Told to who writes in the cases only.
 pub(super) async fn written_with(
     visit: &Visit,
     status: &Status,
@@ -94,17 +98,20 @@ pub(super) async fn written_with(
     }
     let pool = match opened.item.header.subject_user_id.as_deref() {
         Some(subject) => format!(
-            "/wellbeing/network/pool?subjectUserId={}",
-            urlencoding::encode(subject)
+            "/pool?subjectUserId={}",
+            runique::urlencoding::encode(subject)
         ),
-        None => "/wellbeing/network/pool".to_string(),
+        None => "/pool".to_string(),
     };
     tokio::join!(
         read_answer::<Team>(wellbeing::people::team::read(
             visit.engine(),
-            visit.member.clone(),
-            visit.request_to("/wellbeing/team")
+            visit.member.clone()
         )),
-        visit.ask_bot::<NetworkPool>(&pool),
+        read_answer::<NetworkPool>(async {
+            let (engine, member) = (visit.engine(), visit.member.clone());
+            let about = query_in(&pool)?;
+            wellbeing::cases::network_referents::read(engine, member, about).await
+        }),
     )
 }

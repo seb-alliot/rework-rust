@@ -46,8 +46,8 @@ const MAX_STEP_DELAY_MS = 120_000;
 export const MAX_MENU_PAGES = 25;
 export const MAX_THREAD_STEPS = 20;
 /** Bornes du délai d'inactivité avant suppression d'un thread d'accueil (1h → 30j) */
-export const MIN_INACTIVITY_DELETE_HOURS = 1;
-export const MAX_INACTIVITY_DELETE_HOURS = 720;
+const MIN_INACTIVITY_DELETE_HOURS = 1;
+const MAX_INACTIVITY_DELETE_HOURS = 720;
 /** Plafonds du balayage : la suppression de thread est fortement limitée côté Discord */
 const MAX_DELETIONS_PER_GUILD_PER_RUN = 25;
 const DELETION_SPACING_MS = 1_000;

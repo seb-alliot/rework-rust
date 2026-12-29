@@ -32,9 +32,12 @@ pub async fn latest(db: &ADb, guild_id: &str) -> Result<Vec<ListedLatest>, DbErr
         .limit(MAX)
         .all(db)
         .await?;
-    Ok(reports
-        .into_iter()
-        .map(|entry| ListedLatest {
+    Ok(reports.into_iter().map(ListedLatest::from).collect())
+}
+
+impl From<sanction_report::Model> for ListedLatest {
+    fn from(entry: sanction_report::Model) -> Self {
+        Self {
             id: entry.id,
             sanction_id: entry.sanction_id,
             staff_pseudo: entry.staff_pseudo,
@@ -50,8 +53,8 @@ pub async fn latest(db: &ADb, guild_id: &str) -> Result<Vec<ListedLatest>, DbErr
             created_by_user_id: entry.created_by_user_id,
             created_by_tag: entry.created_by_tag,
             created_at: iso_date(&entry.created_at),
-        })
-        .collect())
+        }
+    }
 }
 
 /// The links of a report a browser may open: the page shows them as they are.

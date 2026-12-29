@@ -1,29 +1,27 @@
 //! `POST /members/roles/{deed}`: a role given to the members picked (`add`), or taken from
-//! them (`remove`). The bot does it, and tells how many changed.
+//! them (`remove`).
 use runique::{
     http::request::Request as Page,
-    prelude::{serde_json::json, *},
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
 
 use super::PATH;
 use base_web::response::Failure;
 use dashboard_frame::{
-    staff::answers::{by_bot, named, sent_form_and_values},
+    staff::answers::{named, sent_form_and_values},
     visit::{member_visit::OwnVisit, opened_page::OpenedPage},
 };
-use guild_members::formulaires::BulkRole;
+use guild_members::{
+    formulaires::BulkRole,
+    staff_actions::bulk_roles::{self, Changed},
+};
 use tools::{
     forms::htmx_forms::{refused, saying_failed, with_failure_message},
     writing::translated_texts::text_with,
 };
-
-#[derive(Default, Deserialize)]
-#[serde(default)]
-struct Changed {
-    done: i64,
-    skipped: i64,
-    failed: i64,
-}
 
 pub(super) async fn change_role(
     OwnVisit(visit): OwnVisit,
@@ -32,8 +30,8 @@ pub(super) async fn change_role(
     let changed: Result<Changed, Failure> = async {
         let (_, mut body) = sent_form_and_values::<BulkRole>(&request).await?;
         body.insert("action".to_string(), json!(named(&request, "deed")));
-        let answer = by_bot(&visit, Method::POST, "/members/bulk-roles", body).await?;
-        Ok(serde_json::from_value(answer).unwrap_or_default())
+        let engine = visit.engine().0;
+        bulk_roles::change(&engine, &visit.member, &Value::Object(body)).await
     }
     .await;
     let changed = match changed {

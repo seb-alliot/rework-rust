@@ -1,11 +1,9 @@
 //! `/api/dashboard/guilds/{guild_id}/invitations`: the invite links of a server, who may no longer make any, and whom each one brought.
-//!
-//! Suspending an inviter and removing their links stay with the bot, which
-//! deletes the links on Discord.
+
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, translation::t};
-use sea_orm::TransactionTrait;
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::whole_row::whole_row;

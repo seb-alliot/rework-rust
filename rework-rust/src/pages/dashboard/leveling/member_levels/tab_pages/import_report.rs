@@ -1,4 +1,4 @@
-//! What an import counted, as the bot answers it then as the page says it.
+//! What an import counted, as its route answers it then as the page says it.
 use runique::prelude::*;
 
 use tools::writing::translated_texts::{number, text, text_with};
@@ -19,7 +19,7 @@ pub(super) struct Report {
     refused: Vec<Refused>,
 }
 
-/// `POST /leveling/import`, as the bot answers it.
+/// `POST /leveling/import`, as its route answers it.
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct Answer {
@@ -38,8 +38,8 @@ pub(super) struct Answer {
 #[derive(Default, Deserialize, Serialize)]
 #[serde(default)]
 struct Refused {
-    username: String,
-    display_name: String,
+    username: Option<String>,
+    display_name: Option<String>,
     reason: String,
 }
 

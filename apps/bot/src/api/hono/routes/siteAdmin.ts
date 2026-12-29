@@ -5,14 +5,12 @@ import type { SitePageKind } from '@prisma/client';
 import { SITE_MODULE_KEYS, siteModuleBotDependency, getSiteModuleSpec } from '@kotbo/shared';
 import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
-import { deleteVoteSite, listAdminVoteSites, regenerateVoteWebhookSecret, reorderVoteSites, saveVoteSite, SiteVoteError, topVoters } from '../../../services/site/siteVoteService.js';
+import { deleteVoteSite, regenerateVoteWebhookSecret, reorderVoteSites, saveVoteSite, SiteVoteError } from '../../../services/site/siteVoteService.js';
 import {
   deleteForumCategory,
   deleteForumPost,
   ForumError,
   importForumHistory,
-  listForumCategories,
-  listRecentForumPosts,
   reorderForumCategories,
   saveForumCategory,
   setForumTopicFlags,
@@ -20,8 +18,7 @@ import {
 import { publishWeeklySummary, syncAutoModulePages } from '../../../services/site/siteAutoService.js';
 import { getSiteByGuild } from '../../../services/site/siteService.js';
 import { requireAuth } from '../middleware/auth.js';
-import { getApiUrl, getDashboardUrl } from '../../shared.js';
-import { getMemberIdentities } from '../../../services/moderation/memberIdentityService.js';
+import { getDashboardUrl } from '../../shared.js';
 import { recordAdminAudit } from '../../../services/system/adminAuditService.js';
 import { getModuleStates } from '../../../services/core/moduleGate.js';
 import { canEditKind, resolveSiteRights, type SiteRights } from '../../../services/site/siteRights.js';
@@ -33,7 +30,6 @@ import {
   deleteSite,
   getAdminPage,
   getAdminSite,
-  listAdminPages,
   publishPage,
   reorderPages,
   restoreRevision,
@@ -52,9 +48,9 @@ import { flushCollabRoom, resetCollabRoom } from '../../../services/site/siteCol
 import { allowAgentAgain, getAgentLockStatus, interruptAgent, isSiteAgentLocked } from '../../../services/site/siteAgentLock.js';
 import { isPubliclyVisible } from '../../../services/site/blocks/discordBlocks.js';
 import { generateSiteVisuals } from '../../../services/site/siteVisuals.js';
-import { importStockImage, searchStockImages } from '../../../services/site/siteStockImages.js';
+import { importStockImage } from '../../../services/site/siteStockImages.js';
 import { rateLimit } from '../middleware/rateLimit.js';
-import { applyTemplate, deleteTemplate, keepTemplate, listGallery, publishTemplate, reportTemplate, undoTemplate } from '../../../services/site/siteTemplateGallery.js';
+import { applyTemplate, deleteTemplate, keepTemplate, publishTemplate, reportTemplate, undoTemplate } from '../../../services/site/siteTemplateGallery.js';
 
 /** Génération de visuels et banque d'images : coûteux (dessin) ou relayé chez un tiers. */
 const siteMediaRateLimiter = new Map<string, number[]>();
@@ -104,41 +100,6 @@ declare module 'hono' {
 
 export function createSiteAdminRouter(client: Client): OpenAPIHono {
   const app = new OpenAPIHono();
-
-  // ── Sites dont la personne est rédactrice (« Mon espace ») ────────────────
-  // Les rédacteurs désignés par rôle n'ont souvent pas accès au dashboard : ce
-  // point d'entrée leur liste les sections qu'ils peuvent écrire, serveur par serveur.
-  app.get('/api/site-editor/mine', requireAuth, async (c) => {
-    const userId = c.var.auth.userId;
-    const sites = await prisma.communitySite.findMany({
-      where: { suspendedAt: null, OR: [{ wikiEditorRoleIds: { isEmpty: false } }, { blogEditorRoleIds: { isEmpty: false } }] },
-      select: { id: true, guildId: true, slug: true, name: true, wikiEditorRoleIds: true, blogEditorRoleIds: true },
-      take: 500,
-    });
-    const result = [];
-    for (const site of sites) {
-      const guild = client.guilds.cache.get(site.guildId);
-      if (!guild) continue;
-      const member = guild.members.cache.get(userId) ?? (await guild.members.fetch(userId).catch(() => null));
-      if (!member) continue;
-      const roles = member.roles.cache;
-      const states = await getModuleStates(site.guildId);
-      const kinds: SitePageKind[] = [];
-      if (states.site_wiki !== false && site.wikiEditorRoleIds.some((id) => roles.has(id))) kinds.push('WIKI');
-      if (states.site_blog !== false && site.blogEditorRoleIds.some((id) => roles.has(id))) kinds.push('BLOG');
-      if (kinds.length === 0 || states.site === false) continue;
-      const pages = await listAdminPages(site.id, kinds);
-      result.push({
-        guildId: site.guildId,
-        guildName: guild.name,
-        guildIcon: guild.iconURL({ size: 64 }),
-        site: { slug: site.slug, name: site.name, url: `${getDashboardUrl().replace(/\/$/, '')}/s/${site.slug}` },
-        kinds,
-        pages,
-      });
-    }
-    return c.json({ sites: result });
-  });
 
   app.use('/api/site-admin/:guildId', requireAuth);
   app.use('/api/site-admin/:guildId/*', requireAuth);
@@ -405,14 +366,6 @@ export function createSiteAdminRouter(client: Client): OpenAPIHono {
     }
   });
 
-  app.get('/api/site-admin/:guildId/stock', async (c) => {
-    try {
-      return c.json({ images: await searchStockImages(c.req.query('q') ?? '', Number(c.req.query('page') ?? 1) || 1) });
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
   app.post('/api/site-admin/:guildId/stock/import', async (c) => {
     const current = await site(c);
     if (!current) return c.json({ error: 'site_missing' }, 404);
@@ -421,15 +374,6 @@ export function createSiteAdminRouter(client: Client): OpenAPIHono {
     const input = await body(c);
     try {
       return c.json({ asset: await importStockImage(current, typeof input.id === 'string' ? input.id : '', rights.userId) }, 201);
-    } catch (err) {
-      return fail(c, err);
-    }
-  });
-
-  // ── Galerie de modèles ────────────────────────────────────────────────────
-  app.get('/api/site-admin/:guildId/templates', async (c) => {
-    try {
-      return c.json({ templates: await listGallery(client, c.req.param('guildId'), { category: c.req.query('category'), q: c.req.query('q') }) });
     } catch (err) {
       return fail(c, err);
     }
@@ -514,18 +458,6 @@ export function createSiteAdminRouter(client: Client): OpenAPIHono {
     return c.json({ ok: true });
   });
 
-  // ── Votes : sites de classement, secrets de webhook, meilleurs votants ────
-  app.get('/api/site-admin/:guildId/votes', async (c) => {
-    if (!c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);
-    const guildId = c.req.param('guildId');
-    const [voteSites, top] = await Promise.all([listAdminVoteSites(guildId, getApiUrl()), topVoters(guildId, 10)]);
-    const identities = await getMemberIdentities(client, guildId, top.map((t) => t.userId));
-    return c.json({
-      voteSites,
-      topVoters: top.map((t) => ({ ...t, name: identities.get(t.userId)?.displayName ?? t.userId, avatarUrl: identities.get(t.userId)?.avatarUrl ?? null })),
-    });
-  });
-
   app.post('/api/site-admin/:guildId/votes', async (c) => {
     if (!c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);
     try {
@@ -601,22 +533,6 @@ export function createSiteAdminRouter(client: Client): OpenAPIHono {
 
   // ── Forum : catégories (site ou miroir Discord), modération ─────────────
   const canModerateForum = (rights: SiteRights) => rights.manage || rights.moderateComments;
-
-  app.get('/api/site-admin/:guildId/forum', async (c) => {
-    if (!canModerateForum(c.var.siteRights)) return c.json({ error: 'forbidden' }, 403);
-    const guildId = c.req.param('guildId');
-    const current = await site(c);
-    if (!current) return c.json({ error: 'site_missing' }, 404);
-    const guild = client.guilds.cache.get(guildId);
-    const me = guild?.members.me ?? null;
-    const forumChannels = guild
-      ? [...guild.channels.cache.values()]
-          .filter((ch) => ch.type === ChannelType.GuildForum)
-          .map((ch) => ({ id: ch.id, name: ch.name, botCanManage: Boolean(me && ch.permissionsFor(me)?.has([PermissionFlagsBits.ManageWebhooks, PermissionFlagsBits.ViewChannel])) }))
-      : [];
-    const [categories, recent] = await Promise.all([listForumCategories(current.id), listRecentForumPosts(guildId, 50)]);
-    return c.json({ categories, recent, forumChannels });
-  });
 
   app.post('/api/site-admin/:guildId/forum/categories', async (c) => {
     if (!c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);

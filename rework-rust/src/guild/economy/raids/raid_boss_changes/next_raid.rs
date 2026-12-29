@@ -15,8 +15,8 @@ const SCHEDULED: &str = "SCHEDULED";
 
 /// The boss the raid to come should have: the one the server chose, else the
 /// one already drawn, else another one drawn.
-async fn boss_to_come(
-    db: &ADb,
+pub(in crate::raids) async fn boss_to_come(
+    db: &impl ConnectionTrait,
     chosen: &config::Model,
     drawn: Option<&str>,
 ) -> Result<Option<Model>, DbErr> {

@@ -2,35 +2,25 @@
 //! held: two members saving at once come one after the other, and neither loses
 //! what the other did.
 //!
-//! Whether a pattern can be read is for the bot, whose engine runs it: the page asks
-//! it first. The rules of a draft are kept with it, and the bot checks their patterns
-//! once all of it is saved.
+//! The rules of a draft are kept with it: their patterns are checked once all of it is
+//! saved.
+use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
     translation::t,
 };
-use sea_orm::{DatabaseTransaction, TransactionTrait};
 use tokio::sync::OwnedMutexGuard;
 
-use super::{ActiveModel, Entity, Model, changed};
+use super::{
+    ActiveModel, Entity, Model, changed,
+    sent_configuration::{MOST_RULES, naming_rule, refused, unread_naming_rule},
+};
 use crate::threads::{
     thread_drafts::{self, HeldDraft, Making, is_draft},
     thread_rows,
 };
 use base_web::response::Failure;
-use base_writing::sent_values::cut_text;
 use guild_core::access::InGuild;
-
-const MOST_RULES: usize = 5;
-const LONGEST_VALUE: usize = 100;
-/// The rule that reads a pattern.
-pub const PATTERN: &str = "regex";
-/// The first one stands for what isn't known.
-const KINDS: [&str; 4] = ["template", "first_line", "embed_title", PATTERN];
-const WITHOUT_VALUE: [&str; 2] = ["first_line", "embed_title"];
 
 /// A configuration nobody else changes until it is saved. Dropped, it is let go as
 /// it was.
@@ -38,7 +28,7 @@ pub enum HeldConfig {
     Saved {
         transaction: DatabaseTransaction,
         config: Box<Model>,
-        /// The bot doesn't save it meanwhile.
+        /// Nobody saves it whole meanwhile.
         turn: OwnedMutexGuard<()>,
     },
     Draft(HeldDraft),
@@ -89,7 +79,7 @@ impl HeldConfig {
         rules: Vec<Value>,
     ) -> Result<Vec<Value>, Failure> {
         if rules.len() > MOST_RULES {
-            return Err(refused("dashboard.at_err_naming_rules_too_many"));
+            return Err(refused("naming_rules_too_many"));
         }
         let (transaction, config, _turn) = match self {
             Self::Saved {
@@ -102,7 +92,8 @@ impl HeldConfig {
                 return held.save().await.map(|draft| draft.rows);
             }
         };
-        let rules = rules.iter().map(checked).collect::<Result<Vec<_>, _>>()?;
+        let rules = rules.iter().map(naming_rule);
+        let rules = rules.collect::<Result<Vec<_>, _>>().map_err(refused)?;
         let before = rules_of(&config);
         if rules == before {
             return Ok(rules);
@@ -130,26 +121,7 @@ fn rules_of(config: &Model) -> Vec<Value> {
 /// apart once one of them changes.
 fn drafted(rule: &Value) -> Result<Value, Failure> {
     let id = rule["id"].as_str().map(str::to_string);
-    let mut rule = checked(rule)?;
+    let mut rule = unread_naming_rule(rule).map_err(refused)?;
     rule["id"] = id.unwrap_or_else(thread_drafts::new_id).into();
     Ok(rule)
-}
-
-/// `rule` with what its kind takes, and nothing else.
-fn checked(rule: &Value) -> Result<Value, Failure> {
-    let sent = rule["type"].as_str();
-    let kind = KINDS.into_iter().find(|kind| sent == Some(*kind));
-    let kind = kind.unwrap_or(KINDS[0]);
-    if WITHOUT_VALUE.contains(&kind) {
-        return Ok(json!({ "type": kind }));
-    }
-    let value = cut_text(rule["value"].as_str().unwrap_or_default(), LONGEST_VALUE);
-    if value.trim().is_empty() {
-        return Err(refused("dashboard.at_err_naming_rule_value_required"));
-    }
-    Ok(json!({ "type": kind, "value": value }))
-}
-
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
 }

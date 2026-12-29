@@ -53,11 +53,8 @@ const {
   getReputation,
   getReputationConfig,
   invalidateReputationConfigCache,
-  deleteReputationVote,
   recordVoteGains,
   adjustReputation,
-  resetMemberReputation,
-  resetGuildReputation,
   getMemberReputationSummary,
 } = await import('../../services/community/reputationService.js');
 
@@ -265,20 +262,6 @@ describe('réglages', () => {
 
 });
 
-describe('deleteReputationVote', () => {
-  test('ne supprime pas le vote d\'un autre serveur', async () => {
-    foundVote = null;
-    expect(await deleteReputationVote('g', 'v1')).toBeNull();
-    expect(mockDb.reputationVote.delete).not.toHaveBeenCalled();
-  });
-
-  test('supprime et rend le vote trouvé', async () => {
-    foundVote = { id: 'v1', guildId: 'g', receiverId: 'u2', giverId: 'u1' };
-    expect(await deleteReputationVote('g', 'v1')).toEqual(foundVote as never);
-    expect(mockDb.reputationVote.delete).toHaveBeenCalledTimes(1);
-  });
-});
-
 describe('recordVoteGains', () => {
   test('garde les gains versés sur le vote', async () => {
     await recordVoteGains('v1', { xp: 20, coins: 5 });
@@ -314,21 +297,6 @@ describe('adjustReputation', () => {
   test('retirer tout ce que le membre a reste permis', async () => {
     receivedTotal = 3;
     expect(await adjustReputation('g', 'staff', 'u2', -3, null)).toEqual({ success: true, before: 3, after: 0 });
-  });
-});
-
-describe('remises à zéro', () => {
-  test('un membre : seulement ce qu\'il a reçu', async () => {
-    deletedCount = 4;
-    expect(await resetMemberReputation('g', 'u2')).toBe(4);
-    expect(mockDb.reputationVote.deleteMany.mock.calls[0][0]).toEqual({ where: { guildId: 'g', receiverId: 'u2' } });
-  });
-
-  test('le serveur : tout, et rend les membres qui avaient des points', async () => {
-    deletedCount = 9;
-    receiverGroups = [{ receiverId: 'u1' }, { receiverId: 'u2' }];
-    expect(await resetGuildReputation('g')).toEqual({ count: 9, receiverIds: ['u1', 'u2'] });
-    expect(mockDb.reputationVote.deleteMany.mock.calls[0][0]).toEqual({ where: { guildId: 'g' } });
   });
 });
 

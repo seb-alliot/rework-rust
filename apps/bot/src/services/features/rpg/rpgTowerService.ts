@@ -20,8 +20,6 @@ import { RPG_BONUS_MAX_ENERGY_CAP, checkLevelUp, getOrCreateEconomyConfig, getOr
 import { loadAvailableSkills, loadEffectiveStats, seedDefaultMonsters } from '../combatService.js';
 import { getRpgClass } from './rpgClasses.js';
 import { MAX_HEALTH_PER_POINT } from './rpgProgressionService.js';
-import { nodesForClass } from './rpgSkillTree.js';
-import { TOWER_SIM_RUNS_MAX, simulateTowerRuns, type TowerSimResult } from './rpgTowerSim.js';
 import { listGuildMonsters } from './rpgBestiaryService.js';
 import { assertGuildTitle, grantTitle } from './rpgTitleService.js';
 import { assertFirstKillRole, grantRpgRewardRole } from './rpgFirstKillService.js';
@@ -246,8 +244,6 @@ function readFloors(guildId: string, updatedAt: Date): Promise<TowerLayout[]> {
     return Array.isArray(row.layouts) && row.layouts.length > 0 ? row.layouts : row.layout ? [row.layout] : [];
   });
 }
-
-
 
 /**
  * Réglages d'une partie selon son mode. Une ascension de la Tour de clan joue les étages de
@@ -1595,75 +1591,6 @@ export async function getTowerDeathMap(guildId: string, floors: readonly TowerLa
     (map[row.deathFloorKey] ??= {})[row.deathRoom] = row._count._all;
   }
   return map;
-}
-
-/**
- * Garde-fous de la simulation : elle ne touche pas la base, mais occupe le processeur du bot.
- * Une seule à la fois par serveur, un délai entre deux, et deux au plus sur tout le bot.
- */
-const SIM_COOLDOWN_MS = 30_000;
-const SIM_CONCURRENT_MAX = 2;
-const simRunning = new Set<string>();
-const simLastStart = new Map<string, number>();
-
-/**
- * Simulation d'équilibrage pour le dashboard : un joueur automatique de la classe donnée, aux
- * stats d'entrée sans héritage du RPG ni amélioration (comme l'ascension du jour), joue
- * `runs` ascensions sur la Tour telle qu'enregistrée. `skills` : il emporte toutes les
- * compétences de sa classe et de son arbre, ramenées à la Tour.
- */
-export async function simulateTower(guildId: string, input: { className?: unknown; runs?: unknown; skills?: unknown; heatMask?: unknown }): Promise<TowerSimResult> {
-  if (simRunning.has(guildId)) throw new TowerError('Une simulation est déjà en cours pour ce serveur.', 429);
-  const wait = (simLastStart.get(guildId) ?? 0) + SIM_COOLDOWN_MS - Date.now();
-  if (wait > 0) throw new TowerError(`Patientez ${Math.ceil(wait / 1000)} s avant une nouvelle simulation.`, 429);
-  if (simRunning.size >= SIM_CONCURRENT_MAX) throw new TowerError('Le bot fait déjà tourner des simulations : réessayez dans un instant.', 429);
-  simRunning.add(guildId);
-  simLastStart.set(guildId, Date.now());
-  try {
-    return await runSimulation(guildId, input);
-  } finally {
-    simRunning.delete(guildId);
-  }
-}
-
-async function runSimulation(guildId: string, input: { className?: unknown; runs?: unknown; skills?: unknown; heatMask?: unknown }): Promise<TowerSimResult> {
-  const rpgClass = getRpgClass(typeof input.className === 'string' ? input.className : null);
-  const [settings, foes] = await Promise.all([getTowerConfig(guildId), loadFoes(guildId)]);
-  const stats = computeTowerEntryStats({
-    mode: 'RESET',
-    inheritCapPercent: 0,
-    titleCapPercent: 0,
-    main: { attack: 0, defense: 0, speed: 0, maxHealth: 0 },
-    title: { attack: 0, defense: 0, speed: 0, maxHealth: 0, critPercent: 0 },
-    classModifiers: rpgClass?.modifiers ?? { attack: 1, defense: 1, speed: 1, maxHealth: 1 },
-    classPassive: rpgClass?.passive ?? {},
-  });
-  const rpgSkills = input.skills === true && rpgClass
-    ? [...rpgClass.skills, ...nodesForClass(rpgClass.id).flatMap((node) => (node.grantsSkill ? [node.grantsSkill] : []))]
-    : [];
-  const skills = rpgSkills.map((skill) => towerSkill({
-    id: skill.id,
-    name: skill.name,
-    emoji: skill.emoji,
-    cooldownTurns: skill.cooldownTurns,
-    effect: skill.effect,
-    tier: towerSkillTier(skill),
-  }));
-  const runs = Math.min(TOWER_SIM_RUNS_MAX, Math.max(1, Math.trunc(Number(input.runs) || 50)));
-  return simulateTowerRuns({
-    base: stats,
-    skills,
-    potions: STARTING_POTIONS,
-    rules: rulesOf(settings),
-    foes,
-    floors: settings.floors,
-    floorsAfter: settings.floorsAfter,
-    generatedFog: settings.generatedFog,
-    heat: heatsFromMask(Math.trunc(Number(input.heatMask) || 0)),
-    deathShardPercent: settings.deathShardPercent,
-    runs,
-    seed: newTowerSeed(),
-  });
 }
 
 // ─────────────────────────────────────────────────────────────

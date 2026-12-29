@@ -24,30 +24,54 @@ pub struct SentPage {
 
 /// The roles that replace one another, by their group.
 #[derive(Default)]
-struct Groups {
+pub struct Groups {
     /// The name of each as it was first written, and its roles.
     by_key: BTreeMap<String, (String, BTreeSet<String>)>,
     by_role: BTreeMap<String, String>,
 }
 
+/// Why a role can't be put in a group.
+pub enum GroupProblem {
+    Unnamed,
+    TooLong,
+    RoleInTwo,
+}
+
 impl Groups {
     /// Puts `role` in the group `name`. Gives the name the group has.
-    fn add(&mut self, name: &str, role: &str) -> Result<String, String> {
+    pub fn add(&mut self, name: &str, role: &str) -> Result<String, GroupProblem> {
+        let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
         if name.is_empty() {
-            return Err(field_error("exclusive_missing_group"));
+            return Err(GroupProblem::Unnamed);
         }
         if name.chars().count() > LONGEST_GROUP {
-            return Err(t("api.welcome_thread_group_too_long").into_owned());
+            return Err(GroupProblem::TooLong);
         }
         let key = name.to_lowercase();
         let known = self.by_role.entry(role.to_string());
         if *known.or_insert_with(|| key.clone()) != key {
-            return Err(t("api.welcome_thread_role_in_two_groups").into_owned());
+            return Err(GroupProblem::RoleInTwo);
         }
         let group = self.by_key.entry(key);
-        let (name, roles) = group.or_insert_with(|| (name.to_string(), BTreeSet::new()));
+        let (name, roles) = group.or_insert_with(|| (name, BTreeSet::new()));
         roles.insert(role.to_string());
         Ok(name.clone())
+    }
+
+    /// The name of a group with nothing to replace: it holds a single role.
+    pub fn with_one_role(self) -> Option<String> {
+        let mut groups = self.by_key.into_values();
+        groups
+            .find(|(_, roles)| roles.len() < 2)
+            .map(|(name, _)| name)
+    }
+}
+
+fn why_not_grouped(problem: GroupProblem) -> String {
+    match problem {
+        GroupProblem::Unnamed => field_error("exclusive_missing_group"),
+        GroupProblem::TooLong => t("api.welcome_thread_group_too_long").into_owned(),
+        GroupProblem::RoleInTwo => t("api.welcome_thread_role_in_two_groups").into_owned(),
     }
 }
 
@@ -80,8 +104,7 @@ pub(super) fn rows(
         page.row.order = Set(order);
         pages.push(page);
     }
-    let mut groups = groups.by_key.into_values();
-    if let Some((group, _)) = groups.find(|(_, roles)| roles.len() < 2) {
+    if let Some(group) = groups.with_one_role() {
         return Err(field_error("exclusive_min_roles").replace("{groupName}", &group));
     }
     Ok(pages)
@@ -126,8 +149,8 @@ fn page(
     }
     let group = match role {
         Some(role) if role_action == "EXCLUSIVE" => {
-            let name = part("roleGroup").split_whitespace().collect::<Vec<_>>();
-            Some(groups.add(&name.join(" "), role)?)
+            let group = groups.add(part("roleGroup"), role);
+            Some(group.map_err(why_not_grouped)?)
         }
         _ => None,
     };

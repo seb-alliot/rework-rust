@@ -2,7 +2,7 @@
 //! to the newcomers, then compared on who stays and who starts talking.
 mod results;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::answer::{Experiment, Experiments, Results, Variant};

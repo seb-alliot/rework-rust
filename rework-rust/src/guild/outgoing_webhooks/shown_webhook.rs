@@ -1,6 +1,6 @@
 //! What the dashboard reads of the webhooks, never with a secret.
 use runique::prelude::{serde_json::Value, *};
-use sea_orm::DerivePartialModel;
+use runique::sea_orm::DerivePartialModel;
 
 use super::{
     failure_texts,

@@ -9,23 +9,18 @@
  */
 import type { Client, GuildMember } from 'discord.js';
 import { kotboEventBus } from '@kotbo/core';
-import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
 import {
   adjustReputation,
-  deleteReputationVote,
   getReputationConfig,
   giveRep,
-  receivedTotal,
   recordVoteGains,
-  resetGuildReputation,
-  resetMemberReputation,
   type AdjustReputationResult,
   type GiveRepResult,
   type ReputationSettings,
 } from './reputationService.js';
 import { applyReputationGain, applyReputationLoss } from './reputationTierService.js';
-import { grantRepRewards, reclaimRepRewards } from './reputationRewards.js';
+import { grantRepRewards } from './reputationRewards.js';
 import { hasMemberGuards, repGuardRefusal, type RepGuardCode } from './reputationGuards.js';
 
 export interface RecordRepInput {
@@ -119,30 +114,6 @@ async function afterVote(client: Client, input: RecordRepInput, newTotal: number
   }
 }
 
-/**
- * Retire un vote, reprend ses gains et les rôles de palier que le receveur ne
- * remplit plus. `null` si le vote n'existe pas.
- */
-export async function revokeRep(client: Client, guildId: string, voteId: string) {
-  const vote = await deleteReputationVote(guildId, voteId);
-  if (!vote) return null;
-
-  await reclaimRepRewards(client, guildId, vote.receiverId, { xp: vote.xpGranted, coins: vote.coinsGranted }).catch((err) => {
-    logger.warn('Reputation', `Gains non repris après le retrait d'un vote pour ${vote.receiverId}`, err);
-  });
-
-  // Primaire : le vote vient d'être supprimé, un réplica pourrait encore le compter.
-  const total = await receivedTotal(guildId, vote.receiverId, prisma);
-  // Annuler un retrait du staff fait remonter le total : les paliers reviennent, sans annonce.
-  const tiers = vote.value < 0
-    ? applyReputationGain(client, guildId, vote.receiverId, total + vote.value, total, { announce: false })
-    : applyReputationLoss(client, guildId, vote.receiverId, total);
-  await tiers.catch((err) => {
-    logger.warn('Reputation', `Paliers non mis à jour après le retrait d'un vote pour ${vote.receiverId}`, err);
-  });
-  return vote;
-}
-
 export interface AdjustRepInput {
   guildId: string;
   staffId: string;
@@ -166,27 +137,3 @@ export async function adjustRep(client: Client, input: AdjustRepInput): Promise<
   return result;
 }
 
-/** Remet un membre à zéro et lui retire ses rôles de palier. Les gains déjà versés restent. */
-export async function resetMemberRep(client: Client, guildId: string, userId: string): Promise<number> {
-  const count = await resetMemberReputation(guildId, userId);
-  await applyReputationLoss(client, guildId, userId, 0).catch((err) => {
-    logger.warn('Reputation', `Paliers non retirés après la remise à zéro de ${userId}`, err);
-  });
-  return count;
-}
-
-/**
- * Remet le serveur à zéro. Les rôles de palier repartent en arrière-plan, un
- * membre après l'autre : la requête du dashboard n'attend pas Discord.
- */
-export async function resetGuildRep(client: Client, guildId: string): Promise<{ count: number; members: number }> {
-  const { count, receiverIds } = await resetGuildReputation(guildId);
-  void (async () => {
-    for (const userId of receiverIds) {
-      await applyReputationLoss(client, guildId, userId, 0).catch((err) => {
-        logger.warn('Reputation', `Paliers non retirés après la remise à zéro du serveur pour ${userId}`, err);
-      });
-    }
-  })();
-  return { count, members: receiverIds.length };
-}

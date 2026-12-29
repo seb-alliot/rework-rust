@@ -124,7 +124,7 @@ pub async fn load(
     let found = read_answer::<Page>(async {
         let path = format!(
             "/leveling/leaderboard?page={page}&search={}",
-            urlencoding::encode(search)
+            runique::urlencoding::encode(search)
         );
         leaderboard::read(visit.engine(), Own(visit.member.clone()), query_in(&path)?).await
     })
@@ -208,7 +208,10 @@ impl Found {
             if search.is_empty() {
                 format!("{address}?page={number}")
             } else {
-                format!("{address}?q={}&page={number}", urlencoding::encode(search))
+                format!(
+                    "{address}?q={}&page={number}",
+                    runique::urlencoding::encode(search)
+                )
             }
         };
         Self {

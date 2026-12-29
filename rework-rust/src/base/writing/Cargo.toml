@@ -12,5 +12,4 @@ doctest = false
 [dependencies]
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
 unicode-normalization.workspace = true

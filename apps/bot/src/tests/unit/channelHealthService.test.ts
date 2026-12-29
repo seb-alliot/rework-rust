@@ -121,8 +121,6 @@ mockerModule('../../services/core/moduleGate', { isModuleEnabled: mock(async () 
 const {
   analyzeGuildChannelHealth,
   runChannelHealthAnalysis,
-  restoreArchivedChannel,
-  applyHealthAlert,
 } = await import('../../services/analytics/channelHealthService.js');
 
 type FakeTextChannel = {
@@ -358,51 +356,6 @@ describe('restauration d\'un salon archivé', () => {
     ]);
   });
 
-  test('restaurer remet le salon à sa place, avec ses permissions d\'avant', async () => {
-    giveOriginalPlace(deadChannel);
-    stats = week(DEAD_CHANNEL_ID, 0, 0);
-    await runChannelHealthAnalysis(client);
-
-    const result = await restoreArchivedChannel(client, GUILD_ID, DEAD_CHANNEL_ID, 'staff-1');
-
-    expect(result).toBe('restored');
-    expect(deadChannel.edit).toHaveBeenCalledTimes(1);
-    expect(deadChannel.edit.mock.calls[0][0]).toMatchObject({
-      parent: GENERAL_CATEGORY_ID,
-      lockPermissions: false,
-      permissionOverwrites: [
-        { id: GUILD_ID, type: 0, allow: 0n, deny: 2048n },
-        { id: STAFF_ROLE_ID, type: 0, allow: 2048n, deny: 0n },
-      ],
-    });
-    expect(deadChannel.edit.mock.calls[0][0]).not.toHaveProperty('position');
-    expect(deadChannel.setPosition.mock.calls[0][0]).toBe(5);
-    expect(deadChannel.parentId).toBe(GENERAL_CATEGORY_ID);
-    expect(deadChannel.send).toHaveBeenCalledTimes(2);
-    expect(archives[0]).toMatchObject({ restoredBy: 'staff-1' });
-    expect(archives[0].restoredAt).toBeInstanceOf(Date);
-  });
-
-  test('si sa catégorie d\'origine a disparu, le salon revient hors catégorie', async () => {
-    stats = week(DEAD_CHANNEL_ID, 0, 0);
-    await runChannelHealthAnalysis(client);
-    channels.delete(GENERAL_CATEGORY_ID);
-
-    expect(await restoreArchivedChannel(client, GUILD_ID, DEAD_CHANNEL_ID, 'staff-1')).toBe('restored');
-    expect(deadChannel.edit.mock.calls[0][0]).toMatchObject({ parent: null });
-  });
-
-  test('un salon que Kotbo n\'a pas archivé, ou déjà restauré, ne se restaure pas', async () => {
-    expect(await restoreArchivedChannel(client, GUILD_ID, BUSY_CHANNEL_ID, 'staff-1')).toBe('not_found');
-
-    stats = week(DEAD_CHANNEL_ID, 0, 0);
-    await runChannelHealthAnalysis(client);
-    expect(await restoreArchivedChannel(client, '111111111111111111', DEAD_CHANNEL_ID, 'staff-1')).toBe('not_found');
-    expect(await restoreArchivedChannel(client, GUILD_ID, DEAD_CHANNEL_ID, 'staff-1')).toBe('restored');
-    expect(await restoreArchivedChannel(client, GUILD_ID, DEAD_CHANNEL_ID, 'staff-1')).toBe('not_found');
-    expect(deadChannel.edit).toHaveBeenCalledTimes(1);
-  });
-
   test('si Discord refuse le déplacement, le salon ne figure pas parmi les archivés', async () => {
     deadChannel.setParent.mockImplementationOnce(async () => {
       throw new Error('Missing Permissions');
@@ -412,15 +365,6 @@ describe('restauration d\'un salon archivé', () => {
     await runChannelHealthAnalysis(client);
 
     expect(deadChannel.parentId).toBe(GENERAL_CATEGORY_ID);
-    expect(archives).toHaveLength(0);
-  });
-
-  test('un salon supprimé depuis l\'archivage sort de la liste des archives', async () => {
-    stats = week(DEAD_CHANNEL_ID, 0, 0);
-    await runChannelHealthAnalysis(client);
-    channels.delete(DEAD_CHANNEL_ID);
-
-    expect(await restoreArchivedChannel(client, GUILD_ID, DEAD_CHANNEL_ID, 'staff-1')).toBe('channel_gone');
     expect(archives).toHaveLength(0);
   });
 
@@ -493,61 +437,3 @@ describe('récap hebdomadaire', () => {
   });
 });
 
-describe('appliquer une alerte', () => {
-  function pendingAlert(type: string, channelId: string): AlertRow {
-    const row: AlertRow = {
-      id: `alerte-${type}`,
-      guildId: GUILD_ID,
-      channelId,
-      type,
-      status: 'PENDING',
-      createdAt: new Date(T0),
-    };
-    alerts.push(row);
-    return row;
-  }
-
-  test('appliquer une suggestion d\'archivage archive le salon', async () => {
-    const alert = pendingAlert('ARCHIVE_SUGGESTED', DEAD_CHANNEL_ID);
-
-    expect(await applyHealthAlert(client, GUILD_ID, alert.id, 'staff-1')).toBe('applied');
-
-    expect(deadChannel.parentId).toBe(ARCHIVE_CATEGORY_ID);
-    expect(alert).toMatchObject({ status: 'APPLIED', resolvedBy: 'staff-1' });
-    expect(alert.resolvedAt).toBeInstanceOf(Date);
-  });
-
-  test('appliquer une suggestion de découpage crée le salon et le retient', async () => {
-    const alert = pendingAlert('SPLIT_SUGGESTED', BUSY_CHANNEL_ID);
-
-    expect(await applyHealthAlert(client, GUILD_ID, alert.id, 'staff-1')).toBe('applied');
-
-    expect(createdChannels).toHaveLength(1);
-    expect(alert).toMatchObject({ status: 'APPLIED', resultChannelId: '3000000000000001' });
-  });
-
-  test('si l\'action échoue, l\'alerte reste à traiter', async () => {
-    const alert = pendingAlert('ARCHIVE_SUGGESTED', DEAD_CHANNEL_ID);
-    channels.delete(DEAD_CHANNEL_ID);
-
-    expect(await applyHealthAlert(client, GUILD_ID, alert.id, 'staff-1')).toBe('failed');
-
-    expect(alert).toMatchObject({ status: 'PENDING', resolvedBy: null, resolvedAt: null });
-  });
-
-  test('une alerte déjà traitée ne relance pas l\'action', async () => {
-    const alert = pendingAlert('SPLIT_SUGGESTED', BUSY_CHANNEL_ID);
-
-    await applyHealthAlert(client, GUILD_ID, alert.id, 'staff-1');
-    expect(await applyHealthAlert(client, GUILD_ID, alert.id, 'staff-1')).toBe('not_pending');
-
-    expect(createdChannels).toHaveLength(1);
-  });
-
-  test('l\'alerte d\'un autre serveur est introuvable', async () => {
-    const alert = pendingAlert('ARCHIVE_SUGGESTED', DEAD_CHANNEL_ID);
-
-    expect(await applyHealthAlert(client, '111111111111111111', alert.id, 'staff-1')).toBe('not_found');
-    expect(deadChannel.parentId).toBe(GENERAL_CATEGORY_ID);
-  });
-});

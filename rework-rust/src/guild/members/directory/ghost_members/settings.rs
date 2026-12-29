@@ -1,6 +1,6 @@
 //! The settings of the count.
+use runique::sea_orm::ConnectionTrait;
 use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::ConnectionTrait;
 
 use super::{Doing, JOURNAL, enter};
 use crate::formulaires::GhostMembersSettings;
@@ -20,11 +20,11 @@ pub(super) struct Settings {
     pub(super) inactive_days: i32,
     pub(super) spectator_window_days: i32,
     pub(super) grace_period_days: i32,
-    protect_staff: bool,
-    protect_boosters: bool,
-    protected_role_ids: Vec<String>,
-    max_prune_batch: i32,
-    prune_reason: String,
+    pub(super) protect_staff: bool,
+    pub(super) protect_boosters: bool,
+    pub(super) protected_role_ids: Vec<String>,
+    pub(super) max_prune_batch: i32,
+    pub(super) prune_reason: String,
     pub(super) last_computed_at: Option<IsoDate>,
     /// When they were first and last saved.
     #[serde(flatten)]

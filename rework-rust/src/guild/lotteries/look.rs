@@ -40,11 +40,11 @@ fn button_text(value: Option<&Value>, longest: usize) -> Result<Option<&str>, ()
 #[derive(Serialize)]
 pub struct Button<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
-    label: Option<&'a str>,
+    pub(super) label: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    emoji: Option<&'a str>,
+    pub(super) emoji: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    style: Option<&'a str>,
+    pub(super) style: Option<&'a str>,
 }
 
 /// The look `look` gives to a button, `None` when it follows the usual one.
@@ -79,11 +79,11 @@ pub(super) fn button(look: Option<&Value>) -> Result<Option<Button<'_>>, ()> {
 #[serde(rename_all = "camelCase")]
 pub struct Appearance<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
-    embed_color: Option<String>,
+    pub(super) embed_color: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) image_url: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    mine_button: Option<Button<'a>>,
+    pub(super) mine_button: Option<Button<'a>>,
 }
 
 fn is_image_address(address: &str) -> bool {

@@ -9,6 +9,9 @@ use crate::formulaires::{MOST_OFFERS, MOST_PRIZES};
 use crate::look::{Button, button};
 use base_writing::sent_values::length;
 
+/// The kind of a prize the staff hands over itself.
+pub(super) const CUSTOM: &str = "CUSTOM";
+
 const TICKETS: RangeInclusive<f64> = 1.0..=100.0;
 const OFFER_COINS: RangeInclusive<f64> = 1.0..=1_000_000.0;
 const PRIZE_COINS: RangeInclusive<f64> = 1.0..=10_000_000.0;
@@ -67,7 +70,7 @@ pub struct Offer<'a> {
     #[serde(flatten)]
     pub(super) terms: Terms<'a>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    button: Option<Button<'a>>,
+    pub(super) button: Option<Button<'a>>,
 }
 
 fn terms(sent: &Value) -> Result<Terms<'_>, Wrong> {
@@ -129,6 +132,15 @@ pub(super) fn checked_offers(sent: &Value) -> Result<Vec<Offer<'_>>, Wrong> {
     Ok(offers)
 }
 
+/// Whether both sell the same, in the same order: only the look of the buttons differs.
+pub(super) fn sell_the_same(some: &[Offer<'_>], others: &[Offer<'_>]) -> bool {
+    some.len() == others.len()
+        && some
+            .iter()
+            .zip(others)
+            .all(|(one, other)| one.terms == other.terms)
+}
+
 /// The offers of a lottery; nothing when they can't be read.
 pub(super) fn offers(stored: &Value) -> Vec<Offer<'_>> {
     checked_offers(stored).unwrap_or_default()
@@ -171,6 +183,18 @@ fn read_prize(sent: &Value) -> Result<Prize<'_>, Wrong> {
         }
         _ => return Err("lot_bad_prize_kind"),
     })
+}
+
+impl Prize<'_> {
+    /// What it is, as it is kept beside each winner.
+    pub(super) fn kind(&self) -> &'static str {
+        match self {
+            Self::Coins { .. } => "COINS",
+            Self::Item { .. } => "ITEM",
+            Self::Role { .. } => "ROLE",
+            Self::Custom { .. } => CUSTOM,
+        }
+    }
 }
 
 /// A prize, `None` when it can't be read.

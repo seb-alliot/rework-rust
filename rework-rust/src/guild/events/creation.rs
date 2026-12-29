@@ -1,25 +1,20 @@
-//! `POST /events`: a new event, a draft until it is published. One that is
-//! shown among the Discord events from its creation belongs to the bot, which
-//! then takes the whole request.
-use runique::axum::{body::Body, http};
+//! `POST /events`: a new event, a draft until it is published. One can be shown among
+//! the Discord events from its creation.
 use runique::prelude::serde_json::{Map, Value, json};
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
-use sea_orm::ActiveValue;
+use runique::sea_orm::ActiveValue;
+use runique::{prelude::*, utils::aliases::ADb};
 
-use super::{EVENTS, seasonal_settings};
-use base_bot::{
-    relay::forward_to_bot,
-    told::live_updates::{self, tell_pages},
+use super::{
+    EVENTS, bad_request, event_not_found, on_discord::planned_event, seasonal_settings, tell_change,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::{db::short_id, whole_row::whole_row};
 use base_discord::server_content::channels;
 use base_web::{
-    request::json_and_request,
+    request::JsonBody,
     response::{Failure, refused_by_rule},
 };
 use base_writing::sent_values::{date_in, is_truthy, text};
-use entities_community_life::event::{ActiveModel, EventType, Model};
+use entities_community_life::event::{ActiveModel, Entity, EventType, Model};
 use entities_questionnaires::custom_form as form;
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 
@@ -32,27 +27,19 @@ const KEPT_SETTINGS: [&str; 5] = [
     "reminderMinutes",
 ];
 
-fn bad_request(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(key))
-}
-
 pub async fn create(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
-    request: http::Request<Body>,
+    JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     Sections::of(db, &member, EVENTS).await?;
-    let (sent, request) = match json_and_request(request).await {
-        Ok(read) => read,
-        Err(refusal) => return Ok(refusal),
-    };
     if text(sent.get("title")).is_empty() {
         return Err(bad_request("api.event_title_missing"));
     }
     check_channels(guild_id, &sent).await?;
     let kind = kind_in(&sent)?;
-    let is_announced = matches!(kind, EventType::Custom | EventType::Tournament);
+    let is_announced = planned_event::is_announced(&kind);
     let data_id = data_server(db, guild_id).await;
     let row = ActiveModel {
         id: Set(short_id()),
@@ -63,10 +50,12 @@ pub async fn create(
     check_form(db, &data_id, &row).await?;
 
     let is_sent = |name: &str| sent.get(name).is_some_and(is_truthy);
+    let mut event = add(&engine, guild_id, row).await?;
     if is_announced && is_sent("createDiscordEvent") && is_sent("startTime") {
-        return Ok(forward_to_bot(request).await);
+        planned_event::follow(db, guild_id, &event.id, true).await?;
+        let planned = search!(Entity => Id eq event.id.as_str()).first(db).await?;
+        event = planned.ok_or_else(event_not_found)?;
     }
-    let event = add(&engine, guild_id, row).await?;
     let answer = json!({ "event": whole_row(&event) });
     Ok((StatusCode::CREATED, Json(answer)).into_response())
 }
@@ -93,13 +82,12 @@ pub async fn add_draft(
 
 async fn add(engine: &AEngine, guild_id: &str, row: ActiveModel) -> Result<Model, Failure> {
     let event = row.insert(&engine.db).await.map_err(refused_by_rule)?;
-    forget_server_at_once(engine, guild_id).await;
-    tell_pages(guild_id, live_updates::EVENTS);
+    tell_change(engine, guild_id).await;
     Ok(event)
 }
 
 /// Refuses a channel of another server.
-async fn check_channels(guild_id: &str, sent: &Value) -> Result<(), Failure> {
+pub(crate) async fn check_channels(guild_id: &str, sent: &Value) -> Result<(), Failure> {
     for name in ["channelId", "announcementChannelId"] {
         let id = sent.get(name).and_then(Value::as_str);
         if let Some(id) = id.filter(|id| !id.is_empty())
@@ -112,7 +100,7 @@ async fn check_channels(guild_id: &str, sent: &Value) -> Result<(), Failure> {
 }
 
 /// Refuses a form of another server: its questions would show here.
-async fn check_form(db: &ADb, data_id: &str, row: &ActiveModel) -> Result<(), Failure> {
+pub(crate) async fn check_form(db: &ADb, data_id: &str, row: &ActiveModel) -> Result<(), Failure> {
     let ActiveValue::Set(Some(form_id)) = &row.form_id else {
         return Ok(());
     };

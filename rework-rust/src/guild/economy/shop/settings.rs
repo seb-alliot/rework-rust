@@ -2,7 +2,7 @@
 //! where its orders go, and the look of its page on the web.
 use runique::prelude::Serialize;
 use runique::prelude::*;
-use sea_orm::TransactionTrait;
+use runique::sea_orm::TransactionTrait;
 
 use super::enter;
 use crate::{answer_of, formulaires::ShopSettings};

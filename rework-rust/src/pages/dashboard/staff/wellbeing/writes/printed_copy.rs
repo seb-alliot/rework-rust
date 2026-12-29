@@ -1,8 +1,5 @@
 //! The copy of a case to print.
-use runique::{
-    http::request::Request as Page,
-    prelude::{serde_json::Map, *},
-};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::here;
 use crate::{
@@ -12,12 +9,13 @@ use crate::{
 };
 use base_web::response::Failure;
 use dashboard_frame::{
-    staff::answers::{by_bot, encoded},
+    staff::answers::{answer_of_write, named},
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
+use guild_core::access::Own;
 use guild_wellbeing as wellbeing;
 use tools::{
-    answers::route_answers::read_answer,
+    answers::route_answers::{path_with, read_answer},
     forms::htmx_forms::{check_action, refused, telling_script},
     writing::translated_texts::text,
 };
@@ -47,8 +45,12 @@ pub async fn print_case(
 }
 
 async fn export(visit: &Visit, request: &Page) -> Result<Export, Failure> {
-    let path = format!("/wellbeing/cases/{}/export", encoded(request, "case_id"));
-    let answer = by_bot(visit, Method::POST, &path, Map::new()).await?;
+    let answer = answer_of_write(async {
+        let case = path_with("case_id", &named(request, "case_id"))?;
+        let (engine, member) = (visit.engine(), Own(visit.member.clone()));
+        wellbeing::cases::printing::export(engine, member, case).await
+    })
+    .await?;
     serde_json::from_value(answer).map_err(|_| unread())
 }
 

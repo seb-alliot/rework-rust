@@ -1,12 +1,12 @@
 //! The copy of a case to print: each page carries the name of who printed it and when.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::labels;
 use crate::saved::{Attachment, CaseHeader, CaseItem, Customization, Note, Task};
 use tools::writing::translated_texts::{Texts, date_and_time, day, labeled, text_with, texts};
 
-/// `/wellbeing/cases/{id}/export`: the bot writes the printing in the history.
+/// `/wellbeing/cases/{id}/export`: the printing is written in the history.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Export {

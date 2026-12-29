@@ -1,9 +1,9 @@
 //! The climate of a member's messages as Aegis measured it: how toxic, and
 //! which emotions. Everything is read from the daily counters, never from the
 //! messages themselves.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
+use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::DerivePartialModel;
 
 use super::{day_key, rounded, to_tenth};
 use base_database::db::now;

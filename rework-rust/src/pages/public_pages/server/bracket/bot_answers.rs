@@ -1,4 +1,4 @@
-//! What the bot answers about a tournament.
+//! What the rule of the tournaments answers.
 use runique::prelude::*;
 
 use page_tournaments::answer::{Board, Draw, Phase, Status};

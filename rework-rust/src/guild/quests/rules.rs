@@ -23,35 +23,35 @@ const MOST_ROLE_HOURS: i32 = 24 * 365;
 /// What an action must be to count. An empty field asks for nothing.
 #[derive(Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Conditions {
+pub struct Conditions {
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    channel_ids: Vec<String>,
+    pub channel_ids: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    exclude_channel_ids: Vec<String>,
+    pub exclude_channel_ids: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    category_ids: Vec<String>,
+    pub category_ids: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    role_ids: Vec<String>,
+    pub role_ids: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    exclude_role_ids: Vec<String>,
+    pub exclude_role_ids: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    min_length: Option<i32>,
+    pub min_length: Option<i32>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    keywords: Vec<String>,
+    pub keywords: Vec<String>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
-    require_attachment: bool,
+    pub require_attachment: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
-    require_link: bool,
+    pub require_link: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
-    require_mention: bool,
+    pub require_mention: bool,
     /// From 0 for Sunday to 6.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    weekdays: Vec<i32>,
+    pub weekdays: Vec<i32>,
     /// Both or neither; the hours may go past midnight.
     #[serde(skip_serializing_if = "Option::is_none")]
-    hour_from: Option<i32>,
+    pub hour_from: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    hour_to: Option<i32>,
+    pub hour_to: Option<i32>,
 }
 
 #[derive(Serialize)]
@@ -60,7 +60,7 @@ struct Conditions {
     rename_all = "SCREAMING_SNAKE_CASE",
     rename_all_fields = "camelCase"
 )]
-enum Reward {
+pub enum Reward {
     LevelXp {
         amount: i32,
     },
@@ -85,9 +85,15 @@ enum Reward {
 
 /// The conditions to store; `None` when every action counts.
 pub fn conditions(sent: &Value) -> Option<Value> {
-    if !sent.is_object() {
+    let conditions = read_conditions(sent);
+    if conditions == Conditions::default() {
         return None;
     }
+    serde_json::to_value(conditions).ok()
+}
+
+/// The conditions as they are followed; none for what isn't one.
+pub fn read_conditions(sent: &Value) -> Conditions {
     let field = |name: &str| sent.get(name);
     let asks = |name: &str| field(name) == Some(&Value::Bool(true));
 
@@ -99,7 +105,7 @@ pub fn conditions(sent: &Value) -> Option<Value> {
     let hours = at_least(field("hourFrom"), 0..=23)
         .zip(at_least(field("hourTo"), 0..=23))
         .filter(|(from, to)| from != to);
-    let conditions = Conditions {
+    Conditions {
         channel_ids: ids(field("channelIds")),
         exclude_channel_ids: ids(field("excludeChannelIds")),
         category_ids: ids(field("categoryIds")),
@@ -113,26 +119,23 @@ pub fn conditions(sent: &Value) -> Option<Value> {
         weekdays,
         hour_from: hours.map(|(from, _)| from),
         hour_to: hours.map(|(_, to)| to),
-    };
-    if conditions == Conditions::default() {
-        return None;
     }
-    serde_json::to_value(conditions).ok()
 }
 
 /// The rewards to store, without the unknown or incomplete ones; `None` when
 /// none is left.
 pub fn rewards(sent: &Value) -> Option<Value> {
-    let rewards: Vec<Reward> = sent
-        .as_array()?
-        .iter()
-        .take(MOST_REWARDS)
-        .filter_map(reward)
-        .collect();
+    let rewards = read_rewards(sent);
     if rewards.is_empty() {
         return None;
     }
     serde_json::to_value(rewards).ok()
+}
+
+/// The rewards as they are given.
+pub fn read_rewards(sent: &Value) -> Vec<Reward> {
+    let sent = sent.as_array().into_iter().flatten();
+    sent.take(MOST_REWARDS).filter_map(reward).collect()
 }
 
 fn reward(sent: &Value) -> Option<Reward> {

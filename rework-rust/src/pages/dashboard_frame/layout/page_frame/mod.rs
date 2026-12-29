@@ -4,7 +4,7 @@ mod bot_answers;
 mod page_texts;
 mod servers;
 
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::{serde_json, *};
 
 use crate::layout::{

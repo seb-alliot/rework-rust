@@ -2,13 +2,15 @@
 //! again as `normalizeConditions` of the bot's `giveawayConditions.ts` does.
 //! A condition that can't be used is left out rather than failing at the
 //! click.
+use std::borrow::Cow;
+
 use runique::prelude::{Serialize, serde_json::Value};
 
 use base_writing::sent_values::length;
 
 const MOST_CONDITIONS: usize = 15;
 const MOST_ROLES: usize = 25;
-const LONGEST_TEXT: usize = 64;
+pub(crate) const LONGEST_TEXT: usize = 64;
 const PERIODS: [&str; 4] = ["total", "7d", "30d", "since_start"];
 
 /// 15 to 25 digits.
@@ -40,30 +42,30 @@ fn whole_in(sent: Option<&Value>, highest: f64) -> Option<i64> {
 }
 
 /// A condition, with only the settings its kind has.
-#[derive(Default, Serialize)]
+#[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EntryCondition<'a> {
     #[serde(rename = "type")]
-    kind: &'a str,
+    pub(crate) kind: &'a str,
     /// The same group: one of its conditions is enough.
     #[serde(skip_serializing_if = "Option::is_none")]
-    group: Option<&'a str>,
+    pub(crate) group: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    role_ids: Option<Vec<&'a str>>,
+    pub(crate) role_ids: Option<Vec<&'a str>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    days: Option<i64>,
+    pub(crate) days: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    mode: Option<&'a str>,
+    pub(crate) mode: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    text: Option<&'a str>,
+    pub(crate) text: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    min: Option<i64>,
+    pub(crate) min: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    period: Option<&'a str>,
+    pub(crate) period: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    guild_id: Option<&'a str>,
+    pub(crate) guild_id: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    guild_name: Option<&'a str>,
+    pub(crate) guild_name: Option<Cow<'a, str>>,
 }
 
 fn usable_condition(sent: &Value) -> Option<EntryCondition<'_>> {
@@ -94,7 +96,7 @@ fn usable_condition(sent: &Value) -> Option<EntryCondition<'_>> {
         "in_guild" => {
             let guild_id = of("guildId")?.as_str().filter(|id| is_identifier(id))?;
             kept.guild_id = Some(guild_id);
-            kept.guild_name = text_in(of("guildName"));
+            kept.guild_name = text_in(of("guildName")).map(Cow::Borrowed);
         }
         _ => return None,
     }

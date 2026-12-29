@@ -4,15 +4,23 @@ pub mod call_rights;
 pub mod calls;
 pub mod date_polls;
 pub mod meetings;
+pub mod new_date_poll;
+pub mod new_poll;
+pub mod planned_calls;
+pub mod planned_meetings;
 pub mod polls;
 pub mod tasks;
 
 use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::refused;
+use base_database::db::read_column;
+use base_scheduling::time_zones::zone_of;
 use base_web::response::Failure;
+use entities_servers::guild;
 use entities_team::staff_member;
 use guild_core::{access::InGuild, network::data_server};
+use runique::chrono_tz::Tz;
 
 /// Refuses who isn't in the staff: any role of the dashboard comes this far.
 /// Gives the server whose data is used.
@@ -29,4 +37,11 @@ async fn staff_only(db: &ADb, member: &InGuild) -> Result<String, Failure> {
         return Err(refused(StatusCode::FORBIDDEN, "api.staff_only"));
     }
     Ok(data_id)
+}
+
+/// The time zone the server reads its hours in.
+async fn clock_of_server(db: &ADb, guild_id: &str) -> Result<Tz, DbErr> {
+    let of_server = (guild::Column::Id, guild_id);
+    let zone = read_column::<guild::Entity, String>(db, guild::Column::Timezone, of_server).await?;
+    Ok(zone_of(zone.as_deref()))
 }

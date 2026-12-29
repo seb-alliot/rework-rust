@@ -1,6 +1,6 @@
 //! The address of the planning: the view, the day, what is shown. Everything on
 //! the page is a link to it with one thing changed.
-use chrono::NaiveDate;
+use runique::chrono::NaiveDate;
 use runique::prelude::*;
 
 use super::clock::read_day;
@@ -211,7 +211,7 @@ impl<'a> Address<'a> {
             address.push(mark);
             address.push_str(name);
             address.push('=');
-            address.push_str(&urlencoding::encode(value));
+            address.push_str(&runique::urlencoding::encode(value));
             mark = '&';
         }
         address

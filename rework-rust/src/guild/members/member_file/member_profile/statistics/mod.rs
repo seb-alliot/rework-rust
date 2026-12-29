@@ -10,7 +10,7 @@ mod ranking;
 mod risk;
 mod social;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{prelude::*, utils::aliases::ADb};
 
 use super::{Servers, linked_accounts};

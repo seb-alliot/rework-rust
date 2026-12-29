@@ -1,6 +1,5 @@
 //! `/date-polls`: the times the staff is asked about before a meeting or a
-//! call. Reading, voting and deleting; a new one tells who is invited, and
-//! closing it plans the meeting or the call: both stay with the bot.
+//! call. Reading, voting and deleting.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
@@ -16,11 +15,11 @@ use guild_core::access::{InGuild, Own};
 
 /// The older ones are no longer shown.
 const MOST_SHOWN: u64 = 30;
-const OPEN: &str = "OPEN";
+pub(super) const OPEN: &str = "OPEN";
 
 #[derive(Deserialize)]
 pub struct DatePollInPath {
-    poll_id: String,
+    pub poll_id: String,
 }
 
 #[derive(Serialize)]
@@ -107,6 +106,11 @@ fn shown(poll: poll::Model, votes: Vec<vote::Model>) -> ShownDatePoll {
         invitee_ids: poll.invitee_ids.unwrap_or_default(),
         status: poll.status,
     }
+}
+
+/// A poll nobody answered yet, as it was just written.
+pub(super) fn row_of(poll: poll::Model) -> ShownDatePoll {
+    shown(poll, Vec::new())
 }
 
 /// `GET /date-polls`: the latest first, for the staff.

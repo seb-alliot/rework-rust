@@ -1,5 +1,5 @@
 //! Scoring the last full day again.
-use chrono::NaiveDate;
+use runique::chrono::NaiveDate;
 use runique::{
     prelude::{serde_json::json, *},
     utils::aliases::ADb,

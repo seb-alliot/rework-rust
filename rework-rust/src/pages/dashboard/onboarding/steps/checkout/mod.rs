@@ -1,6 +1,5 @@
 //! The last screen: what was set up, then the plan that opens the rest, a code, or the
-//! way to the dashboard. The bot says what it sells and to whom the trial is open;
-//! `steps/checkout.js` shows what the member answered.
+//! way to the dashboard; `steps/checkout.js` shows what the member answered.
 mod offer;
 
 use runique::prelude::*;
@@ -15,9 +14,11 @@ use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use forms_billing::PlanCheckout;
 use forms_server_settings::SetupCode;
+use guild_billing::status;
 use guild_onboarding as saved_setup;
 use page_billing::Status;
 use tools::{
+    answers::route_answers::read_answer,
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -162,7 +163,7 @@ struct Notice {
 
 pub async fn show_checkout(engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
     let (billing, is_free_to_end) = tokio::join!(
-        visit.ask_bot::<Status>(BILLING),
+        read_answer::<Status>(status::read_for(engine, &visit.member)),
         saved_setup::is_free_to_end(&engine.db, visit.guild_id()),
     );
     let is_free_to_end = is_free_to_end?;

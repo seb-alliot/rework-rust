@@ -60,11 +60,6 @@ export async function notifySiteMember(_client: Client, guildId: string, userId:
 
 // ─── Tickets ouverts depuis le site ─────────────────────────────────────────
 
-export async function linkSiteTicket(guildId: string, userId: string, ticketId: string): Promise<void> {
-  await prisma.siteTicketLink.upsert({ where: { ticketId }, create: { ticketId, guildId, userId }, update: {} });
-  await cache.delete(`guild:${guildId}:site-ticket-channels`);
-}
-
 /** Salons (et fils) des tickets encore ouverts nés sur le site, par serveur. */
 async function siteTicketChannels(guildId: string): Promise<string[]> {
   return cache.wrap(`guild:${guildId}:site-ticket-channels`, 120, async () => {

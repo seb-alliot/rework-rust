@@ -5,7 +5,7 @@
 //! rather than misread.
 use std::collections::BTreeSet;
 
-use chrono::{DateTime, Datelike, Local, TimeDelta, TimeZone, Timelike};
+use runique::chrono::{DateTime, Datelike, Local, TimeDelta, TimeZone, Timelike};
 use runique::prelude::NaiveDateTime;
 
 /// The least and the most of each field. Sunday is 0 and 7.

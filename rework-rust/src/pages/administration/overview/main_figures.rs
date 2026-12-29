@@ -23,7 +23,7 @@ pub(super) fn tiles(answers: &Answers) -> Vec<Tile> {
         |of: fn(&Sample) -> f64| charts::spark(&samples.iter().map(of).collect::<Vec<_>>());
     let or_nothing = |value: Option<String>| value.unwrap_or_else(|| NOTHING.to_string());
 
-    let since = Utc::now() - chrono::TimeDelta::days(DAYS_OF_A_WEEK);
+    let since = Utc::now() - runique::chrono::TimeDelta::days(DAYS_OF_A_WEEK);
     let new = answers
         .servers
         .iter()

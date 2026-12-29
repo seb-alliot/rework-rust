@@ -1,9 +1,6 @@
 //! `POST /dashboard/{guild_id}/fun/settings`: the channels and the rules of the
 //! games, saved by `guild::fun::settings_changes::save`.
-use runique::prelude::{
-    serde_json::{Map, Value, json},
-    *,
-};
+use runique::prelude::*;
 
 use entities_servers::guild;
 use form_shared::{leave_labels_to_page, sent_in_camel_case, settings_parts::toggle};
@@ -28,32 +25,10 @@ impl FunSettings {
     /// Between two confessions of a member, in seconds: a day.
     pub const LONGEST_WAIT: i32 = 86_400;
 
-    /// The channel of the emoji riddles, `None` for none.
-    pub fn riddles_in(&self) -> Option<String> {
-        self.cleaned("fun_emoji_riddle_channel_id")
-    }
-
     /// Whether the number to guess has a channel.
     pub fn has_number_to_guess(&self) -> bool {
         self.cleaned::<String>("fun_guess_number_channel_id")
             .is_some()
-    }
-
-    /// What the bot is sent, when it is the one that saves.
-    pub fn for_bot(&self) -> Value {
-        let columns = Self::fields().unwrap_or_default().iter();
-        let sent: Map<String, Value> = columns
-            .filter_map(|column| {
-                let name = self.forms().fields().get(*column)?.name().to_string();
-                let value = match *column {
-                    WAIT => json!(self.cleaned::<i32>(column)),
-                    PUNITIVE => json!(self.cleaned::<bool>(column).unwrap_or_default()),
-                    _ => json!(self.cleaned::<String>(column)),
-                };
-                Some((name, value))
-            })
-            .collect();
-        Value::Object(sent)
     }
 }
 

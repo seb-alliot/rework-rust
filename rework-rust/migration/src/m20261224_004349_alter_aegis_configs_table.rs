@@ -11,7 +11,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("aegis_configs"))
-                    .add_column(ColumnDef::new(Alias::new("analyzedUntil")).date_time().null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("analyzedUntil"))
+                            .date_time()
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -29,7 +33,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("aegis_configs"))
-                    .add_column(ColumnDef::new(Alias::new("analyzeToxicity")).boolean().not_null().default(true))
+                    .add_column(
+                        ColumnDef::new(Alias::new("analyzeToxicity"))
+                            .boolean()
+                            .not_null()
+                            .default(true),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -38,7 +47,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("aegis_configs"))
-                    .add_column(ColumnDef::new(Alias::new("analyzeEmotions")).boolean().not_null().default(true))
+                    .add_column(
+                        ColumnDef::new(Alias::new("analyzeEmotions"))
+                            .boolean()
+                            .not_null()
+                            .default(true),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -47,7 +61,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("aegis_configs"))
-                    .add_column(ColumnDef::new(Alias::new("analyzeTopics")).boolean().not_null().default(true))
+                    .add_column(
+                        ColumnDef::new(Alias::new("analyzeTopics"))
+                            .boolean()
+                            .not_null()
+                            .default(true),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -55,15 +74,20 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_column(manager, "aegis_configs", "analyzeTopics").await?;
+        runique_cli::migration::runtime::drop_column(manager, "aegis_configs", "analyzeTopics")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "aegis_configs", "analyzeEmotions").await?;
+        runique_cli::migration::runtime::drop_column(manager, "aegis_configs", "analyzeEmotions")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "aegis_configs", "analyzeToxicity").await?;
+        runique_cli::migration::runtime::drop_column(manager, "aegis_configs", "analyzeToxicity")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "aegis_configs", "historySync").await?;
+        runique_cli::migration::runtime::drop_column(manager, "aegis_configs", "historySync")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "aegis_configs", "analyzedUntil").await?;
+        runique_cli::migration::runtime::drop_column(manager, "aegis_configs", "analyzedUntil")
+            .await?;
         Ok(())
     }
 }

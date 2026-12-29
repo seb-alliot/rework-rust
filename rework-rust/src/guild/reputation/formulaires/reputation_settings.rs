@@ -128,7 +128,7 @@ fn excluded(sent: &Value, named: &str) -> Result<Vec<String>, Failure> {
 
 /// An emoji as the bot recognises it: the identifier of a server's own, else
 /// the character itself.
-fn emoji_key(sent: &str) -> &str {
+pub fn emoji_key(sent: &str) -> &str {
     let sent = sent.trim();
     let own = || {
         let inside = sent.strip_prefix('<').unwrap_or(sent);

@@ -1,28 +1,24 @@
 //! `POST /economy/dungeons`, `PATCH` and `DELETE
 //! /economy/dungeons/{dungeon_id}`: the dungeons a server builds out of the
 //! bosses of its bestiary.
-use runique::axum::{body::Body, extract::FromRequest, http};
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 
-use super::dungeons::MOST_DUNGEONS;
+use super::dungeon_settlement;
 use crate::{
     answer_of,
     creatures::known_monsters::{Bestiary, Creature},
     enter,
     formulaires::Dungeon,
+    game_settings::{rules, settings},
     record_write, refused, refused_by_bot, refused_by_form,
     rewards::reward_checks::{check_items, check_role, check_titles, named},
 };
-use base_bot::relay::forward_to_bot;
 use base_database::whole_row::whole_row;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
-use entities_games::{
-    rpg_dungeon::{ActiveModel, Column, Entity},
-    rpg_dungeon_run as run,
-};
+use entities_games::rpg_dungeon::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
@@ -108,20 +104,12 @@ async fn find(
 pub async fn save_dungeon(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
-    request: http::Request<Body>,
+    JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
-    let bestiary = Bestiary::<Creature>::of_server(db, &data_id).await?;
-    if bestiary.shipped().next().is_none() {
-        // The bot writes the monsters of its game the first time.
-        return Ok(forward_to_bot(request).await);
-    }
-    let body = match JsonBody::from_request(request, &()).await {
-        Ok(JsonBody(body)) => body,
-        Err(refusal) => return Ok(refusal),
-    };
+    let bestiary = Bestiary::<Creature>::complete(db, &data_id).await?;
     if body.is_null() {
         return Err(refused(WRONG, "api.body_missing"));
     }
@@ -157,8 +145,10 @@ pub async fn save_dungeon(
         };
         (row.update(db).await?, "Modification donjon RPG")
     } else {
-        if count >= u64::from(MOST_DUNGEONS) {
-            let most = MOST_DUNGEONS.to_string();
+        let settings = settings::of_server(db, &data_id).await?;
+        let most = rules::in_place(&settings, rules::MOST_DUNGEONS);
+        if i64::try_from(count).is_ok_and(|count| count >= i64::from(most)) {
+            let most = most.to_string();
             let values = [("max", most.as_str())];
             let why = "x5_dungeon_max_per_guild";
             return Err(refused_by_bot(db, &member, WRONG, why, &values).await);
@@ -205,41 +195,29 @@ pub async fn switch(
     Ok(answer_of("dungeon", whole_row(&dungeon)))
 }
 
-/// `DELETE /economy/dungeons/{dungeon_id}`. With games under way, the bot
-/// does it: it pays their players first, with the rules of its game.
+/// `DELETE /economy/dungeons/{dungeon_id}`. The games under way are paid
+/// first, as if their players had walked out.
 pub async fn remove(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
     Path(DungeonInPath { dungeon_id }): Path<DungeonInPath>,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
     let name = find(db, &member, &data_id, &dungeon_id).await?;
+    let settings = settings::of_server(db, &data_id).await?;
     let transaction = db.begin().await?;
-    // Held until the end: no game starts in the dungeon meanwhile.
-    Entity::find_by_id(dungeon_id.as_str())
-        .select_only()
-        .column(Column::Id)
-        .lock_exclusive()
-        .into_tuple::<String>()
-        .one(&transaction)
-        .await?;
-    let under_way = search!(run::Entity =>
-        DungeonId eq dungeon_id.as_str(), Status eq "ACTIVE")
-    .into_select()
-    .count(&transaction)
-    .await?;
-    if under_way > 0 {
-        // Let go of first: the bot writes on the same row.
-        transaction.rollback().await?;
-        return Ok(forward_to_bot(request).await);
-    }
+    let settled = dungeon_settlement::pay_under_way(&transaction, &settings, &dungeon_id).await?;
     Entity::delete_by_id(dungeon_id).exec(&transaction).await?;
     transaction.commit().await?;
 
+    let details = if settled > 0 {
+        format!("{name} ({settled} partie(s) en cours soldée(s))")
+    } else {
+        name
+    };
     let action = "Suppression donjon RPG";
-    record_write(&engine, &member, "Manuel", action, &name).await;
-    Ok(Json(json!({ "success": true, "settledRuns": 0 })).into_response())
+    record_write(&engine, &member, "Manuel", action, &details).await;
+    Ok(Json(json!({ "success": true, "settledRuns": settled })).into_response())
 }

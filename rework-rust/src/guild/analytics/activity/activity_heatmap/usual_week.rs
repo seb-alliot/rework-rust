@@ -1,5 +1,5 @@
 //! The grid of the days of the week and of the hours, as it is sent.
-use chrono::{Datelike, NaiveDate};
+use runique::chrono::{Datelike, NaiveDate};
 use runique::prelude::*;
 use serde::Serializer;
 

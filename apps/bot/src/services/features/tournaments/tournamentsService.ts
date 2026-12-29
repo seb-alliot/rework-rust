@@ -9,28 +9,16 @@
  * Toutes les écritures qui dépendent de l'état passent par le verrou de la ligne du
  * tournoi : une inscription ne se glisse pas après le lancement.
  */
-import { randomInt } from 'node:crypto';
 import { AttachmentBuilder, MessageFlags, PermissionFlagsBits, type ButtonInteraction, type Client, type GuildBasedChannel, type Message, type ModalSubmitInteraction } from 'discord.js';
 import {
-  cleanTournamentEntrantName,
   findTournamentMatch,
   normalizeTournamentResult,
-  orderTournamentEntrants,
-  parseTournamentNames,
   readTournamentPhases,
-  readTournamentSchedule,
-  tournamentDrawStepMs,
-  tournamentHasManualDraw,
   tournamentResultOutcome,
-  tournamentStartBlocker,
   tournamentStatusAfterResult,
-  TOURNAMENT_DRAW_LEAD_MS,
-  TOURNAMENT_MAX_ENTRANTS,
   type TournamentBoard,
   type TournamentResultError,
-  type TournamentStartBlocker,
 } from '@kotbo/shared';
-import type { Prisma } from '@prisma/client';
 import { kotboEventBus } from '@kotbo/core';
 import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
@@ -45,23 +33,19 @@ import { renderTournamentBoard } from './tournamentBoardImage.js';
 import { bracketPublicUrl, entrantContact, loadTournament, type LoadedTournament } from './tournamentLoad.js';
 import { runTournamentDraw } from './tournamentDraw.js';
 import {
-  createTeam,
   fillFromWaitlist,
-  isDuplicate,
   joinTournament,
   leaveTournament,
   lockTournament,
   notifyPromoted,
-  promoteWaiters,
-  seatWaitingTeam,
   type Applicant,
   type JoinResult,
 } from './tournamentRegistration.js';
 import { myMatchText } from './tournamentMyMatch.js';
-import { castTournamentVote, deleteVoteMessages, syncTournamentVotes } from './tournamentVotes.js';
-import { settleTournamentBet, voidForfeitedBets, voidTournamentBets } from './tournamentBets.js';
+import { castTournamentVote, syncTournamentVotes } from './tournamentVotes.js';
+import { settleTournamentBet, voidForfeitedBets } from './tournamentBets.js';
 import { areBetsAvailable } from '../../community/clanBetService.js';
-import { deleteMirrorEvent, syncMirrorEvent } from '../mirrorEvent.js';
+import { syncMirrorEvent } from '../mirrorEvent.js';
 import { tournamentMirrorEvent } from '../mirrorEventPlan.js';
 
 export { TOURNEY_PREFIX, bracketPublicUrl, fillFromWaitlist, loadTournament };
@@ -78,18 +62,7 @@ const EVENT_IDLE_MS = 48 * 60 * 60 * 1000;
 const REFRESH_DELAY_MS = 5_000;
 
 /** Raison des mises à jour poussées aux pages ouvertes du dashboard. */
-export const TOURNAMENT_UPDATED = 'tournament_updated';
-
-/** Photo de chaque place tenue par un membre, lue sur le serveur (les absents du cache sont chargés d'un coup). */
-export async function withEntrantAvatars<T extends { userId: string | null }>(client: Client, guildId: string, entrants: T[]): Promise<Array<T & { avatarUrl: string | null }>> {
-  const guild = client.guilds.cache.get(guildId);
-  const missing = entrants.flatMap((e) => (e.userId && !guild?.members.cache.has(e.userId) ? [e.userId] : []));
-  if (guild && missing.length) await guild.members.fetch({ user: missing }).catch(() => null);
-  return entrants.map((entrant) => ({
-    ...entrant,
-    avatarUrl: entrant.userId ? guild?.members.cache.get(entrant.userId)?.displayAvatarURL({ size: 64 }) ?? null : null,
-  }));
-}
+const TOURNAMENT_UPDATED = 'tournament_updated';
 
 /** Le bot peut-il joindre l'image ? Sans ce droit, Discord refuserait tout le message. */
 function canAttachFiles(channel: GuildBasedChannel): boolean {
@@ -128,7 +101,7 @@ async function sendTournamentMessage(client: Client, loaded: LoadedTournament): 
 }
 
 /** Remet le message du tournoi à son état en base. */
-export async function refreshTournamentMessage(client: Client, tournamentId: string): Promise<void> {
+async function refreshTournamentMessage(client: Client, tournamentId: string): Promise<void> {
   const loaded = await loadTournament(tournamentId);
   if (!loaded?.tournament.messageId) return;
   const { tournament } = loaded;
@@ -158,7 +131,7 @@ export async function syncTournamentEvent(client: Client, tournamentId: string):
 }
 
 /** Sans attendre : Discord limite fort les événements, l'action du staff n'a pas à patienter. */
-export function queueTournamentEventSync(client: Client, tournamentId: string): void {
+function queueTournamentEventSync(client: Client, tournamentId: string): void {
   syncTournamentEvent(client, tournamentId).catch((error: unknown) => {
     logger.warn('Tournament', `Événement Discord du tournoi ${tournamentId} non mis à jour:`, error);
   });
@@ -200,29 +173,6 @@ const scheduleVotesSync = deferred('Mise à jour des votes', syncTournamentVotes
 // ── Publication ────────────────────────────────────────────────────────
 
 export type PublishTournamentResult = { ok: true } | { ok: false; reason: 'NOT_DRAFT' | 'NO_CHANNEL' | 'CHANNEL_UNAVAILABLE' };
-
-/** Pose le message d'inscription, puis ouvre les inscriptions. Deux clics ne posent qu'un message. */
-export async function publishTournament(client: Client, tournamentId: string): Promise<PublishTournamentResult> {
-  const loaded = await loadTournament(tournamentId);
-  if (!loaded || loaded.tournament.status !== 'DRAFT') return { ok: false, reason: 'NOT_DRAFT' };
-  const { tournament } = loaded;
-  if (!tournament.channelId) return { ok: false, reason: 'NO_CHANNEL' };
-
-  // Le message est construit comme ouvert : c'est l'état qu'il aura une fois envoyé.
-  const message = await sendTournamentMessage(client, { ...loaded, tournament: { ...tournament, status: 'REGISTRATION' } });
-  if (!message) return { ok: false, reason: 'CHANNEL_UNAVAILABLE' };
-
-  const opened = await prisma.tournament.updateMany({
-    where: { id: tournament.id, status: 'DRAFT' },
-    data: { status: 'REGISTRATION', messageId: message.id, publishedAt: new Date() },
-  });
-  if (opened.count === 0) {
-    await message.delete().catch(() => null);
-    return { ok: false, reason: 'NOT_DRAFT' };
-  }
-  queueTournamentEventSync(client, tournament.id);
-  return { ok: true };
-}
 
 // ── Inscription par le bouton ──────────────────────────────────────────
 
@@ -301,193 +251,6 @@ export function changed(client: Client, guildId: string, tournamentId: string, d
 
 // ── Participants gérés par le staff ─────────────────────────────────────
 
-export type EntrantRefusal = 'not_found' | 'locked' | 'bad_name' | 'already' | 'not_member' | 'team_only' | 'team_full' | 'not_started';
-export type EntrantResult = { ok: true } | { ok: false; reason: EntrantRefusal };
-
-const OPEN_STATUSES = ['DRAFT', 'REGISTRATION'];
-/** Remplacer la personne derrière une place reste permis en cours de tournoi. */
-const EDITABLE_STATUSES = ['DRAFT', 'REGISTRATION', 'RUNNING', 'FINISHED'];
-
-async function memberName(client: Client, guildId: string, userId: string): Promise<string | null> {
-  const guild = client.guilds.cache.get(guildId);
-  const member = await guild?.members.fetch(userId).catch(() => null);
-  return member ? member.displayName : null;
-}
-
-/** Exécute une écriture sur les participants, puis prévient les pages et le message si elle a eu lieu. */
-async function writeEntrants(client: Client, guildId: string, tournamentId: string, task: (tx: Prisma.TransactionClient) => Promise<EntrantRefusal | null>): Promise<EntrantResult> {
-  try {
-    const refusal = await prisma.$transaction(task);
-    if (refusal) return { ok: false, reason: refusal };
-  } catch (error) {
-    if (isDuplicate(error)) return { ok: false, reason: 'already' };
-    throw error;
-  }
-  changed(client, guildId, tournamentId);
-  return { ok: true };
-}
-
-const teamSizeOf = async (tx: Prisma.TransactionClient, tournamentId: string) =>
-  (await tx.tournament.findUniqueOrThrow({ where: { id: tournamentId }, select: { teamSize: true } })).teamSize;
-
-const lastSeed = async (tx: Prisma.TransactionClient, tournamentId: string) =>
-  (await tx.tournamentEntrant.aggregate({ where: { tournamentId }, _max: { seed: true } }))._max.seed ?? 0;
-
-/**
- * Ajoute un membre (son pseudo devient le nom) ou un nom libre ; placé en dernière tête de
- * série. Par équipes, un nom crée l'équipe, et un membre désigne celle qui attend sous sa
- * conduite.
- */
-export async function addTournamentEntrant(
-  client: Client,
-  tournamentId: string,
-  guildId: string,
-  input: { userId?: string | null; name?: unknown },
-): Promise<EntrantResult> {
-  const { userId } = input;
-  const name = userId ? (cleanTournamentEntrantName(input.name) ?? (await memberName(client, guildId, userId))) : cleanTournamentEntrantName(input.name);
-  if (!name) return { ok: false, reason: userId ? 'not_member' : 'bad_name' };
-  return writeEntrants(client, guildId, tournamentId, async (tx) => {
-    if (!(await lockTournament(tx, tournamentId, OPEN_STATUSES))) return 'locked';
-    const seed = (await lastSeed(tx, tournamentId)) + 1;
-    if ((await teamSizeOf(tx, tournamentId)) > 1) {
-      if (userId) {
-        const waiter = await tx.tournamentWaiter.findUnique({ where: { tournamentId_userId: { tournamentId, userId } }, include: { team: true } });
-        if (!waiter?.team) return 'team_only';
-        await seatWaitingTeam(tx, waiter, waiter.team.id, seed);
-        return null;
-      }
-      const team = await tx.tournamentEntrant.create({ data: { tournamentId, guildId, name, seed } });
-      await createTeam(tx, { tournamentId, guildId, entrantId: team.id });
-      return null;
-    }
-    await tx.tournamentEntrant.create({ data: { tournamentId, guildId, userId: userId ?? null, name, seed } });
-    if (userId) await tx.tournamentWaiter.deleteMany({ where: { tournamentId, userId } });
-    return null;
-  });
-}
-
-/** Ajoute d'un coup une liste de noms libres (ou d'équipes), dans l'ordre. Les noms déjà pris sont passés. */
-export async function addTournamentEntrants(client: Client, tournamentId: string, guildId: string, names: string[]): Promise<{ ok: true; added: number } | { ok: false; reason: EntrantRefusal }> {
-  let added = 0;
-  const result = await writeEntrants(client, guildId, tournamentId, async (tx) => {
-    if (!(await lockTournament(tx, tournamentId, OPEN_STATUSES))) return 'locked';
-    const existing = await tx.tournamentEntrant.findMany({ where: { tournamentId }, select: { name: true } });
-    const list = parseTournamentNames(names.join('\n'), existing.map((entrant) => entrant.name)).names.slice(0, Math.max(0, TOURNAMENT_MAX_ENTRANTS - existing.length));
-    if (!list.length) return 'bad_name';
-    const seed = (await lastSeed(tx, tournamentId)) + 1;
-    const created = await tx.tournamentEntrant.createManyAndReturn({ data: list.map((name, i) => ({ tournamentId, guildId, name, seed: seed + i })), select: { id: true } });
-    if ((await teamSizeOf(tx, tournamentId)) > 1) for (const { id } of created) await createTeam(tx, { tournamentId, guildId, entrantId: id });
-    added = created.length;
-    return null;
-  });
-  return result.ok ? { ok: true, added } : result;
-}
-
-/** Le staff fait entrer un membre dans une équipe, y compris en cours de tournoi pour un remplaçant. */
-export async function addTeamPlayer(client: Client, tournamentId: string, guildId: string, entrantId: string, userId: string): Promise<EntrantResult> {
-  const name = await memberName(client, guildId, userId);
-  if (!name) return { ok: false, reason: 'not_member' };
-  return writeEntrants(client, guildId, tournamentId, async (tx) => {
-    if (!(await lockTournament(tx, tournamentId, EDITABLE_STATUSES))) return 'locked';
-    const team = await tx.tournamentTeam.findFirst({ where: { entrantId, tournamentId }, include: { _count: { select: { members: true } } } });
-    if (!team) return 'not_found';
-    if (team._count.members >= (await teamSizeOf(tx, tournamentId))) return 'team_full';
-    await tx.tournamentTeamMember.create({ data: { teamId: team.id, tournamentId, guildId, userId, name } });
-    return null;
-  });
-}
-
-/** Retiré par le staff : l'équipe garde sa place, même vide. */
-export async function removeTeamPlayer(client: Client, tournamentId: string, guildId: string, entrantId: string, userId: string): Promise<EntrantResult> {
-  return writeEntrants(client, guildId, tournamentId, async (tx) => {
-    if (!(await lockTournament(tx, tournamentId, EDITABLE_STATUSES))) return 'locked';
-    const removed = await tx.tournamentTeamMember.deleteMany({ where: { tournamentId, userId, team: { entrantId } } });
-    return removed.count ? null : 'not_found';
-  });
-}
-
-/**
- * Renomme une place ou change la personne derrière (remplaçant) : l'id de la place, et
- * donc ses résultats, restent. Un membre ne peut pas tenir deux places. Un remplaçant lève
- * le forfait de celui qu'il remplace.
- */
-export async function updateTournamentEntrant(
-  client: Client,
-  tournamentId: string,
-  guildId: string,
-  entrantId: string,
-  input: { userId?: string | null; name?: unknown },
-): Promise<EntrantResult> {
-  const data: { name?: string; userId?: string | null; withdrawnAt?: null } = {};
-  if (input.name !== undefined) {
-    const name = cleanTournamentEntrantName(input.name);
-    if (!name) return { ok: false, reason: 'bad_name' };
-    data.name = name;
-  }
-  if (input.userId !== undefined) {
-    data.userId = input.userId;
-    if (input.userId && data.name === undefined) {
-      const name = await memberName(client, guildId, input.userId);
-      if (!name) return { ok: false, reason: 'not_member' };
-      data.name = name;
-    }
-  }
-  if (data.userId) data.withdrawnAt = null;
-  return writeEntrants(client, guildId, tournamentId, async (tx) => {
-    if (!(await lockTournament(tx, tournamentId, EDITABLE_STATUSES))) return 'locked';
-    if (data.userId && (await teamSizeOf(tx, tournamentId)) > 1) return 'team_only';
-    const updated = await tx.tournamentEntrant.updateMany({ where: { id: entrantId, tournamentId }, data });
-    if (updated.count && data.userId) await tx.tournamentWaiter.deleteMany({ where: { tournamentId, userId: data.userId } });
-    return updated.count ? null : 'not_found';
-  });
-}
-
-/**
- * Retirer une place n'est possible qu'avant le lancement : ensuite, on la remplace. La
- * place libérée va au premier de la liste d'attente.
- */
-export async function removeTournamentEntrant(client: Client, tournamentId: string, guildId: string, entrantId: string): Promise<EntrantResult> {
-  const outcome = await prisma.$transaction(async (tx): Promise<{ refusal: EntrantRefusal } | { promoted: string[] }> => {
-    if (!(await lockTournament(tx, tournamentId, OPEN_STATUSES))) return { refusal: 'locked' };
-    const removed = await tx.tournamentEntrant.deleteMany({ where: { id: entrantId, tournamentId } });
-    return removed.count ? { promoted: await promoteWaiters(tx, tournamentId) } : { refusal: 'not_found' };
-  });
-  if ('refusal' in outcome) return { ok: false, reason: outcome.refusal };
-  changed(client, guildId, tournamentId);
-  void notifyPromoted(client, tournamentId, outcome.promoted);
-  return { ok: true };
-}
-
-/** Nouvel ordre des têtes de série, avant le lancement. Les places non citées passent après. */
-export async function reorderTournamentEntrants(client: Client, tournamentId: string, guildId: string, entrantIds: string[]): Promise<boolean> {
-  const done = await prisma.$transaction(async (tx) => {
-    if (!(await lockTournament(tx, tournamentId, OPEN_STATUSES))) return false;
-    const entrants = await tx.tournamentEntrant.findMany({ where: { tournamentId } });
-    const rank = new Map(entrantIds.map((id, i) => [id, i]));
-    const ordered = orderTournamentEntrants(entrants).sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity));
-    await Promise.all(ordered.map((entrant, i) => tx.tournamentEntrant.update({ where: { id: entrant.id }, data: { seed: i + 1 } })));
-    return true;
-  });
-  if (done) changed(client, guildId, tournamentId);
-  return done;
-}
-
-/**
- * Déclare un participant forfait, ou le réintègre. Ses matchs pas encore joués se règlent
- * tout seuls, ce qui peut terminer le tournoi ; ceux déjà joués restent.
- */
-export async function setEntrantWithdrawn(client: Client, tournamentId: string, guildId: string, entrantId: string, withdrawn: boolean): Promise<EntrantResult> {
-  const refusal = await prisma.$transaction(async (tx): Promise<EntrantRefusal | null> => {
-    if (!(await lockTournament(tx, tournamentId, ['RUNNING', 'FINISHED']))) return 'not_started';
-    const updated = await tx.tournamentEntrant.updateMany({ where: { id: entrantId, tournamentId }, data: { withdrawnAt: withdrawn ? new Date() : null } });
-    return updated.count ? null : 'not_found';
-  });
-  if (refusal) return { ok: false, reason: refusal };
-  await settleBoard(client, tournamentId, guildId);
-  return { ok: true };
-}
-
 // ── Déroulement ────────────────────────────────────────────────────────
 
 /**
@@ -501,12 +264,6 @@ async function postTrackingMessage(client: Client, tournamentId: string): Promis
   if (!message) return;
   const saved = await prisma.tournament.updateMany({ where: { id: tournamentId, messageId: null }, data: { messageId: message.id } });
   if (!saved.count) await message.delete().catch(() => null);
-}
-
-/** Ouvre les premiers votes d'un tournoi qui vient d'être lancé, sous son message de suivi. */
-async function beginVotes(client: Client, tournamentId: string): Promise<void> {
-  await postTrackingMessage(client, tournamentId);
-  await syncTournamentVotes(client, tournamentId);
 }
 
 /**
@@ -525,55 +282,36 @@ export function resumeTournamentDraw(client: Client, tournamentId: string): void
     });
 }
 
-/** Têtes de série : l'ordre de la liste, un tirage au sort, ou un tirage révélé nom par nom. */
-export type TournamentSeeding = 'order' | 'random' | 'live';
-
-/** Fige les têtes de série et ferme les inscriptions. */
-export async function startTournament(client: Client, tournamentId: string, guildId: string, seeding: TournamentSeeding): Promise<{ ok: true } | { ok: false; reason: TournamentStartBlocker }> {
-  const blocker = await prisma.$transaction(async (tx) => {
-    if (!(await lockTournament(tx, tournamentId, ['DRAFT', 'REGISTRATION']))) return 'ALREADY_STARTED' as const;
-    const entrants = await tx.tournamentEntrant.findMany({ where: { tournamentId } });
-    const settings = await tx.tournament.findUniqueOrThrow({ where: { id: tournamentId }, select: { voteMinutes: true, channelId: true, phases: true } });
-    const { phases, ...state } = settings;
-    const live = seeding === 'live';
-    const refused = tournamentStartBlocker({ status: 'REGISTRATION', entrantCount: entrants.length, ...state, liveDraw: live, manualDraw: tournamentHasManualDraw(readTournamentPhases(phases)) });
-    if (refused) return refused;
-    const ordered = orderTournamentEntrants(entrants, seeding !== 'order' ? (max) => randomInt(0, max) : undefined);
-    await Promise.all(ordered.map((entrant, i) => tx.tournamentEntrant.update({ where: { id: entrant.id }, data: { seed: i + 1 } })));
-    await tx.tournament.update({
-      where: { id: tournamentId },
-      data: {
-        status: 'RUNNING',
-        startedAt: new Date(),
-        finishedAt: null,
-        drawStartsAt: live ? new Date(Date.now() + TOURNAMENT_DRAW_LEAD_MS) : null,
-        drawStepMs: live ? tournamentDrawStepMs(entrants.length) : 0,
-        drawMessageId: null,
-      },
-    });
-    return null;
+/**
+ * Tournoi lancé, modifié ou arrêté par le serveur Rust : les pronostics des matchs joués sont
+ * tranchés, puis le message, les votes et le tirage en direct rejoignent l'état écrit en base.
+ * Sans effet quand tout y est déjà.
+ */
+export async function followTournamentWrite(client: Client, tournamentId: string, guildId: string): Promise<void> {
+  const loaded = await loadTournament(tournamentId, guildId);
+  if (!loaded) return;
+  await settlePlayedBets(client, loaded).catch((error: unknown) => {
+    logger.warn('Tournament', `Pronostics du tournoi ${tournamentId} non tranchés:`, error);
   });
-  if (blocker) return { ok: false, reason: blocker };
-  queueTournamentEventSync(client, tournamentId);
-  changed(client, guildId, tournamentId);
-  if (seeding === 'live') resumeTournamentDraw(client, tournamentId);
-  const started = await prisma.tournament.findUnique({ where: { id: tournamentId }, select: { title: true, voteMinutes: true, _count: { select: { entrants: true } } } });
-  if (started) {
-    if (started.voteMinutes) {
-      beginVotes(client, tournamentId).catch((error: unknown) => {
-        logger.warn('Tournament', `Votes du tournoi ${tournamentId} non ouverts:`, error);
-      });
-    }
-    kotboEventBus.publish('tournament:started', {
-      guildId,
-      tournamentId,
-      title: started.title,
-      participantCount: started._count.entrants,
-      url: bracketPublicUrl(guildId, tournamentId),
-      timestamp: Date.now(),
-    });
+
+  const { status, voteMinutes, drawStartsAt } = loaded.tournament;
+  const isRunning = status === 'RUNNING';
+  if (isRunning && voteMinutes) await postTrackingMessage(client, tournamentId);
+  if (isRunning && drawStartsAt) resumeTournamentDraw(client, tournamentId);
+  scheduleVotesSync(client, tournamentId);
+  // Une série de résultats ne réécrit le message qu'une fois.
+  if (isRunning) scheduleTournamentRefresh(client, tournamentId);
+  else await refreshTournamentMessage(client, tournamentId);
+}
+
+/** Un match réglé par forfait n'a été joué par personne : ses mises sont rendues ailleurs. */
+async function settlePlayedBets(client: Client, { tournament, board }: LoadedTournament): Promise<void> {
+  const open = await prisma.tournamentBet.findMany({ where: { tournamentId: tournament.id, closedAt: null } });
+  for (const { phase, stage, round, position } of open) {
+    const match = findTournamentMatch(board, phase, stage, round, position);
+    const winner = match && !match.forfeit && match.winner !== null ? match.slots[match.winner] : null;
+    if (winner) await settleTournamentBet(client, tournament.id, tournament.guildId, { phase, stage, round, position }, winner.id);
   }
-  return { ok: true };
 }
 
 export type ResultRef = { phase: number; stage: string; round: number; position: number };
@@ -696,55 +434,6 @@ async function settleBoard(client: Client, tournamentId: string, guildId: string
 }
 
 /**
- * Annule la dernière saisie : le résultat d'avant revient, ou le match redevient à jouer.
- * `changeId` est celle que le staff a sous les yeux ; une autre entre-temps fait refuser.
- */
-export async function undoTournamentResult(client: Client, tournamentId: string, guildId: string, changeId: string, staffId: string): Promise<'done' | 'stale' | 'not_running'> {
-  const outcome = await prisma.$transaction(async (tx) => {
-    if (!(await lockTournament(tx, tournamentId, ['RUNNING', 'FINISHED']))) return 'not_running' as const;
-    const last = await tx.tournamentResultChange.findFirst({ where: { tournamentId, guildId, undoneAt: null }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
-    if (last?.id !== changeId) return 'stale' as const;
-    const { phase, stage, round, position, previousEntrantIds: entrantIds, previousScores: scores } = last;
-    const ref = { phase, stage, round, position };
-    if (scores.length) {
-      await tx.tournamentResult.upsert({
-        where: { tournamentId_phase_stage_round_position: { tournamentId, ...ref } },
-        create: { tournamentId, guildId, ...ref, entrantIds, scores, reportedBy: staffId },
-        update: { entrantIds, scores, reportedBy: staffId },
-      });
-    } else {
-      await tx.tournamentResult.deleteMany({ where: { tournamentId, ...ref } });
-    }
-    await tx.tournamentResultChange.update({ where: { id: last.id }, data: { undoneAt: new Date(), undoneBy: staffId } });
-    return 'done' as const;
-  });
-  if (outcome === 'done') await settleBoard(client, tournamentId, guildId);
-  return outcome;
-}
-
-/** Pose l'heure et le lieu d'un match, dont les joueurs peuvent ne pas être connus encore ; les deux vides les effacent. */
-export async function setMatchSchedule(client: Client, tournamentId: string, guildId: string, ref: ResultRef, input: { startsAt?: unknown; place?: unknown }): Promise<'done' | 'not_running' | 'not_found'> {
-  const schedule = readTournamentSchedule(input);
-  const outcome = await prisma.$transaction(async (tx) => {
-    if (!(await lockTournament(tx, tournamentId, ['RUNNING', 'FINISHED']))) return 'not_running' as const;
-    const loaded = await loadTournament(tournamentId, guildId);
-    if (!loaded || !findTournamentMatch(loaded.board, ref.phase, ref.stage, ref.round, ref.position)) return 'not_found' as const;
-    if (!schedule.startsAt && !schedule.place) {
-      await tx.tournamentMatchSlot.deleteMany({ where: { tournamentId, ...ref } });
-      return 'done' as const;
-    }
-    await tx.tournamentMatchSlot.upsert({
-      where: { tournamentId_phase_stage_round_position: { tournamentId, ...ref } },
-      create: { tournamentId, guildId, ...ref, ...schedule },
-      update: schedule,
-    });
-    return 'done' as const;
-  });
-  if (outcome === 'done') changed(client, guildId, tournamentId, true);
-  return outcome;
-}
-
-/**
  * Publie la fin du tournoi pour un champion pas encore annoncé. Le champ est réservé par
  * une écriture conditionnelle : deux saisies simultanées n'annoncent qu'une fois, et une
  * correction qui garde le même champion n'annonce rien.
@@ -770,65 +459,3 @@ async function announceChampion(loaded: LoadedTournament): Promise<void> {
   });
 }
 
-/** Efface tous les résultats et rouvre les inscriptions (ou le brouillon sans message). */
-export async function reopenTournament(client: Client, tournamentId: string, guildId: string): Promise<boolean> {
-  const done = await prisma.$transaction(async (tx) => {
-    if (!(await lockTournament(tx, tournamentId, ['RUNNING', 'FINISHED']))) return false;
-    const { publishedAt, messageId, channelId } = await tx.tournament.findUniqueOrThrow({ where: { id: tournamentId }, select: { publishedAt: true, messageId: true, channelId: true } });
-    // Le format peut changer avant la relance : rien de ce qui désigne un match ne survit.
-    await tx.tournamentResult.deleteMany({ where: { tournamentId } });
-    await tx.tournamentResultChange.deleteMany({ where: { tournamentId } });
-    await tx.tournamentMatchSlot.deleteMany({ where: { tournamentId } });
-    await tx.tournamentEntrant.updateMany({ where: { tournamentId, withdrawnAt: { not: null } }, data: { withdrawnAt: null } });
-    await tx.tournament.update({
-      where: { id: tournamentId },
-      data: { status: publishedAt ? 'REGISTRATION' : 'DRAFT', startedAt: null, finishedAt: null, drawStartsAt: null, drawStepMs: 0, drawMessageId: null, ...(publishedAt ? {} : { messageId: null }) },
-    });
-    // Un brouillon n'a pas de message : celui du suivi des votes s'en va.
-    return { orphan: publishedAt ? null : messageId, channelId };
-  });
-  if (done) {
-    if (done.orphan) {
-      const channel = await fetchGuildChannel(client, guildId, done.channelId);
-      if (channel?.isTextBased()) await channel.messages.delete(done.orphan).catch(() => null);
-    }
-    scheduleVotesSync(client, tournamentId);
-    queueTournamentEventSync(client, tournamentId);
-    // Les matchs pronostiqués ne se joueront pas tels quels : les mises sont rendues.
-    await voidTournamentBets(client, tournamentId, guildId);
-    changed(client, guildId, tournamentId);
-  }
-  return !!done;
-}
-
-export async function cancelTournament(client: Client, tournamentId: string, guildId: string): Promise<boolean> {
-  const cancelled = await prisma.tournament.updateMany({
-    where: { id: tournamentId, guildId, status: { in: ['DRAFT', 'REGISTRATION', 'RUNNING'] } },
-    data: { status: 'CANCELLED', cancelledAt: new Date() },
-  });
-  if (cancelled.count) {
-    scheduleVotesSync(client, tournamentId);
-    queueTournamentEventSync(client, tournamentId);
-    await voidTournamentBets(client, tournamentId, guildId);
-    changed(client, guildId, tournamentId);
-  }
-  return cancelled.count > 0;
-}
-
-/** Supprime le tournoi, avec ses messages et son événement Discord s'il en a. */
-export async function deleteTournament(client: Client, tournamentId: string, guildId: string): Promise<boolean> {
-  const tournament = await prisma.tournament.findFirst({ where: { id: tournamentId, guildId } });
-  if (!tournament) return false;
-  // Avant la suppression, qui emporte les liens vers les paris et les votes.
-  await voidTournamentBets(client, tournamentId, guildId);
-  await deleteVoteMessages(client, tournamentId);
-  if (tournament.messageId) {
-    const channel = await fetchGuildChannel(client, guildId, tournament.channelId);
-    if (channel?.isTextBased()) await channel.messages.delete(tournament.messageId).catch(() => null);
-  }
-  const { discordEventId } = await prisma.tournament.delete({ where: { id: tournamentId } });
-  const guild = client.guilds.cache.get(guildId);
-  if (guild) void deleteMirrorEvent(guild, discordEventId);
-  broadcastDashboardStateChange(guildId, TOURNAMENT_UPDATED);
-  return true;
-}

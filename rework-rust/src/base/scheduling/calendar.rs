@@ -1,6 +1,6 @@
 //! What comes back every week or every month, at an hour of the server's time zone.
-use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, Offset, TimeDelta, TimeZone};
-use chrono_tz::Tz;
+use runique::chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, Offset, TimeDelta, TimeZone};
+use runique::chrono_tz::Tz;
 
 /// The days looked ahead for the next time: two months.
 const DAYS_AHEAD: i64 = 62;
@@ -37,7 +37,14 @@ impl Rhythm {
 /// again at the instant found: on the day the clocks change, the morning
 /// hasn't the evening's.
 pub fn instant_of(zone: Tz, day: NaiveDate, hour: i32) -> NaiveDateTime {
-    let on_the_clock = day.and_time(NaiveTime::MIN) + TimeDelta::hours(i64::from(hour));
+    instant_at(
+        zone,
+        day.and_time(NaiveTime::MIN) + TimeDelta::hours(i64::from(hour)),
+    )
+}
+
+/// [`instant_of`], to the minute.
+pub fn instant_at(zone: Tz, on_the_clock: NaiveDateTime) -> NaiveDateTime {
     let ahead = |at: NaiveDateTime| {
         let seconds = zone.offset_from_utc_datetime(&at).fix().local_minus_utc();
         TimeDelta::seconds(i64::from(seconds))

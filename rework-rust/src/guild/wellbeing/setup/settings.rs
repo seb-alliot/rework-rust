@@ -1,5 +1,5 @@
 //! `GET /wellbeing/config`: how the cell is made up and set, for those who
-//! direct it. Changing it stays with the bot, which warns the cell.
+//! direct it. The writes are in `cell_settings`.
 //! `POST /wellbeing/access-review`: the owner confirms who is in it.
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
@@ -12,7 +12,7 @@ use entities_support::wellbeing_config as config;
 use guild_core::access::{InGuild, Own};
 
 /// What warns the cell until the owner chooses.
-const USUAL_ALERTS: [&str; 10] = [
+pub(super) const USUAL_ALERTS: [&str; 10] = [
     "BREAK_GLASS",
     "EMERGENCY_READ",
     "CONFIG_CHANGE",
@@ -37,8 +37,12 @@ pub async fn read(
         let config = never_set(cell.guild_id());
         return Ok(Json(json!({ "config": config })).into_response());
     };
+    Ok(config_answer(config))
+}
+
+pub(super) fn config_answer(config: &config::Model) -> Response {
     let config = config.into();
-    Ok(Json(ConfigAnswer { config }).into_response())
+    Json(ConfigAnswer { config }).into_response()
 }
 
 #[derive(Serialize)]

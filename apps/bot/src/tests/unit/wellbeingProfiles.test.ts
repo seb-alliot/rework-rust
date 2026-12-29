@@ -1,20 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import {
   addMonths,
-  cleanProfileRetention,
   departureCap,
   profilePurgeNoticeCutoff,
   profileNameChange,
-  profileStats,
-  shortenedExpiry,
 } from '../../services/staff/wellbeingProfilePolicy';
 import {
-  UNUSUAL_ACCESS_WINDOW_MS,
   alertText,
-  forgetStale,
-  openingsInWindow,
 } from '../../services/staff/wellbeingAlertPolicy';
-import { describeConfigChange } from '../../services/staff/wellbeingAccessPolicy';
 import { digestCounts, weeklyDigestText } from '../../services/staff/wellbeingWorkloadPolicy';
 import { isSynced } from '../../services/network/networkScope';
 import { openProfileNote, openWellbeing, sealProfileNote } from '../../services/staff/wellbeingCrypto';
@@ -24,14 +17,6 @@ process.env.WELLBEING_ENCRYPTION_KEY = 'cle-de-test-bien-etre';
 const NOW = new Date('2026-11-27T10:00:00Z');
 
 describe('durée de conservation des notes de fiche', () => {
-
-  test('le réglage du propriétaire est borné', () => {
-    expect(cleanProfileRetention(24)).toBe(24);
-    expect(cleanProfileRetention(99)).toBe(36);
-    expect(cleanProfileRetention(0)).toBe(1);
-    expect(cleanProfileRetention(1.5)).toBeUndefined();
-    expect(cleanProfileRetention('12')).toBeUndefined();
-  });
 
   test('les mois sont comptés au calendrier, fin de mois comprise', () => {
     expect(addMonths(NOW, 12).toISOString()).toBe('2027-11-27T10:00:00.000Z');
@@ -46,56 +31,6 @@ describe('durée de conservation des notes de fiche', () => {
     expect(profilePurgeNoticeCutoff(NOW).toISOString()).toBe('2026-12-04T10:00:00.000Z');
   });
 
-});
-
-describe('baisse de la durée réglée', () => {
-  const written = new Date('2026-01-10T00:00:00Z');
-
-  test('une note existante ne vit pas plus que la nouvelle durée, comptée depuis son écriture', () => {
-    const note = { createdAt: written, extendedAt: null, expiresAt: addMonths(written, 24) };
-    expect(shortenedExpiry(note, 12, NOW)).toEqual(addMonths(written, 12));
-  });
-
-  test('une note prolongée compte depuis sa prolongation', () => {
-    const extendedAt = new Date('2026-10-01T00:00:00Z');
-    const note = { createdAt: written, extendedAt, expiresAt: addMonths(extendedAt, 24) };
-    expect(shortenedExpiry(note, 12, NOW)).toEqual(addMonths(extendedAt, 12));
-  });
-
-  test("le préavis d'une semaine est toujours tenu", () => {
-    const note = { createdAt: written, extendedAt: null, expiresAt: addMonths(written, 24) };
-    expect(shortenedExpiry(note, 3, NOW)).toEqual(profilePurgeNoticeCutoff(NOW));
-  });
-
-  test('une note sensible reste à 3 mois même quand la durée réglée baisse moins', () => {
-    const note = { createdAt: NOW, extendedAt: null, expiresAt: addMonths(NOW, 3), sensitive: true };
-    expect(shortenedExpiry(note, 12, NOW)).toBeNull();
-    const old = { createdAt: written, extendedAt: null, expiresAt: addMonths(written, 24), sensitive: true };
-    expect(shortenedExpiry(old, 12, NOW)).toEqual(profilePurgeNoticeCutoff(NOW));
-  });
-
-  test("une note déjà plus courte n'est jamais rallongée", () => {
-    const note = { createdAt: written, extendedAt: null, expiresAt: new Date('2026-12-20T00:00:00Z') };
-    expect(shortenedExpiry(note, 12, NOW)).toBeNull();
-  });
-});
-
-describe('bilan des fiches', () => {
-  const soon = new Date(NOW.getTime() + 10 * 24 * 3_600_000);
-  const later = new Date(NOW.getTime() + 200 * 24 * 3_600_000);
-
-  test('personnes, notes, notes sensibles et effacements sous 30 jours', () => {
-    const notes = [
-      { profileId: 'p1', expiresAt: soon, sensitive: true },
-      { profileId: 'p1', expiresAt: later, sensitive: false },
-      { profileId: 'p2', expiresAt: later, sensitive: false },
-    ];
-    expect(profileStats(notes, NOW)).toEqual({ people: 2, notes: 3, sensitive: 1, expiringSoon: 1 });
-  });
-
-  test('aucune note, aucun chiffre', () => {
-    expect(profileStats([], NOW)).toEqual({ people: 0, notes: 0, sensitive: 0, expiringSoon: 0 });
-  });
 });
 
 describe('résumé du lundi', () => {
@@ -135,11 +70,6 @@ describe('nom de la personne', () => {
 });
 
 describe('réglage et alertes', () => {
-  test("le changement de durée entre au journal d'audit", () => {
-    const base = { enabled: true, requireReason: true, teamRoleIds: [], teamUserIds: [], directorRoleIds: [], directorUserIds: [] };
-    expect(describeConfigChange({ ...base, profileRetentionMonths: 12 }, { ...base, profileRetentionMonths: 24 }, (id) => id))
-      .toBe('Conservation des fiches : 24 mois');
-  });
 
   test("l'annonce d'effacement des notes ne dit rien de leur contenu", () => {
     const text = alertText('PURGE_SOON', { actorId: '', noteCount: 2 });
@@ -149,30 +79,10 @@ describe('réglage et alertes', () => {
 });
 
 describe('consultation inhabituelle', () => {
-  test('seules les ouvertures de la fenêtre comptent', () => {
-    const now = NOW.getTime();
-    expect(openingsInWindow([now - UNUSUAL_ACCESS_WINDOW_MS - 1, now - 1000, now], now)).toEqual([now - 1000, now]);
-  });
 
   test("l'alerte parle de dossiers et de fiches, sans les nommer", () => {
     const text = alertText('UNUSUAL_ACCESS', { actorId: '200000000000000001', caseCount: 12 });
     expect(text).toContain('12 dossiers ou fiches');
-  });
-});
-
-describe('compteurs en mémoire', () => {
-  test('au-delà du plafond, les entrées trop anciennes sont oubliées', () => {
-    const now = NOW.getTime();
-    const map = new Map<string, number>([['vieux', now - 2 * 3_600_000], ['recent', now - 60_000]]);
-    forgetStale(map, now, 3_600_000, 1);
-    expect([...map.keys()]).toEqual(['recent']);
-  });
-
-  test('sous le plafond, rien ne bouge', () => {
-    const now = NOW.getTime();
-    const map = new Map<string, number>([['vieux', now - 2 * 3_600_000]]);
-    forgetStale(map, now, 3_600_000, 10);
-    expect(map.size).toBe(1);
   });
 });
 

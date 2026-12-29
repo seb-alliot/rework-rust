@@ -1,5 +1,5 @@
 //! The team over a day.
-use chrono::Datelike;
+use runique::chrono::Datelike;
 use runique::prelude::*;
 
 use super::{

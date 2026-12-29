@@ -1,12 +1,8 @@
 //! `GET /analytics/audience/engagement`: for each day, the members active
 //! that day, over the week and over the month it ends.
-use chrono::NaiveDate;
-use runique::{
-    axum::{body::Body, http},
-    prelude::*,
-    utils::aliases::ADb,
-};
-use sea_orm::Condition;
+use runique::chrono::NaiveDate;
+use runique::sea_orm::Condition;
+use runique::{prelude::*, utils::aliases::ADb};
 use sea_query::{ExprTrait, Func, JoinType, Order, Query as Statement};
 
 use super::counters::rows;
@@ -17,7 +13,6 @@ use crate::{
         scope::Scope,
     },
 };
-use base_bot::relay::forward_to_bot;
 use base_web::response::Failure;
 use entities_measures::member_daily_stat as stat;
 use guild_core::access::InGuild;
@@ -50,22 +45,17 @@ pub struct EngagementOfDay {
     pub prev_mau: i64,
 }
 
-/// `GET /analytics/audience/engagement`. Filtered by role, tag or tenure, it
-/// is the bot's to answer.
+/// `GET /analytics/audience/engagement`.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
     Query(asked): Query<Asked>,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_paid_analysis(db, &member).await?;
     let guild_id = member.guild_id.as_str();
     let range = Range::asked(&asked);
     let scope = Scope::asked(db, guild_id, &asked).await?;
-    if scope.is_by_group {
-        return Ok(forward_to_bot(request).await);
-    }
     let cache_key = format!(
         "guild:{guild_id}:analytics:audience:engagement:{}",
         scope.cache_key(&range)

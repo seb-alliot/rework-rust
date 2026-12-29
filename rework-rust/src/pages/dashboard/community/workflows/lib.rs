@@ -267,7 +267,10 @@ async fn show(
                     icon: &template.icon,
                     name: text(name),
                     description: text(description),
-                    href: format!("{here}?template={}", urlencoding::encode(&template.id)),
+                    href: format!(
+                        "{here}?template={}",
+                        runique::urlencoding::encode(&template.id)
+                    ),
                 })
             })
             .collect(),

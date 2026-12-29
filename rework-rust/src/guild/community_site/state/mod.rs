@@ -4,15 +4,14 @@ mod answers;
 
 pub use answers::{ShownModule, ShownPageOfState, ShownServer, StateAnswer, StateRights};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::serde_json::json;
+use runique::sea_orm::DerivePartialModel;
 use runique::{
     hmac::{Hmac, KeyInit, Mac},
     prelude::*,
     utils::aliases::ADb,
 };
-use sea_orm::DerivePartialModel;
-use unicode_normalization::UnicodeNormalization;
 
 use super::SiteMember;
 use base_database::whole_row::whole_row;
@@ -20,7 +19,7 @@ use base_discord::server_content::server;
 use base_discord_people::identities::{banner_of, icon_of};
 use base_settings::SETTINGS;
 use base_web::response::Failure;
-use base_writing::format::{iso_date, number_in_base_36};
+use base_writing::format::{iso_date, number_in_base_36, slug};
 use entities_websites::{
     community_site as site, site_page as page,
     site_page::{SitePageKind, SiteVisibility},
@@ -112,8 +111,17 @@ async fn pages(db: &ADb, member: &SiteMember) -> Result<Vec<ShownPageOfState>, D
     };
     let kinds = [SitePageKind::Page, SitePageKind::Wiki, SitePageKind::Blog];
     let kinds = kinds.into_iter().filter(|kind| member.can_edit(kind));
+    pages_of(db, &site.id, kinds).await
+}
+
+/// The pages of the site of these `kinds`, as its menu orders them.
+pub(crate) async fn pages_of(
+    db: &ADb,
+    site_id: &str,
+    kinds: impl IntoIterator<Item = SitePageKind>,
+) -> Result<Vec<ShownPageOfState>, DbErr> {
     let pages = page::Entity::find()
-        .filter(page::Column::SiteId.eq(site.id.as_str()))
+        .filter(page::Column::SiteId.eq(site_id))
         .filter(page::Column::Kind.is_in(kinds))
         .order_by_asc(page::Column::Kind)
         .order_by_asc(page::Column::SortOrder)
@@ -127,7 +135,7 @@ async fn pages(db: &ADb, member: &SiteMember) -> Result<Vec<ShownPageOfState>, D
 
 /// Which of the modules of the site run on the server: all of them for one
 /// the database doesn't know.
-async fn modules(db: &ADb, guild_id: &str) -> Result<ShownModule, DbErr> {
+pub(crate) async fn modules(db: &ADb, guild_id: &str) -> Result<ShownModule, DbErr> {
     let server = features::of_server_named(db, guild_id).await?;
     let running = server.map_or_else(Default::default, |(.., running)| running);
     let runs = |key: &str| running.get(key) != Some(&false);
@@ -155,26 +163,9 @@ fn preview_token(site_id: &str) -> Option<String> {
     Some(format!("{named}.{signature}"))
 }
 
-/// `name` as an address: lower case, no accents, dashes between the words.
-fn slug_of(name: &str) -> String {
-    let mut slug = String::new();
-    let letters = name
-        .nfd()
-        .filter(|letter| !('\u{300}'..='\u{36f}').contains(letter));
-    for letter in letters.flat_map(char::to_lowercase) {
-        if letter.is_ascii_lowercase() || letter.is_ascii_digit() {
-            slug.push(letter);
-        } else if !slug.is_empty() && !slug.ends_with('-') {
-            slug.push('-');
-        }
-    }
-    slug.truncate(LONGEST_SEED);
-    slug.trim_end_matches('-').to_string()
-}
-
 /// A free address for the site of a server called `name`.
 async fn free_slug(db: &ADb, name: &str) -> Result<String, DbErr> {
-    let mut seed = slug_of(name);
+    let mut seed = slug(name, LONGEST_SEED);
     if seed.is_empty() {
         seed = "communaute".to_string();
     }

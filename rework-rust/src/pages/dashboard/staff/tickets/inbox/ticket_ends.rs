@@ -1,7 +1,7 @@
 //! What a ticket closed says: why it was rejected, whether it may be restored, and the
 //! lock that keeps it from being deleted.
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::bot_answers::Detail;

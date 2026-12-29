@@ -1,5 +1,5 @@
 //! A message drawn alone, from what the bot logged of it.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

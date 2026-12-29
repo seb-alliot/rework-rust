@@ -1,29 +1,35 @@
 //! `/api/dashboard/guilds/{guild_id}/absences`: the absences the staff
 //! declared, what the planning shows around them, each member's calendar
 //! link and the settings of the section.
-//!
-//! Declaring and deciding an absence stay with the bot: it tells Discord about
-//! each of them.
+mod announcement;
 mod calendar;
+mod decision;
 mod deletion;
 mod export;
 mod extras;
 pub mod formulaires;
+mod ical_feed;
 mod ical_link;
 mod named_staff;
+mod new_absence;
 mod routes;
 mod settings;
+mod shown_absence;
 mod superiors;
+mod transitions;
 
 pub use routes::routes;
 use runique::{prelude::*, utils::aliases::ADb};
 
 pub use self::{
     calendar::read as read_calendar,
+    decision::decide,
     deletion::remove,
     export::read as read_export,
     extras::read as read_extras,
+    ical_feed::read as read_ical_feed,
     ical_link::{read as read_ical_link, renew as renew_ical_link},
+    new_absence::add,
     settings::{read as read_settings, save_settings as write_settings, write_approval},
     superiors::read as read_superiors,
 };
@@ -146,17 +152,19 @@ struct AbsenceInFull<'a> {
     superior: Option<StaffMember<'a>>,
 }
 
-/// Gives a member of the staff the name to show: the one they chose, their
-/// tag, their username, then their identifier.
+/// Gives a member of the staff the name to show.
 fn under_shown_name(member: &mut staff_member::Model) {
-    let name = [
-        member.display_name.take(),
-        member.user_tag.clone(),
-        member.username.clone(),
-    ]
-    .into_iter()
-    .flatten()
-    .chain([member.user_id.clone(), member.id.clone()])
-    .find(|name| !name.is_empty());
-    member.display_name = name;
+    member.display_name = Some(shown_name(member).to_string());
+}
+
+/// The name a member of the staff chose, else their tag, their username, then their
+/// identifier.
+fn shown_name(member: &staff_member::Model) -> &str {
+    let chosen = [&member.display_name, &member.user_tag, &member.username];
+    chosen
+        .into_iter()
+        .filter_map(Option::as_deref)
+        .chain([member.user_id.as_str()])
+        .find(|name| !name.is_empty())
+        .unwrap_or(&member.id)
 }

@@ -1,23 +1,21 @@
 //! The settings, the panel, the members kept out and the transcripts.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Map, json},
-        *,
-    },
+    prelude::{serde_json::json, *},
     success,
 };
 
 use super::{Done, answer};
 use crate::PATH;
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    staff::answers::{answer_of_write, by_bot, named, sent_fields},
+    staff::answers::{answer_of_write, named, sent_fields},
     visit::{
         member_visit::{OwnVisit, Visit},
         opened_page::OpenedPage,
     },
 };
+use guild_core::access::Own;
 use guild_tickets::{
     self as tickets,
     formulaires::{BlacklistedMember, TicketSettings},
@@ -104,8 +102,8 @@ pub async fn save_config(
     answer(&engine, &visit, request, done).await
 }
 
-/// `POST /tickets/config/panel`: the bot sends the panel, or that of the kind `typeId`,
-/// from the settings it has: those of the page are saved first, unless it says they are
+/// `POST /tickets/config/panel`: sends the panel, or that of the kind `typeId`,
+/// from the settings saved: those of the page are saved first, unless it says they are
 /// `unchanged`. The page stays as it is.
 pub async fn send_panel(
     Extension(engine): Extension<AEngine>,
@@ -125,11 +123,9 @@ pub async fn send_panel(
             return Ok(refused(&request, failure, &address).await);
         }
     }
-    let mut body = Map::new();
-    if let Some(kind) = fields.get("typeId").filter(|kind| !kind.is_empty()) {
-        body.insert("typeId".into(), json!(kind));
-    }
-    let sent = by_bot(&visit, Method::POST, "/tickets/config/send-embed", body).await;
+    let body = JsonBody(json!({ "typeId": fields.get("typeId") }));
+    let member = Own(visit.member.clone());
+    let sent = answer_of_write(tickets::panel::send(visit.engine(), member, body)).await;
     if !is_from_htmx(&request.headers) {
         if let Err(failure) = sent {
             return Ok(refused(&request, failure, &address).await);
@@ -150,14 +146,15 @@ pub async fn send_panel(
     })
 }
 
-/// `POST /tickets/config/setup`: the bot makes the channels and the role still missing.
+/// `POST /tickets/config/setup`: makes the channels still missing, and sends the panel.
 pub async fn set_up(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let made = by_bot(&visit, Method::POST, "/tickets/config/setup", Map::new()).await;
+    let member = Own(visit.member.clone());
+    let made = answer_of_write(tickets::panel::set_up(visit.engine(), member)).await;
     let done = made.map(|answer| {
         let items = answer["items"].as_array().map(Vec::as_slice);
         let created = items.unwrap_or_default().iter().filter(|item| {

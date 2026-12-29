@@ -2,7 +2,7 @@
 //! weighs its signals again.
 use std::collections::BTreeMap;
 
-use chrono::{DateTime, Utc};
+use runique::chrono::{DateTime, Utc};
 use runique::prelude::serde_json::Value;
 use runique::prelude::*;
 

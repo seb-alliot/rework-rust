@@ -1,5 +1,5 @@
 //! `POST /tickets/{ticket_id}/rename`: another name for the ticket's channel.
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::serde_json::json;
 use runique::{
     prelude::*,
     translation::{Lang, t},
@@ -7,19 +7,20 @@ use runique::{
 
 use super::one_ticket::{Actor, TicketInPath, find_ticket};
 use crate::{
-    enter,
+    cycle::success,
+    enter_to_write,
     records::journal::{self, Event},
 };
 use base_bot::told::live_updates::{self, tell_pages};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{now, read_column};
 use base_discord::{
-    requests::messages::{self, Embed},
-    server_content::{channels, emojis::Emojis},
+    requests::messages::{self, Message},
+    server_content::channels,
 };
 use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild;
-use guild_core::access::InGuild;
+use guild_core::access::Own;
 
 /// How the member is named when their session has no name.
 const UNNAMED: &str = "Utilisateur";
@@ -27,16 +28,17 @@ const UNNAMED: &str = "Utilisateur";
 /// What Discord lets a channel's name hold.
 const LONGEST_NAME: usize = 100;
 
-/// `POST /tickets/{ticket_id}/rename`, with a `name`. For administrators.
+/// `POST /tickets/{ticket_id}/rename`, with a `name`. For who may set
+/// tickets up.
 /// Nothing changes in the database: the name is the channel's.
 pub async fn rename(
     Extension(engine): Extension<AEngine>,
-    member: InGuild,
+    Own(member): Own,
     Path(TicketInPath { ticket_id }): Path<TicketInPath>,
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = enter(db, &member).await?;
+    let data_id = enter_to_write(db, &member).await?;
     let ticket = find_ticket(db, &data_id, ticket_id).await?;
     let asked = sent["name"].as_str().map_or("", str::trim);
     if asked.is_empty() {
@@ -84,7 +86,7 @@ pub async fn rename(
     let renamed = Event::Renamed(&name, renamed_at);
     journal::tell_ticket_event(&engine, &member.guild_id, &ticket, &actor, renamed).await;
     let done = renamed_message(&lang, &name, actor.id).await;
-    if let Err(error) = messages::send(&channel.id, &done).await {
+    if let Err(error) = messages::post(&channel.id, &done).await {
         tracing::warn!(%error, "renommage non annoncé dans le ticket");
     }
     forget_server_at_once(&engine, &member.guild_id).await;
@@ -97,22 +99,11 @@ fn translated(lang: &Lang, key: &str) -> String {
 }
 
 /// What the bot says in the ticket once renamed.
-// Bot: embeds.ts, `successEmbed`: its foot is always in French.
-async fn renamed_message(lang: &Lang, name: &str, actor_id: &str) -> Value {
-    let check = Emojis::of_discord().await.draw(":ktb_check:");
+async fn renamed_message(lang: &Lang, name: &str, actor_id: &str) -> Message {
     let description = translated(lang, "renamed_desc")
         .replace("{name}", name)
         .replace("{id}", actor_id);
-    let foot = Lang::from("fr").get("bot.x11_embeds_footer_assistant");
-    let embed = Embed {
-        title: format!("{check} {}", translated(lang, "renamed_title")),
-        description: Some(description),
-        color: journal::SUCCESS,
-        footer: Some(foot.into_owned()),
-        timestamp: journal::timestamp(now()),
-        ..Embed::default()
-    };
-    json!({ "embeds": [embed.written()] })
+    Message::embed(success(translated(lang, "renamed_title"), description).await)
 }
 
 /// Lower-case letters, digits and single dashes: what is left of `text` for a

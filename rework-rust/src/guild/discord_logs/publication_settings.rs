@@ -1,5 +1,5 @@
 //! `GET /logs/settings`: how the logs look on Discord, and where each family
-//! goes. Changing them stays with the bot: it checks the channels on Discord.
+//! goes.
 use runique::{
     prelude::{serde_json::Value, *},
     utils::aliases::ADb,

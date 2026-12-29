@@ -13,7 +13,7 @@ use entities_games::{
 };
 use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
-use sea_orm::{ActiveValue::Unchanged, Condition};
+use runique::sea_orm::{ActiveValue::Unchanged, Condition};
 use sea_query::CaseStatement;
 
 /// Items leaving the server, or one taking a new name.

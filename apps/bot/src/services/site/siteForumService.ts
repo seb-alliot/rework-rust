@@ -42,7 +42,7 @@ import { UserFacingError } from '../../utils/userFacingError.js';
 
 export const FORUM_LIMITS = { categories: 30, name: 60, description: 300, title: 100, content: 2000, pageSize: 25 } as const;
 
-export type ForumErrorCode =
+type ForumErrorCode =
   | 'site_missing'
   | 'category_missing'
   | 'topic_missing'
@@ -222,7 +222,7 @@ export async function listForumPosts(topicId: string, page: number) {
 
 // ─── Écriture depuis le site ────────────────────────────────────────────────
 
-export interface ForumAuthor {
+interface ForumAuthor {
   userId: string;
   displayName: string;
   avatarUrl: string | null;
@@ -241,93 +241,9 @@ function webhookOf(category: SiteForumCategory): WebhookClient | null {
   return token ? new WebhookClient({ id: category.webhookId, token }) : null;
 }
 
-function cleanContent(value: unknown, max: number): string {
-  return typeof value === 'string' ? value.replace(/\r\n/g, '\n').trim().slice(0, max) : '';
-}
-
 async function touchTopic(topicId: string, by: string, at: Date): Promise<void> {
   const replies = await prisma.siteForumPost.count({ where: { topicId, deletedAt: null } });
   await prisma.siteForumTopic.update({ where: { id: topicId }, data: { replyCount: Math.max(0, replies - 1), lastPostAt: at, lastPostBy: by } });
-}
-
-export async function createForumTopic(client: Client, category: SiteForumCategory, author: ForumAuthor, rawTitle: unknown, rawContent: unknown): Promise<SiteForumTopic> {
-  if (!canWriteInCategory(category, author) || (category.staffTopicsOnly && !author.isStaff)) throw new ForumError('forbidden', 403);
-  const title = cleanContent(rawTitle, FORUM_LIMITS.title).replace(/\n/g, ' ');
-  const content = cleanContent(rawContent, FORUM_LIMITS.content);
-  if (!title) throw new ForumError('title_required');
-  if (!content) throw new ForumError('content_required');
-
-  let threadId: string | null = null;
-  let messageId: string | null = null;
-  if (category.mode === 'MIRROR' && category.channelId) {
-    const hook = webhookOf(category);
-    const channel = client.channels.cache.get(category.channelId);
-    if (!hook || !(channel instanceof ForumChannel)) throw new ForumError('discord_failed', 502);
-    // Un forum qui exige une étiquette refuse un fil sans : on prend la première.
-    const requireTag = channel.flags.has('RequireTag');
-    const sent = await hook
-      .send({
-        content,
-        username: author.displayName.slice(0, 80),
-        avatarURL: author.avatarUrl ?? undefined,
-        threadName: title,
-        appliedTags: requireTag && channel.availableTags[0] ? [channel.availableTags[0].id] : undefined,
-        allowedMentions: { parse: [] },
-      })
-      .catch((err: unknown) => {
-        logger.warn('SiteForum', `Sujet non publié sur Discord (${category.channelId}) :`, err);
-        return null;
-      });
-    if (!sent) throw new ForumError('discord_failed', 502);
-    threadId = sent.channel_id;
-    messageId = sent.id;
-  }
-
-  const now = new Date();
-  const topic = await prisma.siteForumTopic.create({
-    data: {
-      categoryId: category.id,
-      guildId: category.guildId,
-      title,
-      authorId: author.userId,
-      threadId,
-      lastPostAt: now,
-      lastPostBy: author.userId,
-      posts: { create: { guildId: category.guildId, authorId: author.userId, authorName: author.displayName, authorAvatar: author.avatarUrl, content, messageId, source: 'site', createdAt: now } },
-    },
-  });
-  publishGuildSignal(category.guildId, `forum:${category.id}`);
-  return topic;
-}
-
-export async function replyToForumTopic(client: Client, category: SiteForumCategory, topic: SiteForumTopic, author: ForumAuthor, rawContent: unknown) {
-  if (!canWriteInCategory(category, author)) throw new ForumError('forbidden', 403);
-  if (topic.locked && !author.isStaff) throw new ForumError('locked', 403);
-  const content = cleanContent(rawContent, FORUM_LIMITS.content);
-  if (!content) throw new ForumError('content_required');
-
-  let messageId: string | null = null;
-  if (category.mode === 'MIRROR' && topic.threadId) {
-    const hook = webhookOf(category);
-    if (!hook) throw new ForumError('discord_failed', 502);
-    const sent = await hook
-      .send({ content, username: author.displayName.slice(0, 80), avatarURL: author.avatarUrl ?? undefined, threadId: topic.threadId, allowedMentions: { parse: [] } })
-      .catch((err: unknown) => {
-        logger.warn('SiteForum', `Réponse non publiée sur Discord (${topic.threadId}) :`, err);
-        return null;
-      });
-    if (!sent) throw new ForumError('discord_failed', 502);
-    messageId = sent.id;
-  }
-
-  const now = new Date();
-  const post = await prisma.siteForumPost.create({
-    data: { topicId: topic.id, guildId: topic.guildId, authorId: author.userId, authorName: author.displayName, authorAvatar: author.avatarUrl, content, messageId, source: 'site', createdAt: now },
-  });
-  await touchTopic(topic.id, author.userId, now);
-  publishGuildSignal(topic.guildId, `forum:${topic.id}`);
-  publishGuildSignal(topic.guildId, `forum:${category.id}`);
-  return post;
 }
 
 /** L'auteur retire son message ; le staff, n'importe lequel. Le premier message d'un sujet retire le sujet. */

@@ -3,8 +3,8 @@
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::Map;
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::TransactionTrait;
 use runique::{db::sql_dialect::like_pattern, prelude::*, translation::t};
-use sea_orm::TransactionTrait;
 
 use super::{Doing, appearance, enter, note, settings};
 use crate::formulaires::SavedConfiguration;

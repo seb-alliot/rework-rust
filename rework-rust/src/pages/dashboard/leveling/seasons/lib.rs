@@ -15,7 +15,7 @@ mod routes;
 mod standings;
 mod writes;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{
     axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
@@ -107,7 +107,7 @@ impl Asked {
         let asked: Vec<_> = asked
             .into_iter()
             .filter_map(|(name, value)| {
-                let value = urlencoding::encode(value.as_ref()?);
+                let value = runique::urlencoding::encode(value.as_ref()?);
                 Some(format!("{name}={value}"))
             })
             .collect();

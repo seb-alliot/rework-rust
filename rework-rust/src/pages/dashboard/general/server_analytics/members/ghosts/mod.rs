@@ -38,7 +38,7 @@ pub struct Asked {
     page: Option<String>,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Option<Ghosts> {
     let settings = ask.settings;
     let status = asked
@@ -57,7 +57,11 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
         let _ = write!(list_path, "&status={}", status.id);
     }
     if !search.is_empty() {
-        let _ = write!(list_path, "&search={}", urlencoding::encode(search));
+        let _ = write!(
+            list_path,
+            "&search={}",
+            runique::urlencoding::encode(search)
+        );
     }
     let may_manage = ask.visit.member.access.can_manage_settings();
     let (overview, list, done, roles) = tokio::join!(
@@ -65,7 +69,14 @@ pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Op
             ask.visit.engine(),
             Own(ask.visit.member.clone())
         )),
-        ask.visit.ask_bot::<MembersAnswer>(&list_path),
+        read_answer::<MembersAnswer>(async {
+            ghost_members::read_members(
+                ask.visit.engine(),
+                Own(ask.visit.member.clone()),
+                query_in(&list_path)?,
+            )
+            .await
+        }),
         read_answer::<RunsAnswer>(async {
             ghost_members::read_runs(
                 ask.visit.engine(),

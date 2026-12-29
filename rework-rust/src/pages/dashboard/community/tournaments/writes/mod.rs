@@ -1,5 +1,4 @@
-//! What the page changes. The bot works out the boards and its messages on Discord;
-//! only a tournament nobody sees yet is created and removed here.
+//! What the page changes, by the handlers of the server's API.
 mod entrants;
 mod results;
 mod tournaments;
@@ -7,12 +6,15 @@ mod tournaments;
 use runique::{
     http::request::Request as Page,
     prelude::{serde_json::Value, *},
+    serde::de::DeserializeOwned,
 };
 
 use super::{Asked, PATH, Tab, is_id, show};
 use base_web::response::Failure;
 use dashboard_frame::visit::{member_visit::Visit, opened_page::OpenedPage};
+use guild_core::access::Own;
 use tools::{
+    answers::route_answers::path_of,
     forms::htmx_forms::{is_from_htmx, moved_to, refused, with_failure_message},
     page::page_links::link_to,
     writing::translated_texts::text,
@@ -25,18 +27,33 @@ pub use entrants::{
 pub use results::{enter_result, schedule, undo};
 pub use tournaments::{add, change, copy, lay_out, reset_layout, save, start};
 
-/// Where the bot takes what changes a tournament.
-fn tournament_path(id: &str) -> String {
-    format!("{PATH}/{id}")
-}
+/// What the parts of the address are called.
+const PARTS: [&str; 8] = [
+    "tournament_id",
+    "entrant_id",
+    "user_id",
+    "change_id",
+    "phase",
+    "stage",
+    "round",
+    "position",
+];
 
 fn id_in(request: &Page) -> Result<String, Failure> {
     let id = request.get_path("tournament_id").filter(|id| is_id(id));
     id.map(str::to_string).ok_or_else(not_found)
 }
 
-fn named(request: &Page, name: &str) -> String {
-    urlencoding::encode(request.get_path(name).unwrap_or_default()).into_owned()
+/// What the page's address names, as a handler of the API reads it in its own.
+fn named_in<T: DeserializeOwned>(request: &Page) -> Result<Path<T>, Failure> {
+    id_in(request)?;
+    let part = |name: &str| Some((name.to_string(), Value::from(request.get_path(name)?)));
+    path_of(PARTS.into_iter().filter_map(part).collect())
+}
+
+/// Who writes: the handler checks what they may do.
+fn who(visit: &Visit) -> Own {
+    Own(visit.member.clone())
 }
 
 fn not_found() -> Failure {
@@ -60,7 +77,7 @@ impl Asked {
     fn address(&self, guild_id: &str) -> String {
         let mut address = link_to(guild_id, PATH);
         if let Some(id) = &self.t {
-            address.push_str(&format!("?t={}", urlencoding::encode(id)));
+            address.push_str(&format!("?t={}", runique::urlencoding::encode(id)));
             if self.tab != Tab::Board {
                 address.push_str(&format!("&tab={}", self.tab.id()));
             }

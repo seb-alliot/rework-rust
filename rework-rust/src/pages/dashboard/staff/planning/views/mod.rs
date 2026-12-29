@@ -6,7 +6,7 @@ mod month;
 mod team;
 mod week;
 
-use chrono::{Datelike, NaiveDate, TimeDelta};
+use runique::chrono::{Datelike, NaiveDate, TimeDelta};
 
 use super::{
     Rights,
@@ -55,7 +55,7 @@ pub fn days_shown(view: View, day: NaiveDate) -> Vec<NaiveDate> {
             let start = day.with_day(1).unwrap_or(day);
             let first = monday_of(start);
             let after = start
-                .checked_add_months(chrono::Months::new(1))
+                .checked_add_months(runique::chrono::Months::new(1))
                 .unwrap_or(start);
             let weeks = ((after - first).num_days() + DAYS_PER_WEEK - 1) / DAYS_PER_WEEK;
             (first, weeks * DAYS_PER_WEEK)

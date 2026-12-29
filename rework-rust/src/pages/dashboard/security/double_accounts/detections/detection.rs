@@ -1,5 +1,5 @@
-//! A member suspected, as the bot gives it.
-use chrono::{DateTime, Utc};
+//! A member suspected.
+use runique::chrono::{DateTime, Utc};
 use runique::prelude::*;
 
 /// A suspect, as `/detections` lists it.

@@ -16,7 +16,7 @@ import { getGuildLanguageState, normalizeLocale } from '../../../utils/i18n.js';
 import { rerenderPersistentPanels } from '../../../services/core/panelRerenderService.js';
 import { dashboardAuth, fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
 import { decodePng } from '../../../services/studio/pngInput.js';
-import { getGuildName, resolveAdminAccess, resolveDashboardAccess, getGuildState, HttpError } from '../../shared.js';
+import { getGuildName, resolveAdminAccess, resolveDashboardAccess, HttpError } from '../../shared.js';
 
 /**
  * Limites du dépôt d'emoji, imposées par Discord et non par nous : 256 Ko et
@@ -176,31 +176,6 @@ export function createGuildGeneralRouter(client: Client) {
   const router = new Hono();
   const base = '/api/dashboard/guilds/:guildId';
   const gate = guildRoute(client);
-
-  router.on(['GET'], [`${base}`, `${base}/state`], ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const access = c.var.effectiveAccess;
-    try {
-      const state = await getGuildState(client, guildId, access, user.userId, {
-        overview: (c.req.query('scope') ?? null) === 'overview',
-      });
-      if (!state) {
-        return send(c, { error: 'Guilde introuvable' }, 404);
-      }
-      return send(c, state);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      logger.error('GeneralAPI', `Error getting guild state for ${guildId}:`, err);
-      const hint = /column|sidebarFavorites|commandRestrictions|channelId/i.test(message)
-        ? 'Exécutez les migrations Prisma : bun run db:migrate:deploy'
-        : undefined;
-      return send(c, {
-        error: "Erreur interne de chargement de l'état de la guilde",
-        ...(hint ? { hint } : {}),
-      }, 500);
-    }
-  });
 
   // GET|POST /api/dashboard/guilds/:guildId/emojis
   //

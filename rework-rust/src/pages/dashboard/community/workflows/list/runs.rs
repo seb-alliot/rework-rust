@@ -1,8 +1,8 @@
 //! The journal of the runs.
 use std::collections::HashMap;
 
-use chrono::{DateTime, Utc};
-use chrono_tz::Tz;
+use runique::chrono::{DateTime, Utc};
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::catalog::{CATALOG, catalog_text};

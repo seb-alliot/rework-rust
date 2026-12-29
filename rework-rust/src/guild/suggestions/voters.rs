@@ -20,6 +20,21 @@ pub struct SuggestionInPath {
     suggestion_id: String,
 }
 
+impl SuggestionInPath {
+    /// The identifier, or why it isn't one.
+    pub(crate) fn checked(self) -> Result<String, Failure> {
+        if is_suggestion_id(&self.suggestion_id) {
+            return Ok(self.suggestion_id);
+        }
+        let why = t("api.suggestion_identifier_invalid");
+        Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
+    }
+}
+
+pub(crate) fn not_found() -> Failure {
+    Failure::refused(StatusCode::NOT_FOUND, &t("api.suggestion_not_found"))
+}
+
 fn is_suggestion_id(id: &str) -> bool {
     (20..=40).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_alphanumeric())
 }
@@ -41,7 +56,7 @@ struct Voter<'a> {
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
-    Path(SuggestionInPath { suggestion_id }): Path<SuggestionInPath>,
+    Path(asked): Path<SuggestionInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
@@ -49,10 +64,7 @@ pub async fn read(
         .await?
         .rights(SUGGESTIONS);
     let refused = |status, why: &str| Failure::refused(status, &t(why));
-    if !is_suggestion_id(&suggestion_id) {
-        let why = "api.suggestion_identifier_invalid";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
-    }
+    let suggestion_id = asked.checked()?;
     // Without this setting, the votes are anonymous for everybody. It is the
     // server's own, even inside a network.
     let saved = search!(config::Entity => GuildId eq guild_id)
@@ -82,7 +94,7 @@ pub async fn read(
     .one(db)
     .await?;
     let Some((up, down)) = voters else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.suggestion_not_found"));
+        return Err(not_found());
     };
     let (up, down) = (up.unwrap_or_default(), down.unwrap_or_default());
     let user_ids = identities::once_each(up.iter().chain(&down).map(String::as_str));

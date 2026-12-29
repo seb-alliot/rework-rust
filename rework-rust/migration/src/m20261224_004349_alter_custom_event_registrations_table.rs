@@ -11,7 +11,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("custom_event_registrations"))
-                    .add_column(ColumnDef::new(Alias::new("pendingMemberIds")).array(ColumnType::Text).null().default("{}"))
+                    .add_column(
+                        ColumnDef::new(Alias::new("pendingMemberIds"))
+                            .array(ColumnType::Text)
+                            .null()
+                            .default("{}"),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -19,7 +24,12 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_column(manager, "custom_event_registrations", "pendingMemberIds").await?;
+        runique_cli::migration::runtime::drop_column(
+            manager,
+            "custom_event_registrations",
+            "pendingMemberIds",
+        )
+        .await?;
         Ok(())
     }
 }

@@ -1,10 +1,16 @@
 //! `PATCH /api/dashboard/guilds/{guild_id}/settings`: the channels, the roles and
 //! the switches of a server. Only the fields sent change.
+//!
+//! What the dashboard keeps for itself is in `own_settings`, its sections in `sections`,
+//! the ready-made sets of modules in `module_presets`.
 mod changes;
+pub mod module_presets;
+mod own_settings;
 mod routes;
+pub mod sections;
 
+use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, translation::t};
-use sea_orm::TransactionTrait;
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{DiscordError, server_content::server};

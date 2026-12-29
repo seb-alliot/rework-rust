@@ -1,12 +1,12 @@
 //! `/api/dashboard/guilds/{guild_id}/auto-thread`: the configurations that
 //! open a thread under the messages of a channel, tried in their order.
 //!
-//! Creating and changing a configuration stay with the bot: it checks the
-//! channel on Discord and the conditions with the code the dashboard shares.
-//! The rules that name the threads are changed here, one at a time; the bot writes
-//! the journal once the configuration is saved with them.
+//! The rules that name the threads are also changed one at a time (`naming_rules`);
+//! the journal is written once the configuration is saved with them (`saving`).
 mod configurations;
 pub mod naming_rules;
+pub mod saving;
+mod sent_configuration;
 
 pub use guild_core::access::Doing;
 use runique::{
@@ -18,7 +18,7 @@ use runique::{
     utils::aliases::ADb,
 };
 
-use sea_orm::{QueryTrait, TransactionTrait};
+use runique::sea_orm::{QueryTrait, TransactionTrait};
 
 use super::thread_rows;
 use base_database::{db::now, places::numbered};

@@ -1,26 +1,27 @@
 //! What the page changes on the server: the looks of the member, how they hear of a
-//! family of news, their widget and its token. The cards are pushed to Discord by the bot.
+//! family of news, their widget and its token.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
 };
 
 use super::{PATH, WIDGET, preferences::FamilyRow, show};
 use base_auth::signed_in::SignedIn;
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    communication::answers::{ask_bot, written_by},
+    communication::answers::written_by,
     visit::{
         member_visit::{OwnVisit, render_page},
         opened_page::OpenedPage,
     },
 };
 use forms_notification_preference::NotificationPreference;
-use guild_core::access::Own;
-use guild_preferences::{self as preferences, formulaires::DashboardLooks};
+use guild_core::{access::Own, features::sections::admins_only};
+use guild_preferences::{
+    self as preferences,
+    formulaires::DashboardLooks,
+    widget::{self, pushing},
+};
 use member_notifications as notifications;
 use tools::{
     forms::htmx_forms::{
@@ -118,17 +119,22 @@ pub async fn act_on_widget(
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     check_action(&request).await?;
-    let written = if deed == "rotate-token" {
-        let member = Own(visit.member.clone());
-        written_by(preferences::widget::renew_token(visit.engine(), member)).await
-    } else {
-        ask_bot(&visit, Method::POST, &format!("/widget/{deed}"), &json!({})).await
+    let (engine_here, member) = (visit.engine(), Own(visit.member.clone()));
+    let written = match deed.as_str() {
+        "activate" => written_by(pushing::activate(engine_here, member)).await,
+        "deactivate" => written_by(pushing::deactivate(engine_here, member)).await,
+        "refresh" => written_by(pushing::refresh(engine_here, member)).await,
+        "refresh-all" if visit.member.access.can_manage_settings() => {
+            written_by(pushing::refresh_all(engine_here, visit.member.clone())).await
+        }
+        "refresh-all" => Err(admins_only()),
+        _ => written_by(widget::renew_token(engine_here, member)).await,
     };
     let opened = OpenedPage::of(&visit, &request, PATH);
     let answer = match written {
         Ok(answer) => answer,
         Err(failure) => {
-            // The reason is for the logs of the bot: the page only says what failed.
+            // The page only says what failed.
             let status = match &failure {
                 Failure::Refused(status, _) => *status,
                 _ => StatusCode::INTERNAL_SERVER_ERROR,

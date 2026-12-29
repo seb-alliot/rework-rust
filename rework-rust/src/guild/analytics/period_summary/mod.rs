@@ -1,21 +1,24 @@
 //! The figures of a period: activity, moderation, team, arrivals and
-//! departures, and who is there now. The bot's `GET /analytics` computes the
-//! same (`dashboard/analytics.ts`), with more that needs every member of the
-//! server at once: that address stays with the bot, the pages read this.
+//! departures, and who is there now. The pages read this; `GET /analytics`
+//! (`whole`) adds the rankings, the roles and the tag of the server.
 mod answers;
 mod days;
 mod members;
 mod period;
 mod sanctions;
 mod team;
+pub mod whole;
 
 pub use answers::{
     ShownPeriodSummary, ShownPeriodSummaryModeration, ShownPeriodSummaryModerationTotals,
     ShownPeriodSummaryStaff, ShownPeriodSummaryTotals, TopInviter, TopModerator, TopSanctioned,
 };
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{
-    prelude::*,
+    prelude::{
+        serde_json::{Value, to_value},
+        *,
+    },
     translation::{current_lang, t},
 };
 use std::borrow::Cow;
@@ -64,21 +67,33 @@ pub async fn read(
     );
     kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
         let data_id = data_server(db, guild_id).await;
-        let read = Read::of(&engine, guild_id, &data_id, &period, zone).await?;
-        let given = read.sanctions.iter();
-        let moderators = most_met(given.clone().map(|given| given.moderator()));
-        let targets = most_met(given.map(|given| given.target()));
-        let shown: Vec<&str> = moderators
-            .iter()
-            .chain(&targets)
-            .map(|met| met.user_id)
-            .chain(read.latest.iter().flat_map(sanctions::Latest::people))
-            .chain(read.inviters.iter().map(|(inviter, _)| inviter.as_str()))
-            .collect();
-        let faces = Faces::of(db, &data_id, &shown).await?;
-        to_keep(&read.shown(&period, zone.name(), &faces, (&moderators, &targets)))
+        to_keep(&summary(&engine, guild_id, &data_id, &period, zone).await?)
     })
     .await
+}
+
+/// The summary of `period` as it is sent.
+async fn summary(
+    engine: &AEngine,
+    guild_id: &str,
+    data_id: &str,
+    period: &Period,
+    zone: Tz,
+) -> Result<Value, Failure> {
+    let read = Read::of(engine, guild_id, data_id, period, zone).await?;
+    let given = read.sanctions.iter();
+    let moderators = most_met(given.clone().map(|given| given.moderator()));
+    let targets = most_met(given.map(|given| given.target()));
+    let shown: Vec<&str> = moderators
+        .iter()
+        .chain(&targets)
+        .map(|met| met.user_id)
+        .chain(read.latest.iter().flat_map(sanctions::Latest::people))
+        .chain(read.inviters.iter().map(|(inviter, _)| inviter.as_str()))
+        .collect();
+    let faces = Faces::of(&engine.db, data_id, &shown).await?;
+    let shown = read.shown(period, zone.name(), &faces, (&moderators, &targets));
+    Ok(to_value(shown)?)
 }
 
 /// All a summary is made from.

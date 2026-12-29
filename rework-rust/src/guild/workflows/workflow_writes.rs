@@ -3,7 +3,7 @@ use runique::prelude::{
     serde_json::{Value, json},
     *,
 };
-use sea_orm::TransactionTrait;
+use runique::sea_orm::TransactionTrait;
 
 use super::{
     Doing, Entered, WorkflowInPath, answer_success, checked_by_bot, enter, not_found, note,

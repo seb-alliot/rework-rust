@@ -2,7 +2,7 @@
 //! decision is made.
 use std::collections::{BTreeSet, HashMap};
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::meter::Meter;

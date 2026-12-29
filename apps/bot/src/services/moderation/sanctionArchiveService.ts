@@ -88,24 +88,6 @@ export async function archiveSanctions(
   return { count: result.count, ids };
 }
 
-/** Remet des sanctions archivées dans le casier actif. */
-export async function unarchiveSanctions(
-  guildId: string,
-  sanctionIds: string[],
-  actor: ArchiveActor
-): Promise<BulkSanctionResult> {
-  const ids = await scopeToGuild(guildId, sanctionIds);
-  if (ids.length === 0) return { count: 0, ids: [] };
-
-  const result = await prisma.sanction.updateMany({
-    where: { guildId, id: { in: ids }, archivedAt: { not: null } },
-    data: { archivedAt: null, archivedByUserId: null, archiveReason: null },
-  });
-
-  logger.info('SanctionArchive', `${result.count} sanction(s) désarchivée(s) sur ${guildId} par ${actor.tag || actor.userId}`);
-  return { count: result.count, ids };
-}
-
 /**
  * Verrouille (ou déverrouille) la contestation d'une ou plusieurs sanctions.
  * Verrouillée = le membre ne peut plus jamais la contester, même après cooldown.
@@ -187,47 +169,6 @@ const DELETION_RETENTION_DAYS = 90;
 export type RestoreResult =
   | { ok: true; sanctionId: string }
   | { ok: false; reason: 'not_found' | 'already_restored' | 'id_taken' };
-
-/**
- * Recrée la sanction supprimée avec son id d'origine et rattache ses rapports
- * et preuves. Ne touche pas à Discord : un ban restauré ne rebannit personne.
- */
-export async function restoreDeletedSanction(
-  guildId: string,
-  deletionId: string,
-  actor: ArchiveActor
-): Promise<RestoreResult> {
-  const deletion = await prisma.sanctionDeletion.findFirst({ where: { id: deletionId, guildId } });
-  if (!deletion) return { ok: false, reason: 'not_found' };
-  if (deletion.restoredAt) return { ok: false, reason: 'already_restored' };
-
-  const exists = await prisma.sanction.findUnique({ where: { id: deletion.sanctionId }, select: { id: true } });
-  if (exists) return { ok: false, reason: 'id_taken' };
-
-  // Les dates JSON redeviennent des chaînes : Prisma les accepte en ISO.
-  const data = deletion.snapshot as unknown as Prisma.SanctionUncheckedCreateInput;
-  // La table de sanctions a pu être supprimée entre-temps (FK) : on la retire si absente.
-  if (data.sanctionTableId) {
-    const table = await prisma.sanctionTable.findUnique({ where: { id: data.sanctionTableId }, select: { id: true } });
-    if (!table) data.sanctionTableId = null;
-  }
-
-  await prisma.$transaction([
-    prisma.sanction.create({ data }),
-    prisma.sanctionReport.updateMany({
-      where: { guildId, id: { in: deletion.reportIds }, sanctionId: null },
-      data: { sanctionId: deletion.sanctionId },
-    }),
-    prisma.sanctionEvidenceFile.updateMany({
-      where: { guildId, id: { in: deletion.evidenceFileIds }, sanctionId: null },
-      data: { sanctionId: deletion.sanctionId },
-    }),
-    prisma.sanctionDeletion.update({ where: { id: deletion.id }, data: { restoredAt: new Date() } }),
-  ]);
-
-  logger.info('SanctionArchive', `Sanction ${deletion.sanctionId} restaurée sur ${guildId} par ${actor.tag || actor.userId}`);
-  return { ok: true, sanctionId: deletion.sanctionId };
-}
 
 /** Purge la corbeille au-delà de la rétention. */
 export async function purgeOldSanctionDeletions(): Promise<number> {

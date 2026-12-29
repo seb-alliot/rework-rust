@@ -1,8 +1,8 @@
 //! The figures of a link: its uses, who stayed, its state.
 use std::collections::{HashMap, HashSet};
 
-use chrono::{DateTime, Utc};
-use chrono_tz::Tz;
+use runique::chrono::{DateTime, Utc};
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::sources_tab::Source;
@@ -157,7 +157,7 @@ pub(super) fn share(part: i64, whole: i64) -> i64 {
 }
 
 pub(super) fn instant(at: Option<DateTime<Utc>>) -> String {
-    at.map(|at| at.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
+    at.map(|at| at.to_rfc3339_opts(runique::chrono::SecondsFormat::Millis, true))
         .unwrap_or_default()
 }
 

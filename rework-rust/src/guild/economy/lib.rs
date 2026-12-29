@@ -2,9 +2,9 @@
 //! its coins, items and adventures.
 //!
 //! Here are the parts read from the database, with the names of the members,
-//! and the writes that stay in it. What acts on Discord or runs the fights of
-//! the game stays with the bot: starting a raid, trying the tower out,
-//! drawing its preview.
+//! and the writes that stay in it. The rules of the game are in `guild_rpg`.
+//! The commands of the game stay with the bot, and so does the preview of a
+//! floor of the Tower, which it draws.
 pub mod adventure;
 pub mod creatures;
 pub mod fishing;
@@ -13,6 +13,7 @@ pub mod game_settings;
 mod many_rows;
 pub mod objects;
 pub mod people;
+pub mod public_page;
 pub mod raids;
 pub mod rewards;
 mod routes;
@@ -25,7 +26,7 @@ use std::collections::BTreeMap;
 
 use runique::{
     prelude::{AEngine, IntoResponse, Json, Response, Serialize, StatusCode, serde_json::Value},
-    translation::t,
+    translation::{Lang, t},
     utils::aliases::ADb,
 };
 
@@ -104,11 +105,16 @@ async fn refused_by_bot(
     values: &[(&str, &str)],
 ) -> Failure {
     let lang = language::chosen(db, &member.guild_id).await;
-    let mut why = lang.get(&format!("bot.{text}")).into_owned();
+    Failure::refused(status, &in_words_of_bot(&lang, text, values))
+}
+
+/// A text of the bot, with `values` in their places.
+fn in_words_of_bot(lang: &Lang, text: &str, values: &[(&str, &str)]) -> String {
+    let mut said = lang.get(&format!("bot.{text}")).into_owned();
     for (name, value) in values {
-        why = why.replace(&format!("{{{name}}}"), value);
+        said = said.replace(&format!("{{{name}}}"), value);
     }
-    Failure::refused(status, &why)
+    said
 }
 
 /// The same for what a form refuses.

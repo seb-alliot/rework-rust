@@ -7,7 +7,12 @@ pub struct Migration;
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "banned_words", "banned_words_guildId_word_idx").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "banned_words",
+            "banned_words_guildId_word_idx",
+        )
+        .await?;
         Ok(())
     }
 

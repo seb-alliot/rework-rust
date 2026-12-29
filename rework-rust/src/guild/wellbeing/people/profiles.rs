@@ -1,8 +1,8 @@
 //! `GET /wellbeing/profiles`: the people the cell keeps notes on, without the
-//! notes. Reading one is the bot's: it warns when many are opened.
+//! notes: each one has its own address, in `person_file`.
 use runique::prelude::Serialize;
+use runique::sea_orm::QueryTrait;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::QueryTrait;
 
 use crate::{Cell, check_session, listed, readable_text};
 use base_web::response::Failure;

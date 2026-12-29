@@ -5,7 +5,7 @@ use runique::prelude::*;
 use crate::{PATH, screen_frame::Frame};
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
-use page_bot_migration::{Plan, ShownPlan, shown_plan};
+use page_bot_migration::{ShownPlan, read_plan, shown_plan};
 use tools::{
     page::page_links::link_to,
     writing::{kept_texts::kept_texts, translated_texts::Texts},
@@ -56,10 +56,7 @@ pub async fn show_migration(visit: Visit) -> Result<Response, Failure> {
         address: link_to(visit.guild_id(), PATH),
         bots_frame: Frame::of("migration-bots"),
         findings_frame: Frame::of("migration-findings"),
-        plan: visit
-            .ask_bot_to_work::<Plan>("/migration")
-            .await
-            .map(shown_plan),
+        plan: read_plan(&visit.engine(), &visit).await.map(shown_plan),
         said: kept_texts(SAID),
         text: kept_texts(TEXTS),
     };

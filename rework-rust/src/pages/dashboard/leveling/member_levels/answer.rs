@@ -197,7 +197,7 @@ pub struct Stats {
     pub max_level: i64,
 }
 
-/// `/clans`, as the bot answers it: the clan that won the season earns more.
+/// `GET /clans`, read back: the clan that won the season earns more.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Clans {
@@ -237,7 +237,7 @@ impl Clans {
     }
 }
 
-/// `/leveling/role-resync`, as the bot answers it: the roles left to put right.
+/// `/leveling/role-resync`, as its route answers it: the roles left to put right.
 #[derive(Default, Deserialize, Serialize)]
 pub struct RoleResync {
     pub pending: i64,

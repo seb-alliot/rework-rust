@@ -1,5 +1,5 @@
 //! Reads the tab opened, and the gallery when it is asked for.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::Asked;
@@ -19,7 +19,9 @@ use crate::{
     },
 };
 use dashboard_frame::visit::member_visit::Visit;
-use guild_community_site::{SiteMember, comments, images, staff_profile, visits};
+use guild_community_site::{
+    SiteMember, comments, forum::staff_view, images, staff_profile, templates, visits, votes,
+};
 use tools::answers::route_answers::read_answer;
 
 pub(super) struct Opened<'a> {
@@ -107,20 +109,17 @@ pub(super) async fn appearance_tab<'a>(opened: &Opened<'a>) -> Appearance<'a> {
 pub(super) async fn growth_tab(opened: &Opened<'_>) -> Growth {
     let api = opened.api;
     let may_manage = opened.state.rights.manage;
-    let (votes_path, forum_path, catalog_path) = (
-        format!("{api}/votes"),
-        format!("{api}/forum"),
-        format!("{api}/catalog"),
-    );
+    let catalog_path = format!("{api}/catalog");
+    let (engine, member) = (opened.visit.engine(), opened.member);
     let (votes, forum, catalog) = tokio::join!(
         async {
             if may_manage {
-                opened.visit.ask_bot_at::<VotesAnswer>(&votes_path).await
+                read_answer::<VotesAnswer>(votes::read(engine.clone(), member.clone())).await
             } else {
                 None
             }
         },
-        opened.visit.ask_bot_at::<ForumAnswer>(&forum_path),
+        read_answer::<ForumAnswer>(staff_view::read(engine.clone(), member.clone())),
         async {
             // The roles are only picked in the form of a category.
             if may_manage && opened.asked.forum.is_some() {
@@ -162,13 +161,13 @@ pub(super) async fn settings_tab<'a>(opened: &Opened<'a>) -> Settings<'a> {
 
 /// The templates offered, in the category `asked`.
 pub(super) async fn gallery_of<'a>(opened: &Opened<'a>, asked: &'a str) -> Gallery<'a> {
-    let api = opened.api;
     let asked_of = gallery::Asked {
         gallery: asked,
         category: opened.asked.category.as_deref().unwrap_or_default(),
         search: opened.asked.gq.as_deref().unwrap_or_default(),
     };
-    let path = format!("{api}/templates{}", asked_of.query());
-    let listed = opened.visit.ask_bot_at::<TemplatesAnswer>(&path).await;
+    let wanted = Query(templates::Asked::of(asked_of.category(), asked_of.search));
+    let templates = templates::read(opened.visit.engine(), opened.member.clone(), wanted);
+    let listed = read_answer::<TemplatesAnswer>(templates).await;
     gallery::gallery(listed, &asked_of, opened.here, opened.state.rights.manage)
 }

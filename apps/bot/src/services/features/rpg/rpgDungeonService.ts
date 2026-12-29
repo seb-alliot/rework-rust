@@ -38,7 +38,7 @@ import {
 import { UserFacingError } from '../../../utils/userFacingError.js';
 import { kotboEventBus } from '@kotbo/core';
 
-export class DungeonError extends UserFacingError {
+class DungeonError extends UserFacingError {
   constructor(message: string, readonly status: number) {
     super(message);
     this.name = 'DungeonError';

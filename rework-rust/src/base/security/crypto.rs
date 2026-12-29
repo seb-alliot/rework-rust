@@ -18,6 +18,18 @@ pub fn random_text<const N: usize>() -> Option<String> {
     random_bytes::<N>().map(|bytes| URL_SAFE_NO_PAD.encode(bytes))
 }
 
+/// The same list in a drawn order.
+pub fn shuffled<T>(mut list: Vec<T>) -> Vec<T> {
+    for last in (1..list.len()).rev() {
+        let Some(drawn) = random_bytes::<8>() else {
+            break;
+        };
+        let other = usize::try_from(u64::from_le_bytes(drawn) % (last as u64 + 1)).unwrap_or(0);
+        list.swap(last, other);
+    }
+    list
+}
+
 pub fn sha256_hex(text: &str) -> String {
     hex(&Sha256::digest(text.as_bytes()))
 }

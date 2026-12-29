@@ -1,5 +1,5 @@
 //! The sanctions of the period, by kind and by member.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

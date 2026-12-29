@@ -1,6 +1,7 @@
 //! Discord's permissions, one bit each.
 use runique::prelude::{Deserialize, Deserializer};
 
+pub const CREATE_INVITES: u128 = 1;
 pub const KICK_MEMBERS: u128 = 1 << 1;
 pub const BAN_MEMBERS: u128 = 1 << 2;
 pub const ADMINISTRATOR: u128 = 1 << 3;
@@ -17,18 +18,24 @@ pub const READ_MESSAGE_HISTORY: u128 = 1 << 16;
 pub const MENTION_EVERYONE: u128 = 1 << 17;
 pub const USE_EXTERNAL_EMOJIS: u128 = 1 << 18;
 pub const CONNECT: u128 = 1 << 20;
+pub const SPEAK: u128 = 1 << 21;
+pub const MUTE_MEMBERS: u128 = 1 << 22;
+pub const DEAFEN_MEMBERS: u128 = 1 << 23;
 pub const MOVE_MEMBERS: u128 = 1 << 24;
 pub const MANAGE_NICKNAMES: u128 = 1 << 27;
 pub const MANAGE_ROLES: u128 = 1 << 28;
 pub const MANAGE_WEBHOOKS: u128 = 1 << 29;
 pub const MANAGE_EXPRESSIONS: u128 = 1 << 30;
+pub const USE_APPLICATION_COMMANDS: u128 = 1 << 31;
 pub const MANAGE_EVENTS: u128 = 1 << 33;
 pub const MANAGE_THREADS: u128 = 1 << 34;
 pub const CREATE_PUBLIC_THREADS: u128 = 1 << 35;
+pub const CREATE_PRIVATE_THREADS: u128 = 1 << 36;
 pub const USE_EXTERNAL_STICKERS: u128 = 1 << 37;
 pub const SEND_MESSAGES_IN_THREADS: u128 = 1 << 38;
 pub const MODERATE_MEMBERS: u128 = 1 << 40;
 pub const CREATE_EVENTS: u128 = 1 << 44;
+pub const SEND_VOICE_MESSAGES: u128 = 1 << 46;
 
 /// The permissions by bit, under the names the dashboard knows.
 const NAMES: [(u32, &str); 53] = [

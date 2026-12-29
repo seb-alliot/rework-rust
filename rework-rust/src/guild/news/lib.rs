@@ -1,12 +1,12 @@
 //! `/api/dashboard/guilds/{guild_id}/news` and `/api/public/guilds/{guild_id}/news`:
 //! the articles the server publishes, and the channel each category is
 //! announced in.
-//!
-//! Their writes are routed to the bot, which posts the articles on Discord. The page
-//! has `changes` write what doesn't reach it.
+mod announcement;
+pub mod articles;
 pub mod changes;
 pub mod formulaires;
 mod routes;
+pub mod rss;
 
 pub use routes::routes;
 use runique::prelude::Serialize;
@@ -93,10 +93,14 @@ pub async fn read_public(
     Ok(Json(articles).into_response())
 }
 
-async fn published_articles(db: &ADb, data_id: &str) -> Result<Vec<article::Model>, DbErr> {
+/// The published articles of a server, the latest first.
+fn published(data_id: &str) -> Select<article::Entity> {
     search!(article::Entity => GuildId eq data_id, Published eq true, desc PublishedAt)
-        .all(db)
-        .await
+        .into_select()
+}
+
+async fn published_articles(db: &ADb, data_id: &str) -> Result<Vec<article::Model>, DbErr> {
+    published(data_id).all(db).await
 }
 
 #[derive(Serialize)]

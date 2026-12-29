@@ -1,6 +1,5 @@
 //! `GET /economy/dungeons`: the dungeons of the server, floor by floor, and
 //! the bosses they may be made of.
-use runique::axum::{body::Body, http};
 use runique::prelude::Serialize;
 use runique::prelude::*;
 
@@ -9,8 +8,8 @@ use crate::{
     creatures::known_monsters::{Bestiary, Creature},
     enter,
     formulaires::MOST_FLOORS,
+    game_settings::{rules, settings},
 };
-use base_bot::relay::forward_to_bot;
 use base_database::whole_row::whole_row;
 use base_discord_people::present_members::{Known, known_members};
 use base_web::response::Failure;
@@ -21,7 +20,6 @@ use entities_games::{
 };
 use guild_core::{access::InGuild, network::data_server};
 
-pub(crate) const MOST_DUNGEONS: u8 = 20;
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 128;
 
@@ -97,7 +95,7 @@ pub struct DungeonsAnswer<'a> {
 #[serde(rename_all = "camelCase")]
 pub struct DungeonsLimits {
     pub floors_max: usize,
-    pub dungeons_max: u8,
+    pub dungeons_max: i32,
 }
 
 /// What the page shows of a dungeon besides its columns.
@@ -151,7 +149,6 @@ fn counted(runs: Vec<(String, String, i64)>) -> HashMap<String, Runs> {
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
@@ -176,16 +173,13 @@ pub async fn read(
         .columns([title::Column::Id, title::Column::Name])
         .into_tuple::<(String, String)>()
         .all(db);
-    let (bestiary, dungeons, runs, titles) = tokio::try_join!(
-        Bestiary::<Creature>::of_server(db, &data_id),
+    let (bestiary, settings, dungeons, runs, titles) = tokio::try_join!(
+        Bestiary::<Creature>::complete(db, &data_id),
+        settings::of_server(db, &data_id),
         dungeons,
         runs,
         titles
     )?;
-    if bestiary.shipped().next().is_none() {
-        // The bot writes the monsters of its game the first time.
-        return Ok(forward_to_bot(request).await);
-    }
     let first_ones: HashSet<&str> = dungeons.iter().filter_map(first_one).collect();
     let first_ones: Vec<&str> = first_ones.into_iter().collect();
     let first_ones = known_members(db, &member.guild_id, &first_ones, PICTURE).await?;
@@ -234,7 +228,7 @@ pub async fn read(
         bosses,
         limits: DungeonsLimits {
             floors_max: MOST_FLOORS,
-            dungeons_max: MOST_DUNGEONS,
+            dungeons_max: rules::in_place(&settings, rules::MOST_DUNGEONS),
         },
     })
     .into_response())

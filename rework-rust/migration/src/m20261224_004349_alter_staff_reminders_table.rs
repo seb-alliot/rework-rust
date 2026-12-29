@@ -28,7 +28,8 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_column(manager, "staff_reminders", "repeatFrom").await?;
+        runique_cli::migration::runtime::drop_column(manager, "staff_reminders", "repeatFrom")
+            .await?;
 
         runique_cli::migration::runtime::drop_column(manager, "staff_reminders", "repeat").await?;
         Ok(())

@@ -1,6 +1,6 @@
 //! What a saved view holds, and what is accepted in it.
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use chrono::NaiveDate;
+use runique::chrono::NaiveDate;
 use runique::{prelude::*, translation::t};
 
 use super::{

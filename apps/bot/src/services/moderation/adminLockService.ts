@@ -49,7 +49,7 @@ export { roleGrantsAdministrator, isAdminLockBypassedCore };
  * Résout le bypass à partir d'un objet Guild réel. Un `actorId` null (ex:
  * appel MCP sans identité Discord fiable) n'est jamais bypassé.
  */
-export function isAdminLockBypassed(guild: Guild, actorId: string | null, securityRoleIds: string[]): boolean {
+function isAdminLockBypassed(guild: Guild, actorId: string | null, securityRoleIds: string[]): boolean {
   if (!actorId) return false;
   if (actorId === guild.ownerId) return true;
   const member = guild.members.cache.get(actorId);
@@ -249,11 +249,18 @@ async function refreshAdminLockSurfaces(client: Client, guild: Guild, request: A
   dmMessagesByRequestId.delete(request.id);
 }
 
+/** Demande décidée par le serveur Rust : les boutons des messages déjà envoyés s'éteignent. */
+export async function refreshDecidedAdminLockRequest(client: Client, guildId: string, requestId: string): Promise<void> {
+  const request = await prisma.adminPermissionRequest.findFirst({ where: { id: requestId, guildId } });
+  const guild = client.guilds.cache.get(guildId) ?? (await client.guilds.fetch(guildId).catch(() => null));
+  if (request && guild) await refreshAdminLockSurfaces(client, guild, request);
+}
+
 // ============================================================================
 // DÉCISION (approbation / rejet) - race-safe
 // ============================================================================
 
-export type AdminLockDecision = 'APPROVED' | 'REJECTED';
+type AdminLockDecision = 'APPROVED' | 'REJECTED';
 
 async function applyApprovedRequest(guild: Guild, request: AdminPermissionRequest): Promise<string | null> {
   try {
@@ -282,7 +289,7 @@ async function applyApprovedRequest(guild: Guild, request: AdminPermissionReques
   }
 }
 
-export async function decideAdminLockRequest(
+async function decideAdminLockRequest(
   client: Client,
   params: {
     requestId: string;

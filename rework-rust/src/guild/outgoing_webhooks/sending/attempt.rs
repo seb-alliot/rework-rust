@@ -1,6 +1,7 @@
 //! One attempt, and what became of it.
 use std::{error::Error, iter::successors};
 
+use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     hmac::{Hmac, KeyInit, Mac},
     prelude::{
@@ -10,7 +11,6 @@ use runique::{
     tokio::time::{Instant, timeout_at},
     utils::aliases::ADb,
 };
-use sea_orm::ActiveValue::Unchanged;
 
 use super::{FAILED, FIRST_RETRY, PENDING, SUCCESS, count};
 use crate::{
@@ -24,7 +24,7 @@ use base_writing::sent_values::cut_text;
 use entities_channels::{outgoing_webhook as webhook, outgoing_webhook_delivery as delivery};
 use reqwest::{Client, header::CONTENT_TYPE, redirect::Policy};
 
-const PATIENCE: Duration = Duration::from_secs(10);
+pub(super) const PATIENCE: Duration = Duration::from_secs(10);
 
 /// What is kept of an answer, in UTF-16 units.
 const LONGEST_ANSWER: usize = 1000;
@@ -32,7 +32,7 @@ const LONGEST_ANSWER: usize = 1000;
 /// Enough bytes for it, whatever the characters.
 const MOST_READ: usize = 4 * LONGEST_ANSWER;
 
-static HTTP: LazyLock<Client> = LazyLock::new(|| {
+pub(super) static HTTP: LazyLock<Client> = LazyLock::new(|| {
     Client::builder()
         // Another address could be anywhere: it isn't followed.
         .redirect(Policy::none())
@@ -45,9 +45,9 @@ static HTTP: LazyLock<Client> = LazyLock::new(|| {
 });
 
 /// Why an event wasn't delivered.
-struct Undelivered {
+pub(super) struct Undelivered {
     /// As the database keeps it.
-    why: String,
+    pub(super) why: String,
     /// Trying again would change nothing.
     for_good: bool,
 }
@@ -182,7 +182,7 @@ fn start_of(answer: &[u8]) -> Option<String> {
 }
 
 /// What went wrong, without what the HTTP client wraps around it.
-fn undelivered(error: &reqwest::Error) -> Undelivered {
+pub(super) fn undelivered(error: &reqwest::Error) -> Undelivered {
     let first: &(dyn Error + 'static) = error;
     let mut why = String::new();
     for cause in successors(Some(first), |&error| error.source()) {

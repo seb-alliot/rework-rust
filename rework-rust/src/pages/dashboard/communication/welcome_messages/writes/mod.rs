@@ -1,6 +1,6 @@
-//! What the page changes. The bot writes the messages and the roles given alone, as it
-//! keeps these in memory; the tests are written by `guild::welcome_experiments`, and
-//! the thread by `thread_saving.rs`.
+//! What the page changes. `guild::welcome` writes the messages and the roles given alone,
+//! `guild::welcome_experiments` the tests, and `thread_saving.rs` the thread. The bot
+//! passes the members again: it alone knows their status.
 mod tests;
 
 use runique::{
@@ -32,7 +32,7 @@ use tools::{
 
 pub use tests::{change_experiment, create_experiment, new_version, ship_version};
 
-const MESSAGES: &str = "/announcement";
+const RESCAN: &str = "/announcement/autorole-rescan";
 
 /// The query of the page: the test whose results are open.
 #[derive(Default, Deserialize)]
@@ -57,12 +57,12 @@ pub async fn save_settings(
     let written = match tab {
         Tab::Departure => {
             match sent_form::<DepartureMessage>(&request, DepartureMessage::NAME).await {
-                Ok(form) => save_messages(&visit, form.body()).await,
+                Ok(form) => save_messages(&engine, &visit, form.body()).await,
                 Err(failure) => Err(failure),
             }
         }
         Tab::Boost => match sent_form::<BoostMessage>(&request, BoostMessage::NAME).await {
-            Ok(form) => save_messages(&visit, form.body()).await,
+            Ok(form) => save_messages(&engine, &visit, form.body()).await,
             Err(failure) => Err(failure),
         },
         Tab::AutoRoles => {
@@ -73,7 +73,7 @@ pub async fn save_settings(
         }
         Tab::Thread => Box::pin(save_thread(&engine, &visit, &request)).await,
         _ => match sent_form::<ArrivalMessage>(&request, ArrivalMessage::NAME).await {
-            Ok(form) => save_messages(&visit, form.whole_body(&everything_in(&request))).await,
+            Ok(form) => save_messages(&engine, &visit, form.whole_body(&everything_in(&request))).await,
             Err(failure) => Err(failure),
         },
     };
@@ -92,8 +92,7 @@ pub async fn rescan_roles(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let path = format!("{MESSAGES}/autorole-rescan");
-    let written = ask_bot(&visit, Method::POST, &path, &json!({})).await;
+    let written = ask_bot(&visit, Method::POST, RESCAN, &json!({})).await;
     let said = "announcements_autorole_rescan_done";
     if !is_from_htmx(&request.headers) {
         return Box::pin(answer(
@@ -112,8 +111,13 @@ pub async fn rescan_roles(
     Ok(telling_in_page(nothing, &text(said), &[]))
 }
 
-async fn save_messages(visit: &Visit, sent: Map<String, Value>) -> Result<Value, Failure> {
-    ask_bot(visit, Method::PATCH, MESSAGES, &Value::Object(sent)).await
+async fn save_messages(
+    engine: &AEngine,
+    visit: &Visit,
+    sent: Map<String, Value>,
+) -> Result<Value, Failure> {
+    guild_welcome::save_messages(engine, &visit.member, sent).await?;
+    Ok(Value::Null)
 }
 
 /// The role of the tag is written in the protection of the server too, which reads its
@@ -123,7 +127,7 @@ async fn save_roles(
     visit: &Visit,
     form: &AutoRolesSettings,
 ) -> Result<Value, Failure> {
-    let written = save_messages(visit, form.body()).await?;
+    let written = save_messages(engine, visit, form.body()).await?;
     let member = &visit.member;
     if protection::check_write(&engine.db, member).await.is_ok()
         && protection::change(engine, member, form.for_protection())

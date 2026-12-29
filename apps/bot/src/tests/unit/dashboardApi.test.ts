@@ -6,7 +6,7 @@ import { createServer, IncomingMessage, ServerResponse } from 'node:http';
 import { Socket, type AddressInfo } from 'node:net';
 import { completeModuleMock } from '../helpers/moduleMock.js';
 import { resetCurrentInstance } from '../../utils/instanceContext.js';
-import { PermissionFlagsBits, type Client } from 'discord.js';
+import { type Client } from 'discord.js';
 
 // Setup DB Mock before importing route modules
 const mockDb = {
@@ -219,11 +219,8 @@ mock.module(path.resolve(import.meta.dir, '../../services/system/planService.js'
 
 // Import router modules and helpers after mocks are set up
 import { splitPath, resolveDashboardAccess } from '../../api/shared.js';
-import { createPublicMiscRouter } from '../../api/hono/routes/public/publicMisc.js';
-import { createPublicCommunityRouter } from '../../api/hono/routes/public/publicCommunity.js';
 import { createReportErrorRouter } from '../../api/routes/error.js';
 import { createAdminRouter } from '../../api/routes/admin.js';
-import { createDashboardRouter } from '../../api/hono/dashboard/index.js';
 import { getMcpConnectionLogs, handleMCPRoutes, makeMcpDirectToken, createMcpServerRouter } from '../../api/mcp/mcpServer.js';
 import { dashboardCors } from '../../api/hono/middleware/cors.js';
 
@@ -307,7 +304,7 @@ function createMockResponse(): MockResponse {
 
 /** Droits de l'auteur dans le salon visé, tels que `permissionsFor(membre)` les rend. */
 const noChannelPermissions = { has: () => false };
-let authorChannelPermissions: { has: (flag: bigint) => boolean } = noChannelPermissions;
+const authorChannelPermissions: { has: (flag: bigint) => boolean } = noChannelPermissions;
 const channelSend = mock((options: Record<string, unknown>) => Promise.resolve({ id: 'sent-msg-id', ...options }));
 
 // Mock Discord Client
@@ -536,16 +533,6 @@ describe('Modular Routers Unit Tests', () => {
     // repart d'un contexte vierge pour ne pas dependre de l'ordre d'execution.
     resetCurrentInstance();
 
-  });
-
-  describe('1. Public Routes', () => {
-
-    test('public pages refuse a malformed guild id before touching the database', async () => {
-      const misc = createPublicMiscRouter(mockClient);
-      const community = createPublicCommunityRouter(mockClient);
-      expect((await misc.request('/api/public/rss/abc')).status).toBe(400);
-      expect((await community.request('/api/public/guilds/abc/giveaways')).status).toBe(400);
-    });
   });
 
   describe('1b. MCP OAuth Routes', () => {
@@ -1213,86 +1200,7 @@ describe('Modular Routers Unit Tests', () => {
   });
 
   describe('6. Dashboard Router dispatcher', () => {
-    test('Bypasses auth for recruitment webhook', async () => {
-      // Route servie par Hono : sans session ni clé, c'est le webhook qui refuse.
-      const res = await createDashboardRouter(mockClient).request('/api/dashboard/guilds/1122334455667788/recruitment/candidatures', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ data: { name: 'Applicant' } }),
-      });
-      expect(res.status).toBe(401);
-      const data = await res.json() as { error?: string; reason?: string };
-      expect(data.error).toBe('Non authentifié');
-      expect(data.reason).toBe('missing_credentials');
-    });
 
-    test('Requires user authentication for general guild settings', async () => {
-      const res = await createDashboardRouter(mockClient).request('/api/dashboard/guilds/1122334455667788/state');
-      expect(res.status).toBe(401);
-    });
-
-    test('POST /api/dashboard/guilds/:guildId/embed-builder parses content and V2 embed fields', async () => {
-      mockDb.guild.findUnique.mockResolvedValue({ id: '1122334455667788' });
-      mockDb.dashboardFeatureConfig.findMany.mockResolvedValue([]);
-
-      const payload = {
-        channelId: '12345678',
-        content: 'This is test content outside the embed',
-        embed: {
-          title: 'V2 Title',
-          description: 'V2 Description',
-          color: '#ff0000',
-          url: 'https://title-url.com',
-          authorName: 'V2 Author',
-          authorUrl: 'https://author-url.com',
-          timestamp: true,
-        },
-      };
-
-      const res = await createDashboardRouter(mockClient).request(
-        '/api/dashboard/guilds/1122334455667788/embed-builder',
-        {
-          method: 'POST',
-          headers: authenticatedHeaders({ 'content-type': 'application/json' }),
-          body: JSON.stringify(payload),
-        },
-      );
-      expect(res.status).toBe(200);
-
-      const data = await res.json() as { ok?: boolean; messageId?: string };
-      expect(data.ok).toBeTrue();
-      expect(data.messageId).toBe('sent-msg-id');
-    });
-
-    test('POST embed-builder ne notifie @everyone et les rôles que si l\'auteur peut les mentionner dans le salon', async () => {
-      mockDb.guild.findUnique.mockResolvedValue({ id: '1122334455667788' });
-      mockDb.dashboardFeatureConfig.findMany.mockResolvedValue([]);
-      const post = () => createDashboardRouter(mockClient).request(
-        '/api/dashboard/guilds/1122334455667788/embed-builder',
-        {
-          method: 'POST',
-          headers: authenticatedHeaders({ 'content-type': 'application/json' }),
-          body: JSON.stringify({ channelId: '12345678', content: '@everyone <@&998877665544332211> nouvelle annonce' }),
-        },
-      );
-
-      try {
-        // Sans « Mentionner @everyone » dans ce salon : seules les mentions d'utilisateurs notifient.
-        authorChannelPermissions = { has: (flag) => flag !== PermissionFlagsBits.MentionEveryone };
-        expect((await post()).status).toBe(200);
-        expect(channelSend).toHaveBeenLastCalledWith(expect.objectContaining({
-          content: '@everyone <@&998877665544332211> nouvelle annonce',
-          allowedMentions: { parse: ['users'] },
-        }));
-
-        // Avec ce droit, le message notifie comme l'auteur l'a écrit, même absent du cache des membres.
-        authorChannelPermissions = { has: (flag) => flag === PermissionFlagsBits.MentionEveryone };
-        expect((await post()).status).toBe(200);
-        expect(channelSend).toHaveBeenLastCalledWith(expect.objectContaining({ allowedMentions: undefined }));
-      } finally {
-        authorChannelPermissions = noChannelPermissions;
-      }
-    });
   });
 });
 

@@ -11,7 +11,11 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("date_polls"))
-                    .add_column(ColumnDef::new(Alias::new("slots")).array(ColumnType::DateTime).null())
+                    .add_column(
+                        ColumnDef::new(Alias::new("slots"))
+                            .array(ColumnType::DateTime)
+                            .null(),
+                    )
                     .to_owned(),
             )
             .await?;

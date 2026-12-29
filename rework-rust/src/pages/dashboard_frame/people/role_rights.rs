@@ -3,17 +3,19 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use crate::{
-    economy::page_writes::{ask_bot_to_change, sent_form_values},
+    communication::answers::written_by,
+    economy::page_writes::sent_form_values,
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
     },
 };
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use form_shared::role_access::RoleAccess;
 use guild_core::notifications::feature_settings;
+use guild_settings::sections;
 use tools::{
-    answers::route_answers::read_answer,
+    answers::route_answers::{path_with, read_answer},
     forms::{
         form_choices::{Choice, with_missing_ids},
         htmx_forms::{is_from_htmx, refused, saved_form},
@@ -46,7 +48,7 @@ const TEXTS: &[&str] = &[
     "sc_settings_saved",
 ];
 
-/// `/notifications/features`, as the bot answers it.
+/// What `feature_settings` answers.
 #[derive(Deserialize)]
 struct Answer {
     features: Vec<Feature>,
@@ -102,7 +104,7 @@ struct Right {
 }
 
 impl RoleRights {
-    /// Those of `section`; `None` when the bot doesn't know it, or doesn't answer.
+    /// Those of `section`; `None` when it isn't known, or can't be read.
     pub async fn ask(visit: &Visit, section: &str) -> Option<Self> {
         let (answer, roles) = tokio::join!(
             read_answer::<Answer>(feature_settings::read(visit.engine(), visit.member.clone())),
@@ -157,15 +159,16 @@ fn rights(values: [bool; RIGHTS.len()]) -> Vec<Right> {
         .collect()
 }
 
-/// `POST /dashboard/{guild_id}/role-rights/{section}/save`. The bot keeps them, and checks
-/// that the member may change them.
+/// `POST /dashboard/{guild_id}/role-rights/{section}/save`. For
+/// administrators, as `Visit` asks of a write.
 pub async fn save(visit: Visit, request: Page) -> Response {
     let section = request.get_path("section").unwrap_or_default();
     let written = async {
         let body = sent_form_values::<RoleAccess>(&request).await?;
-        let section = urlencoding::encode(section);
-        let path = format!("/management/features/{section}/role-access");
-        ask_bot_to_change(&visit, Method::PUT, &path, &body).await
+        let section = path_with("key", section)?;
+        let member = visit.member.clone();
+        let saved = sections::replace_role_rules(visit.engine(), member, section, JsonBody(body));
+        written_by(saved).await
     };
     let written: Result<_, Failure> = written.await;
     // Without htmx, the page it comes from is opened again.

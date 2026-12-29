@@ -16,4 +16,3 @@ base_writing.workspace = true
 runique.workspace = true
 serde.workspace = true
 reqwest.workspace = true
-urlencoding.workspace = true

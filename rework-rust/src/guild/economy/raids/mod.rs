@@ -3,3 +3,4 @@ pub mod raid;
 mod raid_answers;
 pub mod raid_boss_changes;
 pub mod raid_spells;
+pub mod raid_start;

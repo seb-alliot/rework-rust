@@ -76,7 +76,7 @@ export async function getGuildAutoThreadConfigs(guildId: string): Promise<Runtim
  * À appeler après toute écriture. Recalcule au passage le miroir
  * `guild.autoThreadChannels`, que la vue par salon et l'état du serveur lisent.
  */
-export async function invalidateAutoThreadConfigs(guildId: string): Promise<void> {
+async function invalidateAutoThreadConfigs(guildId: string): Promise<void> {
   const rows = await prisma.autoThreadConfig.findMany({
     where: { guildId, enabled: true },
     select: { channelId: true },
@@ -96,7 +96,7 @@ export async function invalidateAutoThreadConfigs(guildId: string): Promise<void
  * salon n'en a aucune et réactive les siennes sinon ; éteindre les désactive
  * toutes sans les supprimer, pour qu'un rallumage retrouve les réglages.
  */
-export async function setAutoThreadChannel(guildId: string, channelId: string, enabled: boolean): Promise<void> {
+async function setAutoThreadChannel(guildId: string, channelId: string, enabled: boolean): Promise<void> {
   const existing = await prisma.autoThreadConfig.count({ where: { guildId, channelId } });
   if (enabled && existing === 0) {
     await prisma.autoThreadConfig.create({ data: { guildId, channelId, namingMode: 'first_line' } });

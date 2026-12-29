@@ -1,7 +1,7 @@
-//! What the bot answers about the clans.
+//! What the API answers about the clans.
 use runique::prelude::*;
 
-/// `/clans`, as the bot answers it.
+/// `GET /clans`, read back.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Overview {
@@ -24,7 +24,7 @@ pub struct Overview {
     pub clan_points_feed_channel_id: Option<String>,
     pub clan_reward_giveaway: bool,
     pub clan_reward_leader_role: bool,
-    /// Instants, as the bot writes them.
+    /// Instants, as the API writes them.
     pub clan_season_starts_at: Option<String>,
     pub clan_season_ends_at: Option<String>,
     #[serde(flatten)]
@@ -37,8 +37,8 @@ fn usual_reference_level() -> i64 {
     25
 }
 
-/// The settings of the bets, which the bot always answers within their bounds.
-/// The template reads them under the names the bot gives them.
+/// The settings of the bets, always answered within their bounds.
+/// The template reads them under the names the API gives them.
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BetSettings {
@@ -84,7 +84,7 @@ pub struct Clan {
     pub total_xp: i64,
 }
 
-/// What the bot is doing to every member, a few at a time.
+/// What is being done to every member, a few at a time.
 #[derive(Deserialize)]
 pub struct Task {
     /// `distribute`, `clear`, `dedupe` or `rebalance`.

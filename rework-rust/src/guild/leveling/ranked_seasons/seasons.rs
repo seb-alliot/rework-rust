@@ -1,8 +1,8 @@
 //! `/api/dashboard/guilds/{guild_id}/seasons`: the seasons the members'
 //! experience is ranked over.
 //!
-//! Planning, opening and closing a season stay with the bot: it reads every
-//! member's experience and hands out Discord roles.
+//! They are planned in `season_planning`, opened in `season_opening` and closed in
+//! `season_closing`. The bot opens and closes by itself those whose date has come.
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
@@ -22,6 +22,12 @@ pub(crate) const SEASONS: &str = "seasons";
 #[derive(Deserialize)]
 pub struct SeasonInPath {
     pub(crate) season_id: String,
+}
+
+/// Tells the bot and the open pages that a season changed.
+pub(super) async fn tell(engine: &AEngine, guild_id: &str) {
+    forget_server_at_once(engine, guild_id).await;
+    live_updates::tell_pages(guild_id, live_updates::SEASONS);
 }
 
 /// `DELETE /seasons/{season_id}`: only a season that hasn't started yet.
@@ -47,7 +53,6 @@ pub async fn remove(
         let why = json!({ "error": t("api.season_not_deletable"), "code": "sea_not_deletable" });
         return Err(Failure::Refused(StatusCode::NOT_FOUND, why));
     }
-    forget_server_at_once(&engine, &member.guild_id).await;
-    live_updates::tell_pages(&member.guild_id, live_updates::SEASONS);
+    tell(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

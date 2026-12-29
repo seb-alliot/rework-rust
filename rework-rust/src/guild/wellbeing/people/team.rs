@@ -1,24 +1,17 @@
 //! Who is in the cell, and how much each one follows.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
-use runique::{
-    axum::{body::Body, http},
-    prelude::*,
-    utils::aliases::ADb,
-};
+use runique::{prelude::*, utils::aliases::ADb};
 
 use crate::{CLOSED, Cell, listed};
-use base_bot::relay::forward_to_bot;
 use base_cache::wellbeing_team;
-use base_discord::server_content::server;
+use base_discord::{DiscordError, server_content::server};
 use base_discord_people::identities;
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use entities_support::{wellbeing_case as case, wellbeing_config as config};
 use guild_core::access::InGuild;
 
-/// Past this many members, reading them all here is slow: the bot answers.
-const MOST_MEMBERS: i64 = 5_000;
 /// Past this many cases, someone has too much to do.
 const TOO_MANY_CASES: i64 = 8;
 /// The size asked for a picture nobody sees here.
@@ -28,38 +21,31 @@ const PICTURE: u16 = 64;
 pub type Members = Vec<(String, Option<String>)>;
 
 /// The members of the cell: those the owner named, then those whose role is in
-/// it, with their name when it came along. `None` when the bot must answer: a
-/// role would mean reading too many members, or Discord doesn't give them.
-pub async fn members(cell: &Cell) -> Option<Members> {
+/// it, with their name when it came along.
+pub async fn members(cell: &Cell) -> Result<Members, DiscordError> {
     match &cell.config {
         Some(config) => members_of(config).await,
-        None => Some(Vec::new()),
+        None => Ok(Vec::new()),
     }
 }
 
-/// The same for the cell of any server, set as `config` says.
-pub async fn members_of(config: &config::Model) -> Option<Members> {
-    let named = listed(&config.team_user_ids);
+/// The same for the cell of any server, set as `config` says. The members of a server
+/// are read together and kept a minute, however many there are.
+pub async fn members_of(config: &config::Model) -> Result<Members, DiscordError> {
     let roles = listed(&config.team_role_ids);
     let mut members = Members::new();
     let mut places: HashMap<&str, usize> = HashMap::new();
-    for id in named {
+    for id in listed(&config.team_user_ids) {
         if !places.contains_key(id.as_str()) {
             places.insert(id, members.len());
             members.push((id.clone(), None));
         }
     }
-    if roles.is_empty() {
-        return Some(members);
+    // The bot left the server: nobody has a role there.
+    if roles.is_empty() || server::server(&config.guild_id).await?.is_none() {
+        return Ok(members);
     }
-    let server = server::server(&config.guild_id).await.ok()?;
-    let count = (*server).as_ref()?.member_count?;
-    if count > MOST_MEMBERS {
-        return None;
-    }
-    let holders = wellbeing_team::role_holders(&config.guild_id, roles)
-        .await
-        .ok()?;
+    let holders = wellbeing_team::role_holders(&config.guild_id, roles).await?;
     for (id, name) in holders.iter() {
         match places.get(id.as_str()) {
             Some(place) => members[*place].1 = Some(name.clone()),
@@ -69,7 +55,21 @@ pub async fn members_of(config: &config::Model) -> Option<Members> {
             }
         }
     }
-    Some(members)
+    Ok(members)
+}
+
+/// Who is in the cell, for a page that only says it: without Discord, those the owner
+/// named.
+pub async fn ids(cell: &Cell) -> HashSet<String> {
+    match members(cell).await {
+        Ok(members) => members.into_iter().map(|(id, _)| id).collect(),
+        Err(error) => {
+            tracing::warn!(%error, "membres de la cellule non lus");
+            let config = cell.config.as_ref();
+            let named = config.map_or(&[][..], |config| listed(&config.team_user_ids));
+            named.iter().cloned().collect()
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -87,13 +87,10 @@ pub struct ListedTeamMember<'a> {
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let cell = Cell::enter_as_team(db, member).await?;
-    let Some(members) = members(&cell).await else {
-        return Ok(forward_to_bot(request).await);
-    };
+    let members = members(&cell).await?;
     let unnamed: Vec<&str> = members
         .iter()
         .filter(|(_, name)| name.is_none())
@@ -173,7 +170,6 @@ pub async fn suggest(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
     Query(about): Query<About>,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let cell = Cell::enter(db, member).await?;
@@ -181,10 +177,7 @@ pub async fn suggest(
         return Ok(Json(json!({ "userId": null })).into_response());
     }
     let (members, followed) = tokio::join!(members(&cell), followed(db, cell.guild_id()));
-    let Some(members) = members else {
-        return Ok(forward_to_bot(request).await);
-    };
-    let followed = followed?;
+    let (members, followed) = (members?, followed?);
     let cases = followed
         .iter()
         .map(|(id, severity)| (id.as_str(), severity == "CRITICAL"));

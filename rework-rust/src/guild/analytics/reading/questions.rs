@@ -1,11 +1,11 @@
 //! `POST /analytics/ask`: counts a question asked to the statistics. The
 //! free plan has a few each month for the whole server.
 use runique::prelude::serde_json::json;
+use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
     prelude::*,
     translation::{t, tf},
 };
-use sea_orm::{Condition, TransactionTrait};
 use sea_query::ExprTrait;
 
 use crate::{enter, is_on_free_plan};

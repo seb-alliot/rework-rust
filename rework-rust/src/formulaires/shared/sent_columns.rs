@@ -57,7 +57,7 @@ pub fn keep_unsent<F: ModelForm>(form: &mut Forms, request: &Page, boxes: &[&str
 /// `value` for the column `name`, unless the form leaves it as it is.
 pub fn if_saved<T>(form: &Forms, name: &str, value: T) -> ActiveValue<T>
 where
-    T: Into<sea_orm::Value>,
+    T: Into<runique::sea_orm::Value>,
 {
     if is_saved(form, name) {
         Set(value)

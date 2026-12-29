@@ -2,7 +2,7 @@
 //! cell names itself, saved.
 use runique::prelude::serde_json::{self, Value, json};
 use runique::prelude::*;
-use sea_orm::TransactionTrait;
+use runique::sea_orm::TransactionTrait;
 
 use super::customization::{
     Customization, Labeled, categories, columns, crisis_steps, note_templates, tags, task_plans,

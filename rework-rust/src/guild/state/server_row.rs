@@ -1,6 +1,6 @@
 //! What the state reads of a server's row, without its two hundred other columns.
 use runique::prelude::{serde_json::Value, *};
-use sea_orm::DerivePartialModel;
+use runique::sea_orm::DerivePartialModel;
 
 use entities_servers::guild;
 use guild_core::modules::states::ServerModules;

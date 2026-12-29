@@ -17,10 +17,9 @@ use forms_channels_management::{
     ChannelFeature, RenamedChannel, RenamedOpenChannel, ReservedOpenChannel,
 };
 use guild_channels::{
-    management::channel_feature,
+    management::{channel_feature, one_channel, pinned},
     threads::auto_threads::{Doing, enter},
 };
-use guild_core::journal;
 use tools::forms::htmx_forms::{check_action, refused, why_refused};
 
 /// `POST /channels-management/by-channel/{channel_id}/{change}`: `feature`,
@@ -40,7 +39,6 @@ pub async fn change_channel(
     if !is_discord_id(&id) {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
-    let path = format!("{PATH}/channel/{id}");
     let done = match change.as_str() {
         "feature" => turn_feature(&engine, &visit, &request, &id).await,
         "rename" => {
@@ -48,16 +46,15 @@ pub async fn change_channel(
             match ValidationForm::try_form(form, &request).await {
                 Ok(form) => {
                     let name = form.cleaned::<String>("name").unwrap_or_default();
-                    let sent = ask(&visit, Method::PATCH, &path, json!({ "name": name })).await;
-                    sent.map(|_| ())
+                    let renamed = one_channel::rename(&engine, &visit.member, &id, &name).await;
+                    renamed.map(|_| ())
                 }
                 Err(form) => Err(why_refused(form.forms())),
             }
         }
         "delete" => {
             check_action(&request).await?;
-            let sent = ask(&visit, Method::DELETE, &path, json!({})).await;
-            sent.map(|_| ())
+            one_channel::remove_channel(&engine, &visit.member, &id).await
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
@@ -86,21 +83,8 @@ async fn turn_feature(
         Ok(form) => form,
         Err(form) => return Err(why_refused(form.forms())),
     };
-    let name = channel_feature::switch_feature(engine, visit.guild_id(), channel_id, &form).await?;
-    let (action, state) = if form.is_on() {
-        ("Activation", "activé")
-    } else {
-        ("Désactivation", "désactivé")
-    };
-    let entry = journal::Entry {
-        module: "Salons",
-        action: &format!("{action} : {name}"),
-        details: &format!("Salon {channel_id} · {name} {state}"),
-        kind: "Settings",
-        channel_id: Some(channel_id),
-    };
-    journal::note(&engine.db, &visit.member, entry).await;
-    Ok(())
+    let (feature, is_on) = (form.feature(), form.is_on());
+    channel_feature::switch_feature(engine, &visit.member, channel_id, &feature, is_on).await
 }
 
 /// `POST /channels-management/sticky/{channel_id}/{change}`: `repost` or `delete`.
@@ -117,14 +101,16 @@ pub async fn change_pinned(
     };
     enter(&engine.db, &visit.member, doing).await?;
     check_action(&request).await?;
-    let path = format!("{PATH}/sticky/{}", urlencoding::encode(&id));
-    let (method, path) = match change.as_str() {
-        "repost" => (Method::POST, format!("{path}/repost")),
-        "delete" => (Method::DELETE, path),
+    let done = match change.as_str() {
+        "repost" => {
+            let posted = pinned::post_in(&engine, &visit.member, &id).await;
+            posted.map(|_| ())
+        }
+        "delete" => pinned::remove_from(&engine, &visit.member, &id).await,
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     let asked = Asked::default();
-    if let Err(failure) = ask(&visit, method, &path, json!({})).await {
+    if let Err(failure) = done {
         let back = asked.address(visit.guild_id(), Tab::Pinned);
         return Ok(refused(&request, failure, &back).await);
     }
@@ -208,7 +194,10 @@ pub async fn change_open_channel(
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
     let id = in_path(&request, "channel_id");
-    let path = format!("{PATH}/temp-voice/channels/{}", urlencoding::encode(&id));
+    let path = format!(
+        "{PATH}/temp-voice/channels/{}",
+        runique::urlencoding::encode(&id)
+    );
     if let Err(failure) = ask(&visit, Method::PATCH, &path, body).await {
         return Ok(refused(&request, failure, &back).await);
     }

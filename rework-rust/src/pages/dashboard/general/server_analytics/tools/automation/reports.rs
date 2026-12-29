@@ -1,6 +1,6 @@
 //! The scheduled reports.
-use chrono::Datelike;
-use chrono_tz::Tz;
+use runique::chrono::Datelike;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
@@ -100,7 +100,7 @@ fn next_run(iso: &str, zone: &Tz) -> String {
         .unwrap_or_default()
 }
 
-/// The scheduled reports. `None` when the bot didn't answer.
+/// The scheduled reports. `None` when it couldn't be read.
 pub async fn reports(ask: &Ask<'_>, options: &Options) -> Option<Reports> {
     let (answer, recipients) = tokio::join!(
         read_answer::<ReportsAnswer>(report_schedules::read(
@@ -152,7 +152,7 @@ fn schedule_shown(
     channels: &[Choice],
     zone: &Tz,
 ) -> ScheduleShown {
-    let id = urlencoding::encode(&schedule.id);
+    let id = runique::urlencoding::encode(&schedule.id);
     let kind = text(if schedule.frequency == "monthly" {
         "anx_rep_monthly"
     } else {

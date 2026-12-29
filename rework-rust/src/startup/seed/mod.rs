@@ -1,7 +1,7 @@
 //! `cargo run -- seed`: the starting data of a new database, those of the
 //! bot's `seed.ts`. What is already there is kept: it can be run again.
 use runique::prelude::*;
-use sea_orm::TransactionTrait;
+use runique::sea_orm::TransactionTrait;
 
 use base_database::db::now;
 use entities_community_life::developer_excuse;

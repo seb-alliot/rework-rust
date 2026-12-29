@@ -25,7 +25,7 @@ import {
   type TextChannel,
   type User,
 } from 'discord.js';
-import { VerificationFallbackKind, VerificationStatus } from '@prisma/client';
+import { VerificationFallbackKind } from '@prisma/client';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
 import { notifyMany } from '../notifications/notifyService.js';
@@ -362,92 +362,6 @@ async function notifyStaffDmFailed(params: {
       : m.x8_verifdelivery_notify_failed({ userId: user.id }, { locale }),
     delivered ? 'WARNING' : 'ERROR',
   );
-}
-
-/**
- * Notifie le staff qu'une vérification est terminée (réussie ou signalée).
- * Les alertes de double compte restent gérées séparément par notifyStaffOfDuplicate.
- */
-export async function notifyStaffVerificationCompleted(params: {
-  client: Client;
-  guildId: string;
-  userId: string;
-  status: VerificationStatus;
-  duplicateDetected: boolean;
-  origin: string;
-}): Promise<void> {
-  const { client, guildId, userId, status, duplicateDetected, origin } = params;
-
-  try {
-    const locale = await resolveGuildLocale(guildId);
-    const flagged = duplicateDetected || status === VerificationStatus.FLAGGED;
-
-    const embed = new EmbedBuilder()
-      .setTitle(flagged ? m.x8_verifdelivery_done_title_flagged({}, { locale }) : m.x8_verifdelivery_done_title({}, { locale }))
-      .setColor(flagged ? 0xffa500 : 0x57f287)
-      .setDescription(
-        flagged
-          ? m.x8_verifdelivery_done_desc_flagged({ userId }, { locale })
-          : m.x8_verifdelivery_done_desc({ userId }, { locale }),
-      )
-      .addFields(
-        { name: m.x8_verifdelivery_field_member({}, { locale }), value: `<@${userId}> (\`${userId}\`)`, inline: true },
-        { name: m.x8_verifdelivery_field_origin({}, { locale }), value: origin, inline: true },
-        { name: m.x8_verifdelivery_field_status({}, { locale }), value: flagged ? m.x8_verifdelivery_status_flagged({}, { locale }) : m.x8_verifdelivery_status_verified({}, { locale }), inline: true },
-      )
-      .setTimestamp();
-
-    const channel = await resolveStaffLogChannel(client, guildId);
-    if (channel) {
-      await channel.send({ embeds: [embed], allowedMentions: { parse: [] } }).catch(() => null);
-    }
-  } catch (err) {
-    logger.error('VerifDelivery', `Erreur lors de la notification de vérification terminée pour ${userId}:`, err);
-  }
-}
-
-/**
- * Archive et verrouille le salon de repli une fois la vérification terminée,
- * pour éviter que les threads/tickets de vérif ne s'accumulent.
- */
-export async function closeFallbackChannel(params: {
-  client: Client;
-  guildId: string;
-  fallbackChannelId: string | null;
-  fallbackKind: VerificationFallbackKind | null;
-}): Promise<void> {
-  const { client, guildId, fallbackChannelId, fallbackKind } = params;
-  if (!fallbackChannelId) return;
-
-  try {
-    const guild = await client.guilds.fetch(guildId).catch(() => null);
-    if (!guild) return;
-    const locale = await resolveGuildLocale(guildId, guild.preferredLocale);
-
-    const channel = await guild.channels.fetch(fallbackChannelId).catch(() => null);
-    if (!channel) return;
-
-    if (channel.isThread()) {
-      await channel.send({ content: m.x8_verifdelivery_close_thread({}, { locale }) }).catch(() => null);
-      await channel.setLocked(true).catch(() => null);
-      await channel.setArchived(true).catch(() => null);
-      return;
-    }
-
-    if (fallbackKind === VerificationFallbackKind.TICKET && channel.type === ChannelType.GuildText) {
-      await channel
-        .send({ content: m.x8_verifdelivery_close_ticket({}, { locale }) })
-        .catch(() => null);
-      await prisma.ticket
-        .updateMany({
-          where: { guildId, channelId: fallbackChannelId, status: 'OPEN' },
-          data: { status: 'CLOSED', closedAt: new Date(), closedByName: m.x8_verifdelivery_closed_by({}, { locale }) },
-        })
-        .catch(() => null);
-    }
-  } catch (err) {
-    logger.warn('VerifDelivery', `Impossible de clôturer le salon de repli ${fallbackChannelId}:`, err);
-  }
 }
 
 async function notifyManagers(

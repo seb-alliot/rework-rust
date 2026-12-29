@@ -1,7 +1,6 @@
 //! The tickets of the member: their list, and the conversation of the one opened, under
 //! it.
 use runique::{
-    axum::http::Method,
     http::request::Request as Page,
     prelude::{
         serde_json::{from_value, json},
@@ -13,10 +12,12 @@ use super::{
     member::{Member, ZONE, answer, failed, part_of_address},
     texts::TEXTS,
 };
-use base_web::response::Failure;
-use dashboard_frame::visit::member_visit::render_page;
+use base_web::{request::JsonBody, response::Failure};
+use dashboard_frame::{communication::answers::written_by, visit::member_visit::render_page};
+use guild_core::user::tickets;
 use guild_tickets::formulaires::AskerReply;
 use tools::{
+    answers::route_answers::{path_with, read_answer_or_why, read_long_answer},
     forms::htmx_forms::accepted,
     writing::{
         kept_texts::kept_texts,
@@ -29,7 +30,6 @@ use tools::{
 const LIST: &str = "pages/member_space/_tickets.html";
 const TICKET: &str = "pages/member_space/_ticket.html";
 const MESSAGE: &str = "pages/member_space/_ticket_message.html";
-const ALL: &str = "/api/user/me/tickets";
 
 /// `GET /api/user/me/tickets`
 #[derive(Default, Deserialize)]
@@ -116,13 +116,18 @@ impl From<SavedMessage> for Message {
     }
 }
 
-/// `GET /me/tickets`: those the bot doesn't give are shown as none.
-pub async fn show(member: Member, request: Page) -> Response {
-    let saved = member.read::<Saved>(ALL).await.unwrap_or_default();
+/// `GET /me/tickets`: those that can't be read are shown as none.
+pub async fn show(
+    Extension(engine): Extension<AEngine>,
+    member: Member,
+    request: Page,
+) -> Response {
+    let read = tickets::read(Extension(engine), member.signed_in());
+    let saved: Saved = read_long_answer(read).await.unwrap_or_default();
     let tickets = saved.tickets.into_iter().map(|ticket| Ticket {
         opened: LocalDate::of(&ticket.created_at, Written::Numbers, &ZONE),
         status: ticket_state(ticket.status),
-        address: format!("/me/tickets/{}", urlencoding::encode(&ticket.id)),
+        address: format!("/me/tickets/{}", runique::urlencoding::encode(&ticket.id)),
         id: ticket.id,
         reason: ticket.reason.unwrap_or_default(),
         guild_name: ticket.guild_name,
@@ -135,12 +140,22 @@ pub async fn show(member: Member, request: Page) -> Response {
 }
 
 /// `GET /me/tickets/{ticket_id}`
-pub async fn open(member: Member, request: Page) -> Response {
+pub async fn open(
+    Extension(engine): Extension<AEngine>,
+    member: Member,
+    request: Page,
+) -> Response {
     let ticket_id = part_of_address(&request, "ticket_id");
-    let path = format!("{ALL}/{ticket_id}");
-    let conversation = match member.read::<Asked>(&path).await {
+    let opened = async {
+        let ticket = path_with(
+            "ticket_id",
+            request.get_path("ticket_id").unwrap_or_default(),
+        )?;
+        tickets::read_one(Extension(engine), member.signed_in(), ticket).await
+    };
+    let conversation = match read_answer_or_why::<Asked>(opened).await {
         Ok(Asked { ticket }) => ticket,
-        Err(status) => return failed(status, "common_error").into_response(),
+        Err(refusal) => return failed(refusal.status, "common_error").into_response(),
     };
     let ticket = Opened {
         id: request
@@ -160,8 +175,12 @@ pub async fn open(member: Member, request: Page) -> Response {
 }
 
 /// `POST /me/tickets/{ticket_id}/reply`: the page puts the message after the others.
-pub async fn reply(member: Member, request: Page) -> Response {
-    let written = send_reply(&member, &request).await;
+pub async fn reply(
+    Extension(engine): Extension<AEngine>,
+    member: Member,
+    request: Page,
+) -> Response {
+    let written = send_reply(engine, &member, &request).await;
     let written = written.map_err(|status| failed(status, "common_error"));
     answer(request, written, "toast_reply_sent", |request, message| {
         render_page(request, MESSAGE, None, "message", &message)
@@ -169,17 +188,24 @@ pub async fn reply(member: Member, request: Page) -> Response {
     .await
 }
 
-async fn send_reply(member: &Member, request: &Page) -> Result<Message, StatusCode> {
+async fn send_reply(
+    engine: AEngine,
+    member: &Member,
+    request: &Page,
+) -> Result<Message, StatusCode> {
     let form = accepted::<AskerReply>(request, AskerReply::NAME).await;
     let form = form.map_err(|failure: Failure| failure.into_response().status())?;
     let content = form.cleaned::<String>("content").unwrap_or_default();
-    let ticket = part_of_address(request, "ticket_id");
-    let path = format!("{ALL}/{ticket}/reply");
-    let body = json!({ "content": content });
-    let mut sent = member
-        .send(Method::POST, &path, &body)
-        .await
-        .map_err(|refusal| refusal.status)?;
+    let sent = async {
+        let ticket = path_with(
+            "ticket_id",
+            request.get_path("ticket_id").unwrap_or_default(),
+        )?;
+        let body = JsonBody(json!({ "content": content }));
+        tickets::reply(Extension(engine), member.signed_in(), ticket, body).await
+    };
+    let sent = written_by(sent).await;
+    let mut sent = sent.map_err(|failure| failure.into_response().status())?;
     from_value::<SavedMessage>(sent["message"].take())
         .map(Message::from)
         .map_err(|_| StatusCode::BAD_GATEWAY)

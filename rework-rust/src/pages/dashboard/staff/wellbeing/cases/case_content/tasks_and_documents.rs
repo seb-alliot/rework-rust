@@ -1,5 +1,5 @@
 //! What is planned for a case, and its documents.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::saved::{Attachment, Task};

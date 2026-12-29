@@ -1,5 +1,6 @@
 //! `/staff/list-panels`: the messages listing the staff in the channels of the
-//! server. Posting one and writing it again stay with the bot. They belong to the server itself, even inside a network.
+//! server. They belong to the server itself, even inside a network. `published_panels`
+//! posts them and writes them again.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
@@ -9,7 +10,7 @@ use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::requests::api;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
-use entities_team::staff_list_panel::{Column, Entity};
+use entities_team::staff_list_panel::{Column, Entity, Model};
 use guild_core::access::InGuild;
 
 #[derive(Serialize)]
@@ -31,6 +32,22 @@ pub struct ListedPanel<'a> {
     pub updated_at: IsoDate,
 }
 
+impl<'a> From<&'a Model> for ListedPanel<'a> {
+    fn from(panel: &'a Model) -> Self {
+        Self {
+            id: &panel.id,
+            guild_id: &panel.guild_id,
+            channel_id: &panel.channel_id,
+            message_id: panel.message_id.as_deref(),
+            title: &panel.title,
+            hierarchy_id: panel.hierarchy_id.as_deref(),
+            render_hash: panel.render_hash.as_deref(),
+            created_at: IsoDate(panel.created_at),
+            updated_at: IsoDate(panel.updated_at),
+        }
+    }
+}
+
 /// `GET /staff/list-panels`, the oldest first.
 pub async fn read(
     Extension(engine): Extension<AEngine>,
@@ -42,26 +59,13 @@ pub async fn read(
     let panels = search!(Entity => GuildId eq member.guild_id.as_str(), asc CreatedAt)
         .all(db)
         .await?;
-    let panels: Vec<_> = panels
-        .iter()
-        .map(|panel| ListedPanel {
-            id: &panel.id,
-            guild_id: &panel.guild_id,
-            channel_id: &panel.channel_id,
-            message_id: panel.message_id.as_deref(),
-            title: &panel.title,
-            hierarchy_id: panel.hierarchy_id.as_deref(),
-            render_hash: panel.render_hash.as_deref(),
-            created_at: IsoDate(panel.created_at),
-            updated_at: IsoDate(panel.updated_at),
-        })
-        .collect();
+    let panels: Vec<_> = panels.iter().map(ListedPanel::from).collect();
     Ok(Json(PanelsAnswer { panels }).into_response())
 }
 
 #[derive(Deserialize)]
 pub struct PanelInPath {
-    panel_id: String,
+    pub panel_id: String,
 }
 
 /// `DELETE /staff/list-panels/{panel_id}`, with its message on Discord.

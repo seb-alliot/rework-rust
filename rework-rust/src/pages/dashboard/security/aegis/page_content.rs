@@ -52,7 +52,7 @@ pub(super) fn content(
     let (api_tone, mut api_label) = if !api.configured {
         ("off", text("aegis_status_off"))
     } else if api.circuit == "open" {
-        let now = chrono::Utc::now().timestamp_millis();
+        let now = runique::chrono::Utc::now().timestamp_millis();
         let seconds = ((api.open_until.unwrap_or(now) - now) as f64 / 1000.0)
             .ceil()
             .max(1.0);

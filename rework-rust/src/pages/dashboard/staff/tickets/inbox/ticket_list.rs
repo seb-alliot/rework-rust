@@ -1,5 +1,5 @@
 //! The views of the inbox and the tickets they list.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{

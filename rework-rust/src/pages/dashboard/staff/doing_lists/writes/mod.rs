@@ -41,7 +41,7 @@ fn page_of(visit: &Visit, id: &str) -> String {
     if id.is_empty() {
         lists
     } else {
-        format!("{lists}/{}", urlencoding::encode(id))
+        format!("{lists}/{}", runique::urlencoding::encode(id))
     }
 }
 

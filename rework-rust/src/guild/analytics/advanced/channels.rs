@@ -1,6 +1,6 @@
 //! The channels that rise and fall, and those the same members share.
 use runique::prelude::*;
-use sea_orm::{Condition, ExprTrait, QueryTrait};
+use runique::sea_orm::{Condition, ExprTrait, QueryTrait};
 use sea_query::{
     Asterisk, CommonTableExpression, Func, JoinType, Order, Query as Statement, WithClause,
 };

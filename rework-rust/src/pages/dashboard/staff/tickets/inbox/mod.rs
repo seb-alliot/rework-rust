@@ -15,7 +15,7 @@ mod wording;
 
 use std::collections::BTreeSet;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::PATH;
@@ -132,7 +132,7 @@ impl<'a> Shown<'a> {
             format!("/tickets?limit={PAGE_SIZE}&offset={offset}&view={view}&sort={sort}");
         if !self.query.is_empty() {
             path.push_str("&q=");
-            path.push_str(&urlencoding::encode(self.query));
+            path.push_str(&runique::urlencoding::encode(self.query));
         }
         path
     }

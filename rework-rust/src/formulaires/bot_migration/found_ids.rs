@@ -57,11 +57,12 @@ pub const SETTINGS: [(&str, &str, guild::Column, &str); 6] = [
 ];
 
 /// A channel or a role of the server the export names.
-#[derive(Deserialize)]
+#[derive(Serialize)]
 pub struct FoundId {
     pub path: String,
     pub value: String,
-    pub kind: String,
+    /// `channel` or `role`.
+    pub kind: &'static str,
     pub name: String,
 }
 
@@ -134,21 +135,30 @@ impl Assignments {
 
     /// Writes them, and answers the names of what was filled.
     pub async fn write(&self, db: &ADb, guild_id: &str) -> Result<Vec<&'static str>, DbErr> {
-        let picked = self.picked();
-        let mut row = guild::ActiveModel {
-            updated_at: Set(base_database::db::now()),
-            ..Default::default()
-        };
-        for (_, column, id) in &picked {
-            row.set(*column, id.as_str().into());
-        }
-        guild::Entity::update_many()
-            .set(row)
-            .filter(guild::Column::Id.eq(guild_id))
-            .exec(db)
-            .await?;
-        Ok(picked.into_iter().map(|(name, ..)| name).collect())
+        fill_settings(db, guild_id, self.picked()).await
     }
+}
+
+/// Gives each setting its identifier: its name for the bot, its column and the
+/// identifier. Answers the names.
+pub async fn fill_settings(
+    db: &ADb,
+    guild_id: &str,
+    picked: Vec<(&'static str, guild::Column, String)>,
+) -> Result<Vec<&'static str>, DbErr> {
+    let mut row = guild::ActiveModel {
+        updated_at: Set(base_database::db::now()),
+        ..Default::default()
+    };
+    for (_, column, id) in &picked {
+        row.set(*column, id.as_str().into());
+    }
+    guild::Entity::update_many()
+        .set(row)
+        .filter(guild::Column::Id.eq(guild_id))
+        .exec(db)
+        .await?;
+    Ok(picked.into_iter().map(|(name, ..)| name).collect())
 }
 
 impl FormAccess for Assignments {

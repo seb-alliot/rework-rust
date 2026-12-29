@@ -1,12 +1,13 @@
 //! `/dashboard/{guild_id}/billing/alert`, as `PaymentAlertBanner.svelte`: a payment that was
-//! refused or a card about to expire, said above every page to who sees the billing. The
-//! bot, which asks Stripe, tells.
-use chrono_tz::Tz;
+//! refused or a card about to expire, said above every page to who sees the billing.
+use runique::chrono_tz::Tz;
 use runique::{http::request::Request as Page, prelude::*};
 
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
+use guild_billing::alert;
 use tools::{
+    answers::route_answers::read_answer,
     page::page_links::link_to,
     writing::{
         clock::day_of_month,
@@ -16,7 +17,7 @@ use tools::{
 
 const TEMPLATE: &str = "pages/dashboard/configuration/_payment_alert.html";
 
-/// What the bot answers.
+/// What `guild_billing::alert` answers.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Answer {
@@ -67,7 +68,7 @@ pub async fn payment_alert(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let answer: Option<Answer> = visit.ask_bot("/billing/alert").await;
+    let answer: Option<Answer> = read_answer(alert::read_for(&engine, &visit.member)).await;
     let threat = answer.and_then(|answer| Some((answer.alert?, answer.can_manage)));
     let alert = match threat {
         Some((threat, can_manage)) => {

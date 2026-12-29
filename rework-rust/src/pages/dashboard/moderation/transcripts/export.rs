@@ -4,7 +4,7 @@ use runique::{http::request::Request as Page, prelude::*};
 use super::{bot_answers::Detail, desk::asked_transcript, viewer::path_of};
 use base_bot::relay::forward_to_bot;
 use dashboard_frame::visit::member_visit::Visit;
-use urlencoding::encode;
+use runique::urlencoding::encode;
 
 const LONGEST_NAME: usize = 60;
 

@@ -184,6 +184,11 @@ impl Report {
         let label = self.say(name);
         self.degraded.push(label);
     }
+
+    pub fn skip_with(&mut self, name: &str, values: &[(&str, &str)]) {
+        let label = self.say_with(name, values);
+        self.degraded.push(label);
+    }
 }
 
 /// `text` with its `{key}` filled in, once: a role named `{note}` stays as it is.

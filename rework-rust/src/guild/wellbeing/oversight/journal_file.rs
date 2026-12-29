@@ -2,7 +2,7 @@
 //! emergency accesses, for a spreadsheet. Never what a case holds.
 use std::{borrow::Cow, cmp::Reverse};
 
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::{
     axum::http::header,
     prelude::*,

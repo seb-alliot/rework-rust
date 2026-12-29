@@ -121,11 +121,7 @@ enum Shown<'a> {
 
 /// The settings as they are saved, without the floors; `None` when they can't be read.
 pub async fn saved_settings(visit: &Visit) -> Option<Value> {
-    let tower = read_answer::<Tower>(tower::read(
-        visit.engine(),
-        visit.member.clone(),
-        visit.request_to("/economy/tower"),
-    ));
+    let tower = read_answer::<Tower>(tower::read(visit.engine(), visit.member.clone()));
     to_value(tower.await?.settings).ok()
 }
 
@@ -150,11 +146,7 @@ impl Read {
         );
         let shows_prizes = is_on(Section::Rewards) && has_prizes;
         let (tower, clan, channels, roles, titles, items) = tokio::join!(
-            read_answer(tower::read(
-                visit.engine(),
-                visit.member.clone(),
-                visit.request_to("/economy/tower")
-            )),
+            read_answer(tower::read(visit.engine(), visit.member.clone())),
             read_answer(tower::clan::read(visit.engine(), visit.member.clone())),
             only_if(
                 is_on(Section::Rules),

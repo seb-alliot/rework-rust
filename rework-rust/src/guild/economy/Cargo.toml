@@ -27,10 +27,11 @@ form_shared.workspace = true
 forms_command_access.workspace = true
 guild_core.workspace = true
 guild_members.workspace = true
+guild_progression.workspace = true
 guild_quests.workspace = true
+guild_rpg.workspace = true
+member_notifications.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true
-chrono-tz.workspace = true
+getrandom.workspace = true

@@ -151,11 +151,7 @@ pub struct Read {
 impl Read {
     pub async fn of(visit: &Visit) -> Option<Self> {
         let (answer, channels, roles) = tokio::join!(
-            read_answer(raid::read(
-                visit.engine(),
-                visit.member.clone(),
-                visit.request_to("/economy/raid"),
-            )),
+            read_answer(raid::read(visit.engine(), visit.member.clone(),)),
             server_choices::writable_channels(visit),
             server_choices::roles(visit),
         );

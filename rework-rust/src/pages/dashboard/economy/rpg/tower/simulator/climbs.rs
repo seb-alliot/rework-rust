@@ -1,4 +1,4 @@
-//! What the climbs played by the bot gave, drawn under the form that asked for them.
+//! What the simulated climbs gave, drawn under the form that asked for them.
 use runique::{
     http::request::Request as Page,
     prelude::{
@@ -25,7 +25,7 @@ const CLIMBS: &str = "pages/dashboard/economy/_rpg_tower_climbs.html";
 const REFUSED: &str = "pages/dashboard/economy/_rpg_tower_climbs_refused.html";
 const REFUSED_PLACE: &str = "#tower-simulation-refused";
 
-/// As the bot answers them.
+/// As `guild_rpg::tower::simulator` tells them.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Climbs {
@@ -112,7 +112,7 @@ impl Climbs {
     }
 }
 
-/// `climbs`: what the bot answered. `currency`: the name of what the climbs earn.
+/// `climbs`: what the route answered. `currency`: the name of what the climbs earn.
 pub fn draw(request: Page, climbs: Result<Value, Failure>, currency: &str) -> Response {
     let read = climbs.and_then(|climbs| {
         serde_json::from_value::<Climbs>(climbs)

@@ -1,7 +1,7 @@
 //! A rule in the list, and the form that adds one.
 use runique::{http::request::Request as Page, prelude::*};
 
-use super::bot_answers::Rule;
+use super::answers::Rule;
 use guild_automod::formulaires::EmojiBan;
 use tools::writing::translated_texts::text;
 

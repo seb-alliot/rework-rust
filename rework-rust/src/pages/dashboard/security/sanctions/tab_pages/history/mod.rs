@@ -6,7 +6,7 @@ mod rows;
 
 use std::cmp::Ordering;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use crate::{
@@ -61,7 +61,7 @@ impl<'a> Exported<'a> {
             id: &sanction.id,
             date: sanction
                 .created_at
-                .to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                .to_rfc3339_opts(runique::chrono::SecondsFormat::Millis, true),
             kind: type_label(&sanction.kind, sanction.weight),
             status: status_label(&sanction.status),
             target: &sanction.target_tag,

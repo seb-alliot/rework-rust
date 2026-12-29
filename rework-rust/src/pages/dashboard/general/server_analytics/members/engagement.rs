@@ -50,7 +50,7 @@ pub struct Engagement {
     is_weekly: bool,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>) -> Option<Engagement> {
     let settings = ask.settings;
     let path = format!("/analytics/audience/engagement?{}", settings.query());
@@ -60,7 +60,6 @@ pub async fn load(ask: &Ask<'_>) -> Option<Engagement> {
                 ask.visit.engine(),
                 ask.visit.member.clone(),
                 query_in(&path)?,
-                ask.visit.request_to(&path),
             )
             .await
         }),

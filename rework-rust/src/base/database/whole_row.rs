@@ -1,5 +1,8 @@
 //! A row of the database as the bot writes it when it answers with all of it:
 //! each column under its own name, the dates as a browser writes them.
+use runique::sea_orm::{
+    IdenStatic, IntoActiveModel, Iterable, Value as Stored, sea_query::OptionEnum,
+};
 use runique::{
     prelude::{
         serde_json::{self, Map, Value, json},
@@ -7,7 +10,6 @@ use runique::{
     },
     serde::de::DeserializeOwned,
 };
-use sea_orm::{IdenStatic, IntoActiveModel, Iterable, Value as Stored, sea_query::OptionEnum};
 
 use base_writing::format::iso_date;
 

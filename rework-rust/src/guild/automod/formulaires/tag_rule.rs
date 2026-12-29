@@ -3,16 +3,15 @@
 //! the server tags members wear, as the assistant holds it. Saved by
 //! `guild::automod::tag_automod::rules::{add, save_sent}`.
 use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::*,
     translation::{t, tf},
 };
 
 use super::tag_sanctions::{
     ACTIONS, LONGEST_TAG, MILDEST_ACTION, MOST_SANCTION_MINUTES, choice_field, lasts, minutes,
 };
+use crate::tag_automod::server_scan::{Aim, Draft, known_action};
+use base_web::response::Failure;
 use base_writing::{
     format::is_discord_id,
     sent_values::{cut_text, length},
@@ -109,25 +108,22 @@ impl TagRule {
         is_regex.then(|| self.text("pattern"))
     }
 
-    /// The rule as the bot reads one that isn't saved.
-    pub fn draft(&self) -> Value {
-        json!({
-            "name": self.text("name"),
-            "effect": self.text("effect"),
-            "targetType": self.text("target_type"),
-            "targetGuildId": self.cleaned::<String>("target_guild_id"),
-            "targetName": self.cleaned::<String>("target_name"),
-            "targetIcon": self.cleaned::<String>("target_icon"),
-            "pattern": self.cleaned::<String>("pattern"),
-            "matchMode": self.cleaned::<String>("match_mode"),
-            "action": self.text("action"),
-            "durationMin": self.cleaned::<i32>("duration_min"),
-            "roleId": self.cleaned::<String>("role_id"),
-            "message": self.cleaned::<String>("message"),
-            "escalateAfterMin": self.cleaned::<i32>("escalate_after_min"),
-            "escalateAction": self.cleaned::<String>("escalate_action"),
-            "escalateDurationMin": self.cleaned::<i32>("escalate_duration_min"),
-            "source": self.text("source"),
+    /// The rule as the members are tried against before it is saved. Refused when its
+    /// regular expression can't be read.
+    pub fn draft(&self) -> Result<Draft, Failure> {
+        let aim = if self.text("target_type") == SERVER {
+            Some(Aim::Server(self.text("target_guild_id")))
+        } else {
+            Aim::at_text(&self.text("pattern"), &self.text("match_mode"))
+        };
+        let Some(aim) = aim else {
+            let why = t("api.tag_rule_regex_invalid");
+            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        };
+        Ok(Draft {
+            name: self.text("name"),
+            aim,
+            action: known_action(&self.text("action")),
         })
     }
 

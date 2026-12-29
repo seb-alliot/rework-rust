@@ -14,8 +14,9 @@ application Discord. Tout se règle depuis la page **Identité** du dashboard.
    que l'offre est Plus ou plus, et que le Client ID et le Client Secret de
    l'application Discord du serveur sont renseignés.
 4. Traefik interroge `GET /api/internal/custom-domains/traefik?token=…` et
-   reçoit, pour chaque domaine actif, trois routeurs : `/api` vers le bot, le
-   reste vers la SPA, et `http` redirigé vers `https`. Il obtient lui-même le
+   reçoit, pour chaque domaine actif, trois routeurs : `/api`, le reste des
+   pages, et `http` redirigé vers `https`. C'est le serveur Rust qui répond à
+   cette adresse, le bot ne l'a plus. Il obtient lui-même le
    certificat Let's Encrypt (défi HTTP-01).
 5. Sur ce domaine, la SPA appelle l'API sur sa propre origine (voir
    `resolveApiBase` dans `apps/dashboard/src/lib/api/client.ts`) : le cookie de
@@ -32,8 +33,8 @@ application Discord. Tout se règle depuis la page **Identité** du dashboard.
    ```
    CUSTOM_DOMAIN_TARGET=custom.kotbo.fr
    CUSTOM_DOMAIN_PROVIDER_TOKEN=<longue chaîne aléatoire>
-   CUSTOM_DOMAIN_API_UPSTREAM=http://<conteneur du bot>:8787
-   CUSTOM_DOMAIN_DASHBOARD_UPSTREAM=http://<conteneur du dashboard>:80
+   CUSTOM_DOMAIN_API_UPSTREAM=http://<conteneur du serveur Rust>:<port>
+   CUSTOM_DOMAIN_DASHBOARD_UPSTREAM=http://<conteneur du serveur Rust>:<port>
    CUSTOM_DOMAIN_CERT_RESOLVER=letsencrypt
    ```
    Les noms de conteneur sont ceux du réseau `dokploy-network`.
@@ -42,7 +43,7 @@ application Discord. Tout se règle depuis la page **Identité** du dashboard.
    ```yaml
    providers:
      http:
-       endpoint: "http://<conteneur du bot>:8787/api/internal/custom-domains/traefik?token=<CUSTOM_DOMAIN_PROVIDER_TOKEN>"
+       endpoint: "http://<conteneur du serveur Rust>:<port>/api/internal/custom-domains/traefik?token=<CUSTOM_DOMAIN_PROVIDER_TOKEN>"
        pollInterval: "30s"
    ```
    puis redémarrer Traefik. Les points d'entrée `web` / `websecure` et le

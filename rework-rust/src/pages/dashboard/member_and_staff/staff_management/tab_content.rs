@@ -103,7 +103,7 @@ impl Content {
         visit: &Visit,
         rights: Rights,
         files: &MemberFiles<'_>,
-        zone: &chrono_tz::Tz,
+        zone: &runique::chrono_tz::Tz,
         tab: Tab,
         asked: &Asked,
     ) -> Option<Self> {
@@ -163,7 +163,7 @@ impl Content {
         visit: &Visit,
         staff: &Staff,
         files: &MemberFiles<'_>,
-        zone: &chrono_tz::Tz,
+        zone: &runique::chrono_tz::Tz,
         asked: &Asked,
     ) {
         let id = visit.guild_id();

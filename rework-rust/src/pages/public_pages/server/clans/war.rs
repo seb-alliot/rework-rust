@@ -57,13 +57,11 @@ pub async fn clan(
         Ok(request) => request,
         Err(answer) => return answer,
     };
-    let (parts, body) = request.into_parts();
     let (answer, found) = tokio::join!(
-        clans(&parts, &guild_id),
-        find_clan_or_member(&parts, &guild_id, &asked)
+        clans(&engine, &guild_id),
+        find_clan_or_member(&engine, &guild_id, &asked)
     );
     let page = ClansPage::of(guild_id, answer, found.as_ref(), &asked);
-    let request = Request::from_parts(parts, body);
     rendered(request, TEMPLATE, "clans", &page).await
 }
 

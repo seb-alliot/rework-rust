@@ -10,14 +10,14 @@ use super::{
     tried_rule::{SimField, fields_of},
 };
 use base_web::response::Failure;
-use dashboard_frame::{security::answers::from_bot, visit::member_visit::Visit};
+use dashboard_frame::visit::member_visit::Visit;
 use guild_automod as automod;
 use guild_core::access::Own;
 use guild_raid_protection as raid_protection;
 use page_settings_cards::{Config, read_sent};
 use tools::{answers::route_answers::read_answer, writing::translated_texts::text};
 
-/// Has the bot save the rule, which it copies to Discord's AutoMod.
+/// Saves the rule, which the bot copies to Discord's AutoMod.
 pub(super) async fn save_rule(visit: &Visit, request: &Page, kind: &str) -> Result<Value, Failure> {
     let Some((switch, names)) = saved_under(kind) else {
         return Err(Failure::refused(
@@ -34,10 +34,8 @@ pub(super) async fn save_rule(visit: &Visit, request: &Page, kind: &str) -> Resu
         let value = sent.remove(*name).unwrap_or_default();
         body.insert((*saved).to_string(), value);
     }
-    visit
-        .send_to_bot(Method::PATCH, "/automod", &Value::Object(body))
-        .await
-        .map_err(from_bot)
+    let Extension(engine) = visit.engine();
+    automod::filter_changes::change(&engine, &visit.member, body).await
 }
 
 /// The switch of the rule `kind` in the filters, then each of its fields with the

@@ -8,6 +8,7 @@ mod answers;
 pub mod api_keys;
 mod form_writes;
 pub mod google_script;
+pub mod open_positions;
 mod routes;
 mod templates;
 
@@ -34,7 +35,7 @@ use guild_core::{
 };
 
 pub use self::answers::read as read_answers;
-pub use form_writes::{create, how_many, over_free_plan, remove};
+pub use form_writes::{create, how_many, remove};
 pub use routes::routes;
 
 /// The module, and its section.

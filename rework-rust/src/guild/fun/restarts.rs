@@ -1,9 +1,12 @@
-//! `POST /fun/{game}/reset`: starts a game again. The riddle isn't among them:
-//! the bot posts the new one in its channel.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+//! `POST /fun/{game}/reset`: starts a game again. A new riddle is posted in its channel.
+use runique::{
+    prelude::{Serialize, *},
+    translation::t,
+};
 
-use super::{GameState, enter, games, note, progress};
+use super::{
+    GameState, ServerGames, emoji_riddles::riddle_under_way, enter, games, note, progress,
+};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_community_life::fun_game_state::ActiveModel;
@@ -94,4 +97,37 @@ pub async fn word_chain(
     let details = "La chaîne de mots a été réinitialisée depuis le dashboard.";
     let action = "Réinitialisation Chaîne de mots";
     restarted(&engine, &member, changes, action, details).await
+}
+
+/// `POST /fun/emoji-riddle/reset`: another riddle, shown in its channel.
+pub async fn emoji_riddle(
+    Extension(engine): Extension<AEngine>,
+    member: InGuild,
+) -> Result<Response, Failure> {
+    let (db, guild_id) = (&engine.db, member.guild_id.as_str());
+    enter(db, &member).await?;
+    let server = ServerGames::read(db, guild_id)
+        .await?
+        .ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.guild_not_found")))?;
+    let data_id = data_server(db, guild_id).await;
+
+    let before = games(db, &data_id).await?;
+    let uses_given = server.fun_emoji_riddle_use_defaults;
+    let games = riddle_under_way::change_riddle(db, &before, uses_given).await?;
+
+    let channel_id = server.fun_emoji_riddle_channel_id.as_deref();
+    if let (Some(channel_id), Some(emojis)) = (
+        channel_id.filter(|id| !id.is_empty()),
+        &games.emoji_riddle_emojis,
+    ) {
+        riddle_under_way::announce(db, guild_id, channel_id, emojis).await;
+    }
+    let details = "Un nouveau rébus emoji a été généré depuis le dashboard.";
+    note(db, &member, "Nouveau Rébus Emoji", details).await;
+    forget_server_at_once(&engine, guild_id).await;
+    Ok(Json(RestartAnswer {
+        success: true,
+        game_state: progress(&games),
+    })
+    .into_response())
 }

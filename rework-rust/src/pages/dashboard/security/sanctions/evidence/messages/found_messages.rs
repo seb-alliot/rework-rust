@@ -1,12 +1,12 @@
 //! The messages found, as `_messages.html` shows them.
 use std::cmp::Reverse;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
-    bot_answers::{Answer, Attachment, Embed, Message, Sticker},
     counted, counted_with,
+    searched::{Answer, Attachment, Embed, Message, Sticker},
 };
 use tools::writing::{
     kept_texts::kept_texts,
@@ -76,11 +76,8 @@ struct ShownMessage {
 impl FoundMessages {
     /// The messages of all the channels together, the last ones first.
     pub(super) fn of(found: Answer, address: String, sanction: String, zone: &Tz) -> Self {
-        let target = if found.target_tag.is_empty() {
-            text("sev_target_fallback")
-        } else {
-            found.target_tag
-        };
+        let target = found.target_tag.filter(|tag| !tag.is_empty());
+        let target = target.unwrap_or_else(|| text("sev_target_fallback"));
         let searched = found.searched_channel_count;
         let with_messages = found.channels.len().to_string();
         let warnings = [

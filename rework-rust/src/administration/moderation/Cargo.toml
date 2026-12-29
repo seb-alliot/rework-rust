@@ -24,8 +24,8 @@ entities_protection.workspace = true
 entities_websites.workspace = true
 forms_nicknames.workspace = true
 guild_community_site.workspace = true
+guild_core.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-sea-orm.workspace = true
 unicode-normalization.workspace = true

@@ -34,7 +34,6 @@ import * as m from '../../lib/paraglide/messages.js';
 import { resolveGuildLocale, type BotLocale } from '../../utils/i18n.js';
 
 export type ListMode = 'OFF' | 'BLACKLIST' | 'WHITELIST';
-export const MAX_OTHER_SERVERS = 25;
 
 function mode(value: string | null | undefined): ListMode {
   return value === 'BLACKLIST' || value === 'WHITELIST' ? value : 'OFF';
@@ -105,7 +104,7 @@ const INVITE_TTL_MS = 60 * 60 * 1000;
 const inviteCache = new Map<string, { value: ResolvedInvite; expiresAt: number }>();
 
 /** Serveur visé par une invitation, mis en cache une heure (les invitations de raid tournent en boucle). */
-export async function resolveInvite(client: Client, code: string): Promise<ResolvedInvite> {
+async function resolveInvite(client: Client, code: string): Promise<ResolvedInvite> {
   const cached = inviteCache.get(code.toLowerCase());
   if (cached && cached.expiresAt > Date.now()) return cached.value;
   let value: ResolvedInvite = { kind: 'INVALID' };

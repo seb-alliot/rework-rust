@@ -1,6 +1,6 @@
 //! The settings as sent, each checked.
 use runique::prelude::{serde_json::Value, *};
-use sea_orm::ActiveValue;
+use runique::sea_orm::ActiveValue;
 
 use crate::{
     formulaires::{TicketSettings, support_hours},
@@ -63,7 +63,7 @@ impl Sent {
     }
 
     /// What `read` makes of a field, only when it was sent.
-    pub(super) fn if_sent<T: Into<sea_orm::Value>>(
+    pub(super) fn if_sent<T: Into<runique::sea_orm::Value>>(
         &self,
         name: &str,
         read: impl FnOnce(&Value) -> T,

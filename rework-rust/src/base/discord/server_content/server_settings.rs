@@ -32,6 +32,23 @@ pub async fn edit(
     Ok(())
 }
 
+/// Turns off the widget, which shows who is online and an invitation to anybody.
+pub async fn disable_widget(guild_id: &str, reason: &str) -> Result<(), DiscordError> {
+    #[derive(Serialize)]
+    struct Widget {
+        enabled: bool,
+        channel_id: Option<String>,
+    }
+
+    let path = format!("/guilds/{}/widget", checked_id(guild_id)?);
+    let off = Widget {
+        enabled: false,
+        channel_id: None,
+    };
+    change(Method::PATCH, &path, &off, reason).await?;
+    Ok(())
+}
+
 /// Closes the server to newcomers, and its members to private messages from
 /// each other, until these dates, a day ahead at the most; `None` opens again.
 pub async fn close_for_incident(

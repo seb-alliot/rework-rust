@@ -6,7 +6,7 @@ use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
     urlpatterns! {
-        // Listing the sites names their servers from Discord: the bot's.
+        "/api/admin/sites" => get(community_sites::read_sites), name = "listed_community_sites",
         "/api/admin/sites/reports" => get(community_sites::read_reports), name = "reported_sites",
         "/api/admin/sites/reports/{report_id}" => patch(community_sites::decide_report), name = "reported_site",
         "/api/admin/sites/{site_id}/suspend" => post(community_sites::suspend), name = "admin_site_suspend",

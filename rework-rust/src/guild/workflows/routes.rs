@@ -1,7 +1,10 @@
 //! The addresses this crate answers, under `/api/dashboard/guilds/{guild_id}`.
 use runique::prelude::*;
 
-use super::{auto_responses, change, create, executions, read, read_one, remove, switch, validate};
+use super::{
+    auto_response_writes, auto_responses, change, create, executions, read, read_one, remove,
+    switch, validate,
+};
 use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
@@ -14,7 +17,8 @@ pub fn routes() -> Routes {
         "/api/dashboard/guilds/{guild_id}/workflows/test" => post(forward_to_bot), name = "workflow_test",
         "/api/dashboard/guilds/{guild_id}/workflows/{workflow_id}" => get(read_one).put(change).delete(remove), name = "workflow",
         "/api/dashboard/guilds/{guild_id}/workflows/{workflow_id}/toggle" => post(switch), name = "workflow_switch",
-        // Writing an automatic answer is checked by the bot, which then reads them again.
-        "/api/dashboard/guilds/{guild_id}/triggers" => get(auto_responses::read).post(forward_to_bot), name = "auto_responses",
+        "/api/dashboard/guilds/{guild_id}/triggers" => get(auto_responses::read).post(auto_response_writes::create), name = "auto_responses",
+        "/api/dashboard/guilds/{guild_id}/triggers/emojis" => get(auto_responses::read_emojis), name = "auto_response_emojis",
+        "/api/dashboard/guilds/{guild_id}/triggers/{trigger_id}" => patch(auto_response_writes::change).delete(auto_response_writes::remove), name = "auto_response",
     }
 }

@@ -4,8 +4,8 @@
 //!
 //! Sharing stays with the bot: it computes a Wrapped never opened yet.
 use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
-use sea_orm::Condition;
+use runique::sea_orm::Condition;
+use runique::{prelude::*, translation::t, utils::aliases::ADb};
 use sea_query::Expr;
 
 use super::wrapped::{YEAR, is_published};
@@ -20,7 +20,7 @@ use base_web::{
 use base_writing::format::{IsoDate, iso_date};
 use entities_wrapped_recaps::{
     wrapped_guild_setting as setting,
-    wrapped_snapshot::{Column, Entity},
+    wrapped_snapshot::{Column, Entity, Model},
 };
 
 const MEMBER: &str = "member";
@@ -126,6 +126,28 @@ fn is_token(token: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
 }
 
+/// The Wrapped shared by the link `token`, as it was computed: `None` for a
+/// link that never was, was taken back, or whose server is closed again.
+pub async fn shared_row(db: &ADb, token: &str) -> Result<Option<Model>, DbErr> {
+    if !is_token(token) {
+        return Ok(None);
+    }
+    let Some(shared) = search!(Entity => ShareToken eq token).first(db).await? else {
+        return Ok(None);
+    };
+    if shared.kind != MEMBER || shared.shared_at.is_none() || shared.revoked_at.is_some() {
+        return Ok(None);
+    }
+    // The lock closes the links too.
+    let lock_override: Option<Option<bool>> = setting::Entity::find_by_id(shared.guild_id.as_str())
+        .select_only()
+        .column(setting::Column::LockOverride)
+        .into_tuple()
+        .one(db)
+        .await?;
+    Ok(is_published(false, lock_override.flatten()).then_some(shared))
+}
+
 /// `GET /api/public/wrapped/share/{token}`: the member's Wrapped without
 /// their Discord identifier nor the slides about other members. A link taken
 /// back, or of a server closed again, answers as one that never existed.
@@ -141,26 +163,10 @@ pub async fn read_shared(
         let why = json_error(StatusCode::NOT_FOUND, &t("api.wrapped_not_shared"));
         (NO_STORE, why).into_response()
     };
-    if !is_token(&token) {
-        return Ok(gone());
-    }
     let db = &engine.db;
-    let Some(shared) = search!(Entity => ShareToken eq token).first(db).await? else {
+    let Some(shared) = shared_row(db, &token).await? else {
         return Ok(gone());
     };
-    if shared.kind != MEMBER || shared.shared_at.is_none() || shared.revoked_at.is_some() {
-        return Ok(gone());
-    }
-    // The lock closes the links too.
-    let lock_override: Option<Option<bool>> = setting::Entity::find_by_id(shared.guild_id.as_str())
-        .select_only()
-        .column(setting::Column::LockOverride)
-        .into_tuple()
-        .one(db)
-        .await?;
-    if !is_published(false, lock_override.flatten()) {
-        return Ok(gone());
-    }
     // The Wrapped may have been computed before the module was turned off.
     let has_economy = features::of_server_named(db, &shared.guild_id)
         .await?

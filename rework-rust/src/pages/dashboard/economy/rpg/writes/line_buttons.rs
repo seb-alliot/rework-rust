@@ -13,7 +13,7 @@ use runique::{
 use super::{Done, Then, answer, named, saving::change_settings};
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    economy::page_writes::{Said, answer_of_write, ask_bot_to_change},
+    economy::page_writes::{Said, answer_of_write},
     visit::member_visit::Visit,
 };
 use guild_core::access::InGuild;
@@ -23,7 +23,7 @@ use guild_economy::{
     fishing::{fish_book_rewards, fish_changes},
     objects::recipe_changes,
     people::{guild_changes, title_changes},
-    raids::raid_boss_changes,
+    raids::{raid_boss_changes, raid_start},
     rewards::quests,
     tower,
 };
@@ -89,12 +89,7 @@ async fn delete(visit: &Visit, what: &str, id: &str) -> Option<Done> {
                 Said::of("api_ok_delete_rpg_monster").on_page("eco_toast_monster_deleted")
             }
             "dungeons" => {
-                let path = format!("/economy/dungeons/{}", urlencoding::encode(id));
-                let sent = visit.request_with(Method::DELETE, &path, &json!({}));
-                written_to(visit, "dungeon_id", id, |engine, member, dungeon| {
-                    dungeon_changes::remove(engine, member, dungeon, sent)
-                })
-                .await?;
+                written_to(visit, "dungeon_id", id, dungeon_changes::remove).await?;
                 Said::of("api_ok_delete_rpg_dungeon")
             }
             "fish" => {
@@ -205,9 +200,8 @@ async fn act_once(visit: &Visit, what: &str, id: &str, deed: &str) -> Option<Don
                     said
                 }
             }
-            // The bot announces it and keeps its clock.
             ("raid", "week", "start") => {
-                ask_bot_to_change(visit, Method::POST, "/economy/raid/start", &json!({})).await?;
+                answer_of_write(raid_start::start(engine, member)).await?;
                 Said::of("api_ok_start_rpg_raid").on_page("eco_raid_toast_started")
             }
             ("tower", "players" | "everything", "reset") => {

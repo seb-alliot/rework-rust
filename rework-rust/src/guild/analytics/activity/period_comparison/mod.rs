@@ -11,9 +11,9 @@ pub use answers::{
     PeriodComparisonRanges, PeriodComparisonRangesCurrent, PeriodComparisonRangesPrevious,
     ShownChanges, Totals,
 };
-use chrono::{Datelike, Months, NaiveDate};
+use runique::chrono::{Datelike, Months, NaiveDate};
 use runique::prelude::*;
-use sea_orm::DerivePartialModel;
+use runique::sea_orm::DerivePartialModel;
 
 use crate::{
     Asked,

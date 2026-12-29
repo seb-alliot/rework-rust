@@ -1,28 +1,7 @@
 export const configRateLimiter = new Map<string, number[]>();
 
-/**
- * Pages publiques des clans. Le classement est mis en cache et servi tel quel à
- * tout le monde, d'où un plafond large ; la recherche, elle, tape la base à
- * chaque appel, mais elle est déclenchée par une frappe humaine (avec un délai
- * d'attente côté page), donc une trentaine d'appels par minute suffit largement.
- */
-export const publicClansRateLimiter = new Map<string, number[]>();
-export const publicClanSearchRateLimiter = new Map<string, number[]>();
-
-/**
- * Pages publiques des giveaways. Même profil que le classement de clans : la
- * réponse est mise en cache et identique pour tout le monde, mais un giveaway
- * en cours se consulte en boucle (le compte à rebours donne envie de rafraîchir),
- * d'où un plafond large qui n'arrête qu'une page partie en vrille.
- */
-export const publicGiveawaysRateLimiter = new Map<string, number[]>();
-/** Classement public des niveaux, aussi gardé contre l'aspiration (shared/scrapeGuard.ts). */
-export const publicLevelingRateLimiter = new Map<string, number[]>();
 /** Lecture par IA d'un classement tiers, indexée par serveur : chaque appel est facturé. */
 export const levelImportLlmRateLimiter = new Map<string, number[]>();
-/** Pages publiques d'un tournoi (Événements et module Tournois) : elles se rafraîchissent seules toutes les 20 à 30 s pendant le direct. */
-export const publicTournamentsRateLimiter = new Map<string, number[]>();
-export const publicQuizRateLimiter = new Map<string, number[]>();
 export const errorReportRateLimiter = new Map<string, number[]>();
 export const feedbackReportRateLimiter = new Map<string, number[]>();
 

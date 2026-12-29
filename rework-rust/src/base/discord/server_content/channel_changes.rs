@@ -1,15 +1,15 @@
 //! Channels made, changed, copied and removed.
 use reqwest::Method;
-use runique::prelude::{Deserialize, Serialize};
+use runique::prelude::{Deserialize, Serialize, serde_json::json};
 
 use super::{
     channel_rules::NewRule,
     channels::{Found, path_of},
 };
 use crate::{
-    DiscordError,
+    DiscordError, Refusal,
     requests::{
-        api::{as_bot, change, read, remove as remove_at},
+        api::{as_bot, change, change_or_why, read, remove as remove_at},
         checked_id,
     },
 };
@@ -57,8 +57,18 @@ pub async fn create(
     settings: &ChannelSettings,
     reason: &str,
 ) -> Result<Found, DiscordError> {
+    Ok(create_or_why(guild_id, settings, reason).await?)
+}
+
+/// [`create`], with the reason Discord gives for a refusal: a server or a category
+/// already full.
+pub async fn create_or_why(
+    guild_id: &str,
+    settings: &ChannelSettings,
+    reason: &str,
+) -> Result<Found, Refusal> {
     let path = format!("/guilds/{}/channels", checked_id(guild_id)?);
-    read(change(Method::POST, &path, settings, reason).await?).await
+    Ok(read(change_or_why(Method::POST, &path, settings, reason).await?).await?)
 }
 
 /// Changes a channel. A new name or topic is allowed twice in ten minutes for
@@ -93,9 +103,34 @@ pub async fn move_and_match(
     edit(channel_id, &moved, reason).await
 }
 
+/// Puts a channel under `category_id`, or out of any, with these rules only.
+pub async fn move_with_rules(
+    channel_id: &str,
+    category_id: Option<&str>,
+    rules: &[NewRule],
+    reason: &str,
+) -> Result<(), DiscordError> {
+    let moved = json!({ "parent_id": category_id, "permission_overwrites": rules });
+    change(Method::PATCH, &path_of(channel_id)?, &moved, reason).await?;
+    Ok(())
+}
+
 /// Makes the same channel again, empty, with its name, its place and its rules.
 pub async fn copy(guild_id: &str, channel_id: &str, reason: &str) -> Result<Found, DiscordError> {
     create(guild_id, &settings_of(channel_id).await?, reason).await
+}
+
+/// A channel already there, with all it is set to.
+#[derive(Deserialize)]
+pub struct SetChannel {
+    pub id: String,
+    #[serde(flatten)]
+    pub settings: ChannelSettings,
+}
+
+/// The channels of the server with their settings, the threads left out.
+pub async fn settings_of_all(guild_id: &str) -> Result<Vec<SetChannel>, DiscordError> {
+    as_bot(&format!("/guilds/{}/channels", checked_id(guild_id)?)).await
 }
 
 /// What a channel is set to now.

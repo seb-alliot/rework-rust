@@ -1,7 +1,6 @@
 //! `GET /api/dashboard/guilds/{guild_id}/automod`: the filters of the server
 //! (spam, links, capitals, mentions…) and whether the reader owns it.
-//!
-//! Changing them stays with the bot: it copies them to Discord's AutoMod.
+//! They are changed by `filter_changes.rs`.
 use runique::prelude::{Serialize, serde_json::Value};
 use runique::{prelude::*, utils::aliases::ADb};
 
@@ -46,7 +45,7 @@ pub async fn read(
 /// The filters of the server, its own even inside a network. They are written
 /// all off the first time the page opens, and Discord's AutoMod is always on:
 /// the bot does both when it reads them.
-async fn of_server(db: &ADb, guild_id: &str) -> Result<Model, DbErr> {
+pub(crate) async fn of_server(db: &ADb, guild_id: &str) -> Result<Model, DbErr> {
     if let Some(mut saved) = search!(Entity => GuildId eq guild_id).first(db).await? {
         if !saved.discord_auto_mod_enabled {
             Entity::update_many()

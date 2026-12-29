@@ -1,4 +1,4 @@
-//! What the bot answers about the prestige ranking.
+//! What our own route answers about the prestige ranking.
 use runique::prelude::serde_json::{Map, Value, to_value};
 use runique::{http::request::Request as Page, prelude::*};
 
@@ -6,7 +6,7 @@ use super::steps::percent;
 use form_shared::camel_case;
 use guild_prestige::formulaires::{Part, RankingSettings, SHOWN_IN_PERCENT};
 
-/// `/ranked`, as the bot answers it.
+/// `guild_prestige::overview::read`, as this page reads it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Overview {
@@ -126,7 +126,7 @@ pub struct TierRole {
     pub role_id: String,
 }
 
-/// How far the bot is in giving each member the role of their tier.
+/// How far it is in giving each member the role of their tier.
 #[derive(Clone, Copy, Default, Deserialize, Serialize)]
 pub struct RoleSync {
     pub pending: i64,

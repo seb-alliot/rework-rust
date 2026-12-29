@@ -1,5 +1,5 @@
 //! `POST /dashboard/{guild_id}/invitations/inviters/suspend`: a member who may no
-//! longer bring anyone. The bot writes it, and removes those they brought.
+//! longer bring anyone.
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -21,7 +21,7 @@ pub struct SuspendedInviter;
 impl SuspendedInviter {
     pub const NAME: &'static str = "suspended_inviter";
 
-    /// What the bot is sent.
+    /// As the API takes it.
     pub fn body(&self) -> Value {
         json!({
             "userId": self.cleaned::<String>(USER),

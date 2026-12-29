@@ -10,20 +10,15 @@
  * depuis Discord comme d'habitude, et le site relit le salon.
  */
 
-import { outOfHoursRefusal } from '../features/ticketSupportHours.js';
-import { resolveGuildLocale } from '../../utils/i18n.js';
-import { openTicketForUser, type OpenTicketError } from '../features/ticketActionsService.js';
+import { type OpenTicketError } from '../features/ticketActionsService.js';
 export type { OpenTicketError };
 import { canOpenTicketType } from '../features/ticketRoles.js';
-import { EmbedBuilder, type Client, type Guild, type Message } from 'discord.js';
+import { type Client, type Message } from 'discord.js';
 import prisma from '../../utils/db.js';
-import { logger } from '../../utils/logger.js';
 import {
   listTicketPanelTypes,
 } from '../features/ticketService.js';
 import { ACTIVE_TICKET_STATUSES, } from '../features/ticketQuotaService.js';
-import type { SiteViewer } from './siteService.js';
-import { linkSiteTicket } from './siteNotifyService.js';
 
 /** Pied des messages relayés : c'est lui qui les distingue des messages du bot. */
 export const SITE_RELAY_FOOTER = 'Envoyé depuis le site';
@@ -47,26 +42,6 @@ export async function listSiteTicketTypes(guildId: string): Promise<SiteTicketTy
     description: t.description ?? null,
     emoji: t.emoji ?? null,
   }));
-}
-
-export async function openTicketFromSite(
-  client: Client,
-  guild: Guild,
-  viewer: SiteViewer,
-  input: { typeId: string | null; subject: string; message: string },
-): Promise<{ ok: true; ticketId: string } | { ok: false; error: OpenTicketError; detail?: string }> {
-  const config = await prisma.guild.findUnique({ where: { id: guild.id } });
-  const refusal = config && outOfHoursRefusal(config, await resolveGuildLocale(guild.id, guild.preferredLocale));
-  if (refusal) return { ok: false, error: 'failed', detail: refusal };
-  const result = await openTicketForUser(client, guild, { id: viewer.userId, username: viewer.username }, {
-    typeId: input.typeId,
-    subject: input.subject,
-    description: `${input.message}\n\n-# ${SITE_RELAY_FOOTER}`,
-  });
-  if (result.ok) {
-    await linkSiteTicket(guild.id, viewer.userId, result.ticketId).catch((err: unknown) => logger.warn('Site', 'Lien du ticket du site non enregistré :', err));
-  }
-  return result;
 }
 
 export interface SiteTicketSummary {
@@ -148,40 +123,3 @@ export async function readTicketThread(client: Client, guildId: string, ticket: 
     .filter((m): m is SiteTicketMessage => m !== null);
 }
 
-/**
- * Message du membre relayé dans un salon du serveur (ticket, salon de
- * candidature) : embed signé du pied « Envoyé depuis le site », qui le fait
- * reconnaître comme le sien à la relecture du fil.
- */
-export async function relayMemberMessage(
-  client: Client,
-  guildId: string,
-  target: Pick<SiteTicketSummary, 'channelId' | 'threadId'>,
-  viewer: SiteViewer,
-  content: string,
-): Promise<boolean> {
-  const channel = await ticketChannel(client, target, guildId);
-  if (!channel || !('send' in channel)) return false;
-  const embed = new EmbedBuilder()
-    .setAuthor({ name: viewer.displayName, iconURL: viewer.avatarUrl ?? undefined })
-    .setDescription(content.slice(0, 4000))
-    .setColor(0x5865f2)
-    .setFooter({ text: SITE_RELAY_FOOTER })
-    .setTimestamp();
-  const sent = await channel.send({ content: `<@${viewer.userId}>`, embeds: [embed], allowedMentions: { parse: [] } }).catch(() => null);
-  return Boolean(sent);
-}
-
-export async function postTicketMessageFromSite(
-  client: Client,
-  guildId: string,
-  ticket: SiteTicketSummary & { userId: string },
-  viewer: SiteViewer,
-  content: string,
-): Promise<boolean> {
-  if (!(await relayMemberMessage(client, guildId, ticket, viewer, content))) return false;
-  // Le relais est un message du bot : le tour de parole du membre est noté ici,
-  // sans quoi les objectifs de délai du module compteraient la réponse au staff.
-  await prisma.ticket.update({ where: { id: ticket.id }, data: { lastMemberMessageAt: new Date() } }).catch(() => null);
-  return true;
-}

@@ -1,12 +1,14 @@
-//! The boosts of XP the server plans: the bot keeps them, applies them and announces
-//! them.
-use chrono::TimeDelta;
+//! The boosts of XP the server plans: the bot applies them and announces them.
+use runique::chrono::TimeDelta;
 use runique::prelude::serde_json::{Value, json};
 use runique::{http::request::Request as Page, prelude::*};
 
 use base_web::response::Failure;
 use dashboard_frame::visit::{member_visit::Visit, server_choices, server_clock::clock_of};
+use guild_core::access::Own;
+use guild_leveling::boosts;
 use tools::{
+    answers::route_answers::read_answer,
     forms::{form_choices::Choice, htmx_forms::sent_field},
     writing::{
         clock::{Clock, read_field},
@@ -21,7 +23,7 @@ const MOST_DAYS: i64 = 31;
 const LONGEST_LABEL: usize = 80;
 const USUAL_MULTIPLIER: &str = "2";
 
-/// `/leveling/boosts`, as the bot answers it.
+/// `/leveling/boosts`, as its route answers it.
 #[derive(Deserialize)]
 struct Answer {
     boosts: Vec<Boost>,
@@ -86,7 +88,8 @@ impl Boosts {
         channels: Option<Vec<Choice>>,
         refused: Option<(Draft, String)>,
     ) -> Self {
-        let answer = visit.ask_bot::<Answer>("/leveling/boosts").await;
+        let answer =
+            read_answer::<Answer>(boosts::read(visit.engine(), Own(visit.member.clone()))).await;
         let channels = channels.unwrap_or_default();
         let items = answer.map(|answer| answer.boosts).unwrap_or_default();
         let (draft, error) = match refused {
@@ -177,7 +180,7 @@ impl Draft {
         }
     }
 
-    /// What the bot is asked for, or why it would refuse it. `clock`: that of the browser.
+    /// What the route is asked for, or why it would refuse it. `clock`: that of the browser.
     pub fn asked(&self, clock: &Clock) -> Result<Value, String> {
         let multiplier = self.multiplier.parse::<f64>().unwrap_or_default();
         let multiplier = (multiplier * 100.0).round() / 100.0;

@@ -72,13 +72,13 @@ struct CoverageCell {
     title: String,
 }
 
-/// How fast the tickets are answered. `None` when the bot didn't answer.
+/// How fast the tickets are answered. `None` when it couldn't be read.
 pub async fn tickets(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<TicketDesk> {
     let settings = ask.settings;
     let path = format!(
         "/analytics/insights/staff?{}&tz={}",
         settings.period_query(),
-        urlencoding::encode(ask.zone.name())
+        runique::urlencoding::encode(ask.zone.name())
     );
     let answer: TicketsAnswer = read_answer(async {
         staff_response::read(

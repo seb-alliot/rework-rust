@@ -10,7 +10,7 @@ import type { RecruitmentPanel } from '@prisma/client';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
 import { getDashboardUrl } from '../../api/shared.js';
-import { deletePanelMessage, isGuildChannel, upsertPanelMessage } from '../../utils/panelMessage.js';
+import { upsertPanelMessage } from '../../utils/panelMessage.js';
 import { COLORS_RAW, v2 } from '../../utils/embeds.js';
 import { UserFacingError } from '../../utils/userFacingError.js';
 import { decideFormAvailability } from './recruitmentFormAvailability.js';
@@ -61,13 +61,6 @@ export async function syncRecruitmentFormAvailability(formId: string | null | un
   }
 }
 
-/** Une recrue de plus sur ce poste, puis recalcul de son ouverture. */
-export async function recordAcceptedCandidature(formId: string | null | undefined): Promise<void> {
-  if (!formId) return;
-  await prisma.customForm.update({ where: { id: formId }, data: { acceptedCount: { increment: 1 } } }).catch(() => null);
-  await syncRecruitmentFormAvailability(formId);
-}
-
 async function renderPanel(panel: RecruitmentPanel) {
   const found = await prisma.customForm.findMany({
     where: { id: { in: panel.formIds }, guildId: panel.guildId, isRecruitment: true },
@@ -105,52 +98,6 @@ export async function publishRecruitmentPanel(panelId: string): Promise<Recruitm
   const messageId = await upsertPanelMessage(panel.channelId, panel.messageId, await renderPanel(panel));
   if (messageId === panel.messageId) return panel;
   return prisma.recruitmentPanel.update({ where: { id: panel.id }, data: { messageId } });
-}
-
-/**
- * Cree ou modifie un panneau puis le publie. Le salon doit appartenir au
- * serveur, et seuls ses formulaires de recrutement sont retenus.
- */
-export async function saveRecruitmentPanel(
-  guildId: string,
-  body: { channelId?: unknown; title?: unknown; formIds?: unknown },
-  panelId?: string,
-): Promise<RecruitmentPanel> {
-  const title = typeof body.title === 'string' ? body.title.trim().slice(0, 100) : '';
-  if (!title) throw new UserFacingError('Le titre du panneau est obligatoire.');
-
-  const channelId = typeof body.channelId === 'string' ? body.channelId.trim() : '';
-  if (!(await isGuildChannel(guildId, channelId))) throw new UserFacingError('Salon introuvable sur ce serveur.');
-
-  const wanted = Array.isArray(body.formIds) ? body.formIds.filter((id): id is string => typeof id === 'string').slice(0, 25) : [];
-  const valid = new Set((await prisma.customForm.findMany({
-    where: { id: { in: wanted }, guildId, isRecruitment: true },
-    select: { id: true },
-  })).map((f) => f.id));
-  const formIds = wanted.filter((id) => valid.has(id));
-
-  let panel: RecruitmentPanel;
-  if (panelId) {
-    const existing = await prisma.recruitmentPanel.findFirst({ where: { id: panelId, guildId } });
-    if (!existing) throw new UserFacingError('Panneau introuvable.');
-    // Changer de salon : l'ancien message est retire, un nouveau est poste.
-    if (existing.channelId !== channelId) await deletePanelMessage(existing.channelId, existing.messageId);
-    panel = await prisma.recruitmentPanel.update({
-      where: { id: panelId },
-      data: { title, channelId, formIds, ...(existing.channelId !== channelId ? { messageId: null } : {}) },
-    });
-  } else {
-    panel = await prisma.recruitmentPanel.create({ data: { guildId, channelId, title, formIds } });
-  }
-  return publishRecruitmentPanel(panel.id);
-}
-
-export async function deleteRecruitmentPanel(guildId: string, panelId: string): Promise<boolean> {
-  const panel = await prisma.recruitmentPanel.findFirst({ where: { id: panelId, guildId } });
-  if (!panel) return false;
-  await deletePanelMessage(panel.channelId, panel.messageId);
-  await prisma.recruitmentPanel.delete({ where: { id: panel.id } });
-  return true;
 }
 
 /** Re-rend les panneaux du serveur, ou seulement ceux qui affichent ce poste. */

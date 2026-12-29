@@ -1,5 +1,5 @@
 //! `/staff/polls`: what the staff votes on. Reading, voting and closing;
-//! opening a poll announces it on Discord and stays with the bot.
+//! `new_poll` opens one.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
 use runique::{prelude::*, utils::aliases::ADb};
@@ -26,11 +26,15 @@ pub struct PollInPath {
 }
 
 /// A line of the staff, its account and its names.
-type StaffLine = (String, String, Option<String>, Option<String>);
+pub(super) type StaffLine = (String, String, Option<String>, Option<String>);
 
 /// The line of `user_id` in the staff of the server, the oldest one where an
 /// old database kept two.
-async fn staff_line(db: &ADb, data_id: &str, user_id: &str) -> Result<Option<String>, DbErr> {
+pub(super) async fn staff_line(
+    db: &ADb,
+    data_id: &str,
+    user_id: &str,
+) -> Result<Option<String>, DbErr> {
     search!(staff_member::Entity => GuildId eq data_id, UserId eq user_id, asc CreatedAt)
         .into_select()
         .select_only()
@@ -154,7 +158,7 @@ pub async fn read(
     Ok(Json(PollsAnswer { polls }).into_response())
 }
 
-fn shown<'a>(
+pub(super) fn shown<'a>(
     poll: &'a poll::Model,
     options: &[&'a option::Model],
     votes: &[&'a vote::Model],

@@ -162,24 +162,6 @@ export function generatedLabels(locale: BotLocale): GiveawayGeneratedLabels {
   return GENERATED_LABELS[locale] ?? GENERATED_LABELS.en;
 }
 
-export const RESETTABLE_TEXT_KEYS = [
-  'titleTemplate',
-  'descriptionTemplate',
-  'footerTemplate',
-  'joinButtonLabel',
-  'joinButtonEmoji',
-  'announceWinnersTemplate',
-  'announceNoWinnerTemplate',
-  'joinReplyTemplate',
-  'leaveReplyTemplate',
-  'deniedBlockedTemplate',
-  'deniedRequiredTemplate',
-  'deniedAccountAgeTemplate',
-  'deniedMemberAgeTemplate',
-  'deniedLevelTemplate',
-  'deniedLinkedTemplate',
-] as const satisfies readonly (keyof GiveawayAppearance)[];
-
 const COLOR_KEYS = [
   'embedColorActive',
   'embedColorPending',

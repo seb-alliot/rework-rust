@@ -6,11 +6,12 @@ mod tiers;
 
 use std::collections::HashMap;
 
-use chrono::Utc;
+use runique::chrono::Utc;
 use runique::prelude::*;
 
 use bot_answers::Answer;
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use guild_analytics::headcount::boosts;
 use named_members::Identity;
 use server_analytics_frame::{
     drawing::{
@@ -21,6 +22,7 @@ use server_analytics_frame::{
 };
 use tiers::{Tier, margin, next_level, tiers_shown};
 use tools::{
+    answers::route_answers::{query_in, read_answer},
     figures::{
         charts::{Chart, Layer, lines},
         measures::Figure,
@@ -72,10 +74,18 @@ struct EventLine {
     date: String,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when the statistics can't be read.
 pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Boosts> {
     let path = format!("/analytics/boosts?days={}", ask.settings.days());
-    let answer = ask.visit.ask_bot::<Answer>(&path).await?;
+    let answer = read_answer::<Answer>(async {
+        boosts::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&path)?,
+        )
+        .await
+    })
+    .await?;
     let named = names(ask, &answer).await;
     let show = |id: &str| {
         let identity = named.get(id);

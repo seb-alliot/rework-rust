@@ -4,6 +4,8 @@
 //! whose rule grants nothing.
 mod saved_rules;
 
+pub use saved_rules::{keys, replace_keys, replace_roles, replace_roles_in};
+
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use runique::prelude::*;
@@ -13,7 +15,8 @@ use entities_settings::dashboard_feature_config as section;
 /// The rights, as the boxes name them: `{section}:{holder}:{right}`.
 pub const RIGHTS: [&str; 4] = ["canView", "canModerate", "canConfigure", "canDelete"];
 
-type Rights = [bool; RIGHTS.len()];
+/// Whether each of `RIGHTS` is given.
+pub type Rights = [bool; RIGHTS.len()];
 /// The rules of a section, by holder.
 type Rules = BTreeMap<String, Rights>;
 

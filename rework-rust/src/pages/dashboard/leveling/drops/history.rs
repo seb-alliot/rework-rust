@@ -1,6 +1,6 @@
 //! The drops that fell, the latest first, and who claimed one of them.
-use chrono::SecondsFormat;
-use chrono_tz::Tz;
+use runique::chrono::SecondsFormat;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{
@@ -84,7 +84,10 @@ impl History {
             let kind = kind
                 .map(|kind| format!("history={kind}&"))
                 .unwrap_or_default();
-            format!("{here}?{kind}before={}", urlencoding::encode(&before))
+            format!(
+                "{here}?{kind}before={}",
+                runique::urlencoding::encode(&before)
+            )
         });
         Self {
             kind: kind.unwrap_or_default().to_owned(),
@@ -101,7 +104,7 @@ impl Row {
         let date = date_and_time(&drop.created_at, zone);
         Self {
             id: drop.id.clone(),
-            winners_at: format!("{here}?winners={}", urlencoding::encode(&drop.id)),
+            winners_at: format!("{here}?winners={}", runique::urlencoding::encode(&drop.id)),
             kind: kind_name(&drop.kind),
             mode: mode_name(&drop.mode),
             amount: number(drop.amount),

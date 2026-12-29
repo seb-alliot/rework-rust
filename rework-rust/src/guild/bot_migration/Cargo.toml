@@ -1,0 +1,30 @@
+[package]
+name = "guild_bot_migration"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_cache.workspace = true
+base_database.workspace = true
+base_discord.workspace = true
+base_discord_people.workspace = true
+base_web.workspace = true
+base_writing.workspace = true
+entities_community_life.workspace = true
+entities_progression.workspace = true
+entities_servers.workspace = true
+entities_team.workspace = true
+forms_bot_migration.workspace = true
+guild_core.workspace = true
+guild_reaction_roles.workspace = true
+guild_server_template.workspace = true
+guild_staff_file.workspace = true
+
+runique.workspace = true
+serde.workspace = true

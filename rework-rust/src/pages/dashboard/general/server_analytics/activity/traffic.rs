@@ -6,12 +6,16 @@ use runique::prelude::*;
 
 use super::rankings::{self, Dimension, FIRST, Ranking, TopList};
 use dashboard_frame::people::shown_members::MemberFiles;
+use guild_analytics::activity::activity_by_day;
 use server_analytics_frame::{
     answers::{Activity, Legacy},
     drawing::chart_card::{ChartCard, SERIES, written_minutes, written_number},
     overview::{Ask, activity_card, read_annotations, read_legacy, read_on_demand},
 };
-use tools::{figures::tiles::KpiTile, writing::translated_texts::text};
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    {figures::tiles::KpiTile, writing::translated_texts::text},
+};
 
 /// What `components/analytics/traffic.html` shows.
 #[derive(Serialize)]
@@ -24,7 +28,7 @@ pub struct Traffic {
     tops: Vec<TopList>,
 }
 
-/// `kind`: `messages`, `voice` or `members`. `None` when the bot didn't answer.
+/// `kind`: `messages`, `voice` or `members`. `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>, kind: &'static str, members: &MemberFiles<'_>) -> Option<Traffic> {
     let is_voice = kind == "voice";
     let activity_path = format!("/analytics/activity?{}", ask.settings.query());
@@ -36,7 +40,14 @@ pub async fn load(ask: &Ask<'_>, kind: &'static str, members: &MemberFiles<'_>) 
         }
     };
     let (activity, annotations, legacy) = tokio::join!(
-        ask.visit.ask_bot::<Activity>(&activity_path),
+        read_answer::<Activity>(async {
+            activity_by_day::read(
+                ask.visit.engine(),
+                ask.visit.member.clone(),
+                query_in(&activity_path)?,
+            )
+            .await
+        }),
         read_annotations(ask),
         legacy,
     );

@@ -2,29 +2,23 @@
 use runique::{
     axum::extract::rejection::QueryRejection,
     http::request::Request as Page,
-    prelude::{
-        serde_json::{self, json},
-        *,
-    },
+    prelude::{serde_json, *},
     success,
 };
 
-use super::{Asked, PATH, bot_answers::Recording, search_form::address_of, show, show_page_again};
+use super::{Asked, PATH, bot_answers::Recording, show, show_page_again};
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
-use dashboard_frame::{
-    moderation::answers::from_bot,
-    visit::{
-        member_visit::{OwnVisit, Visit},
-        server_choices,
-    },
+use dashboard_frame::visit::{
+    member_visit::{OwnVisit, Visit},
+    server_choices,
 };
 use entities_servers::guild;
 use guild_message_logs::{self as message_logs, formulaires::RecordingSettings};
 use tools::{
     forms::{
         form_choices::with_missing_ids,
-        htmx_forms::{check_action, is_from_htmx, refused, saved_form},
+        htmx_forms::{check_action, is_from_htmx, saved_form},
     },
     page::page_links::link_to,
     writing::translated_texts::text,
@@ -83,8 +77,7 @@ pub async fn save_settings(
     }
 }
 
-/// `POST /message-search/recording/{state}`: `on`, which the bot does as it first
-/// reads the messages already on Discord, or `off`. `?in=settings`: the tab the
+/// `POST /message-search/recording/{state}`: `on` or `off`. `?in=settings`: the tab the
 /// button is in.
 pub async fn switch_recording(
     Extension(engine): Extension<AEngine>,
@@ -98,16 +91,11 @@ pub async fn switch_recording(
     let in_settings = request.get_query("in") == Some(SETTINGS);
     let said = match request.get_path("state") {
         Some("on") => {
-            let body = json!({ "enabled": true });
-            let path = "/message-logs/config";
-            if let Err(refusal) = visit.send_to_bot(Method::PATCH, path, &body).await {
-                let page = address_of(visit.guild_id(), in_settings, &asked);
-                return Ok(refused(&request, from_bot(refusal), &page).await);
-            }
+            message_logs::record(&engine, visit.guild_id(), true).await?;
             "ms_logging_enabled"
         }
         Some("off") => {
-            message_logs::turn_off(&engine, visit.guild_id()).await?;
+            message_logs::record(&engine, visit.guild_id(), false).await?;
             "ms_logging_disabled"
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
@@ -116,7 +104,7 @@ pub async fn switch_recording(
 }
 
 /// `POST /message-search/cache/{state}`: whether the bot holds the deleted and edited
-/// messages for `/snipe`. `off` is for the bot, which forgets them.
+/// messages for `/snipe`.
 pub async fn switch_cache(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
@@ -126,16 +114,11 @@ pub async fn switch_cache(
     check_action(&request).await?;
     let said = match request.get_path("state") {
         Some("on") => {
-            message_logs::remember_deleted(&engine, visit.guild_id()).await?;
+            message_logs::remember_deleted(&engine, visit.guild_id(), true).await?;
             "ms_cache_enabled"
         }
         Some("off") => {
-            let body = json!({ "cacheEnabled": false });
-            let path = "/message-logs/config";
-            if let Err(refusal) = visit.send_to_bot(Method::PATCH, path, &body).await {
-                let page = settings_address(visit.guild_id());
-                return Ok(refused(&request, from_bot(refusal), &page).await);
-            }
+            message_logs::remember_deleted(&engine, visit.guild_id(), false).await?;
             "ms_cache_disabled"
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),

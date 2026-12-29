@@ -1,6 +1,6 @@
 //! The busiest channels and members of the week on the home page: the rankings of
 //! Analytics, without its filters.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 
 use super::rankings::{self, Dimension, Ranking};
 use dashboard_frame::{

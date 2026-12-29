@@ -19,7 +19,8 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_column(manager, "sticky_messages", "expiresAt").await?;
+        runique_cli::migration::runtime::drop_column(manager, "sticky_messages", "expiresAt")
+            .await?;
         Ok(())
     }
 }

@@ -78,14 +78,6 @@ impl Asked<'_> {
             .map(|(category, _)| *category)
             .find(|category| *category == self.category)
     }
-
-    /// What `GET …/templates` is asked.
-    pub fn query(&self) -> String {
-        query_of(&[
-            ("category", self.category().unwrap_or_default()),
-            ("q", self.search.trim()),
-        ])
-    }
 }
 
 /// What `components/site/gallery.html` shows.
@@ -104,7 +96,7 @@ pub struct Gallery<'a> {
     /// The category kept while searching.
     category: &'static str,
     search: &'a str,
-    /// The bot didn't answer.
+    /// The templates can't be read.
     is_missing: bool,
     cards: Vec<Card>,
     /// The categories a shared site can go in.
@@ -135,7 +127,7 @@ struct Card {
     delete_question: String,
 }
 
-/// The gallery over the page `here`, with what the bot `listed`.
+/// The gallery over the page `here`, with the templates `listed`.
 pub fn gallery<'a>(
     listed: Option<TemplatesAnswer>,
     asked: &Asked<'a>,
@@ -234,7 +226,7 @@ fn card(template: Template, may_manage: bool) -> Card {
     .join("\n");
     let is_mine = template.mine && may_manage;
     Card {
-        id: urlencoding::encode(&template.id).into_owned(),
+        id: runique::urlencoding::encode(&template.id).into_owned(),
         badge: if template.official {
             Some("official")
         } else if template.mine {

@@ -1,0 +1,29 @@
+[package]
+name = "guild_billing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_auth.workspace = true
+base_cache.workspace = true
+base_database.workspace = true
+base_discord.workspace = true
+base_discord_people.workspace = true
+base_security.workspace = true
+base_settings.workspace = true
+base_web.workspace = true
+base_writing.workspace = true
+entities_kotbo_admin.workspace = true
+entities_servers.workspace = true
+entities_support.workspace = true
+guild_core.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+reqwest.workspace = true

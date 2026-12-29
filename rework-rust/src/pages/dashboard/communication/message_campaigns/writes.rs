@@ -1,5 +1,4 @@
-//! What the page changes, by the routes of `guild::campaigns::changes`. The bot alone
-//! counts the audience: it knows the members.
+//! What the page changes, by the routes of `guild::campaigns`.
 use runique::{
     axum::extract::RawQuery,
     http::request::Request as Page,
@@ -13,14 +12,14 @@ use runique::{
 use super::{PATH, Step, StepFields, WINDOW_TEXTS, show};
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    communication::answers::{ask_bot, written_by},
+    communication::answers::written_by,
     visit::{
         member_visit::{Visit, render_page},
         server_choices,
     },
 };
 use guild_campaigns::{
-    changes,
+    audience, changes,
     formulaires::{CampaignAudience, CampaignDetails, free_step},
 };
 use page_seasons::instant;
@@ -131,8 +130,8 @@ pub async fn count_audience(visit: Visit, request: Page) -> Result<Response, Fai
         Ok(form) => form.into_form().body(),
         Err(form) => return Err(why_refused(form.forms())),
     };
-    let path = format!("{PATH}/audience-preview");
-    let counted = ask_bot(&visit, Method::POST, &path, &sent).await?;
+    let counted = audience::preview(visit.engine(), visit.member.clone(), JsonBody(sent));
+    let counted = written_by(counted).await?;
     let count = counted["count"].as_u64().unwrap_or_default();
     let names: Vec<&str> = counted["sample"]
         .as_array()

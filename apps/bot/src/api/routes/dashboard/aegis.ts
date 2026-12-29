@@ -11,12 +11,8 @@ import { getAegisQueueStats } from '../../../services/moderation/aegis/aegisQueu
 import { prepareText } from '../../../services/moderation/aegis/aegisText.js';
 import { classifyTopics, scanText } from '../../../services/moderation/aegis/aegisProcessor.js';
 import { decideToxicity } from '../../../services/moderation/aegis/aegisSignals.js';
-import { confirmDetection, dismissDetection, unslowDetection } from '../../../services/moderation/aegis/aegisActions.js';
 
 const LOG = 'AegisAPI';
-
-const DETECTION_STATUSES = ['PENDING', 'AUTO', 'CONFIRMED', 'DISMISSED'] as const;
-const DETECTION_KINDS = ['TOXIC', 'HARASSMENT', 'CONFLICT', 'DISTRESS'] as const;
 
 /** Valeurs par défaut du schéma, renvoyées tant que le serveur n'a rien enregistré. */
 function defaultConfig(guildId: string) {
@@ -118,8 +114,6 @@ export function createAegisRouter(client: Client) {
     return fail(c, err, 'Erreur sur Kotbo × AegisAI', LOG);
   });
 
-
-
   router.get(`${base}/aegis`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const access = c.var.effectiveAccess;
@@ -211,62 +205,6 @@ export function createAegisRouter(client: Client) {
       decision: decideToxicity(scan.toxicity!, config, false),
       saved: save,
     });
-  });
-
-  router.get(`${base}/aegis/detections`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const access = c.var.effectiveAccess;
-    const status = (c.req.query('status') ?? null);
-    const kind = (c.req.query('kind') ?? null);
-    const before = (c.req.query('before') ?? null);
-    const where: Record<string, unknown> = { guildId };
-    if (status && (DETECTION_STATUSES as readonly string[]).includes(status)) where.status = status;
-    if (kind && (DETECTION_KINDS as readonly string[]).includes(kind)) where.kind = kind;
-    if (before && !Number.isNaN(Date.parse(before))) where.createdAt = { lt: new Date(before) };
-
-    const rows = await prisma.aegisDetection.findMany({ where, orderBy: { createdAt: 'desc' }, take: 31 });
-    const guild = client.guilds.cache.get(guildId);
-    const nameOf = (id: string | null) => (id ? guild?.members.cache.get(id)?.displayName ?? null : null);
-    const showExcerpts = canReview(access);
-    return send(c, {
-      detections: rows.slice(0, 30).map((d) => ({
-        ...d,
-        excerpt: showExcerpts ? d.excerpt : null,
-        authorName: nameOf(d.authorId),
-        authorAvatar: guild?.members.cache.get(d.authorId)?.displayAvatarURL({ size: 64 }) ?? null,
-        targetName: nameOf(d.targetUserId),
-        channelName: d.channelId ? guild?.channels.cache.get(d.channelId)?.name ?? null : null,
-      })),
-      hasMore: rows.length > 30,
-    });
-  });
-
-  router.post(`${base}/aegis/detections/:detectionId/:verdict{confirm|dismiss|unslow}`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const user = c.var.dashboardUser;
-    const access = c.var.effectiveAccess;
-    const detectionId = c.req.param('detectionId');
-    const verdict = c.req.param('verdict');
-    const { audit } = helpers(c);
-      if (!canReview(access)) {
-        return send(c, { error: 'Décision réservée au staff de modération.' }, 403);
-      }
-      const guild = client.guilds.cache.get(guildId);
-      if (!guild) {
-        return send(c, { error: 'Serveur introuvable pour le bot.' }, 404);
-      }
-      const actor = { id: user.userId, tag: user.username ?? user.userId };
-
-      const result = verdict === 'confirm'
-        ? await confirmDetection(client, guild, detectionId, actor)
-        : verdict === 'dismiss'
-          ? await dismissDetection(guild, detectionId, actor)
-          : await unslowDetection(guild, detectionId, actor);
-      if (!result.ok) {
-        return send(c, { error: result.error }, 409);
-      }
-      await audit('Kotbo × AegisAI', `Détection ${detectionId} : ${verdict === 'confirm' ? 'confirmée' : verdict === 'dismiss' ? 'faux positif' : 'mode lent levé'}.`);
-      return send(c, { detection: result.detection });
   });
 
   return router;

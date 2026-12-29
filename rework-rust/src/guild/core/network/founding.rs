@@ -1,12 +1,12 @@
 //! `POST /api/dashboard/guilds/{guild_id}/billing/network`: founds the
 //! network a server leads, or renames it. For the server's administrators.
 //!
-//! Reading the network shows names Discord gives, and a server joining or
-//! leaving changes at once whose data the bot uses: those stay with the bot.
+//! A server that joins may have its data merged: that stays with the bot.
 use runique::prelude::serde_json::Value;
+use runique::sea_orm::TransactionTrait;
 use runique::{axum::body::Bytes, prelude::*, translation::t};
-use sea_orm::TransactionTrait;
 
+use super::PRIMARY;
 use crate::{
     access::Own,
     modules::plan::{FREE, opened_plan},
@@ -20,7 +20,6 @@ use base_writing::{
 use entities_servers::guild;
 use entities_support::{guild_network as network, guild_network_member as joined};
 
-const PRIMARY: &str = "PRIMARY";
 const LONGEST_NAME: usize = 80;
 
 /// The line of a network, as the bot's own answer writes it.

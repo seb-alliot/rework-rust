@@ -4,6 +4,7 @@
 use runique::prelude::*;
 
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use guild_analytics::tagged_servers::wearers;
 use server_analytics_frame::{
     drawing::{
         chart_card::{SERIES, SERIES_NEUTRAL, written_number},
@@ -12,6 +13,7 @@ use server_analytics_frame::{
     overview::Ask,
 };
 use tools::{
+    answers::route_answers::{query_in, read_answer},
     figures::measures::Figure,
     page::page_links::server_sheet,
     writing::translated_texts::{percent, text, text_with},
@@ -112,14 +114,22 @@ struct Wearer {
     searched: String,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when the statistics can't be read.
 pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<ServerTags> {
     let path = if ask.settings.include_bots {
         "/analytics/server-tags?includeBots=1"
     } else {
         "/analytics/server-tags"
     };
-    let answer = ask.visit.ask_bot::<Answer>(path).await?;
+    let answer = read_answer::<Answer>(async {
+        wearers::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(path)?,
+        )
+        .await
+    })
+    .await?;
     let most = answer
         .servers
         .iter()

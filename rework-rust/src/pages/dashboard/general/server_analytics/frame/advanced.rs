@@ -97,7 +97,7 @@ struct Record {
 pub async fn read<T: for<'de> Deserialize<'de>>(ask: &Ask<'_>, section: &str) -> Option<T> {
     let path = format!(
         "/analytics/advanced?section={section}&tz={}",
-        urlencoding::encode(ask.zone.name())
+        runique::urlencoding::encode(ask.zone.name())
     );
     read_answer(async {
         analytics::advanced::read(
@@ -111,7 +111,7 @@ pub async fn read<T: for<'de> Deserialize<'de>>(ask: &Ask<'_>, section: &str) ->
 }
 
 /// The figures of the activity: who comes back, this week against the one
-/// before, the records. `None` when the bot didn't answer.
+/// before, the records. `None` when it couldn't be read.
 pub async fn activity(ask: &Ask<'_>) -> Option<AdvancedActivity> {
     let answer: ActivityAnswer = read(ask, "activity").await?;
     let stat = |label: &str, value: String| Stat {

@@ -4,7 +4,7 @@
 mod bot_answers;
 mod samples;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use bot_answers::{Answer, Day, Diff, Sample};

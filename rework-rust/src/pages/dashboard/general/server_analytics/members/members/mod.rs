@@ -19,7 +19,7 @@ use metrics::metrics;
 use server_analytics_frame::{
     answers::Legacy,
     drawing::chart_card::{ChartCard, SERIES_NEUTRAL, relative_delta, written_number},
-    overview::{Ask, read_annotations, read_legacy_of_bot},
+    overview::{Ask, read_annotations, read_whole_legacy},
 };
 use tools::{
     answers::route_answers::{query_in, read_answer},
@@ -46,7 +46,7 @@ pub struct Members {
     rescans: String,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when it couldn't be read.
 pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Members> {
     let settings = ask.settings;
     let mut path = format!("/analytics/members/overview?{}", settings.period_query());
@@ -63,7 +63,7 @@ pub async fn load(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Members> {
             .await
         }),
         read_annotations(ask),
-        read_legacy_of_bot(ask),
+        read_whole_legacy(ask),
     );
     let answer = answer?;
     let legacy = legacy.as_ref();

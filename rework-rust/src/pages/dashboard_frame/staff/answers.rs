@@ -8,20 +8,15 @@ use runique::{
     },
 };
 
+/// What the call of a route that writes answers, or why it refused. It takes the time it
+/// needs: a write isn't cut halfway.
+pub use crate::community::bot_deeds::done_by as answer_of_write;
 use crate::visit::member_visit::Visit;
 use base_web::response::Failure;
 use form_shared::page_form::PageForm;
 /// What the bot refused, in its own words.
 pub use tools::answers::refusal_texts::refused_by_bot as from_bot;
-use tools::{answers::route_answers::read_answer_or_why, forms::htmx_forms::why_refused};
-
-/// What the call of a route that writes answers, or why it refused.
-pub fn answer_of_write(
-    answer: impl Future<Output = impl IntoResponse>,
-) -> impl Future<Output = Result<Value, Failure>> {
-    let answer = read_answer_or_why::<Value>(answer);
-    async move { answer.await.map_err(from_bot) }
-}
+use tools::forms::htmx_forms::why_refused;
 
 /// The form `F` of `request`, with what the route of its change reads.
 pub async fn sent_form_and_values<F: PageForm>(
@@ -48,7 +43,7 @@ pub fn named(request: &Page, name: &str) -> String {
 
 /// The same as a part of the address of the bot.
 pub fn encoded(request: &Page, name: &str) -> String {
-    urlencoding::encode(request.get_path(name).unwrap_or_default()).into_owned()
+    runique::urlencoding::encode(request.get_path(name).unwrap_or_default()).into_owned()
 }
 
 /// Hands `body` over to the bot.

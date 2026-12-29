@@ -59,7 +59,7 @@ pub struct ShownSettings {
     pub updated_at: String,
 }
 
-pub(super) fn settings_as_json(settings: Model) -> ShownSettings {
+pub(crate) fn settings_as_json(settings: Model) -> ShownSettings {
     ShownSettings {
         guild_id: settings.guild_id,
         enabled: settings.enabled,

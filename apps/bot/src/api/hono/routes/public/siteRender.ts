@@ -4,7 +4,7 @@ import type { Client } from 'discord.js';
 import { getApiUrl, getDashboardUrl } from '../../../shared.js';
 import { getAllInstances } from '../../../../utils/instanceResolver.js';
 import { logger } from '../../../../utils/logger.js';
-import { handleSiteRequest, robotsTxt } from '../../../../services/site/sitePages.js';
+import { handleSiteRequest } from '../../../../services/site/sitePages.js';
 import { SITE_PROXY_SECRET_HEADER, isTrustedSiteProxy } from '../../../../services/site/siteProxyAuth.js';
 
 // ============================================================================
@@ -101,11 +101,6 @@ function decodeSegments(path: string): string[] | null {
 
 export function createSiteRenderRouter(client: Client): OpenAPIHono {
   const app = new OpenAPIHono();
-
-  app.get('/api/site/robots.txt', (c) => {
-    const origin = proxiedDashboardOrigin(c) ?? getDashboardUrl().replace(/\/$/, '');
-    return c.body(robotsTxt(origin), 200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
-  });
 
   app.get('/api/site/render/s/*', async (c) => {
     const url = new URL(c.req.url);

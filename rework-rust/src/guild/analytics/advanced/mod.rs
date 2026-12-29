@@ -10,7 +10,7 @@ mod retention;
 mod social;
 mod words;
 
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::{prelude::*, translation::tf, utils::aliases::ADb};
 
 use super::{Asked, enter_paid_analysis, kept_or_read, rounded, to_keep};

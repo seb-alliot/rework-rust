@@ -1,13 +1,16 @@
 //! `/dashboard/{guild_id}/setup?part=structure`: the channels, the roles and the
 //! modules Kotbo can lay out at once, as `ServerTemplatePanel.svelte`. The page asks
-//! for it once it is shown: the bot looks at the whole server to answer.
+//! for it once it is shown: the whole server is looked at to answer.
 //! `pages/dashboard/general/server_setup/server_setup.js` keeps the choices in order.
 mod bot_answers;
 mod languages;
 mod modules;
 mod planned_rows;
 
-use runique::prelude::{serde_json, *};
+use runique::{
+    prelude::{serde_json, *},
+    translation::t,
+};
 
 use base_web::response::Failure;
 use bot_answers::{Answer, Planned};
@@ -66,7 +69,7 @@ const SAID: [&str; 11] = [
 /// What `server_structure.html` shows.
 #[derive(Serialize)]
 struct StructurePart {
-    /// `None` when the bot refused.
+    /// `None` when it was refused.
     panel: Option<Panel>,
     refusal: Option<String>,
     text: &'static Texts,
@@ -129,9 +132,19 @@ fn json<T: Serialize>(value: &T) -> String {
     serde_json::to_string(value).unwrap_or_default()
 }
 
+/// The error is what to tell the member.
+async fn read_plan(engine: &AEngine, visit: &Visit) -> Result<Answer, String> {
+    let plan = guild_server_template::plan_for(&engine.db, &visit.member).await;
+    let answer = plan.and_then(|plan| Ok(serde_json::from_value(plan)?));
+    answer.map_err(|failure: Failure| {
+        let unexpected = || t("api.unexpected_error").into_owned();
+        failure.said().unwrap_or_else(unexpected)
+    })
+}
+
 pub async fn show_structure(engine: &AEngine, visit: Visit) -> Result<Response, Failure> {
     let (answer, zone, saved) = tokio::join!(
-        visit.ask_bot_to_work_or_say::<Answer>("/server-template"),
+        read_plan(engine, &visit),
         visit.timezone(engine),
         saved_settings::read(engine, visit.guild_id()),
     );

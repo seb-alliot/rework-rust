@@ -1,0 +1,265 @@
+//! The roles and the channels a server can be laid out with, in the order they are shown
+//! and made.
+use super::{
+    Audience, Item, Kind,
+    building::{
+        category, item, of_captcha, open_to, read_only, required, role, text, voice, wired,
+    },
+};
+
+pub static CHANNELS: [Item; 34] = [
+    // Everything is closed to everyone and opened to this role alone: it comes first.
+    wired(
+        "member",
+        role("role.member", "access", "setup_template_role_member"),
+    ),
+    // Out of any category and at the top, where a spam bot arrives; the only channel
+    // everyone may write in, since that is what it waits for.
+    wired(
+        "honeypot",
+        open_to(
+            Audience::Everyone,
+            item(
+                "security.honeypot",
+                "security",
+                Kind::Text,
+                "setup_template_channel_honeypot",
+            ),
+        ),
+    ),
+    // Without it, the channels of the staff would be seen by the bot alone.
+    wired(
+        "staff",
+        role("role.staff", "staff", "setup_template_role_staff"),
+    ),
+    open_to(
+        Audience::Staff,
+        category("staff.category", "staff", "setup_template_category_staff"),
+    ),
+    wired(
+        "staff",
+        open_to(
+            Audience::Staff,
+            text(
+                "staff.general",
+                "staff",
+                "staff.category",
+                "setup_template_channel_staff_general",
+            ),
+        ),
+    ),
+    wired(
+        "logs",
+        open_to(
+            Audience::Staff,
+            text(
+                "staff.log",
+                "staff",
+                "staff.category",
+                "setup_template_channel_staff_logs",
+            ),
+        ),
+    ),
+    of_captcha(wired(
+        "captcha",
+        role("captcha.role", "captcha", "setup_template_role_unverified"),
+    )),
+    of_captcha(open_to(
+        Audience::Pending,
+        category(
+            "captcha.category",
+            "captcha",
+            "setup_template_category_captcha",
+        ),
+    )),
+    of_captcha(wired(
+        "captcha",
+        open_to(
+            Audience::Pending,
+            text(
+                "captcha.text",
+                "captcha",
+                "captcha.category",
+                "setup_template_channel_captcha",
+            ),
+        ),
+    )),
+    of_captcha(wired(
+        "captcha",
+        open_to(
+            Audience::Pending,
+            voice(
+                "captcha.voice",
+                "captcha",
+                "captcha.category",
+                "setup_template_voice_captcha",
+            ),
+        ),
+    )),
+    required(wired(
+        "tickets",
+        open_to(
+            Audience::Staff,
+            category(
+                "tickets.category",
+                "tickets",
+                "setup_channel_tickets_category",
+            ),
+        ),
+    )),
+    required(wired(
+        "tickets",
+        read_only(text(
+            "tickets.panel",
+            "tickets",
+            "tickets.category",
+            "setup_channel_tickets_panel",
+        )),
+    )),
+    required(wired(
+        "tickets",
+        open_to(
+            Audience::Staff,
+            text(
+                "tickets.logs",
+                "tickets",
+                "tickets.category",
+                "setup_channel_tickets_logs",
+            ),
+        ),
+    )),
+    category(
+        "welcome.category",
+        "welcome",
+        "setup_template_category_welcome",
+    ),
+    wired(
+        "welcome",
+        read_only(text(
+            "welcome.welcome",
+            "welcome",
+            "welcome.category",
+            "setup_template_channel_welcome",
+        )),
+    ),
+    // Discord wants the rules of a community readable by everyone, and a newcomer can't
+    // accept those they don't see.
+    wired(
+        "rules",
+        open_to(
+            Audience::Everyone,
+            read_only(text(
+                "welcome.rules",
+                "welcome",
+                "welcome.category",
+                "setup_template_channel_rules",
+            )),
+        ),
+    ),
+    // Voice channels nobody joins: their name holds the number.
+    category("stats.category", "stats", "setup_template_category_stats"),
+    wired(
+        "stats",
+        voice(
+            "stats.members",
+            "stats",
+            "stats.category",
+            "setup_template_stats_members",
+        ),
+    ),
+    wired(
+        "stats",
+        voice(
+            "stats.online",
+            "stats",
+            "stats.category",
+            "setup_template_stats_online",
+        ),
+    ),
+    category("text.category", "text", "setup_template_category_text"),
+    text(
+        "text.general",
+        "text",
+        "text.category",
+        "setup_template_channel_general",
+    ),
+    // Each picture gets its thread: the answers don't push the next one away.
+    wired(
+        "autothread",
+        text(
+            "text.media",
+            "text",
+            "text.category",
+            "setup_template_channel_media",
+        ),
+    ),
+    text(
+        "text.random",
+        "text",
+        "text.category",
+        "setup_template_channel_random",
+    ),
+    category("fun.category", "fun", "setup_template_category_fun"),
+    text(
+        "fun.memes",
+        "fun",
+        "fun.category",
+        "setup_template_channel_memes",
+    ),
+    text(
+        "fun.games",
+        "fun",
+        "fun.category",
+        "setup_template_channel_games",
+    ),
+    text(
+        "fun.music",
+        "fun",
+        "fun.category",
+        "setup_template_channel_music",
+    ),
+    wired(
+        "starboard",
+        read_only(text(
+            "fun.starboard",
+            "fun",
+            "fun.category",
+            "setup_template_channel_starboard",
+        )),
+    ),
+    category("bots.category", "bots", "setup_template_category_bots"),
+    wired(
+        "rpg",
+        text(
+            "bots.rpg",
+            "bots",
+            "bots.category",
+            "setup_template_channel_rpg",
+        ),
+    ),
+    wired(
+        "leveling",
+        read_only(text(
+            "bots.level",
+            "bots",
+            "bots.category",
+            "setup_channel_leveling",
+        )),
+    ),
+    category("voice.category", "voice", "setup_template_category_voice"),
+    voice(
+        "voice.general",
+        "voice",
+        "voice.category",
+        "setup_template_voice_general",
+    ),
+    wired(
+        "tempvoice",
+        voice(
+            "voice.generator",
+            "voice",
+            "voice.category",
+            "setup_template_voice_generator",
+        ),
+    ),
+];

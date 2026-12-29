@@ -4,21 +4,25 @@
 use runique::{
     http::request::Request as Page,
     prelude::{
-        serde_json::{from_value, json},
+        serde_json::{Value, from_value, json},
         *,
     },
 };
 
 use super::super::{PATH, texts};
-use base_web::response::Failure;
+use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
-    staff::answers::{by_bot, sent_fields, sent_form_and_values},
+    staff::answers::{answer_of_write, sent_fields, sent_form_and_values},
     visit::{
         member_visit::{OwnVisit, Visit, render_page},
         opened_page::OpenedPage,
     },
 };
-use guild_tickets::formulaires::{ForeignTicketSearch, ForeignTickets};
+use guild_core::access::Own;
+use guild_tickets::{
+    foreign_tickets,
+    formulaires::{ForeignTicketSearch, ForeignTickets},
+};
 use tools::{
     forms::htmx_forms::{refused, telling_script},
     page::page_links::link_to,
@@ -31,12 +35,12 @@ use tools::{
 const PART: &str = "pages/dashboard/staff/_ticket_import_step.html";
 /// What the template calls it.
 const NAME: &str = "step";
-/// What the bot takes at once.
+/// What the route takes at once.
 const BATCH: usize = 5;
 /// Heard by `ticket_import.js` once all of them went through.
 const DONE: &str = "kotbo:foreign-tickets-taken";
 
-/// What the bot found in a batch of channels.
+/// What was found in a batch of channels.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Found {
@@ -59,7 +63,7 @@ struct Candidate {
     confident: bool,
 }
 
-/// What the bot took over in a batch.
+/// What was taken over in a batch.
 #[derive(Deserialize)]
 struct Taken {
     imported: usize,
@@ -174,7 +178,12 @@ pub async fn search_foreign_tickets(
 ) -> Result<Response, Failure> {
     let read: Result<Found, Failure> = async {
         let (_, body) = sent_form_and_values::<ForeignTicketSearch>(&request).await?;
-        let found = by_bot(&visit, Method::POST, "/tickets/import/scan", body).await?;
+        let found = answer_of_write(foreign_tickets::scan(
+            visit.engine(),
+            Own(visit.member.clone()),
+            JsonBody(Value::Object(body)),
+        ))
+        .await?;
         Ok(from_value(found)?)
     }
     .await;
@@ -217,7 +226,12 @@ pub async fn take_foreign_tickets(
         let mut now: Vec<String> = from_value(picked)?;
         let later = now.split_off(Ord::min(BATCH, now.len()));
         body.insert("channelIds".into(), json!(now));
-        let taken = by_bot(&visit, Method::POST, "/tickets/import/apply", body).await?;
+        let taken = answer_of_write(foreign_tickets::apply(
+            visit.engine(),
+            Own(visit.member.clone()),
+            JsonBody(Value::Object(body)),
+        ))
+        .await?;
         Ok((from_value::<Taken>(taken)?, now.len(), later))
     }
     .await;

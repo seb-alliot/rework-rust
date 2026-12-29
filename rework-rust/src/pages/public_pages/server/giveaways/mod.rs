@@ -3,14 +3,21 @@
 mod bot_answers;
 mod page_content;
 
-use runique::{axum::extract::Request, prelude::*};
+use runique::{
+    axum::extract::Request,
+    prelude::{serde_json::json, *},
+};
 
 use super::{Notice, open_public_page, rendered};
 use crate::is_plain;
-use base_bot::relay::read_from_bot_or_why;
+use base_web::request::VisitorIp;
 use bot_answers::Answer;
+use guild_giveaways::public_page;
 use page_content::GiveawaysPage;
-use tools::writing::translated_texts::text;
+use tools::{
+    answers::route_answers::{path_of, read_answer_or_why},
+    writing::translated_texts::text,
+};
 
 const TEMPLATE: &str = "pages/public_server/giveaways.html";
 
@@ -54,6 +61,7 @@ pub async fn giveaways(
         giveaway_id,
     }): Path<InPath>,
     Extension(engine): Extension<AEngine>,
+    visitor: VisitorIp,
     request: Request,
 ) -> Response {
     if giveaway_id.as_deref().is_some_and(|id| !is_plain(id)) {
@@ -64,21 +72,21 @@ pub async fn giveaways(
         Ok(request) => request,
         Err(answer) => return answer,
     };
-    let (parts, body) = request.into_parts();
+    let (server, asked) = (guild_id.clone(), giveaway_id.clone());
+    let answer = read_answer_or_why::<Answer>(async move {
+        let engine = Extension(engine);
+        match asked {
+            Some(giveaway_id) => {
+                let path = path_of(json!({ "guild_id": server, "giveaway_id": giveaway_id }))?;
+                public_page::read_one(engine, visitor, path).await
+            }
+            None => public_page::read(engine, visitor, Path(server)).await,
+        }
+    })
+    .await;
     let list = format!("/{guild_id}/giveaways");
-    let address = match &giveaway_id {
-        Some(id) => format!("/api/public/guilds{list}/{id}"),
-        None => format!("/api/public/guilds{list}"),
-    };
-    let answer = read_from_bot_or_why::<Answer>(&parts, &address).await;
     let page = GiveawaysPage::of(guild_id, list, giveaway_id.is_some(), answer);
-    rendered(
-        Request::from_parts(parts, body),
-        TEMPLATE,
-        "giveaways",
-        &page,
-    )
-    .await
+    rendered(request, TEMPLATE, "giveaways", &page).await
 }
 
 fn not_found_notice() -> Notice {

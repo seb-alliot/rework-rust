@@ -3,25 +3,39 @@
 //!
 //! Here is what the bot's memory isn't needed for: the site with the list of
 //! its pages, a page and its past versions, the images, the comments, the
-//! visits, and the card each staff member writes for the team page. Every
-//! other write waits for the agent that may hold the site (the bot keeps that
+//! visits, the card each staff member writes for the team page, and the
+//! gallery of templates. Every other write waits for the agent that may hold the site (the bot keeps that
 //! lock in its memory) or empties what the bot keeps of the site: they stay
 //! with the bot.
 //!
-//! `/api/site/{site_id}/report` is the one thing a visitor of the site
-//! writes here, and `/api/site/redirect` leads the dashboard's older public
-//! pages to it.
+//! `/api/site/{site_id}`: what the script of the site asks for its visitors
+//! (`visitors`): the comments of an article, the forum, a report.
+//! `/api/site/redirect` leads the dashboard's older public pages to the site.
+mod activity;
 pub mod comments;
+mod document;
 pub mod formulaires;
+pub mod forum;
+mod free_images;
 pub mod images;
 pub mod old_addresses;
+pub mod own_sites;
+pub mod page_comments;
 pub mod pages;
+mod relayed_messages;
 pub mod reports;
 mod rights;
 mod routes;
+mod site_html;
+mod site_modules;
 pub mod staff_profile;
 pub mod state;
+pub mod templates;
+pub mod ticket_conversation;
+mod ticket_opening;
+pub mod visitors;
 pub mod visits;
+pub mod votes;
 
 pub use routes::routes;
 use runique::prelude::serde_json::json;

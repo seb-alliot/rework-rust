@@ -1,6 +1,5 @@
-//! What the page changes. The settings, the clans and the debts are written here;
-//! the bot does what touches every member: spreading them, closing a season,
-//! starting over. It also counts the points given by hand.
+//! What the page changes: the settings, the clans, their points, their debts, and
+//! what touches every member (spreading them, closing a season, starting over).
 mod clans_and_debts;
 mod settings;
 

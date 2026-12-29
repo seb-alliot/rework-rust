@@ -3,17 +3,19 @@
 //!
 //! The page of the filter writes them with `change`.
 mod answers;
+mod sent_settings;
 
 use answers::settings_as_json;
 pub use answers::{Calibration, FiredSignal, ListedHistogram, ShownSpamPage, ShownSpamSettings};
 use runique::prelude::serde_json::{Map, Value};
+use runique::sea_orm::Condition;
 use runique::{
     prelude::*,
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use sea_orm::Condition;
 use sea_query::extension::postgres::PgExpr;
+pub use sent_settings::configure;
 
 use crate::{Doing, enter};
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -35,7 +37,7 @@ const MOST_DAYS: f64 = 90.0;
 /// The latest samples the statistics are made from.
 const MOST_SAMPLES: u64 = 20_000;
 /// The samples the staff has to judge before the weights can be tuned.
-const JUDGED_SAMPLES_TO_TUNE: usize = 25;
+pub(super) const JUDGED_SAMPLES_TO_TUNE: usize = 25;
 const LONGEST_PUBLIC_MESSAGE: usize = 500;
 /// A score goes from 0 to 100: ten ranges of ten points.
 const SCORE_RANGES: usize = 10;
@@ -95,7 +97,7 @@ pub async fn change(
     engine: &AEngine,
     member: &InGuild,
     mut sent: Map<String, Value>,
-) -> Result<(), Failure> {
+) -> Result<settings::Model, Failure> {
     if let Some(message) = sent.get_mut("publicMessage") {
         *message = public_message(message)?;
     }
@@ -115,7 +117,7 @@ pub async fn change(
         let why = t("api.spam_thresholds_out_of_order");
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     }
-    changed.update(&engine.db).await?;
+    let saved = changed.update(&engine.db).await?;
 
     forget_server_at_once(engine, &member.guild_id).await;
     let names: Vec<&str> = sent.keys().map(String::as_str).collect();
@@ -131,7 +133,7 @@ pub async fn change(
         },
     )
     .await;
-    Ok(())
+    Ok(saved)
 }
 
 /// The message posted when someone is punished; null for that of the bot.
@@ -174,7 +176,7 @@ async fn of_server(db: &ADb, guild_id: &str) -> Result<settings::Model, DbErr> {
 /// What the scores since `days` would have done, range by range, and which
 /// signals fired the most.
 async fn calibration(db: &ADb, data_id: &str, days: f64) -> Result<Calibration, DbErr> {
-    let since = now() - chrono::TimeDelta::milliseconds((days * 86_400_000.0) as i64);
+    let since = now() - runique::chrono::TimeDelta::milliseconds((days * 86_400_000.0) as i64);
     let samples =
         search!(sample::Entity => GuildId eq data_id, CreatedAt gte since, desc CreatedAt)
             .into_select()

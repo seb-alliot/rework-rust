@@ -1,7 +1,7 @@
 //! `/api/dashboard/guilds/{guild_id}/logs/event-configs`: which events the
 //! server's journals publish, and in which channel.
-//!
-//! Changing them stays with the bot: it checks each channel on Discord.
+pub mod changes;
+pub mod event_channel;
 pub mod formulaires;
 pub mod journal;
 pub mod publication_settings;

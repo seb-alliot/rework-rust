@@ -2,7 +2,7 @@
 //! first.
 use std::borrow::Cow;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::serde_json::Value as Json;
 use runique::prelude::*;
 

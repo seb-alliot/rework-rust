@@ -1,4 +1,4 @@
-//! Climbs played by the bot, to see how hard the tower is.
+//! Climbs played by a machine, to see how hard the tower is.
 mod climbs;
 
 use runique::prelude::*;
@@ -17,7 +17,7 @@ const CLASSES: [(&str, &str); 3] = [
 const RUNS: [&str; 4] = ["25", "50", "100", "200"];
 const USUAL_RUNS: &str = "50";
 
-/// In the order of the bot's `TOWER_HEATS`: each one is a bit of what is sent.
+/// In the order of `guild_rpg::tower::choices::Heat`: each one is a bit of what is sent.
 const HEATS: [&str; 4] = [
     "eco_tower_sim_heat_ferocious",
     "eco_tower_sim_heat_famine",

@@ -31,7 +31,7 @@ fn created_at(user_id: &str) -> Option<NaiveDateTime> {
 }
 
 /// The profile of someone the database doesn't know yet, as Discord shows them.
-fn profile_of(guild_id: &str, member: &Member) -> ActiveModel {
+pub(crate) fn profile_of(guild_id: &str, member: &Member) -> ActiveModel {
     let user = &member.user;
     ActiveModel {
         user_tag: Set(Some(user.tag())),

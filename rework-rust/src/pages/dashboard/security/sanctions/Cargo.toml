@@ -12,12 +12,14 @@ doctest = false
 [dependencies]
 base_discord.workspace = true
 base_web.workspace = true
+base_writing.workspace = true
 dashboard_frame.workspace = true
 form_shared.workspace = true
 forms_settings_cards.workspace = true
 guild_core.workspace = true
 guild_custom_forms.workspace = true
 guild_moderation.workspace = true
+guild_sanction_evidence.workspace = true
 guild_settings.workspace = true
 guild_staff_server.workspace = true
 guild_tickets.workspace = true
@@ -29,8 +31,4 @@ tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true
-chrono-tz.workspace = true
 reqwest.workspace = true
-urlencoding.workspace = true

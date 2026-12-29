@@ -1,5 +1,6 @@
 //! The filter of the hate symbols.
 use super::single_field_row;
+use guild_automod::filter_changes::HATE_SYMBOLS;
 use page_settings_cards::{Card, Config, Labels, Row, Tick, choice, listed};
 use tools::writing::translated_texts::text;
 
@@ -7,16 +8,6 @@ const HATE_ACTIONS: Labels = &[
     ("DELETE_AND_WARN", "am_action_delete_warn"),
     ("DELETE_ONLY", "am_action_delete_silent"),
     ("TIMEOUT", "am_action_block_timeout"),
-];
-
-/// The symbols of `@kotbo/shared` (`HATE_SYMBOLS`): id, sign, whether it is
-/// also religious.
-const HATE_SYMBOLS: [(&str, &str, bool); 5] = [
-    ("swastika", "卐", true),
-    ("manji", "卍", true),
-    ("svasti_tibetan", "࿕", true),
-    ("ss_runes", "ᛋᛋ", false),
-    ("ss_lightning", "ϟϟ", false),
 ];
 
 pub(super) fn hate(config: &Config) -> Card {

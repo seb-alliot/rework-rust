@@ -1,6 +1,6 @@
 //! The climate of the member's messages (Kotbo × AegisAI), as
 //! `MemberClimateCard.svelte`: `components/aegis/member_climate_card.html`.
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use page_aegis::{emotion_label, points};

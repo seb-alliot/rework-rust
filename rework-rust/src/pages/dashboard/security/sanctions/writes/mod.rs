@@ -51,7 +51,7 @@ pub async fn change_picked(
     } else {
         let ids = sent_field(&request, "sanctionIds").split(',');
         let ids: Vec<&str> = ids.filter(|id| !id.is_empty()).collect();
-        sanction_changes::change_many(&engine, member, change, &ids).await
+        sanction_changes::change_many(&engine, member, change, &ids, None).await
     };
     let said =
         changed.map(|count| Some(text_with("sc_bulk_done", &[("count", &count.to_string())])));
@@ -90,7 +90,7 @@ pub async fn restore(
         Ok(()) => sanction_changes::restore(&engine, member, &id).await,
         Err(why) => Err(why),
     };
-    let said = restored.map(|()| Some(text("sc_trash_restored")));
+    let said = restored.map(|_| Some(text("sc_trash_restored")));
     let place = Place::of(&request);
     answer(&engine, &visit, request, place, said).await
 }
@@ -114,7 +114,7 @@ pub async fn import(
         let counts = [
             ("imported", imported.added.to_string()),
             ("skipped", imported.already_there.to_string()),
-            ("errors", imported.refused.to_string()),
+            ("errors", imported.refused.len().to_string()),
         ];
         let counts = counts
             .each_ref()

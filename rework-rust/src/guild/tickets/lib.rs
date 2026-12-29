@@ -1,11 +1,14 @@
 //! `/api/dashboard/guilds/{guild_id}/tickets`: the support of the server.
 //!
-//! Here are the answers the staff keeps ready, the settings, the statistics
-//! and what is removed from the database alone. Tickets themselves live in Discord channels: opening, answering and closing them
-//! stay with the bot.
+//! Here are the answers the staff keeps ready, the settings, the statistics and
+//! the tickets themselves, which live in Discord channels: `cycle` opens, closes
+//! and archives them.
+pub mod cycle;
+pub mod foreign_tickets;
 pub mod formulaires;
 pub mod handling;
 pub mod outside_discord;
+pub mod panel;
 pub mod quality;
 pub mod records;
 mod routes;
@@ -32,6 +35,19 @@ async fn enter(db: &ADb, member: &InGuild) -> Result<String, Failure> {
     let rights = Sections::of(db, member, TICKETS).await?.rights(TICKETS);
     if member.access.can_manage_settings() || rights.can_view {
         Ok(data_server(db, &member.guild_id).await)
+    } else {
+        Err(sections::closed(TICKETS))
+    }
+}
+
+/// The same for a write: administrators, and the roles allowed to set tickets up.
+// Bot: dashboard/access.ts, the gate of the writes of a module.
+async fn enter_to_write(db: &ADb, member: &InGuild) -> Result<String, Failure> {
+    let rights = Sections::of(db, member, TICKETS).await?.rights(TICKETS);
+    if member.access.can_manage_settings() || rights.can_view && rights.can_configure {
+        Ok(data_server(db, &member.guild_id).await)
+    } else if rights.can_view {
+        Err(sections::admins_only())
     } else {
         Err(sections::closed(TICKETS))
     }

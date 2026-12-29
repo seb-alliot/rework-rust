@@ -5,16 +5,18 @@
 //! first). The list shown is in the address (`?list=`).
 mod bot_answers;
 
-use chrono::{NaiveDate, Utc};
+use runique::chrono::{NaiveDate, Utc};
 use runique::prelude::*;
 
 use bot_answers::{Answer, Member};
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
+use guild_analytics::headcount::life_cycle;
 use server_analytics_frame::{
     drawing::chart_card::{SERIES, SERIES_NEUTRAL, ServerTag, day_and_month, written_number},
     overview::Ask,
 };
 use tools::{
+    answers::route_answers::{query_in, read_answer},
     page::filter_links::CountedFilter,
     writing::translated_texts::{labeled, percent, text, text_with},
 };
@@ -98,11 +100,19 @@ struct Step {
     count: String,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when the statistics can't be read.
 pub async fn load(ask: &Ask<'_>, asked: &Asked, members: &MemberFiles<'_>) -> Option<Lifecycle> {
     let settings = ask.settings;
     let path = format!("/analytics/audience/lifecycle?{}", settings.query());
-    let answer = ask.visit.ask_bot::<Answer>(&path).await?;
+    let answer = read_answer::<Answer>(async {
+        life_cycle::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&path)?,
+        )
+        .await
+    })
+    .await?;
     let count = |segment: &str| answer.counts.get(segment).copied().unwrap_or(0.0);
     let total: f64 = ORDER.iter().map(|segment| count(segment)).sum();
     let list = asked

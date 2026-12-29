@@ -1,5 +1,5 @@
 //! `/dashboard/{guild_id}/tournaments`: the staff picks a format, enters the
-//! players and says who wins; the bot works out the board. The address holds the
+//! players and says who wins; `guild_tournaments` works out the board. The address holds the
 //! tournament (`?t={id}`) with its tab, its phase (`&phase=1`), the match whose
 //! result is entered (`&match=0-W-1-0`) or the matches picked by hand
 //! (`&layout=1`), and the studio (`?new=1`, `?edit={id}`).
@@ -157,7 +157,7 @@ async fn show(
     request: Page,
     asked: Asked,
 ) -> Result<Response, Failure> {
-    // The bot refuses the others, whatever they may do with the module.
+    // The API refuses the others, whatever they may do with the module.
     let may_manage = visit.member.access.can_manage_settings();
     let edited = asked.edit.as_deref().filter(|_| may_manage);
     let opened = edited.or(asked.t.as_deref()).filter(|id| is_id(id));

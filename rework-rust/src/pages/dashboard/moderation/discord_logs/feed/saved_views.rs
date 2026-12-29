@@ -1,5 +1,5 @@
 //! The views kept under a name, and what the address of the page takes from them.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::*;
 
 use super::{

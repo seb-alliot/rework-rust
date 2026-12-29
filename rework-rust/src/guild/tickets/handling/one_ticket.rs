@@ -1,8 +1,14 @@
 //! One ticket of the server: found for a route, and written as the dashboard
 //! reads it.
 use runique::prelude::Serialize;
-use runique::{prelude::*, translation::t, utils::aliases::ADb};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::t,
+    utils::aliases::ADb,
+};
 
+pub(crate) use crate::cycle::Actor;
+use crate::cycle::NotDone;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
 use entities_support::ticket::{Entity, Model};
@@ -10,24 +16,6 @@ use entities_support::ticket::{Entity, Model};
 #[derive(Deserialize)]
 pub struct TicketInPath {
     pub(crate) ticket_id: String,
-}
-
-/// Who acts on a ticket from the dashboard.
-pub(crate) struct Actor<'a> {
-    pub id: &'a str,
-    pub username: &'a str,
-}
-
-impl<'a> Actor<'a> {
-    /// The member signed in; `unnamed` stands for a name the session lost.
-    pub fn signed_in(id: &'a str, username: &'a str, unnamed: &'a str) -> Self {
-        let username = if username.is_empty() {
-            unnamed
-        } else {
-            username
-        };
-        Self { id, username }
-    }
 }
 
 /// The ticket `ticket_id` among those of `data_id`, refused when it isn't one.
@@ -41,6 +29,18 @@ pub(crate) async fn find_ticket(
         .first(db)
         .await?;
     ticket.ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.ticket_not_found")))
+}
+
+/// Why a step of a ticket didn't go through: the rule in the way, or the text under
+/// `key`, the cause going to the logs.
+pub(crate) fn not_done(why: NotDone, key: &str) -> Failure {
+    match why {
+        NotDone::Refused(why) => Failure::refused(StatusCode::BAD_REQUEST, &why),
+        NotDone::Failed(why) => {
+            tracing::error!(%why, key, "étape de ticket impossible");
+            Failure::refused(StatusCode::INTERNAL_SERVER_ERROR, &t(key))
+        }
+    }
 }
 
 /// The whole line, named as in the bot's own answer.
@@ -107,6 +107,26 @@ pub(crate) struct ShownTicket<'a> {
     source: &'a str,
     requester_email: Option<&'a str>,
     web_access_token: Option<&'a str>,
+    origin_guild_id: Option<&'a str>,
+    closed_spans: &'a Value,
+    inactivity_alert_at: Option<IsoDate>,
+    ai_auto_reply_at: Option<IsoDate>,
+    github_issue_number: Option<i32>,
+    github_issue_url: Option<&'a str>,
+    sla_warned_at: Option<IsoDate>,
+    sla_breached_at: Option<IsoDate>,
+    approved_by: &'a [String],
+    paused: bool,
+    paused_until: Option<IsoDate>,
+    paused_by_id: Option<&'a str>,
+    close_requested_at: Option<IsoDate>,
+    close_requested_by_id: Option<&'a str>,
+    close_request_reason: Option<&'a str>,
+    close_request_auto_hours: Option<i32>,
+    close_request_message_id: Option<&'a str>,
+    staff_note: Option<&'a str>,
+    staff_note_by_id: Option<&'a str>,
+    staff_note_at: Option<IsoDate>,
 }
 
 impl<'a> From<&'a Model> for ShownTicket<'a> {
@@ -172,6 +192,26 @@ impl<'a> From<&'a Model> for ShownTicket<'a> {
             source: &ticket.source,
             requester_email: ticket.requester_email.as_deref(),
             web_access_token: ticket.web_access_token.as_deref(),
+            origin_guild_id: ticket.origin_guild_id.as_deref(),
+            closed_spans: &ticket.closed_spans,
+            inactivity_alert_at: ticket.inactivity_alert_at.map(IsoDate),
+            ai_auto_reply_at: ticket.ai_auto_reply_at.map(IsoDate),
+            github_issue_number: ticket.github_issue_number,
+            github_issue_url: ticket.github_issue_url.as_deref(),
+            sla_warned_at: ticket.sla_warned_at.map(IsoDate),
+            sla_breached_at: ticket.sla_breached_at.map(IsoDate),
+            approved_by: ticket.approved_by.as_deref().unwrap_or_default(),
+            paused: ticket.paused,
+            paused_until: ticket.paused_until.map(IsoDate),
+            paused_by_id: ticket.paused_by_id.as_deref(),
+            close_requested_at: ticket.close_requested_at.map(IsoDate),
+            close_requested_by_id: ticket.close_requested_by_id.as_deref(),
+            close_request_reason: ticket.close_request_reason.as_deref(),
+            close_request_auto_hours: ticket.close_request_auto_hours,
+            close_request_message_id: ticket.close_request_message_id.as_deref(),
+            staff_note: ticket.staff_note.as_deref(),
+            staff_note_by_id: ticket.staff_note_by_id.as_deref(),
+            staff_note_at: ticket.staff_note_at.map(IsoDate),
         }
     }
 }
@@ -189,4 +229,9 @@ pub(crate) fn changed_ticket(ticket: &Model) -> Response {
         ticket: ticket.into(),
     })
     .into_response()
+}
+
+/// What a step answers: the ticket alone.
+pub(crate) fn ticket_alone(ticket: &Model) -> Response {
+    Json(ShownTicket::from(ticket)).into_response()
 }

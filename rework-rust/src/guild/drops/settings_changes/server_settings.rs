@@ -2,18 +2,19 @@
 use std::ops::RangeInclusive;
 
 use runique::{
-    axum::{body::Body, http},
     prelude::{serde_json::json, *},
     translation::t,
 };
 
 use super::{enter, record_write};
-use crate::settings::{ClaimRules, of_server};
-use base_bot::relay::forward_to_bot;
+use crate::{
+    history::DROPS,
+    settings::{ClaimRules, of_server},
+};
 use base_discord::server_content::server;
-use base_web::{request::json_and_request, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild as server_row;
-use guild_core::access::Own;
+use guild_core::{access::Own, modules::switch};
 
 pub(super) const INTERVAL: RangeInclusive<i32> = 5..=10_080;
 
@@ -46,19 +47,15 @@ fn told(rules: &ClaimRules<'_>) -> String {
     }
 }
 
-/// `PUT /drops`. The bot turns the module on or off itself: the plan is
-/// checked, and the modules it needs follow.
+/// `PUT /drops`. The module is only turned on or off when it changes: the page
+/// sends its state at each save.
 pub async fn save_settings(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
-    request: http::Request<Body>,
+    JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let (body, request) = match json_and_request(request).await {
-        Ok(read) => read,
-        Err(refusal) => return Ok(refusal),
-    };
     let guild_id = member.guild_id.as_str();
     let Some(before) = of_server(db, guild_id).await? else {
         let why = t("api.server_not_in_database");
@@ -70,10 +67,6 @@ pub async fn save_settings(
         before.drop_claim_rules.required_role_id,
     );
     let after = before.with_sent(&body);
-    if after.drops_enabled != was_enabled {
-        return Ok(forward_to_bot(request).await);
-    }
-
     // A role deleted since doesn't keep the rest from being saved.
     let rules = &after.drop_claim_rules;
     let role_id = rules.required_role_id;
@@ -87,6 +80,9 @@ pub async fn save_settings(
         }
     }
 
+    if after.drops_enabled != was_enabled {
+        switch::change(&engine, guild_id, DROPS, after.drops_enabled).await?;
+    }
     let owned = |id: Option<&str>| Set(id.map(str::to_string));
     let changes = server_row::ActiveModel {
         drop_channel_id: owned(after.drop_channel_id),

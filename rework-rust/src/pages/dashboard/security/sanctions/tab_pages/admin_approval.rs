@@ -1,8 +1,8 @@
 //! `/security/sanctions/admin-approval`: the permissions the bot held back,
 //! waiting for an administrator, as `AdminLockRequests.svelte`. `?view=history`
 //! shows those decided, `?request=` opens one.
-use chrono::{DateTime, Utc};
-use chrono_tz::Tz;
+use runique::chrono::{DateTime, Utc};
+use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::history::Asked;
@@ -132,7 +132,7 @@ impl Approvals {
                         } else {
                             format!(
                                 "{base}{separator}request={}",
-                                urlencoding::encode(&request.id)
+                                runique::urlencoding::encode(&request.id)
                             )
                         },
                         decision: text_with("e7_alr_decision_label", &[("status", &status)]),

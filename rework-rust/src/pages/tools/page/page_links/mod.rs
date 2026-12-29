@@ -99,7 +99,7 @@ pub fn query_of(values: &[(&str, &str)]) -> String {
         query.push(if query.is_empty() { '?' } else { '&' });
         query.push_str(name);
         query.push('=');
-        query.push_str(&urlencoding::encode(value));
+        query.push_str(&runique::urlencoding::encode(value));
     }
     query
 }

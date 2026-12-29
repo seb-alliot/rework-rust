@@ -91,7 +91,10 @@ pub struct Asked {
 pub async fn community_sites(Query(asked): Query<Asked>, visit: Visit) -> Response {
     let status = status_named(&asked.reports);
     let search = asked.q.trim();
-    let sites = format!("{API}{}", query_of(&[("q", search)]));
+    let sites = async {
+        let asked = query_in(&format!("{API}{}", query_of(&[("q", search)])))?;
+        reported::read_sites(visit.engine(), visit.signed_in(), asked).await
+    };
     let reports = async {
         let asked = query_in(&format!("{API}/reports?status={status}"))?;
         reported::read_reports(visit.engine(), visit.signed_in(), asked).await
@@ -100,7 +103,7 @@ pub async fn community_sites(Query(asked): Query<Asked>, visit: Visit) -> Respon
     let (reports, templates, sites) = tokio::join!(
         read_long_answer_or_say::<Reports>(reports),
         read_long_answer_or_say::<Templates>(templates),
-        visit.ask_bot_or_say::<Sites>(&sites),
+        read_long_answer_or_say::<Sites>(sites),
     );
     let mut failures = Vec::new();
     let reports = or_none(reports.map(|read| read.reports), &mut failures);

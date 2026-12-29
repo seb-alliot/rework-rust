@@ -16,7 +16,7 @@ mod writes;
 
 use std::borrow::Cow;
 
-use chrono_tz::Tz;
+use runique::chrono_tz::Tz;
 use runique::{
     axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };

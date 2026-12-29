@@ -2,13 +2,13 @@
 //! files attached to a sanction report as evidence. A file is read through a
 //! link signed for an hour, which the public route checks.
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::TransactionTrait;
 use runique::{
     axum::http::{HeaderValue, header},
     prelude::*,
     translation::{t, tf},
     utils::aliases::ADb,
 };
-use sea_orm::TransactionTrait;
 
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_security::{
@@ -29,7 +29,7 @@ use guild_core::{
     network::data_server,
 };
 
-const SANCTIONS: &str = "sanctions";
+pub(super) const SANCTIONS: &str = "sanctions";
 const SECONDS_SIGNED: i64 = 3600;
 
 const LARGEST_FILE: usize = 10 * 1024 * 1024;
@@ -40,7 +40,7 @@ const USUAL_NAME: &str = "unnamed_file";
 
 #[derive(Deserialize)]
 pub struct FileInPath {
-    file_id: String,
+    pub(crate) file_id: String,
 }
 
 fn not_found() -> Failure {
@@ -62,11 +62,11 @@ async fn is_held(db: &ADb, guild_id: &str, file_id: &str) -> Result<bool, DbErr>
 
 /// What is signed for `file_id` until `expires`. The word in front keeps the
 /// signature from opening a ticket transcript of the same id.
-fn signed(file_id: &str, expires: i64) -> String {
+pub(super) fn signed(file_id: &str, expires: i64) -> String {
     format!("evidence:{file_id}:{expires}")
 }
 
-fn is_file_id(file_id: &str) -> bool {
+pub(super) fn is_file_id(file_id: &str) -> bool {
     !file_id.is_empty()
         && file_id
             .bytes()
@@ -122,7 +122,7 @@ fn starts_as(bytes: &[u8], kind: &str) -> Option<bool> {
 }
 
 /// Refuses those who don't moderate sanctions.
-pub(crate) async fn moderating(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+pub async fn moderating(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     let rights = Sections::of(db, member, SANCTIONS).await?.rights(SANCTIONS);
     if member.access.can_manage_settings() || rights.can_moderate {
         return Ok(());

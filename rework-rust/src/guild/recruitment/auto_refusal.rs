@@ -1,5 +1,5 @@
-//! What refuses by itself an application received through Google Forms. The bot
-//! applies it, by the same rules (`packages/shared/src/recruitmentAutoReject.ts`).
+//! What refuses by itself an application received through Google Forms
+//! (`packages/shared/src/recruitmentAutoReject.ts`).
 use runique::prelude::{serde_json::Value, *};
 use runique::utils::aliases::ADb;
 

@@ -1,20 +1,14 @@
 //! `…/recruitment/candidatures`: what the candidates sent.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
-use runique::{
-    axum::{body::Body, http},
-    prelude::*,
-    translation::t,
-};
-use sea_orm::Condition;
+use runique::{prelude::*, translation::t};
 
-use base_bot::relay::forward_to_bot;
 use base_cache::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
-use entities_questionnaires::{custom_form as form, recruitment_candidature as candidature};
+use entities_questionnaires::recruitment_candidature as candidature;
 use guild_core::access::{InGuild, Own};
-use guild_recruitment_forms::{Doing, enter};
+use guild_recruitment_forms::{Doing, enter, open_positions::follow_candidatures};
 
 #[derive(Serialize)]
 pub struct CandidaturesAnswer<'a> {
@@ -37,17 +31,15 @@ pub async fn read(
 
 #[derive(Deserialize)]
 pub struct CandidatureInPath {
-    candidature_id: String,
+    pub(crate) candidature_id: String,
 }
 
 /// `DELETE /recruitment/candidatures/{candidature_id}`. A position that closes
-/// by itself once enough candidates wait may open again: the bot then takes
-/// the request, to redraw its panels on Discord.
+/// by itself once enough candidates wait may open again.
 pub async fn remove(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
     Path(CandidatureInPath { candidature_id }): Path<CandidatureInPath>,
-    request: http::Request<Body>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Removing).await?;
@@ -63,24 +55,12 @@ pub async fn remove(
         let why = t("api.candidature_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-    if let Some(form_id) = form_id {
-        let closes_itself = Condition::any()
-            .add(form::Column::MaxPendingCandidatures.is_not_null())
-            .add(form::Column::MaxAcceptedCandidatures.is_not_null())
-            .add(form::Column::AutoClosedReason.is_not_null());
-        let counted = form::Entity::find_by_id(form_id)
-            .filter(form::Column::IsRecruitment.eq(true))
-            .filter(closes_itself)
-            .count(db)
-            .await?;
-        if counted > 0 {
-            return Ok(forward_to_bot(request).await);
-        }
-    }
-
     candidature::Entity::delete_by_id(candidature_id)
         .exec(db)
         .await?;
+    if let Some(form_id) = form_id {
+        follow_candidatures(db, &form_id).await;
+    }
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "ok": true })).into_response())
 }

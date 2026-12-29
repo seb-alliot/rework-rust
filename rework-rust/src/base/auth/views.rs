@@ -110,8 +110,11 @@ pub async fn callback(
     let CallbackQuery { code, state, .. } = asked;
     let expected = cookie_value(headers, STATE_COOKIE);
     let verifier = cookie_value(headers, VERIFIER_COOKIE);
-    let return_to = cookie_value(headers, RETURN_COOKIE)
-        .and_then(|path| urlencoding::decode(path).ok().map(|path| path.into_owned()));
+    let return_to = cookie_value(headers, RETURN_COOKIE).and_then(|path| {
+        runique::urlencoding::decode(path)
+            .ok()
+            .map(|path| path.into_owned())
+    });
 
     let (Some(code), Some(verifier), true) = (
         code,

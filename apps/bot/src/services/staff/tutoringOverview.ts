@@ -9,7 +9,6 @@
 import type { Prisma, TutoringItem, TutoringItemState } from '@prisma/client';
 import prisma from '../../utils/db.js';
 import { getTutoringConfig } from '../core/tutoringService.js';
-import { deriveListKey, freeListKey } from './doingListBoard.js';
 import { notify } from '../notifications/notifyService.js';
 import * as m from '../../lib/paraglide/messages.js';
 import { resolveGuildLocale } from '../../utils/i18n.js';
@@ -36,17 +35,6 @@ type PeriodRow = Prisma.TestingPeriodGetPayload<{ include: typeof PERIOD_INCLUDE
 
 export type TutoringRole = 'manager' | 'mentor' | 'apprentice';
 
-/** Place de la personne sur ce tutorat ; null : il ne la concerne pas. */
-export function tutoringRole(
-  viewer: { isManager: boolean; staffId: string | null },
-  period: { staffUserId: string; mentorId: string | null },
-): TutoringRole | null {
-  if (viewer.isManager) return 'manager';
-  if (!viewer.staffId) return null;
-  if (period.mentorId === viewer.staffId) return 'mentor';
-  return period.staffUserId === viewer.staffId ? 'apprentice' : null;
-}
-
 /** Un objectif vaut pour le tutorat s'il est commun ou s'il vise sa hiérarchie et son grade. */
 export function itemAppliesTo(item: Pick<TutoringItem, 'hierarchyId' | 'grade'>, hierarchyId: string | null, targetGrade: string | null) {
   return (!item.hierarchyId || item.hierarchyId === hierarchyId) && (!item.grade || item.grade === targetGrade);
@@ -57,7 +45,7 @@ export function nextReportDue(period: { startDate: Date; lastReportAt: Date | nu
   return new Date((period.lastReportAt ?? period.startDate).getTime() + intervalDays * DAY_MS);
 }
 
-export function daysSince(date: Date, now = Date.now()): number {
+function daysSince(date: Date, now = Date.now()): number {
   return Math.max(0, Math.floor((now - date.getTime()) / DAY_MS));
 }
 
@@ -101,99 +89,6 @@ function summarize(period: PeriodRow, items: TutoringItem[], intervalDays: numbe
 }
 
 export type TutoringSummary = ReturnType<typeof summarize>;
-
-/** La fiche complète d'un tutorat, ou null s'il n'est pas sur ce serveur. */
-export async function getTutoringDetail(guildId: string, periodId: string) {
-  const period = await prisma.testingPeriod.findFirst({ where: { id: periodId, guildId }, include: PERIOD_INCLUDE });
-  if (!period) return null;
-
-  const [config, items, reports, logs, absences, vocalStats, missions] = await Promise.all([
-    getTutoringConfig(guildId),
-    prisma.tutoringItem.findMany({ where: { guildId }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] }),
-    prisma.mentorReport.findMany({
-      where: { testingPeriodId: periodId },
-      orderBy: { createdAt: 'desc' },
-      include: { author: { select: TUTORING_MEMBER_SELECT } },
-    }),
-    prisma.tutoringLog.findMany({ where: { testingPeriodId: periodId }, orderBy: { date: 'desc' }, take: 100 }),
-    prisma.staffAbsence.findMany({
-      where: { guildId, staffUserId: period.staffUserId, OR: [{ endDate: { gte: new Date() } }, { isIndefinite: true }] },
-      orderBy: { startDate: 'asc' },
-      take: 5,
-      select: { id: true, startDate: true, endDate: true, isIndefinite: true, reason: true, status: true },
-    }),
-    prisma.memberProfile.findUnique({
-      where: { guildId_userId: { guildId, userId: period.staffMember.userId } },
-      select: { voiceTimeSeconds: true, voiceSessionCount: true },
-    }),
-    period.doingListId
-      ? prisma.doingList.findUnique({
-        where: { id: period.doingListId },
-        select: {
-          id: true,
-          name: true,
-          key: true,
-          items: {
-            orderBy: [{ number: 'asc' }],
-            take: 100,
-            select: {
-              id: true,
-              number: true,
-              title: true,
-              dueDate: true,
-              column: { select: { name: true, isDone: true } },
-              staffTask: { select: { assignee: { select: { userId: true } } } },
-            },
-          },
-        },
-      })
-      : null,
-  ]);
-
-  const summary = summarize(period, items, config.reportIntervalDays);
-  const progressByItem = new Map(period.checklistProgress.map((progress) => [progress.itemId, progress]));
-  const objectives = items
-    .filter((item) => itemAppliesTo(item, period.hierarchyId, period.targetGrade))
-    .map((item) => ({
-      id: item.id,
-      category: item.category,
-      title: item.title,
-      description: item.description,
-      state: progressByItem.get(item.id)?.state ?? 'UNCHECKED',
-      completedAt: progressByItem.get(item.id)?.completedAt ?? null,
-    }));
-
-  return {
-    ...summary,
-    objectives,
-    reports,
-    logs,
-    absences,
-    vocalStats,
-    missions: missions
-      ? {
-        list: { id: missions.id, name: missions.name, key: missions.key },
-        items: missions.items.map((item) => ({
-          id: item.id,
-          key: `${missions.key}-${item.number}`,
-          title: item.title,
-          dueDate: item.dueDate,
-          column: item.column.name,
-          done: item.column.isDone,
-          assignedToApprentice: item.staffTask?.assignee?.userId === period.staffMember.userId,
-        })),
-      }
-      : null,
-    readiness: tutoringReadiness({
-      daysElapsed: summary.daysElapsed,
-      minDays: config.minTestDays,
-      acquired: summary.progress.acquired,
-      total: summary.progress.total,
-      reports: summary.reports,
-    }),
-    config: { minTestDays: config.minTestDays, reportIntervalDays: config.reportIntervalDays },
-  };
-}
 
 /**
  * Faut-il relancer le tuteur aujourd'hui ? Oui dans les jours qui précèdent le
@@ -245,25 +140,3 @@ export async function sendTutoringReportReminders(): Promise<number> {
   return sent;
 }
 
-/** Liste de suivi des missions d'un tutorat, avec ses trois étapes de départ. */
-export async function createTutoringBoard(guildId: string, periodId: string, apprenticeName: string, createdById: string) {
-  const key = (await freeListKey(guildId, deriveListKey(`T${apprenticeName}`))) ?? (await freeListKey(guildId, 'TUTO'));
-  if (!key) throw new Error('Aucune clé de liste libre pour ce tutorat.');
-  return prisma.$transaction(async (tx) => {
-    const list = await tx.doingList.create({
-      data: {
-        guildId,
-        name: `Tutorat · ${apprenticeName}`.slice(0, 80),
-        key,
-        description: 'Missions confiées pendant le tutorat.',
-        modules: [],
-        createdById,
-        columns: {
-          create: ['À faire', 'En cours', 'Terminé'].map((name, position) => ({ guildId, name, position, isDone: position === 2 })),
-        },
-      },
-    });
-    await tx.testingPeriod.update({ where: { id: periodId }, data: { doingListId: list.id } });
-    return list;
-  });
-}

@@ -5,11 +5,12 @@
 //! with a form of the table (`forms_file_filters::ServerFilters`), between
 //! `check_write` and `written`, or with `change`.
 mod corrections;
+pub mod other_servers;
 mod settings_changes;
 mod shown_settings;
 
+use runique::sea_orm::Condition;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::Condition;
 
 use super::{Doing, enter};
 use base_database::db::now;
@@ -22,10 +23,11 @@ use guild_core::{
     access::{InGuild, Own},
     network::data_server,
 };
-use shown_settings::{ReportStats, ShownSettings, report_stats, shown_settings};
+use shown_settings::{ReportStats, ShownSettings, report_stats};
 
 pub(crate) use settings_changes::tell_changed;
 pub use settings_changes::{change, check_write, configure, tell_settings_changed};
+pub(crate) use shown_settings::shown_settings;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

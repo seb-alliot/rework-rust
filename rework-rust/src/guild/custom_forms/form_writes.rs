@@ -3,24 +3,22 @@ use runique::prelude::{
     serde_json::{Value, json},
     *,
 };
-use sea_orm::TransactionTrait;
+use runique::sea_orm::TransactionTrait;
 
 use super::{
     Doing, FormInPath, MOST_ON_FREE_PLAN, NAMED_ON_FREE_PLAN, appearance, enter, form_as_json,
     form_of, refused,
 };
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::{read_column, short_id};
+use base_database::db::short_id;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::is_truthy;
 use entities_questionnaires::custom_form as form;
 use entities_sanctions::ban_appeal_config as appeal_settings;
-use entities_servers::guild;
 use entities_team::staff_hierarchy as pole;
 use guild_core::{
     access::{InGuild, Own},
-    hold_server,
-    modules::plan::{FREE, opened_plan},
+    free_plan, hold_server,
 };
 use guild_recruitment_forms as recruitment_forms;
 
@@ -152,9 +150,7 @@ async fn added(
     new: form::ActiveModel,
 ) -> Result<form::Model, Failure> {
     let db = &engine.db;
-    let of_server = (guild::Column::Id, member.guild_id.as_str());
-    let plan = read_column::<guild::Entity, String>(db, guild::Column::Plan, of_server).await?;
-    let on_free_plan = plan.is_none_or(|plan| opened_plan(&plan) == FREE);
+    let on_free_plan = free_plan::is_on(db, &member.guild_id).await?;
 
     let transaction = db.begin().await?;
     // The server is held meanwhile: two requests at once could pass the limit
@@ -190,7 +186,7 @@ async fn added(
             )
         };
         if count >= limit.1 {
-            return Err(recruitment_forms::over_free_plan(db, &member.guild_id, limit).await);
+            return Err(free_plan::over_limit(db, &member.guild_id, limit).await);
         }
     }
     // The website of the community names the form in its addresses.

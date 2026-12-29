@@ -1,6 +1,6 @@
 //! `/api/dashboard/guilds/{guild_id}/onboarding`: the setup of a server, kept to
 //! resume it on another device, and its end.
-mod acquisition;
+pub mod acquisition;
 pub mod formulaires;
 pub mod landing_funnel;
 mod routes;
@@ -8,9 +8,9 @@ mod screens;
 
 pub use routes::routes;
 use runique::prelude::serde_json::{Value, json};
+use runique::sea_orm::TransactionTrait;
 use runique::translation::t;
 use runique::{prelude::*, utils::aliases::ADb};
-use sea_orm::TransactionTrait;
 
 use self::acquisition::Step;
 use base_cache::shared_with_bot::forget_server_at_once;
@@ -219,8 +219,8 @@ pub fn gift_redeemed(db: &ADb, guild_id: &str, plan: &'static str, months: u32, 
     acquisition::reached(db, guild_id, vec![redeemed]);
 }
 
-/// Marks the setup as done; `false` when it already was.
-async fn close<C: ConnectionTrait>(db: &C, guild_id: &str) -> Result<bool, DbErr> {
+/// Marks the setup as done, within the action that ends it; `false` when it already was.
+pub async fn close<C: ConnectionTrait>(db: &C, guild_id: &str) -> Result<bool, DbErr> {
     let now = now();
     let closed = guild::Entity::update_many()
         .set(guild::ActiveModel {

@@ -2,7 +2,7 @@
 use runique::{
     http::request::Request as Page,
     prelude::{
-        serde_json::{Map, Value, json},
+        serde_json::{Map, Value},
         *,
     },
 };
@@ -13,14 +13,15 @@ use super::{
     told,
 };
 use crate::{
-    Tab,
-    answer::Overview,
+    Tab, read_overview,
     tab_pages::announcements::{self, Place},
 };
 use base_web::response::Failure;
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
-use guild_prestige::formulaires::RankingSettings;
+use guild_core::access::Own;
+use guild_prestige::{announcement_channel, formulaires::RankingSettings};
 use tools::{
+    answers::route_answers::read_long_answer_or_why,
     forms::htmx_forms::{check_action, refused},
     page::page_links::link_to,
     writing::{kept_texts::kept_texts, translated_texts::text},
@@ -40,16 +41,17 @@ pub async fn save_place(
     show_place(&engine, &visit, request, is_saved, said).await
 }
 
-/// `POST /prestige/annonces/channel`: the bot makes the channel and picks it.
+/// `POST /prestige/annonces/channel`: makes the channel and picks it.
 pub async fn create_channel(
     Extension(engine): Extension<AEngine>,
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let created = visit
-        .send_to_bot(Method::POST, "/ranked/announce-channel", &json!({}))
-        .await;
+    let created = read_long_answer_or_why::<Value>(async {
+        announcement_channel::make(visit.engine(), Own(visit.member.clone())).await
+    })
+    .await;
     if let Err(refusal) = created {
         let here = Tab::Announcements.address(visit.guild_id());
         return Ok(refused(&request, told(refusal), &here).await);
@@ -60,7 +62,7 @@ pub async fn create_channel(
 
 /// Saves a setting picked in place; `false` when it couldn't be.
 async fn save_picked(engine: &AEngine, visit: &Visit, sent: Option<Map<String, Value>>) -> bool {
-    let (Some(sent), Some(overview)) = (sent, visit.ask_bot::<Overview>("/ranked").await) else {
+    let (Some(sent), Some(overview)) = (sent, read_overview(visit).await) else {
         return false;
     };
     match change(engine, visit, &overview, sent).await {

@@ -23,6 +23,7 @@ forms_administration.workspace = true
 frontend.workspace = true
 guild_core.workspace = true
 guild_custom_domains.workspace = true
+guild_moderation.workspace = true
 guild_settings.workspace = true
 guild_setup.workspace = true
 guild_state.workspace = true
@@ -31,6 +32,3 @@ tools.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-chrono-tz.workspace = true
-urlencoding.workspace = true

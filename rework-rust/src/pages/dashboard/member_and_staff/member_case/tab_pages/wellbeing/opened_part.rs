@@ -12,16 +12,18 @@ use super::{
     bot_answers::{Note, Opened, OpenedFile},
     followed, shown_notes,
 };
-use crate::member_case::WELLBEING;
 use base_bot::relay::Refusal;
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
 use guild_core::access::Own;
-use guild_wellbeing::people::profile_changes;
+use guild_wellbeing::{
+    cases::opened_case,
+    people::{person_file, profile_changes},
+};
 use tools::{
     answers::{
         refusal_texts,
-        route_answers::{path_with, read_answer_or_why},
+        route_answers::{path_with, query_in, read_answer_or_why},
     },
     forms::{
         htmx_forms::{check_token, is_from_htmx, refused, with_failure_message},
@@ -108,11 +110,13 @@ pub async fn open_case(
     if !is_from_htmx(&request.headers) {
         return Ok(Redirect::to(&here).into_response());
     }
-    let id = urlencoding::encode(request.get_path("case_id").unwrap_or_default()).into_owned();
-    let path = format!("/{WELLBEING}/cases/{id}");
+    let id = request.get_path("case_id").unwrap_or_default().to_string();
     let (zone, opened) = tokio::join!(
         visit.timezone(&engine),
-        visit.ask_bot_or_why::<Opened>(&path)
+        read_answer_or_why::<Opened>(async {
+            let (case, wanted) = (path_with("case_id", &id)?, query_in("/case")?);
+            opened_case::read(visit.engine(), visit.member.clone(), case, wanted).await
+        })
     );
     let zone = zone?;
     answer(request, here, opened, |Opened { item }| Part {
@@ -140,10 +144,12 @@ pub async fn open_notes(
     if !is_from_htmx(&request.headers) {
         return Ok(Redirect::to(&here).into_response());
     }
-    let path = format!("/{WELLBEING}/profiles/{id}");
     let (zone, opened) = tokio::join!(
         visit.timezone(&engine),
-        visit.ask_bot_or_why::<OpenedFile>(&path)
+        read_answer_or_why::<OpenedFile>(async {
+            let person = path_with("subject_user_id", &id)?;
+            person_file::read(visit.engine(), visit.member.clone(), person).await
+        })
     );
     let zone = zone?;
     answer(request, here, opened, |OpenedFile { profile }| Part {

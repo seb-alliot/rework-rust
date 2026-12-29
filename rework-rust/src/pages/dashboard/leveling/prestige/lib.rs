@@ -28,7 +28,8 @@ use dashboard_frame::{
         server_choices,
     },
 };
-use guild_prestige::formulaires::RankingSettings;
+use guild_core::access::Own;
+use guild_prestige::{formulaires::RankingSettings, overview};
 use tab_pages::announcements::Announcements;
 use tab_pages::events::Events;
 use tab_pages::gains::GainsTab;
@@ -38,6 +39,7 @@ use tab_pages::population::show_population;
 use tab_pages::presets::Home;
 use tab_pages::{announcements, events, gains, ladder, leaderboard, presets};
 use tools::{
+    answers::route_answers::read_answer,
     figures::measures::CountedTab,
     page::page_links::link_to,
     writing::{
@@ -131,7 +133,7 @@ struct PrestigePage<'a> {
     other_side: String,
     is_home: bool,
     tabs: Vec<CountedTab>,
-    /// One of them, the tab's; none when the bot doesn't answer.
+    /// One of them, the tab's; none when the ranking can't be read.
     home: Option<Home>,
     gains: Option<GainsTab>,
     ladder: Option<LadderTab<'a>>,
@@ -148,7 +150,7 @@ struct Loaded {
     is_off: bool,
     module: PageModule,
     may_manage: bool,
-    /// `None` when the bot doesn't answer.
+    /// `None` when it can't be read.
     overview: Option<Overview>,
 }
 
@@ -188,12 +190,17 @@ async fn load(
         overview: if is_off {
             None
         } else {
-            visit.ask_bot::<Overview>("/ranked").await
+            read_overview(visit).await
         },
         module: PageModule::of(&state, visit.guild_id(), MODULE, PATH),
         is_off,
         shell,
     }))
+}
+
+/// `None` when it can't be read.
+async fn read_overview(visit: &Visit) -> Option<Overview> {
+    read_answer(async { overview::read(visit.engine(), Own(visit.member.clone())).await }).await
 }
 
 /// The page, or its part for htmx.

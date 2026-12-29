@@ -19,6 +19,29 @@ pub const REPUTATION: &str = "reputation_updated";
 pub const CLANS: &str = "clans_updated";
 /// A tournament of the module was created, changed or removed.
 pub const TOURNAMENTS: &str = "tournament_updated";
+/// A bet between clans was opened, settled or called off.
+pub const CLAN_BETS: &str = "clan_bets_updated";
+/// A meeting of the staff changed.
+pub const MEETINGS: &str = "meetings_updated";
+/// A sanction was given or lifted.
+pub const SANCTIONS: &str = "sanctions_updated";
+/// The board of starred messages changed.
+pub const STARBOARD: &str = "starboard_updated";
+/// A suggestion changed: its state, its answer or its votes.
+pub const SUGGESTIONS: &str = "suggestions_updated";
+/// The journal of the actions got a line.
+pub const AUDIT_LOGS: &str = "audit_logs_updated";
+/// An absence was accepted or refused.
+pub const ABSENCE_DECIDED: &str = "absence_decided";
+/// The names of the bot's own routes for each sanction.
+pub const MEMBER_BANNED: &str = "member_banned";
+pub const MEMBER_KICKED: &str = "member_kicked";
+pub const MEMBER_TIMED_OUT: &str = "member_timeout";
+pub const MEMBER_WARNED: &str = "member_warned";
+/// Who may do what in the sections of the dashboard changed.
+pub const ROLE_ACCESS: &str = "role_access_updated";
+/// Something else of the server changed.
+pub const STATE: &str = "dashboard_state_changed";
 /// A ticket changed: its lock, its name, its state.
 pub const TICKETS: &str = "tickets_updated";
 /// A member got a notification.

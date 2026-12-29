@@ -24,10 +24,9 @@ entities_servers.workspace = true
 forms_channels_management.workspace = true
 guild_analytics.workspace = true
 guild_core.workspace = true
+guild_moderation.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-chrono.workspace = true
-sea-orm.workspace = true
 getrandom.workspace = true
 redis.workspace = true

@@ -1,4 +1,4 @@
-//! What the bot answers about a member.
+//! What the profile of a member answers.
 use runique::prelude::*;
 
 /// `/api/public/profile/{id}`; what a private profile hides is null.

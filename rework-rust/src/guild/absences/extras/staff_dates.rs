@@ -1,7 +1,7 @@
 //! What the staff follows: tasks, tutorings, sanctions, absences, reminders.
-use chrono::TimeDelta;
+use runique::chrono::TimeDelta;
 use runique::prelude::*;
-use sea_orm::DerivePartialModel;
+use runique::sea_orm::DerivePartialModel;
 
 use super::{Item, Items, LONGEST_TITLE, MOST_RUNS_A_DAY, Meta, Period, name_of, said};
 use crate::named_staff::named_staff;

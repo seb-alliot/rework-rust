@@ -1,14 +1,12 @@
 //! Who a cleanup would kick, before its number is written to confirm.
-use chrono_tz::Tz;
-use runique::prelude::{
-    serde_json::{Error, Value, from_value},
-    *,
-};
+use runique::chrono_tz::Tz;
+use runique::prelude::*;
 
-use super::shown_parts::day_or_never;
+use guild_members::directory::ghost_members::Preview;
+use server_analytics_frame::drawing::dates::written_day;
 use tools::writing::{
     kept_texts::kept_texts,
-    translated_texts::{Texts, text_with},
+    translated_texts::{Texts, text, text_with},
 };
 
 const TEXTS: &[&str] = &[
@@ -17,24 +15,6 @@ const TEXTS: &[&str] = &[
     "ghost_prune_empty",
     "ghost_prune_truncated",
 ];
-
-/// What the bot answers to `/ghost-members/prune/preview`.
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct Answer {
-    candidates: Vec<CandidateAnswer>,
-    protected_count: i64,
-    truncated: bool,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct CandidateAnswer {
-    user_id: String,
-    username: String,
-    display_name: Option<String>,
-    last_any_activity_at: Option<String>,
-}
 
 /// What `pages/dashboard/general/_silent_cleanup_preview.html` shows.
 #[derive(Serialize)]
@@ -53,20 +33,22 @@ struct Candidate {
 }
 
 impl CleanupPreview {
-    pub fn of(answer: Value, zone: &Tz) -> Result<Self, Error> {
-        let answer: Answer = from_value(answer)?;
+    pub fn of(found: Preview, zone: &Tz) -> Self {
         let numbers = [
-            ("n", &*answer.candidates.len().to_string()),
-            ("p", &*answer.protected_count.to_string()),
+            ("n", &*found.candidates.len().to_string()),
+            ("p", &*found.protected_count.to_string()),
         ];
-        Ok(Self {
+        Self {
             summary: text_with("ghost_prune_summary", &numbers),
-            is_truncated: answer.truncated,
-            candidates: answer
+            is_truncated: found.truncated,
+            candidates: found
                 .candidates
                 .into_iter()
                 .map(|member| Candidate {
-                    last_seen: day_or_never(member.last_any_activity_at.as_deref(), zone),
+                    last_seen: member.last_any_activity_at.map_or_else(
+                        || text("ghost_never"),
+                        |at| written_day(&at.0.and_utc(), zone),
+                    ),
                     name: member
                         .display_name
                         .filter(|name| !name.is_empty())
@@ -75,6 +57,6 @@ impl CleanupPreview {
                 })
                 .collect(),
             text: kept_texts(TEXTS),
-        })
+        }
     }
 }

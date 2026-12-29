@@ -5,11 +5,15 @@
 use runique::prelude::*;
 
 use super::growth::source_label;
+use guild_analytics::headcount::arrival_funnel;
 use server_analytics_frame::{
     drawing::{chart_card::written_number, parts::share_of},
     overview::Ask,
 };
-use tools::writing::translated_texts::{decimal, percent, text, text_with};
+use tools::{
+    answers::route_answers::{query_in, read_answer},
+    writing::translated_texts::{decimal, percent, text, text_with},
+};
 
 /// What the bot answers to `/analytics/audience/funnel`.
 #[derive(Deserialize, Default)]
@@ -76,10 +80,18 @@ struct Row {
     median: String,
 }
 
-/// `None` when the bot didn't answer.
+/// `None` when the statistics can't be read.
 pub async fn load(ask: &Ask<'_>) -> Option<Funnel> {
     let path = format!("/analytics/audience/funnel?{}", ask.settings.query());
-    let answer: Answer = ask.visit.ask_bot(&path).await?;
+    let answer = read_answer::<Answer>(async {
+        arrival_funnel::read(
+            ask.visit.engine(),
+            ask.visit.member.clone(),
+            query_in(&path)?,
+        )
+        .await
+    })
+    .await?;
     let all = &answer.overall;
     let step = |label: &str, count: f64, base: f64, hint: Option<String>| {
         let rate = rate(count, base);
