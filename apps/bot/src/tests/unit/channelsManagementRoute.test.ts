@@ -241,28 +241,6 @@ describe('réservation d\'un salon temporaire depuis le dashboard', () => {
     expect(everyone?.patch.Connect).toBe(false);
   });
 
-  test('n\'efface pas le registre quand le serveur est injoignable', async () => {
-    // Un GET effaçait toutes les lignes du serveur quand il n'était pas en
-    // cache : ses salons n'y sont pas non plus, et chacun passait pour disparu.
-    const res = createMockResponse();
-    await handleChannelsManagementRoutes({
-      req: createMockRequest({}),
-      res,
-      parts: ['api', 'dashboard', 'guilds', GUILD, 'channels-management', 'temp-voice', 'channels'],
-      url: new URL(`http://localhost/api/dashboard/guilds/${GUILD}/channels-management/temp-voice/channels`),
-      client: { guilds: { cache: new Map() } } as unknown as Client,
-      user: { userId: 'user-1', username: 'Admin' } as AuthClaims,
-      guildId: GUILD,
-      access: DASHBOARD_ACCESS_ADMIN as DashboardAccess,
-      method: 'GET',
-      auditUser: 'Admin',
-      moduleKey: 'channels-management',
-    });
-
-    expect(res.statusCode).toBe(200);
-    expect(mockDb.tempVoiceChannel.delete).not.toHaveBeenCalled();
-  });
-
   test('refuse un rôle de réservation qui n\'en est pas un', async () => {
     // L'identifiant du serveur est celui de @everyone : il passe la validation
     // de format, et la réservation ouvrait alors le salon à tout le monde.

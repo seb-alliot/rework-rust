@@ -73,7 +73,9 @@ pub async fn save_settings(
         }
         Tab::Thread => Box::pin(save_thread(&engine, &visit, &request)).await,
         _ => match sent_form::<ArrivalMessage>(&request, ArrivalMessage::NAME).await {
-            Ok(form) => save_messages(&engine, &visit, form.whole_body(&everything_in(&request))).await,
+            Ok(form) => {
+                save_messages(&engine, &visit, form.whole_body(&everything_in(&request))).await
+            }
             Err(failure) => Err(failure),
         },
     };

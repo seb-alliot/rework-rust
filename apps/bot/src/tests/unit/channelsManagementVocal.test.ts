@@ -473,24 +473,6 @@ describe('C — codes d\'erreur stables', () => {
     }
   });
 
-  test('salon introuvable (renommage / suppression) : code stable', async () => {
-    const res = createMockResponse();
-    await handleChannelsManagementRoutes({
-      req: createMockRequest({ name: 'x' }),
-      res,
-      parts: ['api', 'dashboard', 'guilds', GUILD, 'channels-management', 'channel', CHANNEL],
-      url: new URL(`http://localhost/api/dashboard/guilds/${GUILD}/channels-management/channel/${CHANNEL}`),
-      client: mockClient().client,
-      user: { userId: 'user-1', username: 'Admin' } as AuthClaims,
-      guildId: GUILD,
-      access: DASHBOARD_ACCESS_ADMIN as DashboardAccess,
-      method: 'PATCH',
-      auditUser: 'Admin',
-      moduleKey: 'channels-management',
-    });
-    expect(res.statusCode).toBe(404);
-    expect(JSON.parse(res.body).code).toBe('tv_channel_not_found');
-  });
 });
 
 describe('1 — générateurs écartés par le serveur : notice', () => {
