@@ -9,7 +9,7 @@ use super::{
     visitors::{SentBody, Viewer, Visit, may_read},
 };
 use base_bot::told::after_write::tell_site;
-use base_database::data_server::data_server;
+use base_database::{data_server::data_server, db::short_id};
 use base_scheduling::background::run_in_background;
 use base_settings::SETTINGS;
 use base_web::{limits::rate_limiter, response::Failure};
@@ -168,6 +168,7 @@ pub async fn add(
     let is_visible = held_for.is_none();
     let shown_status = status.db_value();
     let written = comment::ActiveModel {
+        id: Set(short_id()),
         page_id: Set(page.id.clone()),
         guild_id: Set(data_server(db, guild_id).await),
         author_id: Set(viewer.user_id.clone()),

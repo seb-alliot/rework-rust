@@ -18,6 +18,7 @@ use super::{
     separators::{self, ShownSeparator},
 };
 use crate::{enter, record_write, refused};
+use base_database::db::short_id;
 use base_web::{
     request::JsonBody,
     response::{Failure, refused_by_rule},
@@ -118,6 +119,7 @@ pub async fn add(
         .await?
         .flatten();
     pole.sort_order = Set(last.unwrap_or(-1) + 1);
+    pole.id = Set(short_id());
     pole.guild_id = Set(team.data_id.clone());
     let pole = match pole.insert(db).await {
         Ok(pole) => pole,

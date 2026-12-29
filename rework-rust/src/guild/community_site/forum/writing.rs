@@ -12,7 +12,7 @@ use crate::{
     activity::reward_participation,
     visitors::{SentBody, Viewer, Visit, a_minute},
 };
-use base_database::db::now;
+use base_database::db::{now, short_id};
 use base_web::response::Failure;
 use base_writing::{format::slug, sent_values::cut_text};
 use entities_websites::site_forum_post as post;
@@ -111,6 +111,7 @@ pub async fn open_topic(
     let at = now();
     let transaction = visit.db().begin().await?;
     let opened = topic::ActiveModel {
+        id: Set(short_id()),
         category_id: Set(category.id.clone()),
         guild_id: Set(category.guild_id.clone()),
         title: Set(title),
@@ -187,6 +188,7 @@ async fn add_post(
     at: NaiveDateTime,
 ) -> Result<String, DbErr> {
     let written = post::ActiveModel {
+        id: Set(short_id()),
         topic_id: Set(topic.id.clone()),
         guild_id: Set(topic.guild_id.clone()),
         author_id: Set(viewer.user_id.clone()),

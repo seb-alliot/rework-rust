@@ -16,7 +16,10 @@ use crate::{
     forbidden, is_row_id, refused,
     sent_fields::{invalid_field, texts},
 };
-use base_database::{data_server::data_server, db::now};
+use base_database::{
+    data_server::data_server,
+    db::{now, short_id},
+};
 use base_security::{
     crypto::{hex, random_bytes},
     secret_box,
@@ -84,6 +87,7 @@ pub async fn add(
         return Err(refused(StatusCode::CONFLICT, "too_many_vote_sites"));
     }
 
+    added.id = Set(short_id());
     added.site_id = Set(site.id.clone());
     added.guild_id = Set(data_id);
     added.provider = Set(provider.key.to_string());

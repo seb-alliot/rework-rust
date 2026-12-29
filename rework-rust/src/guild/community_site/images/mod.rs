@@ -1,10 +1,12 @@
 //! `GET /assets`: the images uploaded for the site.
+pub mod writing;
+
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
 use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
 
-use super::SiteMember;
+use crate::SiteMember;
 use base_web::response::Failure;
 use entities_websites::site_asset::Entity;
 

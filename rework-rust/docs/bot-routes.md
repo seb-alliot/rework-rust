@@ -7,19 +7,18 @@ a route is ported.
 
 - **reads Discord** (36): also names, roles or channels the bot holds in memory.
 - **acts on Discord** (32): sends, changes or deletes something there.
-- **bot memory** (9): asks Discord nothing, but reads or must empty what only the bot's
+- **bot memory** (8): asks Discord nothing, but reads or must empty what only the bot's
   process holds: the queue of AegisAI, the images Kotbo Vision compares, the role passes under way,
-  the MCP connections, the automatic refusal of applications, the files of the images
-  sent to the websites.
-- **draws an image** (13): the database, then an image drawn or written again with `@napi-rs/canvas`: no
-  crate here draws, nor writes WebP.
+  the MCP connections, the automatic refusal of applications.
+- **draws an image** (12): the database, then an image drawn with `@napi-rs/canvas`: no
+  crate here draws.
 - **other** (8): a paid or outside service, or a part of the bot to write first: AegisAI for
   `aegis/test`, Anthropic for `leveling/import/extract`, the Tower's fights for `tower/simulate`,
   YouTube, Twitch and GitHub, with the bot's keys, for what `social-follows` adds;
   `backups/import` waits for a decision; `/api/admin` is the catch-all of `routes/admin.ts`, whose
   branches aren't listed.
-- **in Rust** (4): answered by Rust, and still in the bot, because Rust hands it some cases or a page of Rust asks the bot for it.
-- **in Rust only** (999): the bot no longer has the route: it was removed on 2026-12-28 or 2026-12-29, with the services nothing else read.
+- **in Rust** (5): answered by Rust, and still in the bot, because Rust hands it some cases (an AVIF image sent to a website) or a page of Rust asks the bot for it.
+- **in Rust only** (1000): the bot no longer has the route: it was removed on 2026-12-28 or 2026-12-29, with the services nothing else read.
 
 Answered in Rust only, the bot has no such route, and not counted above:
 `GET /api/dashboard/guilds/{guild_id}/members/live-counts`, how many members are online, idle,
@@ -295,7 +294,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `/api/site-admin/:guildId/pages/:pageId/revisions/:revisionId` | in Rust only |
 | POST | `/api/site-admin/:guildId/pages/:pageId/revisions/:revisionId/restore` | in Rust only |
 | GET | `/api/site-admin/:guildId/assets` | in Rust only |
-| POST | `/api/site-admin/:guildId/assets` | draws an image |
+| POST | `/api/site-admin/:guildId/assets` | in Rust |
 | POST | `/api/site-admin/:guildId/visuals` | reads Discord |
 | GET | `/api/site-admin/:guildId/stock` | in Rust only |
 | POST | `/api/site-admin/:guildId/stock/import` | acts on Discord |
@@ -306,7 +305,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | POST | `/api/site-admin/:guildId/templates/:templateId/apply` | reads Discord |
 | POST | `/api/site-admin/:guildId/templates/:templateId/report` | in Rust only |
 | DELETE | `/api/site-admin/:guildId/templates/:templateId` | in Rust only |
-| DELETE | `/api/site-admin/:guildId/assets/:assetId` | bot memory |
+| DELETE | `/api/site-admin/:guildId/assets/:assetId` | in Rust only |
 | GET | `/api/site-admin/:guildId/comments` | in Rust only |
 | PATCH | `/api/site-admin/:guildId/comments/:commentId` | reads Discord |
 | DELETE | `/api/site-admin/:guildId/comments/:commentId` | in Rust only |

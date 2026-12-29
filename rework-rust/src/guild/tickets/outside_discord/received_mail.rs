@@ -14,7 +14,7 @@ use super::{
     waits_for_staff,
     web_form::{LONGEST_EMAIL, LONGEST_NAME, ServerInPath, is_server_id, new_token, too_many},
 };
-use base_database::db::now;
+use base_database::db::{now, short_id};
 use base_security::signed_links::is_same;
 use base_web::{limits::rate_limiter, request::VisitorIp, response::Failure};
 use base_writing::sent_values::cut_text;
@@ -190,6 +190,7 @@ pub async fn receive_mail(
     let token = new_token()?;
     let transaction = db.begin().await?;
     let created = ticket::ActiveModel {
+        id: Set(short_id()),
         guild_id: Set(data_id),
         mode: Set(EMAIL.to_string()),
         source: Set(EMAIL.to_string()),

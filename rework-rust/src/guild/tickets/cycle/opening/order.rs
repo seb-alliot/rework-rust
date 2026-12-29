@@ -17,6 +17,7 @@ use base_bot::told::{
     after_write::{TICKET_OPENED, tell_bot_about},
     business_events::{BusinessEvent, announce},
 };
+use base_database::db::short_id;
 use entities_support::ticket::{ActiveModel, Model, TicketStatus};
 use runique::prelude::serde_json::json;
 
@@ -81,6 +82,7 @@ impl Order<'_> {
         let mut row = match self.existing {
             Some(ticket) => ticket.clone().into_active_model(),
             None => ActiveModel {
+                id: Set(short_id()),
                 guild_id: Set(self.data_id.to_string()),
                 origin_guild_id: Set(Some(self.guild_id.to_string())),
                 user_id: Set(self.user.id.to_string()),

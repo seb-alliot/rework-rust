@@ -20,7 +20,7 @@ use super::{
 };
 use afterwards::Answered;
 use base_auth::{session::Session, signed_in::SignedIn};
-use base_database::db::now;
+use base_database::db::{now, short_id};
 use base_web::{
     limits::rate_limiter,
     request::{JsonBody, VisitorIp},
@@ -208,6 +208,7 @@ pub async fn take_former(
     let name = Some(member.username.clone()).filter(|name| !name.is_empty());
     let transaction = db.begin().await?;
     let new = candidature::ActiveModel {
+        id: Set(short_id()),
         guild_id: Set(form.guild_id.clone()),
         form_id: Set(Some(form.id.clone())),
         discord_id: Set(Some(member.user_id.clone())),

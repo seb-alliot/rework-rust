@@ -13,7 +13,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
@@ -166,12 +166,4 @@ export async function readSiteAsset(id: string, ext: string): Promise<{ body: Bu
   } catch {
     return null;
   }
-}
-
-export async function deleteSiteAsset(siteId: string, id: string): Promise<boolean> {
-  const asset = await prisma.siteAsset.findFirst({ where: { id, siteId }, select: { id: true, storageKey: true } });
-  if (!asset) return false;
-  await prisma.siteAsset.delete({ where: { id: asset.id } });
-  if (asset.storageKey) await rm(path.join(siteAssetsDir(), asset.storageKey), { force: true }).catch(() => null);
-  return true;
 }

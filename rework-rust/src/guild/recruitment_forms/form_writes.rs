@@ -10,7 +10,7 @@ use super::{
     api_keys, enter, form_of, refused, templates,
 };
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::now;
+use base_database::db::{now, short_id};
 use base_web::{request::JsonBody, response::Failure};
 use entities_questionnaires::{custom_form, recruitment_form as form};
 use guild_core::{access::Own, free_plan, hold_server};
@@ -58,6 +58,7 @@ pub async fn create(
         None
     };
     let form = form::ActiveModel {
+        id: Set(short_id()),
         guild_id: Set(data_id),
         name: Set(name.to_string()),
         description: Set(description.map(String::from)),

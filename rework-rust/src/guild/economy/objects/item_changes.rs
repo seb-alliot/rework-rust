@@ -9,6 +9,7 @@ use super::{
     items::item_as_json,
 };
 use crate::{answer_of, enter, formulaires::Item, many_rows::unequipped, record_write, refused};
+use base_database::db::short_id;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_games::rpg_item::{ActiveModel, Column, Entity};
@@ -97,6 +98,7 @@ pub async fn save_item(
         (item, "Modification objet boutique")
     } else {
         let row = ActiveModel {
+            id: Set(short_id()),
             guild_id: Set(Some(data_id)),
             ..columns
         };

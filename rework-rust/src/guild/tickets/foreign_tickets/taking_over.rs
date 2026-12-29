@@ -19,7 +19,7 @@ use crate::{
     records::journal,
     setup::settings::TicketSettings,
 };
-use base_database::db::now;
+use base_database::db::{now, short_id};
 use base_discord::{
     requests::messages::{self, Message},
     server_content::{
@@ -136,6 +136,7 @@ impl Taking<'_> {
         };
         let (first_response_at, first_responder_id) = found.first_response.unzip();
         let ticket = ActiveModel {
+            id: Set(short_id()),
             user_id: Set(opener.id),
             username: Set(opener.username),
             reason: Set(cut_text(&reason, LONGEST_REASON).to_string()),

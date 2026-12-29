@@ -7,12 +7,15 @@ use runique::prelude::{serde_json::Value, *};
 use super::channel_of;
 use crate::look;
 use base_discord::requests::{api::HTTP, messages};
+use base_images::as_cover;
 use entities_games::lottery::Model;
 
 const LONGEST_WAIT: Duration = Duration::from_secs(5);
 const LARGEST: u64 = 8 * 1024 * 1024;
-/// What Discord takes for a cover.
-const KINDS: [&str; 3] = ["image/png", "image/jpeg", "image/gif"];
+/// The size Discord advises.
+const WIDTH: u32 = 800;
+const HEIGHT: u32 = 320;
+const QUALITY: u8 = 92;
 const DISCORD_HOSTS: [&str; 3] = ["discordapp.com", "discordapp.net", "discord.com"];
 
 const CONTAINER: u64 = 17;
@@ -43,17 +46,16 @@ fn is_of_discord(address: &str) -> bool {
     })
 }
 
-/// The picture, as Discord takes one; `None` when it can't be used as a cover.
+/// The picture at the size of a cover, as Discord takes one; `None` when it can't be used as a cover.
 async fn read(address: &str) -> Option<String> {
     let answer = HTTP.get(address).timeout(LONGEST_WAIT).send().await.ok()?;
     let answer = answer.error_for_status().ok()?;
     if answer.content_length().is_some_and(|size| size > LARGEST) {
         return None;
     }
-    let kind = answer.headers().get("content-type")?.to_str().ok()?;
-    let kind = KINDS.into_iter().find(|known| kind.starts_with(known))?;
-    let picture = STANDARD.encode(answer.bytes().await.ok()?);
-    Some(format!("data:{kind};base64,{picture}"))
+    let picture = answer.bytes().await.ok()?;
+    let cover = as_cover(picture, WIDTH, HEIGHT, QUALITY).await?;
+    Some(format!("data:image/jpeg;base64,{}", STANDARD.encode(cover)))
 }
 
 /// The cover of the event of `lottery`; `None` without a picture in its announcement.

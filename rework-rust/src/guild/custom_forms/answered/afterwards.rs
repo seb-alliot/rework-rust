@@ -12,7 +12,7 @@ use base_bot::told::{
     after_write::{FORM_ANSWERED, tell_bot_about},
     business_events::{BusinessEvent, FormAnswer, announce},
 };
-use base_database::db::{now, read_column};
+use base_database::db::{now, read_column, short_id};
 use base_discord::{
     DiscordError,
     requests::messages::{self, Embed, Message},
@@ -93,6 +93,7 @@ impl Answered {
         let (form, saved) = (&self.form, &self.saved);
         let member_id = saved.user_id.as_deref().filter(|id| !id.is_empty());
         let new = candidature::ActiveModel {
+            id: Set(short_id()),
             guild_id: Set(form.guild_id.clone()),
             custom_form_id: Set(Some(form.id.clone())),
             discord_id: Set(member_id.map(String::from)),

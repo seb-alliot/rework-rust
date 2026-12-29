@@ -13,7 +13,7 @@ use super::{
 };
 use crate::formulaires::AppealSettings;
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::create_or_change;
+use base_database::db::{create_or_change, short_id};
 use base_web::response::Failure;
 use base_writing::sent_values::is_truthy;
 use entities_questionnaires::custom_form as form;
@@ -128,6 +128,7 @@ fn usual_form(data_id: String, lang: Lang) -> form::ActiveModel {
         ],
     });
     form::ActiveModel {
+        id: Set(short_id()),
         guild_id: Set(data_id),
         name: Set(lang.get("defaults.appeal_title").into_owned()),
         description: Set(Some(

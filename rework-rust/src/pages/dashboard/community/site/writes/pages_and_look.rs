@@ -4,7 +4,7 @@ use runique::{
     prelude::{serde_json::json, *},
 };
 
-use super::{Then, accepted, answer, ask_route, ask_site, ordered, part, remove, segment};
+use super::{Then, accepted, answer, ask_route, ask_site, ordered, part, segment};
 use crate::{PATH, saved::SiteState, tab_pages::appearance};
 use base_web::response::Failure;
 use dashboard_frame::visit::{
@@ -14,7 +14,7 @@ use dashboard_frame::visit::{
 use guild_community_site::{
     SiteMember, comments,
     formulaires::{NewSitePage, SiteLook, SiteMenu},
-    page_writing, state as site_state,
+    images, page_writing, state as site_state,
 };
 use tools::{
     answers::route_answers::read_answer,
@@ -172,7 +172,10 @@ pub async fn delete_image(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let path = format!("/assets/{}", segment(&request, "image_id"));
-    let written = remove(&visit, &path).await;
+    let id = part(&request, "image_id")?;
+    let written = ask_route(&visit, |engine, member| {
+        images::writing::remove(engine, member, id)
+    })
+    .await;
     answer(&engine, &visit, request, written, "", Then::Same).await
 }

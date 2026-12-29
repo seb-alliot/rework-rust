@@ -9,7 +9,7 @@ use crate::findings::{
     RoleChoice,
     roles::{MEMBER_ROLE, StaffRole},
 };
-use base_database::db::read_column;
+use base_database::db::{read_column, short_id};
 use base_discord::server_content::server::{self, Member};
 use base_discord_people::identities::avatar_of;
 use base_web::response::Failure;
@@ -74,6 +74,7 @@ async fn write_ladder(team: &Team, ladder: &[StaffRole]) -> Result<Option<String
         return Ok(None);
     }
     let pole = pole::ActiveModel {
+        id: Set(short_id()),
         guild_id: Set(data_id.to_string()),
         name: Set(NAME_OF_HIERARCHY.to_string()),
         sort_order: Set(0),

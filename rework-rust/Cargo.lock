@@ -872,6 +872,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "base_images"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "moxcms",
+ "runique",
+ "webp",
+]
+
+[[package]]
 name = "base_scheduling"
 version = "0.1.0"
 dependencies = [
@@ -2988,6 +2998,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_images",
  "base_scheduling",
  "base_security",
  "base_settings",
@@ -3369,6 +3380,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_images",
  "base_scheduling",
  "base_security",
  "base_web",
@@ -5176,6 +5188,16 @@ checksum = "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215"
 dependencies = [
  "pkg-config",
  "vcpkg",
+]
+
+[[package]]
+name = "libwebp-sys"
+version = "0.9.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "54cd30df7c7165ce74a456e4ca9732c603e8dc5e60784558c1c6dc047f876733"
+dependencies = [
+ "cc",
+ "glob",
 ]
 
 [[package]]
@@ -10596,6 +10618,15 @@ dependencies = [
  "phf_codegen",
  "string_cache",
  "string_cache_codegen",
+]
+
+[[package]]
+name = "webp"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c071456adef4aca59bf6a583c46b90ff5eb0b4f758fc347cea81290288f37ce1"
+dependencies = [
+ "libwebp-sys",
 ]
 
 [[package]]

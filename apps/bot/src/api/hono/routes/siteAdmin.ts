@@ -31,7 +31,7 @@ import {
   SiteAdminError,
   updateSite,
 } from '../../../services/site/siteAdminService.js';
-import { deleteSiteAsset, storeSiteAsset, SITE_UPLOAD_MAX_BYTES } from '../../../services/site/siteUploads.js';
+import { storeSiteAsset, SITE_UPLOAD_MAX_BYTES } from '../../../services/site/siteUploads.js';
 import { ensureInstantSite } from '../../../services/site/siteInstantService.js';
 import { isSiteTemplate } from '../../../services/site/siteTemplates.js';
 import { flushCollabRoom } from '../../../services/site/siteCollabService.js';
@@ -325,12 +325,6 @@ export function createSiteAdminRouter(client: Client): OpenAPIHono {
     } catch (err) {
       return fail(c, err);
     }
-  });
-
-  app.delete('/api/site-admin/:guildId/assets/:assetId', async (c) => {
-    const current = await site(c);
-    if (!current || !c.var.siteRights.manage) return c.json({ error: 'forbidden' }, 403);
-    return (await deleteSiteAsset(current.id, c.req.param('assetId'))) ? c.json({ ok: true }) : c.json({ error: 'asset_missing' }, 404);
   });
 
   app.patch('/api/site-admin/:guildId/comments/:commentId', async (c) => {

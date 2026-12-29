@@ -6,6 +6,7 @@ use runique::{
         serde_json::{Map, Value},
         *,
     },
+    sea_orm::DerivePartialModel,
     utils::aliases::ADb,
 };
 
@@ -118,6 +119,15 @@ fn sails_of(ship: &Value) -> Option<Colors> {
     SAILS.get(picked).copied()
 }
 
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "profile::Entity")]
+struct Named {
+    user_id: String,
+    display_name: Option<String>,
+    global_name: Option<String>,
+    username: Option<String>,
+}
+
 /// The names the members show, without asking Discord: the map is read often.
 async fn names_of(
     db: &ADb,
@@ -127,25 +137,16 @@ async fn names_of(
     if user_ids.is_empty() {
         return Ok(HashMap::new());
     }
-    let profiles: Vec<(String, Option<String>, Option<String>, Option<String>)> =
-        search!(profile::Entity => GuildId eq data_id, UserId in (user_ids))
-            .into_select()
-            .select_only()
-            .columns([
-                profile::Column::UserId,
-                profile::Column::DisplayName,
-                profile::Column::GlobalName,
-                profile::Column::Username,
-            ])
-            .into_tuple()
-            .all(db)
-            .await?;
-    let named = profiles
-        .into_iter()
-        .filter_map(|(id, shown, global, account)| {
-            let mut names = [shown, global, account].into_iter().flatten();
-            Some((id, names.find(|name| !name.is_empty())?))
-        });
+    let profiles = search!(profile::Entity => GuildId eq data_id, UserId in (user_ids))
+        .into_select()
+        .into_partial_model::<Named>()
+        .all(db)
+        .await?;
+    let named = profiles.into_iter().filter_map(|member| {
+        let names = [member.display_name, member.global_name, member.username];
+        let shown = names.into_iter().flatten().find(|name| !name.is_empty())?;
+        Some((member.user_id, shown))
+    });
     Ok(named.collect())
 }
 

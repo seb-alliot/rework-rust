@@ -14,7 +14,7 @@ use crate::{
     checked_answers::{Answers, Candidate, refusal},
 };
 use base_cache::shared_with_bot::forget_server_at_once;
-use base_database::db::now;
+use base_database::db::{now, short_id};
 use base_discord::{requests::messages::Embed, server_content::server};
 use base_security::crypto::sha256_hex;
 use base_settings::SETTINGS;
@@ -122,6 +122,7 @@ pub async fn receive(
         .username
         .unwrap_or_else(|| account.map_or_else(|| NAMELESS.to_string(), |id| format!("User_{id}")));
     let received = candidature::ActiveModel {
+        id: Set(short_id()),
         guild_id: Set(data_server(db, &guild_id).await),
         origin_guild_id: Set(Some(guild_id.clone())),
         discord_id: Set(candidate.discord_id),

@@ -4,7 +4,7 @@ use runique::{prelude::*, translation::Lang, utils::aliases::ADb};
 
 use super::{Fallback, FallbackKind, Parcel};
 use crate::bot_texts::said;
-use base_database::db::now;
+use base_database::db::{now, short_id};
 use base_discord::{
     requests::{
         changes::Target,
@@ -219,6 +219,7 @@ async fn open_ticket(
 
     let label = said(lang, "x8_verifdelivery_ticket_type", &[]);
     ticket::ActiveModel {
+        id: Set(short_id()),
         guild_id: Set(data_server(db, server.id()).await),
         origin_guild_id: Set(Some(server.id().to_string())),
         channel_id: Set(Some(channel.id.clone())),

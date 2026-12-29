@@ -13,7 +13,7 @@ use super::{
     DECLARED_ACCOUNT, LONGEST_MESSAGE, LONGEST_SUBJECT, pattern, refused, said_by_asker, sent_body,
     waits_for_staff,
 };
-use base_database::db::now;
+use base_database::db::{now, short_id};
 use base_security::crypto::{hex, random_bytes};
 use base_web::{limits::rate_limiter, request::VisitorIp, response::Failure};
 use base_writing::{
@@ -157,6 +157,7 @@ pub async fn open(
     let data_id = data_server(db, &guild_id).await;
     let transaction = db.begin().await?;
     let created = ticket::ActiveModel {
+        id: Set(short_id()),
         guild_id: Set(data_id),
         mode: Set(WEB.to_string()),
         source: Set(WEB.to_string()),
