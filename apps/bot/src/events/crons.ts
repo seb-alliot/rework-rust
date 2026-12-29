@@ -28,6 +28,7 @@ import { celebrateBirthdays } from '../services/features/birthdayService.js';
 import { pruneOldWordStats } from '../services/analytics/wordStatsService.js';
 import { runBanHygieneScan } from '../services/moderation/banHygieneService.js';
 import { refreshPhishingFeeds } from '../services/moderation/phishingFeedService.js';
+import { runDailyQuestions } from '../services/features/dailyQuestionService.js';
 import { isModuleEnabled } from '../services/core/moduleGate.js';
 import { isInstanceBlocked, isJobAllowedWhileBlocked } from '../services/system/instanceBlock.js';
 
@@ -201,10 +202,6 @@ export async function registerCrons(client: Client): Promise<void> {
   }
 
   registerBackgroundJobHandlers({
-    sanctions: async () => {
-      logger.debug('Cron', 'Traitement des sanctions planifiées...');
-      await processScheduledSanctions(client);
-    },
     youtube: async () => {
       logger.debug('Cron', 'Vérification YouTube...');
       await checkYoutubeFollows(client);
@@ -603,11 +600,10 @@ export async function registerCrons(client: Client): Promise<void> {
     });
   }, 5 * 60_000).unref?.();
 
-  // 🛡️ Sanctions: Toutes les minutes (expiration des mutes/bans)
+  // Sanctions : expiration des timeouts, bannissements et quarantaines. Hors file,
+  // chaque processus ne pouvant lever que les sanctions des serveurs qu'il voit.
   cron.schedule('* * * * *', async () => {
-    await runCronJob('sanctions', async () => {
-      await processScheduledSanctions(client);
-    });
+    await runLocalSweep('sanctions', () => processScheduledSanctions(client));
   });
 
   // 🔔 Notifications : MP regroupés et résumés quotidiens arrivés à échéance (toutes les minutes).
@@ -938,6 +934,10 @@ export async function registerCrons(client: Client): Promise<void> {
 
   cron.schedule('* * * * *', async () => {
     await runLocalSweep('workflow-resume', () => resumePendingExecutions(client));
+  });
+
+  cron.schedule('* * * * *', async () => {
+    await runLocalSweep('daily-questions', () => runDailyQuestions(client));
   });
 
   cron.schedule('* * * * *', async () => {

@@ -11,7 +11,7 @@
     "dev": "bun run --filter @kotbo/bot dev",
     "build:bot": "bun run --filter @kotbo/bot build",
     "build": "bun run build:bot",
-    "test:bot": "bun run --filter @kotbo/bot test:unit",
+    "test:bot": "bun run --filter @kotbo/bot test:shards",
     "coverage:bot": "bun run --filter @kotbo/bot coverage:gate",
     "test": "bun run test:bot",
     "quality:bot": "bun run --filter @kotbo/bot quality:gate",

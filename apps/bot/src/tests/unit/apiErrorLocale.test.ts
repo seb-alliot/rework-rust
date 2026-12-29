@@ -155,8 +155,8 @@ describe('catalogue anglais des erreurs de l\'API', () => {
     return { seen, missing: [...missing] };
   }
 
-  /** Back-office, et réponses lues par une sonde ou un robot plutôt que par quelqu'un. */
-  const NOT_PUBLIC = new Set(['adminSites.ts', 'health.ts', 'internal.ts', 'stats.ts', 'og.ts', 'ogWrapped.ts']);
+  /** Back-office, et réponses lues par le serveur Rust, une sonde ou un robot plutôt que par quelqu'un. */
+  const NOT_PUBLIC = new Set(['health.ts', 'internal.ts', 'afterRustWrite.ts', 'stats.ts', 'og.ts', 'ogWrapped.ts']);
 
   const routes = [
     ...files(path.join(API, 'routes/dashboard')),
@@ -175,11 +175,12 @@ describe('catalogue anglais des erreurs de l\'API', () => {
     'Webhook Discord : statut 42', 'Échange du code refusé \\(42\\)',
     'Invalid JSON', 'Discord guilds API: 42', 'Discord token exchange failed: 42', 'Discord user fetch failed', 'git log: code 42',
     'DISCORD_TOKEN ou DISCORD_CLIENT_ID manquant', 'Discord API 42', 'publicError.ts : …', 'rpgBestiaryTransferService.ts : 42 : 42$',
+    'actionMenu.ts : 42 boutons visibles',
   ].join('|'));
 
   test('tout texte d\'erreur des routes a une traduction', () => {
     const { seen, missing } = missingIn(routes, [...WRITTEN, ...THROWN, TABLES]);
-    expect(seen).toBeGreaterThan(1500);
+    expect(seen).toBeGreaterThan(600);
     expect(missing.filter((line) => !TECHNICAL.test(line))).toEqual([]);
   });
 

@@ -9,7 +9,7 @@
  * Toutes les écritures qui dépendent de l'état passent par le verrou de la ligne du
  * tournoi : une inscription ne se glisse pas après le lancement.
  */
-import { AttachmentBuilder, MessageFlags, PermissionFlagsBits, type ButtonInteraction, type Client, type GuildBasedChannel, type Message, type ModalSubmitInteraction } from 'discord.js';
+import { AttachmentBuilder, MessageFlags, PermissionFlagsBits, type Client, type GuildBasedChannel, type Message, type ModalSubmitInteraction } from 'discord.js';
 import {
   findTournamentMatch,
   normalizeTournamentResult,
@@ -21,6 +21,7 @@ import {
 } from '@kotbo/shared';
 import { kotboEventBus } from '@kotbo/core';
 import prisma from '../../../utils/db.js';
+import type { ActionInteraction } from '../../../utils/actionMenu.js';
 import { logger } from '../../../utils/logger.js';
 import { resolveGuildLocale } from '../../../utils/i18n.js';
 import { fetchGuildChannel } from '../../../utils/panelMessage.js';
@@ -177,13 +178,13 @@ export type PublishTournamentResult = { ok: true } | { ok: false; reason: 'NOT_D
 // ── Inscription par le bouton ──────────────────────────────────────────
 
 /** Membre qui clique ou valide un formulaire, avec ce que l'inscription retient de lui. */
-export function applicantOf(interaction: ButtonInteraction | ModalSubmitInteraction): Applicant {
+export function applicantOf(interaction: ActionInteraction | ModalSubmitInteraction): Applicant {
   const { member, user } = interaction;
   const name = (member && 'displayName' in member ? member.displayName : null) ?? user.globalName ?? user.username;
   return { userId: user.id, name, roleIds: memberRoleIds(interaction) };
 }
 
-export async function handleTourneyInteraction(interaction: ButtonInteraction): Promise<void> {
+export async function handleTourneyInteraction(interaction: ActionInteraction): Promise<void> {
   await interaction.deferReply({ flags: [MessageFlags.Ephemeral] }).catch(() => null);
   const locale = await resolveGuildLocale(interaction.guildId ?? '');
   const reply = (content: string) => interaction.editReply({ content, allowedMentions: { parse: [] } }).catch(() => null);

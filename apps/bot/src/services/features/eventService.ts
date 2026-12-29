@@ -17,7 +17,9 @@ import { UserFacingError } from '../../utils/userFacingError.js';
 import { getDashboardOrigin } from '../../api/shared/core.js';
 import { logger } from '../../utils/logger.js';
 import { COLORS, truncate } from '../../utils/embeds.js';
-import { resolveEmojiShortcodes } from '../../utils/emojis.js';
+import * as m from '../../lib/paraglide/messages.js';
+import { quizAnnouncement } from './quizMessage.js';
+import { E, resolveEmojiShortcodes } from '../../utils/emojis.js';
 import { resolveTextMentions } from '../../utils/mentions.js';
 
 import { fetchGuildChannel } from '../../utils/panelMessage.js';
@@ -83,14 +85,9 @@ async function publishEvent(client: Client, eventId: string) {
     });
   }
 
-  const embed = new EmbedBuilder()
-    .setTitle(resolveEmojiShortcodes(`🎉 Événement : ${event.title}`))
-    .setDescription(resolveEmojiShortcodes(resolveTextMentions(channel.guild, event.description) || 'Un nouvel événement commence ! Préparez-vous.'))
-    .setColor(COLORS.info)
-    .addFields({ name: 'Statut', value: '⌛ En attente du lancement...', inline: true })
-    .setTimestamp();
-
-  const message = await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+  const locale = await getEffectiveLocale({ guildId: event.guildId, guildLocale: channel.guild?.preferredLocale });
+  const description = resolveEmojiShortcodes(resolveTextMentions(channel.guild, event.description) || m.quiz_msg_default_description({}, { locale }));
+  const message = await channel.send(quizAnnouncement(locale, event.title, description));
 
   return prisma.event.update({
     where: { id: eventId },
@@ -160,8 +157,9 @@ export async function handleQuizInteraction(
     include: { event: true },
   });
 
+  const locale = await getEffectiveLocale(interaction);
   if (!question || question.status !== 'ONGOING') {
-    return interaction.reply({ content: 'Cette question est terminée ou invalide.', ephemeral: true });
+    return interaction.reply({ content: `${E.error} ${m.quiz_msg_closed({}, { locale })}`, ephemeral: true });
   }
 
   await recordQuizAnswer(question, optionIndex, {
@@ -174,7 +172,7 @@ export async function handleQuizInteraction(
   });
 
   return interaction.reply({
-    content: `Ta réponse a été enregistrée : **${(question.options as string[])[optionIndex]}**`,
+    content: `${E.success} ${m.quiz_msg_recorded({ answer: (question.options as string[])[optionIndex] }, { locale })}`,
     ephemeral: true,
   });
 }
@@ -184,6 +182,7 @@ export async function getEventStats(eventId: string) {
     where: { id: eventId },
     include: {
       questions: {
+        orderBy: { sortOrder: 'asc' },
         include: {
           responses: {
             include: {
@@ -227,20 +226,12 @@ export async function getEventStats(eventId: string) {
     };
   }
 
-  let currentQuestion = event.questions.find((q) => q.status === 'ONGOING');
-  
-  // Si la question en cours n'a pas encore de réponses, on affiche les stats de la dernière question terminée
-  if (currentQuestion && currentQuestion.responses.length === 0) {
-    const lastCompleted = [...event.questions]
-      .reverse()
-      .find(q => q.status === 'COMPLETED');
-    if (lastCompleted) currentQuestion = lastCompleted;
-  }
+  // Toujours la question en cours, même sans réponse : servir la précédente faisait
+  // reculer le pilotage d'une question après chaque « suivante ».
+  const currentQuestion = event.questions.find((q) => q.status === 'ONGOING')
+    ?? event.questions.findLast((q) => q.status === 'COMPLETED')
+    ?? event.questions[0];
 
-  if (!currentQuestion) {
-    currentQuestion = event.questions.find(q => q.status === 'COMPLETED') || event.questions[event.questions.length - 1];
-  }
-  
   if (!currentQuestion) return null;
 
   const latestResponses = new Map<string, {

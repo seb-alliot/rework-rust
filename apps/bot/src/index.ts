@@ -9,6 +9,7 @@ import path from 'path';
 dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
 
 import './utils/patchV2.js';
+import './utils/branding.js';
 import { getEffectiveLocale, resolveGuildLocale } from './utils/i18n.js';
 import * as m from './lib/paraglide/messages.js';
 
@@ -28,6 +29,7 @@ import {
   type Interaction,
 } from 'discord.js';
 import { supportRow } from './utils/supportButton.js';
+import { goodbyeButton } from './services/system/feedbackService.js';
 import { logger } from './utils/logger.js';
 import { installErrorCapture, drainErrors, requeueErrors } from './utils/errorCapture.js';
 import { announceRegressions } from './services/system/errorResolutionService.js';
@@ -40,6 +42,7 @@ import { adoptOrphanedCustomBotGuild, adoptOrphanedCustomBotGuilds } from './ser
 import { refreshCustomDomains } from './services/system/customDomain.js';
 import { startGlobalFlagsSync } from './utils/globalFlags.js';
 import { startBotPresence } from './services/system/botPresenceService.js';
+import { startDiscordPlaceSync } from './services/integrations/botListStatsService.js';
 import { startSupportServerSync } from './services/system/supportServerService.js';
 import { queueAuditLog } from './utils/auditLogger.js';
 import { notifyInteractionFailure, replyOrFollowUp } from './utils/interactionResponses.js';
@@ -440,6 +443,8 @@ client.once(Events.ClientReady, async (c) => {
     version: botPackageJson.version,
   });
   if (!isWhiteLabelInstance()) startSupportServerSync(client);
+  void startDiscordPlaceSync(c, botPackageJson.version)
+    .catch((err) => logger.warn('BotLists', 'Démarrage du SDK discordplace impossible :', err));
 
   // S'assure que les colonnes/tables ajoutees recemment existent en base
   await ensureDashboardSchemaPatches();
@@ -770,8 +775,11 @@ client.on(Events.GuildDelete, (guild) => {
   void announceBotGuildChange(guild.id, 'left');
   if (getCurrentInstance().isDefault) {
     void adoptOrphanedCustomBotGuild(guild.id)
-      .then((adopted) => (adopted ? onGuildHandedToCustomBot(guild.id) : undefined))
-      .catch((err) => logger.warn('CustomBot', `Relais du serveur ${guild.id} impossible :`, err));
+      .catch((err) => {
+        logger.warn('CustomBot', `Relais du serveur ${guild.id} impossible :`, err);
+        return false;
+      })
+      .then((adopted) => (adopted ? onGuildHandedToCustomBot(guild.id) : sendGoodbyeDm(guild)));
   }
 
   // Jusqu'ici, un depart ne laissait que la ligne de journal ci-dessus : aucun
@@ -783,6 +791,27 @@ client.on(Events.GuildDelete, (guild) => {
     metadata: { memberCount: guild.memberCount ?? null, name: guild.name },
   });
 });
+
+/**
+ * MP au propriétaire après un retrait : pourquoi, et peut-on aider. Discord ne dit pas qui a retiré le bot,
+ * et refuse le MP sans serveur en commun : l'envoi est au mieux.
+ */
+async function sendGoodbyeDm(guild: Guild): Promise<void> {
+  // Départ décidé par un admin Kotbo : ne pas demander au propriétaire pourquoi il nous a retirés.
+  if ((guild as Guild & { leftByKotbo?: boolean }).leftByKotbo) return;
+  try {
+    const locale = await resolveGuildLocale(guild.id, guild.preferredLocale);
+    await client.users.send(guild.ownerId, {
+      embeds: [successEmbed(
+        m.y3_index_goodbye_title({}, { locale }),
+        m.y3_index_goodbye_desc({ guild: guild.name }, { locale }),
+      )],
+      components: [supportRow(locale).addComponents(goodbyeButton(guild.id, locale))],
+    });
+  } catch (err) {
+    logger.info('System', `MP de départ non envoyé pour ${guild.id} : ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
 
 /**
  * Enregistre l'arrivee du bot, en distinguant une premiere fois d'un retour.
@@ -1017,7 +1046,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       }
     }
 
-    else if (interaction.isButton()) {
+    else if (interaction.isButton() || interaction.isMenuActionItem()) {
       await handleButton(interaction, client);
       if (interaction.guildId) await cache.invalidateGuild(interaction.guildId);
     }

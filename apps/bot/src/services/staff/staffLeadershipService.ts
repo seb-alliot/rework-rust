@@ -809,7 +809,8 @@ export const updateMeeting = async (
   });
 
   // Synchronisation Discord si nécessaire
-  if (meeting.discordEventId && (data.title || data.description || data.scheduledAt || data.status)) {
+  // Une description vidée compte aussi : `''` doit remplacer l'ancienne sur Discord.
+  if (meeting.discordEventId && (data.title || data.description !== undefined || data.scheduledAt || data.endedAt || data.status)) {
     try {
       const discordGuild = client.guilds.cache.get(guildId) ?? await client.guilds.fetch(guildId).catch(() => null);
       if (discordGuild) {
@@ -835,7 +836,7 @@ export const updateMeeting = async (
   // On réutilise updateMeetingAnnouncement, qui reconstruit intégralement l'embed
   // depuis la BDD (titre, date, lieu, présences) - nécessaire car le message est
   // en Components V2 et n'expose plus son embed d'origine.
-  if (meeting.discordMessageId && (data.title || data.description || data.scheduledAt)) {
+  if (meeting.discordMessageId && (data.title || data.description !== undefined || data.scheduledAt)) {
     try {
       await updateMeetingAnnouncement(client, id);
     } catch (err) {
@@ -1826,6 +1827,8 @@ async function resolveInviteeCUIDs(client: Client, guildId: string, ids: string[
   return cuids;
 }
 
+const callChannelName = (title: string) => `call-${title.toLowerCase().replace(/\s+/g, '-')}`.slice(0, 100);
+
 export const createCall = async (
   client: Client,
   guildId: string,
@@ -1891,7 +1894,7 @@ export const createCall = async (
       if (channelType === 'STAGE') type = ChannelType.GuildStageVoice;
 
       const newChannel = await discordGuild.channels.create({
-        name: `call-${title.toLowerCase().replace(/\s+/g, '-')}`.slice(0, 100),
+        name: callChannelName(title),
         type,
         parent: categoryId,
         permissionOverwrites,
@@ -2003,6 +2006,32 @@ export const updateCall = async (
     }
   });
 
+  // Salon créé pour l'appel : son nom et ses accès suivent le titre et les invités.
+  if ((data.title || data.invitees) && updatedCall.channelMode === 'CREATE_NEW' && updatedCall.channelType !== 'THREAD' && updatedCall.discordChannelId) {
+    try {
+      const channel = await fetchGuildChannel(client, guildId, updatedCall.discordChannelId);
+      if (channel && 'permissionOverwrites' in channel) {
+        if (data.title && data.title !== existingCall.title) await channel.setName(callChannelName(data.title));
+        if (data.invitees) {
+          const previous = await prisma.staffMember.findMany({
+            where: { id: { in: existingCall.invitees.map(i => i.staffUserId) } },
+            select: { userId: true }
+          });
+          const before = new Set(previous.map(p => p.userId));
+          const after = new Set(updatedCall.invitees.map(i => i.staffMember.userId));
+          for (const userId of after) {
+            if (!before.has(userId)) await channel.permissionOverwrites.edit(userId, { ViewChannel: true, Connect: true, Speak: true });
+          }
+          for (const userId of before) {
+            if (!after.has(userId) && userId !== updatedCall.creator.userId) await channel.permissionOverwrites.delete(userId);
+          }
+        }
+      }
+    } catch (err) {
+      logger.warn('StaffLeadership', `Salon de l'appel ${id} non synchronisé : ${errorMessage(err)}`);
+    }
+  }
+
   if (data.status === 'COMPLETED' && updatedCall.isTempChannel && updatedCall.discordChannelId) {
     const discordGuild = client.guilds.cache.get(guildId) ?? await client.guilds.fetch(guildId).catch(() => null);
     if (discordGuild) {
@@ -2093,7 +2122,8 @@ export const createTask = async (
   description: string | null,
   priority: 'LOW' | 'MEDIUM' | 'HIGH',
   dueDate: Date | null,
-  assigneeStaffId: string,
+  // Vide : la tâche revient à son créateur.
+  assigneeStaffId: string | undefined,
   // Une carte de liste de suivi peut être attribuée par un admin hors staff :
   // la tâche est alors créée au nom de la personne attitrée.
   fallbackCreatorStaffId?: string
@@ -2104,7 +2134,8 @@ export const createTask = async (
   const creatorId = creator?.id ?? fallbackCreatorStaffId;
   if (!creatorId) throw new Error("Le créateur n'est pas un membre du staff.");
 
-  const assignee = await prisma.staffMember.findFirst({ where: { id: assigneeStaffId, guildId }, select: { id: true } });
+  const assigneeId = assigneeStaffId || creatorId;
+  const assignee = await prisma.staffMember.findFirst({ where: { id: assigneeId, guildId }, select: { id: true } });
   if (!assignee) throw new UserFacingError('Membre du staff introuvable');
 
   const task = await prisma.staffTask.create({
@@ -2114,7 +2145,7 @@ export const createTask = async (
       description,
       priority,
       dueDate,
-      assigneeId: assigneeStaffId,
+      assigneeId,
       creatorId,
       status: 'PENDING'
     },

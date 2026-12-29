@@ -37,7 +37,7 @@ import { createTicketsRestRouter } from '../mcp/ticketsRestApi.js';
 import { createMcpServerRouter } from '../mcp/mcpServer.js';
 import { createPublicMiscRouter } from './routes/public/publicMisc.js';
 import { createPublicFilesRouter } from './routes/public/publicFiles.js';
-import { fail } from './dashboard/kit.js';
+import { fail, failureLevel } from './dashboard/kit.js';
 import { INSTANCE_BLOCKED_MESSAGE, instanceBlockReason, isInstanceBlocked, isPathAllowedWhileBlocked } from '../../services/system/instanceBlock.js';
 
 /**
@@ -105,7 +105,7 @@ export function createHonoApp(client: Client): OpenAPIHono {
   app.route('/', createWrappedRouter(client));
   app.route('/', createWrappedAnnounceRouter(client));
   app.route('/', createWrappedDiscordRouter(client));
-  app.route('/', createUserRouter());
+  app.route('/', createUserRouter(client));
   app.route('/', createReportErrorRouter(client));
   app.route('/', createReportFeedbackRouter(client));
   app.route('/', createTicketsRestRouter(client));
@@ -143,7 +143,7 @@ export function createHonoApp(client: Client): OpenAPIHono {
       return err.res ?? c.json({ error: err.message }, err.status);
     }
 
-    logger.error('HonoAPI', 'Erreur non gérée:', err);
+    logger[failureLevel(err)]('HonoAPI', 'Erreur non gérée:', err);
     // Même réponse que l'ancien routeur : statut et texte selon la panne.
     return fail(c, err, 'Erreur interne du serveur', 'HonoAPI');
   });

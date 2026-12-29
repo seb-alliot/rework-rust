@@ -1,9 +1,6 @@
 //! The emojis and the roles of a menu already posted. Discord doesn't keep which role a
 //! reaction gives, but the menu says it line by line: nobody would know where to click.
-use runique::{
-    prelude::serde_json::Value,
-    translation::tf,
-};
+use runique::{prelude::serde_json::Value, translation::tf};
 
 use super::{
     Reading,

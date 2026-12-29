@@ -12,6 +12,8 @@ import { normalizeRankCardCustomization, type LevelCurve } from '@kotbo/shared';
 import { evaluateAchievements, grantSecretAchievement, ManualAchievementError } from '../../services/progression/achievementService.js';
 import { getGuildLevelCurve, getLevelFromXp, renderRankCard } from '../../services/progression/levelingService.js';
 import { ensureMemberProfiles } from '../../services/progression/memberProfileSync.js';
+import { getCurrentInstance, isWhiteLabelInstance } from '../../utils/instanceContext.js';
+import { isDomainOnlyElsewhere, isOutOfDomainScope } from '../../services/system/customDomain.js';
 import { dashboardAuth, fail, readBody, send } from '../hono/dashboard/kit.js';
 // Repli de l'aperçu quand aucune progression réelle n'est disponible : la
 // personnalisation est globale, la progression dépend du serveur.
@@ -245,7 +247,7 @@ export async function syncMutualMemberProfiles(
   }
 }
 
-export function createUserRouter() {
+export function createUserRouter(client: Client) {
   const router = new Hono();
 
   // Toutes les routes /api/user/* requièrent une session active.
@@ -305,6 +307,37 @@ export function createUserRouter() {
     } catch (err) {
       if (err instanceof ManualAchievementError) return send(c, { error: err.message }, err.status);
       logger.error('API', `Erreur de déblocage d'un succès secret pour ${user.userId}:`, err);
+      return fail(c, err, 'Une erreur interne est survenue', 'API');
+    }
+  });
+
+  // Serveurs dont la personne est membre, droits ou non : `/api/user/guilds` ne rend que ceux où elle a
+  // accès au dashboard, ce qui laissait un simple membre sans serveur sur son Wrapped.
+  router.get('/api/user/member-guilds', async (c) => {
+    const user = c.var.dashboardUser;
+    try {
+      if (!user.discordToken) return send(c, { guilds: [] });
+      const [oauthGuilds, presentGuildIds] = await Promise.all([
+        fetchOAuthGuilds(user.discordToken),
+        resolvePresentGuildIds(client),
+      ]);
+      const mine = oauthGuilds.filter((g) => presentGuildIds.has(g.id) && !isOutOfDomainScope(g.id) && !isDomainOnlyElsewhere(g.id));
+      const tracked = await prisma.guild.findMany({
+        where: {
+          id: { in: mine.map((g) => g.id) },
+          analyticsEnabled: true,
+          ...(isWhiteLabelInstance() ? { instanceId: getCurrentInstance().id } : {}),
+        },
+        select: { id: true },
+      });
+      const trackedIds = new Set(tracked.map((g) => g.id));
+      const guilds = mine
+        .filter((g) => trackedIds.has(g.id))
+        .map((g) => ({ id: g.id, name: g.name, icon: g.icon ?? null }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+      return send(c, { guilds });
+    } catch (err) {
+      logger.error('API', 'Unexpected error in /api/user/member-guilds:', err);
       return fail(c, err, 'Une erreur interne est survenue', 'API');
     }
   });

@@ -12,6 +12,9 @@ import { resolveOnlineMembersCount } from '../../../services/core/presenceDetect
 import { canViewFeatureSection } from './featureGate.js';
 import { applyFreeAnalyticsLimits } from './analyticsFreeTier.js';
 import { getGuildPlan } from '../../../services/system/planService.js';
+import { getModuleChoice } from '../../../services/ai/aiAccess.js';
+import { AI_REPORT_MAX_CHARS, writeAnalyticsReport } from '../../../services/analytics/analyticsAiReport.js';
+import { UserFacingError } from '../../../utils/userFacingError.js';
 
 export type LiveGuildCounts = {
   totalMembers: number;
@@ -92,6 +95,27 @@ export function createAnalyticsRouter(client: Client) {
     await next();
   });
   const gate = [...guildRoute(client), analyticsPlan] as const;
+
+  // POST …/analytics/ai-report : le commentaire rédigé par IA du mini rapport Ctrl J.
+  // Reçoit les chiffres déjà calculés, membres pseudonymisés par le dashboard. `report` nul : IA éteinte ou offre gratuite.
+  router.post(`${base}/analytics/ai-report`, ...gate, async (c) => {
+    const guildId = c.req.param('guildId')!;
+    try {
+      if (!(await canViewFeatureSection(client, guildId, c.var.effectiveAccess, c.var.dashboardUser.userId, 'analytics'))) {
+        return send(c, { error: 'Accès à Analytics requis.' }, 403);
+      }
+      if ((await getGuildPlan(guildId)) === 'FREE' || (await getModuleChoice(guildId, 'analytics')) === 'off') {
+        return send(c, { report: null });
+      }
+      const body = await readBody<{ digest?: unknown; locale?: unknown }>(c);
+      const digest = typeof body?.digest === 'string' ? body.digest.replace(/<\/?rapport>/gi, '').trim() : '';
+      if (!digest || digest.length > AI_REPORT_MAX_CHARS) return send(c, { error: 'Message invalide' }, 400);
+      return send(c, { report: await writeAnalyticsReport(guildId, digest, body?.locale === 'en' ? 'en' : 'fr') });
+    } catch (err) {
+      if (err instanceof UserFacingError) return send(c, { error: err.message }, 400);
+      return fail(c, err, "Rédaction du rapport impossible", 'AnalyticsAPI');
+    }
+  });
 
   // POST /api/dashboard/guilds/:guildId/analytics/rescan-members
   router.post(`${base}/analytics/rescan-members`, ...gate, async (c) => {
@@ -367,8 +391,9 @@ export function createAnalyticsRouter(client: Client) {
   });
 
   // GET …/analytics/conversation/{responses|concentration|channel-health|network} :
-  // temps de réponse, concentration de l'activité, santé des salons, réseau.
-  router.get(`${base}/analytics/conversation/:view{responses|concentration|channel-health|network}`, ...gate, async (c) => {
+  // temps de réponse, concentration de l'activité, santé des salons, réseau,
+  // effet des mentions de masse.
+  router.get(`${base}/analytics/conversation/:view{responses|concentration|channel-health|network|mentions}`, ...gate, async (c) => {
     const guildId = c.req.param('guildId')!;
     const q = c.var.analyticsQuery;
     const service = await import('../../../services/analytics/contentAnalyticsService.js');
@@ -379,7 +404,10 @@ export function createAnalyticsRouter(client: Client) {
       const scope = await service.resolveScope(client, guildId, q);
       const scopeKey = service.scopeCacheKey(scope, range);
       const key = `guild:${guildId}:analytics:conversation:${view}:${scopeKey}`;
-      if (view === 'responses') {
+      if (view === 'mentions') {
+        const { getMentionImpact } = await import('../../../services/analytics/massPingStatsService.js');
+        return send(c, await cache.wrap(key, 300, () => getMentionImpact(client, guildId, range, scope)));
+      } else if (view === 'responses') {
         return send(c, await cache.wrap(key, 300, () => conversation.getResponseTimes(client, guildId, range, scope)));
       } else if (view === 'concentration') {
         const metric = q.get('metric') === 'voice' ? 'voice' : 'messages';

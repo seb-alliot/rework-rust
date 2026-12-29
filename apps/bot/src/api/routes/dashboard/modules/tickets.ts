@@ -1,6 +1,6 @@
 /** Routes dashboard du module `tickets`. */
+import { slotsFromAvailability } from '../../../../services/features/ticketSupportHours.js';
 import { registerGithubRoutes } from './ticketGithubRoutes.js';
-import { registerAiKeyRoutes } from './ticketAiKeyRoutes.js';
 import { registerTranscriptStorageRoutes } from './ticketTranscriptStorageRoutes.js';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
@@ -10,7 +10,7 @@ import { errorMessage, errorStack } from '../../../../utils/errors.js';
 import { logger } from '../../../../utils/logger.js';
 import { broadcastDashboardStateChange, getDashboardUrl, getGuildName, pushAudit, resolveMemberFeatureAccess, type FeatureAccessMap } from '../../../shared.js';
 
-import { auditUserOf, guildRoute, readBody, send } from '../../../hono/dashboard/kit.js';
+import { auditUserOf, fail, guildRoute, readBody, send } from '../../../hono/dashboard/kit.js';
 import { publicErrorMessage } from '../../../../utils/publicError.js';
 
 export function ticketsGate(client: Client) {
@@ -37,8 +37,29 @@ export function createTicketsRouter(client: Client) {
   const base = '/api/dashboard/guilds/:guildId';
   const gate = ticketsGate(client);
 
+  // Proposition seulement : rien n'est enregistré avant que l'administrateur ne sauvegarde.
+  router.get(`${base}/tickets/support-hours-auto`, ...gate, async (c) => {
+    const guildId = c.req.param('guildId');
+    if (c.var.effectiveAccess.level !== 'admin') {
+      return send(c, { error: 'Seuls les administrateurs peuvent modifier la configuration.' }, 403);
+    }
+    try {
+      const [guild, staff, availabilities] = await Promise.all([
+        prisma.guild.findUnique({ where: { id: guildId }, select: { timezone: true } }),
+        prisma.staffMember.findMany({ where: { guildId }, select: { userId: true } }),
+        prisma.staffAvailability.findMany({ where: { guildId }, select: { userId: true, cells: true } }),
+      ]);
+      // Un ancien membre du staff garde sa ligne de disponibilités : elle ne compte plus.
+      const current = new Set(staff.map((s) => s.userId));
+      const cells = availabilities.filter((a) => current.has(a.userId)).map((a) => a.cells);
+      return send(c, { slots: slotsFromAvailability(cells, String(guild?.timezone ?? '')) });
+    } catch (err) {
+      logger.error('TicketsAPI', 'Error computing support hours:', err);
+      return fail(c, err, 'Erreur configuration', 'TicketsAPI');
+    }
+  });
+
   registerTranscriptStorageRoutes(router, base, gate, client);
-  registerAiKeyRoutes(router, base, gate, client);
   registerGithubRoutes(router, base, gate, client);
 
   // POST /tickets/import/scan|apply : reprise des tickets d'un autre bot.

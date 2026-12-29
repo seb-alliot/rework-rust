@@ -1,7 +1,6 @@
 export const configRateLimiter = new Map<string, number[]>();
 
 /** Lecture par IA d'un classement tiers, indexée par serveur : chaque appel est facturé. */
-export const levelImportLlmRateLimiter = new Map<string, number[]>();
 export const errorReportRateLimiter = new Map<string, number[]>();
 export const feedbackReportRateLimiter = new Map<string, number[]>();
 

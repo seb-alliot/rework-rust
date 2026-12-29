@@ -654,6 +654,7 @@ export async function handleAdminRoutes(
           const guild = shardClient.guilds.cache.get(context.guildId);
           if (!guild) return null;
           try {
+            Object.assign(guild, { leftByKotbo: true });
             await guild.leave();
             return { success: true };
           } catch {
@@ -690,6 +691,7 @@ export async function handleAdminRoutes(
         }
         try {
           const guildName = guild.name;
+          Object.assign(guild, { leftByKotbo: true });
           await guild.leave();
           await audit({
             action: 'guild.leave',
@@ -1835,7 +1837,7 @@ export async function handleAdminRoutes(
 
         const finalTotal = deliveries.length;
         const { successCount, failCount } = await finalizeBroadcast(record.id, deliveries, finalTotal);
-        await markBroadcastMediaUsed([normalized.imageUrl, normalized.thumbnailUrl]);
+        await markBroadcastMediaUsed([normalized.imageUrl, normalized.thumbnailUrl, normalized.translations?.en?.imageUrl]);
 
         if (successCount > 0) {
           void notifyBroadcastToDashboardUsers({

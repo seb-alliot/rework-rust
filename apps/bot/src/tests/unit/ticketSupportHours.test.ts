@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { closedUntil, formatSupportHours, outOfHoursNotice, outOfHoursRefusal, sanitizeSupportHours, supportStatus } from '../../services/features/ticketSupportHours.js';
+import { closedUntil, formatSupportHours, outOfHoursNotice, outOfHoursRefusal, sanitizeSupportHours, slotsFromAvailability, supportStatus } from '../../services/features/ticketSupportHours.js';
 
 const PARIS = 'Europe/Paris';
 // Lundi 14 décembre 2026 : Paris est à UTC+1.
@@ -7,10 +7,10 @@ const at = (iso: string) => new Date(iso);
 const week = [1, 2, 3, 4, 5].map((day) => ({ day, from: '09:00', to: '18:00' }));
 
 describe('horaires du support', () => {
-  it('ignore les créneaux invalides et garde un créneau par jour', () => {
+  it('ignore les créneaux invalides et les doublons', () => {
     expect(sanitizeSupportHours([{ day: 1, from: '25:00', to: '18:00' }, { day: 9, from: '09:00', to: '10:00' }, null])).toBeNull();
-    expect(sanitizeSupportHours([{ day: 1, from: '09:00', to: '10:00' }, { day: 1, from: '11:00', to: '12:00' }]))
-      .toEqual([{ day: 1, from: '11:00', to: '12:00' }]);
+    expect(sanitizeSupportHours([{ day: 1, from: '09:00', to: '10:00' }, { day: 1, from: '09:00', to: '10:00' }]))
+      .toEqual([{ day: 1, from: '09:00', to: '10:00' }]);
     expect(sanitizeSupportHours('lundi')).toBeNull();
   });
 
@@ -31,6 +31,24 @@ describe('horaires du support', () => {
 
   it('00:00 à 00:00 couvre toute la journée', () => {
     expect(supportStatus([{ day: 1, from: '00:00', to: '00:00' }], PARIS, at('2026-12-14T22:30:00Z'))).toEqual({ open: true });
+  });
+
+  it('gère les journées coupées', () => {
+    const split = [{ day: 1, from: '13:30', to: '18:00' }, { day: 1, from: '09:00', to: '12:00' }];
+    expect(supportStatus(split, PARIS, at('2026-12-14T11:30:00Z'))).toEqual({ open: false, nextOpening: at('2026-12-14T12:30:00Z') });
+    expect(supportStatus(split, PARIS, at('2026-12-14T13:00:00Z'))).toEqual({ open: true });
+    const lines = formatSupportHours({ ticketSupportHours: split, timezone: PARIS }, 'fr', at('2026-12-14T07:00:00Z'))!.split('\n').slice(1);
+    expect(lines).toHaveLength(1);
+    expect(lines[0].match(/<t:/g)).toHaveLength(4);
+  });
+
+  it('remplit les horaires depuis les disponibilités du staff, fusionnées', () => {
+    // Lundi 08h et 09h UTC (deux membres), puis 13h : Paris est à UTC+1.
+    expect(slotsFromAvailability([[8, 13], [9, 8]], PARIS, at('2026-12-14T12:00:00Z')))
+      .toEqual([{ day: 1, from: '09:00', to: '11:00' }, { day: 1, from: '14:00', to: '15:00' }]);
+    // Dimanche 23h UTC : lundi à Paris.
+    expect(slotsFromAvailability([[167]], PARIS, at('2026-12-14T12:00:00Z'))).toEqual([{ day: 1, from: '00:00', to: '01:00' }]);
+    expect(slotsFromAvailability([], PARIS)).toEqual([]);
   });
 
   it('sans horaires, jamais fermé ni affiché', () => {
