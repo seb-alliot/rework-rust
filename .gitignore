@@ -18,6 +18,7 @@ CLAUDE.md
 AGENTS.md
 *.Zone.Identifier
 *:Zone.Identifier
+/.agents/
 
 # Sortie du generateur de maquette (scratch local, jamais livre)
 .maquette-tmp/

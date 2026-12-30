@@ -10,7 +10,7 @@ use base_bot::{
 };
 use base_discord_people::identities;
 use base_redis::connection;
-use base_settings::SETTINGS;
+use base_settings::{SETTINGS, repository};
 use runique::app::builder::RuniqueAppBuilder as builder;
 use runique::axum::middleware::{from_fn, map_response};
 use runique::tower_http::CompressionLevel;
@@ -18,6 +18,7 @@ use startup::{bot as typescript_bot, seed};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    repository::find()?;
     password_init(PasswordConfig::auto_with(Manual::Argon2));
 
     let config: RuniqueConfig = RuniqueConfig::from_env();
