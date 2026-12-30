@@ -1,0 +1,31 @@
+{# `import_map.html` for the public pages: only what theirs import. A module missing
+   here doesn't start. `modules`: name and file, a shorter list on the pages that set
+   theirs. `relative_modules`: those imported by a relative path. #}
+<script {% csp %} type="importmap">
+{
+  "imports": {
+    "kotbo/api-answers": "{{ "shared/server/api_answers.js" | static | safe }}"
+    {%- if error_tracking is defined %},
+    "kotbo/sentry": "{{ "vendor/sentry.js" | static | safe }}"
+    {%- endif %}
+    {%- for module in modules %},
+    "kotbo/{{ module[0] }}": "{{ module[1] | static | safe }}"
+    {%- endfor %}
+    {%- for module in relative_modules %},
+    "{{ module | static | split(pat="?") | first | safe }}": "{{ module | static | safe }}"
+    {%- endfor %}
+  }{% if "shared/server/api_answers.js" | static_integrity %},
+  "integrity": {
+    "{{ "shared/server/api_answers.js" | static | safe }}": "{{ "shared/server/api_answers.js" | static_integrity | safe }}"
+    {%- if error_tracking is defined %},
+    "{{ "vendor/sentry.js" | static | safe }}": "{{ "vendor/sentry.js" | static_integrity | safe }}"
+    {%- endif %}
+    {%- for module in modules %},
+    "{{ module[1] | static | safe }}": "{{ module[1] | static_integrity | safe }}"
+    {%- endfor %}
+    {%- for module in relative_modules %},
+    "{{ module | static | safe }}": "{{ module | static_integrity | safe }}"
+    {%- endfor %}
+  }{% endif %}
+}
+</script>

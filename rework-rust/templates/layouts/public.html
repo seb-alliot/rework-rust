@@ -22,7 +22,37 @@
     <body {% block said %}{% endblock said %}>
         {% block content %}
         {% endblock content %}
-        {% include "includes/import_map.html" %}
+        {% block modules %}
+            {% set modules = [
+                ["actions", "shared/forms/declared_actions.js"],
+                ["channel-select", "components/forms/channel_select.js"],
+                ["dates", "shared/dates/local_dates.js"],
+                ["labeled", "shared/look/labeled.js"],
+                ["live", "shared/live/live_updates.js"],
+                ["live-parts", "shared/live/live_parts.js"],
+                ["markdown", "shared/look/discord_markdown.js"],
+                ["notices", "shared/messages/notices.js"],
+                ["page", "shared/navigation/page_visits.js"],
+                ["palette-search", "components/navigation/palette_search.js"],
+                ["place", "shared/look/place_by_button.js"],
+                ["public-look", "shared/public/public_look.js"],
+                ["read", "shared/server/read_from_server.js"],
+                ["save-file", "shared/files/save_file.js"],
+                ["send", "shared/server/send_to_server.js"],
+                ["server-channels", "components/forms/server_channels.js"],
+                ["server-list", "components/dashboard/server_list.js"],
+                ["show", "shared/navigation/show_part.js"],
+                ["styles", "shared/look/computed_styles.js"],
+                ["transcript-look", "shared/public/transcript_look.js"],
+                ["undo", "shared/forms/undo.js"]
+            ] %}
+            {% set relative_modules = [
+                "shared/forms/declared_actions/sent_fields.js",
+                "shared/public/form_answers.js",
+                "shared/server/refused_reason.js"
+            ] %}
+            {% include "includes/public_import_map.html" %}
+        {% endblock modules %}
         <script {% csp %}
                 type="module"
                 src='{% static "shared/look/computed_styles.js" %}'></script>

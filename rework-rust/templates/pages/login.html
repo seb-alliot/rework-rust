@@ -81,6 +81,14 @@
         </main>
     </div>
 {% endblock content %}
+{% block modules %}
+    {% set modules = [
+        ["read", "shared/server/read_from_server.js"],
+        ["send", "shared/server/send_to_server.js"]
+    ] %}
+    {% set relative_modules = [] %}
+    {% include "includes/public_import_map.html" %}
+{% endblock modules %}
 {% block scripts %}
     <script {% csp %}
             type="module"

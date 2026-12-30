@@ -66,6 +66,9 @@
         {{ <wrapped_parts text={text} /> }}
     </div>
 {% endblock content %}
+{% block modules %}
+    {% include "includes/import_map.html" %}
+{% endblock modules %}
 {% block scripts %}
     <script {% csp %}
             type="module"

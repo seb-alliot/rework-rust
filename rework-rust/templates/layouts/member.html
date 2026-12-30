@@ -21,6 +21,10 @@
     {% block notices %}
     {% endblock notices %}
 {% endblock content %}
+{# The setup of a server and the Wrapped import many of them. #}
+{% block modules %}
+    {% include "includes/import_map.html" %}
+{% endblock modules %}
 {% block scripts %}
     {% block page_scripts %}
     {% endblock page_scripts %}
