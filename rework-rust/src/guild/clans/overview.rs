@@ -11,8 +11,8 @@ use super::{
     seasons::SeasonState,
     settings::{ServerClans, ShownSettings, settings_as_json},
 };
+use base_cache::role_menus;
 use base_database::whole_row::whole_row;
-use base_discord::server_content::server::ask_role_sizes;
 use base_web::response::Failure;
 use entities_community_life::{clan, clan_member_contribution as contribution};
 use entities_servers::guild;
@@ -67,11 +67,13 @@ pub(crate) async fn points_of_clans<C: ConnectionTrait>(
 }
 
 /// How many members have each role. Discord silent, the page is shown without.
-async fn role_sizes(guild_id: &str) -> HashMap<String, i64> {
-    ask_role_sizes(guild_id).await.unwrap_or_else(|error| {
-        tracing::warn!(%error, guild_id, "effectifs des clans illisibles");
-        HashMap::new()
-    })
+async fn role_sizes(engine: &AEngine, guild_id: &str) -> HashMap<String, i64> {
+    role_menus::role_sizes(engine, guild_id)
+        .await
+        .unwrap_or_else(|error| {
+            tracing::warn!(%error, guild_id, "effectifs des clans illisibles");
+            HashMap::new()
+        })
 }
 
 async fn clans_of(db: &ADb, data_id: &str) -> Result<Vec<clan::Model>, DbErr> {
@@ -106,7 +108,7 @@ pub async fn read(
     let (clans, points, sizes, task_in_progress) = tokio::join!(
         clans_of(db, &data_id),
         points_of_clans(db, &data_id, state.current_clan_season),
-        role_sizes(guild_id),
+        role_sizes(&engine, guild_id),
         server_tasks::progress(&engine, CLANS, guild_id),
     );
     let points = points?;

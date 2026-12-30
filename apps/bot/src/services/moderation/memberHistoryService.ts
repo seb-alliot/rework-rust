@@ -1,4 +1,4 @@
-import type { MemberHistoryEntry, MemberHistoryField } from '@kotbo/contracts';
+import type { MemberHistoryField } from '@kotbo/contracts';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
 
@@ -94,30 +94,4 @@ export async function compareAndRecordIdentityChanges(
   if (tasks.length > 0) {
     await Promise.all(tasks);
   }
-}
-
-/**
- * Récupère l'historique d'identité d'un membre, du plus récent au plus ancien.
- */
-export async function getMemberIdentityHistory(
-  guildId: string,
-  userId: string,
-  limit = 100,
-): Promise<MemberHistoryEntry[]> {
-  const rows = (await prisma.memberProfileHistory.findMany({
-    where: { guildId, userId },
-    orderBy: { recordedAt: 'desc' },
-    take: limit,
-  }).catch((err) => {
-    logger.warn('MemberHistory', `Erreur de lecture de l'historique pour ${userId}:`, err);
-    return [];
-  })) ?? [];
-
-  return rows.map((r) => ({
-    id: r.id,
-    field: r.field as MemberHistoryField,
-    oldValue: r.oldValue,
-    newValue: r.newValue,
-    recordedAt: r.recordedAt.toISOString(),
-  }));
 }

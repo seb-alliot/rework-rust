@@ -67,7 +67,7 @@ struct RoleHierarchyPart {
 }
 
 pub async fn role_hierarchy(visit: Visit) -> Result<Response, Failure> {
-    let read = role_hierarchy::of_server(&visit.engine().db, &visit.member).await;
+    let read = role_hierarchy::of_server(&visit.engine().0, &visit.member).await;
     let (hierarchy, failure) = match read {
         Ok(hierarchy) => (Some(hierarchy), None),
         Err(why) => {

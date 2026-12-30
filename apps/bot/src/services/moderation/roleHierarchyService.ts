@@ -32,24 +32,3 @@ export function roleBlockReasons(role: RoleLike, botTop: { id: string; position:
   }
   return reasons;
 }
-
-export type HierarchyBlockedRole = {
-  id: string;
-  name: string;
-  color: number;
-  position: number;
-  memberCount: number;
-  reasons: HierarchyReason[];
-  /** Ses détenteurs sont hors d'atteinte des sanctions de Kotbo. */
-  blocksSanctions: boolean;
-};
-
-export type RoleHierarchyReport = {
-  bot: { roleId: string; roleName: string; position: number } | null;
-  missing: { manageRoles: boolean; ban: boolean; kick: boolean; timeout: boolean };
-  blocked: HierarchyBlockedRole[];
-  /** Membres en cache dont le rôle le plus haut est au moins au niveau de Kotbo (propriétaire inclus). */
-  unsanctionableMembers: number;
-  membersComplete: boolean;
-};
-

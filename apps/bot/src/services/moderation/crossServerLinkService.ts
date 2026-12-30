@@ -1,7 +1,5 @@
-import type { Client } from 'discord.js';
 import { LinkedAccountStatus, LinkedAccountType } from '@prisma/client';
 import prisma from '../../utils/db.js';
-import { cache } from '../../utils/cache.js';
 import { logger } from '../../utils/logger.js';
 import { getSharingSiblingGuildIds } from './crossServerSanctionService.js';
 import type { DcSignal } from './dc/types.js';
@@ -11,12 +9,9 @@ import * as m from '../../lib/paraglide/messages.js';
 /**
  * Liens de double comptes déjà posés sur d'AUTRES serveurs.
  *
- * Deux usages :
- *  - Détection : si le staff d'un autre serveur a déjà lié ce membre à un autre
- *    compte, c'est une preuve forte. Plus le nombre de serveurs ayant posé le
- *    même lien est élevé, plus le score monte (voir `crossServerLinkScore`).
- *  - Fiche membre : on suggère au modérateur de reproduire ici un lien qui
- *    existe déjà ailleurs, sans l'appliquer automatiquement.
+ * Si le staff d'un autre serveur a déjà lié ce membre à un autre compte, c'est
+ * une preuve forte. Plus le nombre de serveurs ayant posé le même lien est
+ * élevé, plus le score monte (voir `crossServerLinkScore`).
  *
  * Confidentialité : exactement les mêmes règles que le casier cross-serveur
  * (`getSharingSiblingGuildIds`) - même instance white-label, partage réciproque.
@@ -24,10 +19,8 @@ import * as m from '../../lib/paraglide/messages.js';
  * du serveur, le type de lien, son statut et sa date.
  */
 
-const CACHE_TTL_SECONDS = 90;
 const MAX_LINK_ROWS = 400;
 const MAX_SUGGESTIONS = 12;
-const MAX_GUILDS_PER_SUGGESTION = 8;
 const MAX_REASON_LENGTH = 200;
 
 /** Plafond du bonus de score apporté par les liens distants. */
@@ -44,36 +37,6 @@ export type CrossServerLinkGuild = {
   reason: string | null;
   linkedAt: string;
 };
-
-export type CrossServerLinkSuggestion = {
-  /** L'autre compte du lien (le "partenaire"). */
-  userId: string;
-  userTag: string | null;
-  avatarUrl: string | null;
-  /** Le partenaire est-il connu sur le serveur courant (profil existant, non parti) ? */
-  presentOnGuild: boolean;
-  /** Le lien existe-t-il déjà ici ? Si oui, il n'y a rien à suggérer au staff. */
-  alreadyLinkedHere: boolean;
-  /** Nombre de serveurs distincts portant ce lien. */
-  serverCount: number;
-  /** Parmi eux, combien l'ont posé à la main (décision humaine, plus probante). */
-  manualCount: number;
-  guilds: CrossServerLinkGuild[];
-  /** Bonus de score de détection apporté par ce lien (0-85). */
-  score: number;
-};
-
-export type CrossServerLinkSummary = {
-  /** true si le serveur courant participe au partage cross-serveur. */
-  enabled: boolean;
-  /** Nombre de serveurs distincts, tous partenaires confondus. */
-  serverCount: number;
-  suggestions: CrossServerLinkSuggestion[];
-};
-
-function disabledSummary(): CrossServerLinkSummary {
-  return { enabled: false, serverCount: 0, suggestions: [] };
-}
 
 /**
  * Poids d'un serveur dans le score, selon la nature du lien qu'il porte.
@@ -104,10 +67,6 @@ export function crossServerLinkScore(links: { type: LinkedAccountType; status: L
   const raw = FIRST_GUILD_WEIGHT * weights[0]
     + EXTRA_GUILD_WEIGHT * weights.slice(1).reduce((sum, w) => sum + w, 0);
   return Math.min(CROSS_SERVER_LINK_SCORE_CAP, Math.round(raw));
-}
-
-function buildCacheKey(guildId: string, userId: string): string {
-  return `xlink:${guildId}:${userId}`;
 }
 
 function truncateReason(reason: string | null): string | null {
@@ -210,98 +169,4 @@ export async function computeCrossServerLinkSignals(guildId: string, userId: str
   // Les partenaires les plus corroborés d'abord : c'est ce que le staff doit voir.
   signals.sort((a, b) => b.score - a.score);
   return signals.slice(0, MAX_SUGGESTIONS);
-}
-
-/**
- * Résumé affiché dans la fiche membre : « ce compte est déjà lié à X ailleurs ».
- * Mémoïsé (cache L1 + L2) comme le casier cross-serveur.
- */
-export async function getCrossServerLinkSummary(
-  client: Client,
-  guildId: string,
-  userId: string,
-): Promise<CrossServerLinkSummary> {
-  if (!/^\d{15,25}$/.test(userId)) return disabledSummary();
-
-  const cacheKey = buildCacheKey(guildId, userId);
-  const cached = await cache.get<CrossServerLinkSummary>(cacheKey).catch(() => null);
-  if (cached) return cached;
-
-  try {
-    const summary = await computeLinkSummary(client, guildId, userId);
-    await cache.set(cacheKey, summary, CACHE_TTL_SECONDS).catch(() => {});
-    return summary;
-  } catch (err) {
-    logger.error('CrossServerLinks', `Erreur calcul du résumé pour ${userId} sur ${guildId}: ${String(err)}`);
-    return disabledSummary();
-  }
-}
-
-async function computeLinkSummary(
-  client: Client,
-  guildId: string,
-  userId: string,
-): Promise<CrossServerLinkSummary> {
-  const byPartner = await fetchPartnerLinks(guildId, userId);
-  if (byPartner === null) return disabledSummary();
-  if (byPartner.size === 0) return { ...disabledSummary(), enabled: true };
-
-  const partnerIds = [...byPartner.keys()];
-
-  // Un seul aller-retour pour les profils locaux et pour les liens déjà posés ici.
-  const [profiles, localLinks] = await Promise.all([
-    prisma.memberProfile.findMany({
-      where: { guildId, userId: { in: partnerIds } },
-      select: { userId: true, userTag: true, username: true, displayName: true, avatarUrl: true, guildLeftAt: true },
-    }).catch(() => []),
-    prisma.linkedAccount.findMany({
-      where: {
-        guildId,
-        OR: [
-          { user1Id: userId, user2Id: { in: partnerIds } },
-          { user2Id: userId, user1Id: { in: partnerIds } },
-        ],
-      },
-      select: { user1Id: true, user2Id: true },
-    }).catch(() => []),
-  ]);
-
-  const profileById = new Map(profiles.map((p) => [p.userId, p]));
-  const linkedHere = new Set(localLinks.map((l) => (l.user1Id === userId ? l.user2Id : l.user1Id)));
-
-  const resolveGuildName = (id: string): string => client.guilds.cache.get(id)?.name ?? 'Serveur inconnu';
-
-  const allGuilds = new Set<string>();
-  const suggestions: CrossServerLinkSuggestion[] = [];
-
-  for (const [partnerId, guilds] of byPartner) {
-    const score = crossServerLinkScore(guilds);
-    if (score <= 0) continue;
-
-    for (const g of guilds) allGuilds.add(g.guildId);
-
-    const profile = profileById.get(partnerId);
-    suggestions.push({
-      userId: partnerId,
-      userTag: profile?.displayName ?? profile?.userTag ?? profile?.username ?? null,
-      avatarUrl: profile?.avatarUrl ?? null,
-      presentOnGuild: !!profile && !profile.guildLeftAt,
-      alreadyLinkedHere: linkedHere.has(partnerId),
-      serverCount: new Set(guilds.map((g) => g.guildId)).size,
-      manualCount: guilds.filter((g) => g.type === LinkedAccountType.MANUAL).length,
-      guilds: guilds
-        .slice(0, MAX_GUILDS_PER_SUGGESTION)
-        .map((g) => ({ ...g, guildName: resolveGuildName(g.guildId) })),
-      score,
-    });
-  }
-
-  // À traiter en premier : ce qui n'est pas encore lié ici, puis le plus corroboré.
-  suggestions.sort((a, b) => Number(a.alreadyLinkedHere) - Number(b.alreadyLinkedHere) || b.score - a.score);
-
-  return {
-    enabled: true,
-    serverCount: allGuilds.size,
-    suggestions: suggestions.slice(0, MAX_SUGGESTIONS),
-  };
 }

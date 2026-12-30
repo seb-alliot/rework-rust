@@ -7,7 +7,8 @@ use runique::{
 };
 
 use super::member_profile::MEMBERS;
-use base_discord::{DiscordError, server_content::server};
+use base_cache::discord_people::{shown_account, shown_member};
+use base_discord::DiscordError;
 use base_discord_people::identities::{account_banner, member_banner};
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
@@ -44,8 +45,8 @@ pub async fn read(
         .into_tuple::<Option<String>>()
         .one(db);
     let (account, present, kept) = tokio::join!(
-        in_time(server::ask_user(&user_id)),
-        in_time(server::ask_member(guild_id, &user_id)),
+        in_time(shown_account(&engine, &user_id)),
+        in_time(shown_member(&engine, guild_id, &user_id)),
         kept,
     );
     let banner = present

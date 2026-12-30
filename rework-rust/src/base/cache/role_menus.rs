@@ -1,33 +1,39 @@
 //! What Discord says of the menus of roles, kept for a moment: the page asks
 //! about every menu each time it opens.
-use std::{
-    collections::HashMap,
-    sync::{Arc, LazyLock},
-    time::Duration,
-};
+use std::{collections::HashMap, sync::LazyLock, time::Duration};
 
-use crate::discord_refusals;
+use runique::prelude::AEngine;
+
+use crate::{discord_refusals, from_discord::FromDiscord};
 use base_discord::{
     DiscordError,
-    requests::{
-        messages,
-        recent::{Recent, STALE_TTL},
-    },
+    requests::{messages, recent::Recent},
     server_content::server,
 };
 
 const KEPT: Duration = Duration::from_secs(30);
 
-static SIZES: LazyLock<Recent<HashMap<String, i64>>> =
-    LazyLock::new(|| Recent::new(KEPT, STALE_TTL));
+/// Discord answers this one rarely: three times, then once every forty seconds.
+const SIZES: FromDiscord = FromDiscord {
+    fresh: Duration::from_secs(45),
+    shown: Duration::from_secs(600),
+};
 
 static MESSAGES: LazyLock<Recent<bool>> = LazyLock::new(|| Recent::new(KEPT, KEPT));
 
-/// How many members have each role of the server.
-pub async fn role_sizes(guild_id: &str) -> Result<Arc<HashMap<String, i64>>, DiscordError> {
-    SIZES
-        .get(guild_id, false, server::ask_role_sizes(guild_id))
-        .await
+/// How many members have each role of the server. The writes of the dashboard don't
+/// empty it: there would be too many questions.
+pub async fn role_sizes(
+    engine: &AEngine,
+    guild_id: &str,
+) -> Result<HashMap<String, i64>, DiscordError> {
+    let key = format!("discord-role-sizes:{guild_id}");
+    let guild_id = guild_id.to_owned();
+    let ask = move || {
+        let guild_id = guild_id.clone();
+        async move { server::ask_role_sizes(&guild_id).await }
+    };
+    SIZES.read(engine, key, ask).await
 }
 
 /// Whether the message of a menu is still on Discord; `None` when Discord

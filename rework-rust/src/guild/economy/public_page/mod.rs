@@ -90,7 +90,7 @@ pub async fn game(engine: &AEngine, guild_id: &str) -> Result<String, Failure> {
 
     let clans = async {
         if clans_enabled {
-            Clans::read(db, guild_id, data_id).await
+            Clans::read(engine, guild_id, data_id).await
         } else {
             Ok(Clans::default())
         }

@@ -1,6 +1,7 @@
 //! The clans the page shows, and the name of who nobody knows.
 use runique::{prelude::*, translation::tf};
 
+use base_cache::role_menus::role_sizes;
 use base_discord::server_content::server::{self, Server};
 use entities_community_life::clan;
 
@@ -20,11 +21,11 @@ pub struct Clans {
 }
 
 impl Clans {
-    pub async fn read(db: &ADb, guild_id: &str, data_id: &str) -> Result<Self, DbErr> {
+    pub async fn read(engine: &AEngine, guild_id: &str, data_id: &str) -> Result<Self, DbErr> {
         let (all, server, sizes) = tokio::join!(
-            search!(clan::Entity => GuildId eq data_id, asc Name).all(db),
+            search!(clan::Entity => GuildId eq data_id, asc Name).all(&engine.db),
             server::server(guild_id),
-            server::ask_role_sizes(guild_id),
+            role_sizes(engine, guild_id),
         );
         let sizes = sizes.unwrap_or_else(|error| {
             tracing::warn!(%error, guild_id, "effectif des clans illisible sur Discord");

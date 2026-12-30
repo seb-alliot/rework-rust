@@ -7,33 +7,6 @@ export function formatChannelName(guild: { channels: { cache: Map<string, { id: 
   return channel?.name ? `#${channel.name}` : `Salon ${channelId}`;
 }
 
-/**
- * Mentions Discord resolues en texte lisible, sans balise ni entite HTML.
- *
- * Les journaux et les messages archives repartent vers le dashboard tels
- * quels : c'est lui qui echappe et qui pose les liens. Toute mise en forme
- * appliquee ici ressortirait telle quelle a l'ecran, echappee une seconde
- * fois par le rendu.
- */
-export function renderMentionsAsText(guild: Guild | null, content: string): string {
-  if (!content) return content;
-
-  return content
-    .replace(/<@!?(\d+)>/g, (_match, id: string) => {
-      const member = guild?.members.cache.get(id);
-      return `@${member ? member.displayName || member.user.username : id}`;
-    })
-    .replace(/<#(\d+)>/g, (_match, id: string) => {
-      const channel = guild?.channels.cache.get(id);
-      return `#${channel?.name || id}`;
-    })
-    .replace(/<@&(\d+)>/g, (_match, id: string) => {
-      const role = guild?.roles.cache.get(id);
-      return `@${role?.name || id}`;
-    });
-}
-
-
 export function escapeHtml(text: string): string {
   if (!text) return '';
   return text

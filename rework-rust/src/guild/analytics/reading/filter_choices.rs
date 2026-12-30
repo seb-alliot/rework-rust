@@ -79,7 +79,7 @@ pub async fn read(
             .limit(MOST_TAGS)
             .into_tuple::<(String, i64)>()
             .all(db);
-        let (sizes, tags) = tokio::join!(role_sizes(guild_id), tags);
+        let (sizes, tags) = tokio::join!(role_sizes(&engine, guild_id), tags);
         let tags: Vec<_> = tags?
             .into_iter()
             .map(|(tag, members)| TagToChoose { tag, members })

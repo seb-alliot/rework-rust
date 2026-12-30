@@ -14,10 +14,6 @@ use base_web::{
 };
 use base_writing::format::is_discord_id;
 
-/// Reads a member may make on a server, per minute: a page asks for about
-/// fifteen, and many of them ask Discord.
-static READS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(300, 60));
-
 /// Writes a member may make on a server, per minute.
 static WRITES: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(60, 60));
 
@@ -76,12 +72,8 @@ async fn enter<S: Send + Sync>(
     let Some(guild_id) = path.ok().and_then(|Path(path)| path.guild_id) else {
         return Err(closed().into_response());
     };
-    // Before any question to the database or to Discord.
     let is_read = matches!(parts.method, Method::GET | Method::HEAD);
     let key = format!("{}:{guild_id}", session.user_id);
-    if is_read && !READS.is_allowed(&key) {
-        return Err(too_many().into_response());
-    }
     let Some(engine) = parts.extensions.get::<AEngine>().cloned() else {
         return Err(StatusCode::INTERNAL_SERVER_ERROR.into_response());
     };
@@ -129,12 +121,6 @@ fn closed() -> Failure {
     Failure::refused(StatusCode::FORBIDDEN, &t("api.forbidden_server"))
 }
 
-/// Too many reads: the member's pages ask again in a minute.
-fn too_many() -> Failure {
-    let why = t("api.too_many_requests_minute");
-    Failure::refused(StatusCode::TOO_MANY_REQUESTS, &why)
-}
-
 impl InGuild {
     /// The same person on another server, for a page that reads both. They go
     /// through the whole gate again, as if they had asked for it there:
@@ -154,9 +140,6 @@ impl InGuild {
             return Err(closed());
         }
         let key = format!("{}:{guild_id}", session.user_id);
-        if !READS.is_allowed(&key) {
-            return Err(too_many());
-        }
         let admitted = admitted(&engine.db, session, guild_id.to_string(), &key);
         admitted.await.map(|(member, _)| member)
     }

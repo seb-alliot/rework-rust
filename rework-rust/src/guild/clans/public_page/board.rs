@@ -10,9 +10,11 @@ use super::{
     scores,
 };
 use crate::bets::standings::{Bonuses, Standing, laureates};
-use base_cache::shared_with_bot::{keep_text, kept_text};
+use base_cache::{
+    role_menus::role_sizes,
+    shared_with_bot::{keep_text, kept_text},
+};
 use base_database::data_server::data_server;
-use base_discord::server_content::server;
 use base_web::response::{Failure, written};
 use base_writing::format::iso_date;
 use entities_community_life::{
@@ -166,13 +168,11 @@ async fn people_of(
     People::read(db, guild_id, user_ids).await
 }
 
-async fn sizes_of_roles(guild_id: &str) -> HashMap<String, i64> {
-    server::ask_role_sizes(guild_id)
-        .await
-        .unwrap_or_else(|error| {
-            tracing::warn!(%error, guild_id, "effectif des clans illisible sur Discord");
-            HashMap::new()
-        })
+async fn sizes_of_roles(engine: &AEngine, guild_id: &str) -> HashMap<String, i64> {
+    role_sizes(engine, guild_id).await.unwrap_or_else(|error| {
+        tracing::warn!(%error, guild_id, "effectif des clans illisible sur Discord");
+        HashMap::new()
+    })
 }
 
 async fn debts_shown(
@@ -230,7 +230,7 @@ pub async fn board(engine: &AEngine, guild_id: &str) -> Result<String, Failure> 
     )?;
     let named = (&clans, brought.as_slice());
     let people = people_of(db, guild_id, named, &events, &betting, debts.as_ref()).await?;
-    let (server, sizes) = tokio::join!(shown_server(guild_id), sizes_of_roles(guild_id));
+    let (server, sizes) = tokio::join!(shown_server(guild_id), sizes_of_roles(engine, guild_id));
     let debts = match &debts {
         Some(debts) => Some(debts::shown(guild_id, debts, &clans, &people).await),
         None => None,

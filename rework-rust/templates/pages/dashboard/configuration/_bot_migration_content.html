@@ -5,11 +5,24 @@
 <div id="bot-migration"
      data-page-part
      hx-target="this"
-     hx-swap="outerHTML show:none">
+     hx-swap="outerHTML show:none"
+     {% if migration.awaits %}hx-get="{{ migration.address }}" hx-trigger="load"{% endif %}>
     {% <page_header title={text.mig_title} description={text.mig_desc}> %}
     <a class="btn btn-secondary btn-sm" href="{{ migration.address }}" hx-get="{{ migration.address }}">{{ <icon name="refresh-cw" size={15} /> }}{{ text.common_refresh }}</a>
     {% </page_header> %}
-    {% if not plan %}
+    {% if migration.awaits %}
+        {# Holds the place of what is found until the bot has looked at the server. #}
+        <div class="mg-page" role="status" aria-label="{{ text.common_loading }}">
+            {% <section_card title={text.mig_bots_title} description={text.mig_bots_desc}> %}
+            <div class="mg-awaited">{{ <skeleton shape="block" /> }}{{ <skeleton shape="block" /> }}</div>
+            {% </section_card> %}
+            {% <section_card title={text.mig_found_title} description={text.mig_found_desc}> %}
+            <div class="mg-awaited">
+                {{ <skeleton shape="block" /> }}{{ <skeleton shape="block" /> }}{{ <skeleton shape="block" /> }}
+            </div>
+            {% </section_card> %}
+        </div>
+    {% elif not plan %}
         {% <section_card> %}{% <empty_state
             title={text.mig_unavailable}
             description={text.mig_unavailable_desc}

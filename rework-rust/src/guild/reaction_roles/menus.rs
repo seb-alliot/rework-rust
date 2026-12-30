@@ -19,7 +19,11 @@ use guild_core::{access::InGuild, features::sections::Sections};
 
 /// How many members hold each role of the menus; a role gone from the server
 /// is left out.
-async fn holders<'a>(server: &'a Server, menus: &[Model]) -> BTreeMap<&'a str, i64> {
+async fn holders<'a>(
+    engine: &AEngine,
+    server: &'a Server,
+    menus: &[Model],
+) -> BTreeMap<&'a str, i64> {
     let role_ids: HashSet<&str> = menus
         .iter()
         .filter_map(|menu| menu.options.as_array())
@@ -29,7 +33,7 @@ async fn holders<'a>(server: &'a Server, menus: &[Model]) -> BTreeMap<&'a str, i
     if role_ids.is_empty() {
         return BTreeMap::new();
     }
-    let sizes = match role_menus::role_sizes(server.id()).await {
+    let sizes = match role_menus::role_sizes(engine, server.id()).await {
         Ok(sizes) => sizes,
         Err(error) => {
             tracing::warn!(%error, guild_id = server.id(), "membres par rôle illisibles");
@@ -105,7 +109,7 @@ pub async fn read(
     let menus = menus?;
     let asked = asked.ok();
     let (holders, statuses) = match asked.as_deref().and_then(Option::as_ref) {
-        Some(server) => tokio::join!(holders(server, &menus), statuses(server, &menus)),
+        Some(server) => tokio::join!(holders(&engine, server, &menus), statuses(server, &menus)),
         None => (BTreeMap::new(), BTreeMap::new()),
     };
     let menus: Vec<Value> = menus.iter().map(whole_row).collect();

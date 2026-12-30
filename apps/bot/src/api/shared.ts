@@ -7,7 +7,6 @@
  * inchanges.
  */
 export * from './shared/core.js';
-export * from './shared/memberCase.js';
 export * from './shared/guildState.js';
 export * from './shared/sharding.js';
 export * from './shared/markdown.js';

@@ -1,7 +1,7 @@
 //! A member and their account, as Discord describes them.
-use runique::prelude::{DateTime, Deserialize, Utc};
+use runique::prelude::{DateTime, Deserialize, Serialize, Utc};
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 pub struct Member {
     pub nick: Option<String>,
     /// The hash of the picture chosen for this server, when there is one.
@@ -24,7 +24,7 @@ pub struct Member {
 }
 
 /// A Discord account.
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 pub struct User {
     pub id: String,
     #[serde(default)]
@@ -51,7 +51,7 @@ pub struct User {
 }
 
 /// The server whose tag an account shows next to its name.
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 struct PrimaryGuild {
     identity_guild_id: Option<String>,
     identity_enabled: Option<bool>,

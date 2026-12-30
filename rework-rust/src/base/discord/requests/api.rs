@@ -12,7 +12,7 @@ use runique::{
     tokio::time::sleep,
 };
 
-use super::{addresses, attached_files::Form};
+use super::{addresses, attached_files::Form, pace};
 use crate::{DiscordError, Refusal};
 use base_settings::SETTINGS;
 use base_writing::sent_values::cut_text;
@@ -25,22 +25,28 @@ const LONGEST_REASON: usize = 512;
 /// Files take longer to send than a question.
 const LONGEST_UPLOAD: Duration = Duration::from_secs(60);
 
+const SHORTEST_WAIT: Duration = Duration::from_millis(500);
+
 /// How long Discord may make us wait, and how many times.
 struct Patience {
     retries: u32,
-    longest: f64,
+    longest: Duration,
+    /// Tries again even when Discord asks to wait longer.
+    insists: bool,
 }
 
 /// Someone waits for the answer.
 const READING: Patience = Patience {
     retries: 2,
-    longest: 3.0,
+    longest: Duration::from_secs(3),
+    insists: false,
 };
 
 /// Giving up would leave a server half changed.
 const CHANGING: Patience = Patience {
     retries: 5,
-    longest: 60.0,
+    longest: Duration::from_secs(60),
+    insists: true,
 };
 
 pub static HTTP: LazyLock<Client> = LazyLock::new(|| {
@@ -78,9 +84,13 @@ pub async fn get<T: DeserializeOwned>(path: &str, authorization: &str) -> Result
     read(send(request, Some(authorization), READING).await?).await
 }
 
-/// What Discord tells the bot at `path`.
+/// What Discord tells the bot at `path`, asked at the pace Discord sets.
 pub async fn as_bot<T: DeserializeOwned>(path: &str) -> Result<T, DiscordError> {
-    get(path, &BOT_AUTHORIZATION).await
+    pace::wait_turn(path, READING.longest).await?;
+    let request = asked(Method::GET, path)?;
+    let response = send(request, as_the_bot(), READING).await?;
+    pace::learn(path, &response);
+    read(response).await
 }
 
 /// Changes something on Discord as the bot. The server's own journal keeps the
@@ -267,17 +277,13 @@ async fn send(
         if response.status() != StatusCode::TOO_MANY_REQUESTS || retries == patience.retries {
             return Ok(response);
         }
+        let wait = pace::seconds(response.headers(), RETRY_AFTER.as_str());
+        let wait = wait.unwrap_or(Duration::from_secs(1));
+        // Asked again before then, Discord would refuse again.
+        if wait > patience.longest && !patience.insists {
+            return Ok(response);
+        }
         retries += 1;
-        let seconds = response
-            .headers()
-            .get(RETRY_AFTER)
-            .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.parse::<f64>().ok())
-            .filter(|seconds| seconds.is_finite())
-            .unwrap_or(1.0);
-        sleep(Duration::from_secs_f64(
-            seconds.clamp(0.5, patience.longest),
-        ))
-        .await;
+        sleep(wait.clamp(SHORTEST_WAIT, patience.longest)).await;
     }
 }

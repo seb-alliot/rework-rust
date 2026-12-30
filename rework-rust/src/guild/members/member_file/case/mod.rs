@@ -20,7 +20,10 @@ use runique::{
 use self::profile::{Known, Profile, ServerTag, ShownRole};
 use super::{banner::in_time, member_profile::MEMBERS};
 use crate::member_file::member_profile::linked_accounts;
-use base_cache::member_directory;
+use base_cache::{
+    discord_people::{shown_account, shown_member},
+    member_directory,
+};
 use base_discord::server_content::server;
 use base_web::response::Failure;
 use entities_sanctions::{sanction, sanction_report as report};
@@ -108,15 +111,15 @@ async fn file(
     let accounts = linked_accounts::of_member_or_alone(db, data_id, user_id).await;
     let from_discord = async {
         if is_banner_later {
-            let present = in_time(server::ask_member(guild_id, user_id)).await;
+            let present = in_time(shown_member(engine, guild_id, user_id)).await;
             let account = match present {
                 Some(_) => None,
-                None => in_time(server::ask_user(user_id)).await,
+                None => in_time(shown_account(engine, user_id)).await,
             };
             return Ok((present, account));
         }
-        let present = in_time(server::ask_member(guild_id, user_id));
-        let account = in_time(server::ask_user(user_id));
+        let present = in_time(shown_member(engine, guild_id, user_id));
+        let account = in_time(shown_account(engine, user_id));
         Ok::<_, DbErr>(tokio::join!(present, account))
     };
     let sanctions = search!(sanction::Entity =>

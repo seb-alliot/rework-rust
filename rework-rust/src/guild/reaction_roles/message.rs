@@ -45,7 +45,7 @@ pub(super) async fn publish(engine: &AEngine, menu: Model) -> Model {
 async fn written(engine: &AEngine, menu: &Model) -> Result<Option<String>, Failure> {
     let lang = language::spoken_on(&engine.db, &menu.guild_id).await;
     let sizes = if menu.show_counts {
-        members_by_role(&menu.guild_id).await
+        members_by_role(engine, &menu.guild_id).await
     } else {
         HashMap::new()
     };
@@ -67,8 +67,11 @@ async fn written(engine: &AEngine, menu: &Model) -> Result<Option<String>, Failu
 
 /// How many members have each role of the server. Without an answer, the buttons are
 /// published without numbers.
-async fn members_by_role(guild_id: &str) -> HashMap<String, i64> {
-    let (server, sizes) = tokio::join!(server::server(guild_id), role_menus::role_sizes(guild_id));
+async fn members_by_role(engine: &AEngine, guild_id: &str) -> HashMap<String, i64> {
+    let (server, sizes) = tokio::join!(
+        server::server(guild_id),
+        role_menus::role_sizes(engine, guild_id)
+    );
     let (server, sizes) = match (server, sizes) {
         (Ok(server), Ok(sizes)) => (server, sizes),
         (Err(error), _) | (_, Err(error)) => {

@@ -7,6 +7,7 @@ pub mod changes;
 mod kind;
 pub mod messages;
 pub mod oauth;
+pub mod pace;
 pub mod recent;
 pub mod shared_webhook;
 pub mod webhooks;

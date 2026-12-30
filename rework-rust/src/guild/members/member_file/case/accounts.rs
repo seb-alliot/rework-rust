@@ -10,7 +10,8 @@ use runique::{
 };
 
 use super::About;
-use base_discord::requests::oauth;
+use base_cache::discord_refusals;
+use base_discord::{DiscordError, requests::oauth};
 use base_writing::format::{IsoDate, is_discord_id};
 use entities_protection::security_verification as verification;
 use entities_sanctions::linked_account::{Column, Entity, Model};
@@ -150,9 +151,17 @@ pub(super) async fn connections(reader: &InGuild, user_id: &str) -> (Vec<Value>,
     let Some(token) = reader.session.access_token() else {
         return nothing("api.connections_need_sign_in");
     };
+    // A refused token isn't sent again at each page.
+    let asked = format!("/users/@me/connections {user_id}");
+    if discord_refusals::is_known(&asked) {
+        return nothing("api.connections_unread");
+    }
     let linked = match oauth::own_connections(&token).await {
         Ok(linked) => linked,
         Err(error) => {
+            if let DiscordError::Refused(_) = error {
+                discord_refusals::remember(asked);
+            }
             tracing::warn!(%error, "connexions du compte non lues");
             return nothing("api.connections_unread");
         }

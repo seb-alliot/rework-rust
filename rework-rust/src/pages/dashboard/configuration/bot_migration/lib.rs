@@ -46,6 +46,8 @@ const PATH: &str = "/migration";
 struct MigrationPage {
     address: String,
     setup: String,
+    /// The page opens before the server is read: it asks for its own content behind.
+    awaits: bool,
     /// The server couldn't be read: the page says the scan is unavailable.
     plan: Option<ShownPlan>,
     proposals: TickedProposals,
@@ -128,19 +130,19 @@ pub async fn read_plan(engine: &AEngine, visit: &Visit) -> Option<Plan> {
     }
 }
 
-/// The page, or its part for htmx.
+/// The page, which waits for what is found on the server, or its part for htmx, with it.
 async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response, Failure> {
     let id = visit.guild_id();
     let is_part = is_from_htmx(&request.headers);
-    let (plan, shell) = tokio::join!(read_plan(engine, visit), async {
-        if is_part {
-            return Ok(None);
-        }
-        page_frame::load(engine, &visit.member, PATH).await
-    });
+    let plan = if is_part {
+        read_plan(engine, visit).await
+    } else {
+        None
+    };
     let page = MigrationPage {
         address: link_to(id, PATH),
         setup: link_to(id, "/setup"),
+        awaits: !is_part,
         plan: plan.map(shown_plan),
         proposals: request.form::<TickedProposals>(TickedProposals::NAME),
         export: request.form::<BotExport>(BotExport::NAME),
@@ -149,7 +151,7 @@ async fn show(engine: &AEngine, visit: &Visit, request: Page) -> Result<Response
     if is_part {
         return Ok(render_page(request, PART, None, "migration", &page));
     }
-    let Some((shell, _)) = shell? else {
+    let Some((shell, _)) = page_frame::load(engine, &visit.member, PATH).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     Ok(render_page(

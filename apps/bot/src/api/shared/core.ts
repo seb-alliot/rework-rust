@@ -12,7 +12,6 @@ import { upsertRetryingRace } from '../../utils/upsertRetry.js';
 import { cache } from '../../utils/cache.js';
 import { isDomainOnlyElsewhere, isOutOfDomainScope } from '../../services/system/customDomain.js';
 import { logger } from '../../utils/logger.js';
-import { fetchExternal } from '../../utils/http.js';
 import { guildNameCache } from '../../services/core/serverTagService.js';
 
 // Contrat partage avec le dashboard : la definition vit dans @kotbo/contracts,
@@ -24,17 +23,6 @@ export type {
   DashboardRole,
   SanctionItem,
   SanctionReportItem,
-  MemberCaseQuickAction,
-  MemberCaseLogEntry,
-  MemberCaseChannelMessage,
-  MemberCaseChannelSummary,
-  MemberCaseInviteInfo,
-  MemberCaseProfile,
-  LinkedAccountItem,
-  MemberCaseInteractionNode,
-  MemberCaseInteractionEdge,
-  MemberCaseInteractionGraph,
-  MemberCaseResponse,
 } from '@kotbo/contracts';
 import type {
   DashboardSanctionType,
@@ -42,16 +30,6 @@ import type {
   DashboardRole,
   SanctionItem,
   SanctionReportItem,
-  
-  
-  
-  MemberCaseInviteInfo,
-  
-  
-  
-  
-  
-  
 } from '@kotbo/contracts';
 export { COLORS, successEmbed } from '../../utils/embeds.js';
 
@@ -1384,97 +1362,6 @@ export function parseCaseField(details: string, label: string): string | null {
   const match = details.match(new RegExp(`${safeLabel}:\\s*([^\\n|]+)`, 'i'));
   const value = match?.[1]?.trim();
   return value && value.length > 0 ? value : null;
-}
-
-export function parseInviteFromDetails(details: string): MemberCaseInviteInfo | null {
-  const inviteCode = parseCaseField(details, 'Invite utilisée') ?? parseCaseField(details, "Invite d'arrivée");
-  const inviter = parseCaseField(details, "Créateur de l'invite");
-  const inviterId = parseCaseField(details, 'ID créateur');
-
-  if (!inviteCode && !inviter && !inviterId) return null;
-
-  const inviterMentionMatch = inviter?.match(/<@!?([0-9]+)>/);
-  const normalizedInviter = inviter?.replace(/\s*\(<@!?[0-9]+>\)\s*$/, '').trim() || null;
-
-  return {
-    code: inviteCode,
-    inviterId: inviterId ?? inviterMentionMatch?.[1] ?? null,
-    inviterTag: normalizedInviter,
-    inviterAvatarUrl: null,
-    joinedAt: null,
-  };
-}
-
-export function extractMessagePreview(details: string): string | null {
-  const content = parseCaseField(details, 'Contenu');
-  if (!content) return null;
-  return content === '_vide_' ? '' : content;
-}
-
-export function mapGuildRolePermissions(role: { id: string; name: string; hexColor?: string; permissions?: { toArray: () => string[] } | string[] }, mention: string): DashboardRole {
-  const permissions = Array.isArray(role.permissions)
-    ? role.permissions
-    : typeof role.permissions?.toArray === 'function'
-      ? role.permissions.toArray()
-      : [];
-
-  return {
-    id: role.id,
-    name: role.name,
-    mention,
-    permissions,
-    color: role.hexColor,
-  };
-}
-
-export async function fetchMemberConnections(discordToken?: string | null): Promise<{ connections: Array<{ name: string; type: string; visible: boolean }>; note: string }> {
-  if (!discordToken) {
-    return {
-      connections: [],
-      note: 'Connexions indisponibles sans jeton OAuth.',
-    };
-  }
-
-  try {
-    const response = await fetchExternal('https://discord.com/api/users/@me/connections', {
-      headers: { Authorization: `Bearer ${discordToken}` },
-    });
-
-    if (!response.ok) {
-      return {
-        connections: [],
-        note: 'Connexions non exposées par le jeton OAuth actuel.',
-      };
-    }
-
-    const payload = await response.json() as Array<{ name?: string; type?: string; visibility?: number }>;
-    return {
-      connections: Array.isArray(payload)
-        ? payload.map((connection) => ({
-            name: connection.name ?? 'Inconnue',
-            type: connection.type ?? 'inconnue',
-            visible: connection.visibility === 1,
-          }))
-        : [],
-      note: 'Connexions récupérées via le scope OAuth connections.',
-    };
-  } catch {
-    return {
-      connections: [],
-      note: 'Impossible de récupérer les connexions depuis Discord.',
-    };
-  }
-}
-
-export function safeIsoDate(value: unknown, fallback: string | null = null): string | null {
-  if (!value) return fallback;
-  try {
-    const date = value instanceof Date ? value : new Date(typeof value === 'string' || typeof value === 'number' ? value : String(value));
-    if (isNaN(date.getTime())) return fallback;
-    return date.toISOString();
-  } catch {
-    return fallback;
-  }
 }
 
 export const getGuildName = (client: Client, guildId: string) =>

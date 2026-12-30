@@ -1,6 +1,7 @@
 /* `pages/dashboard/configuration/bot_migration.html`. */
 .mg-page { display: grid; gap: 1rem; }
 .mg-page :where(ul, ol, p, h4) { margin: 0; padding: 0; list-style: none; }
+.mg-awaited { display: grid; gap: 0.625rem; }
 .mg-quiet { color: var(--on-surface-variant); font-size: 0.875rem; }
 .mg-tile { min-width: 0; padding: 0.75rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-low) 40%, transparent); }
 

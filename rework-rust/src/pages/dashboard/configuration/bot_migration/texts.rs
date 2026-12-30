@@ -1,5 +1,6 @@
 //! The texts the templates read.
 pub const TEXTS: &[&str] = &[
+    "common_loading",
     "common_refresh",
     "mig_apply",
     "mig_apply_count",

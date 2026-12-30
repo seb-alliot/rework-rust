@@ -190,18 +190,6 @@ export async function rejectCandidature(
 }
 
 // ============================================================================
-// CANDIDATURE HISTORY
-// ============================================================================
-
-/** Get full candidature history for a Discord user across all statuses */
-export async function getCandidatureHistory(guildId: string, discordId: string) {
-  return prisma.recruitmentCandidature.findMany({
-    where: { guildId, discordId },
-    orderBy: { createdAt: 'desc' },
-  });
-}
-
-// ============================================================================
 // FIELD LABEL RESOLUTION
 // ============================================================================
 

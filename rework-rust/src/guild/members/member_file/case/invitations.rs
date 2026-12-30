@@ -5,8 +5,7 @@ use sea_query::{ExprTrait, Func};
 
 use super::{About, logs::Written};
 use crate::member_file::banner::in_time;
-use base_cache::member_directory;
-use base_discord::server_content::server;
+use base_cache::{discord_people::shown_account, member_directory};
 use base_discord_people::identities::{account_avatar, resized, usual_avatar};
 use base_writing::format::IsoDate;
 use entities_measures::{guild_invite as link, member_invite as arrival};
@@ -114,7 +113,7 @@ async fn inviter(
         let picture = picture.map(|picture| resized(picture, PICTURE));
         return Ok((Some(met.username.clone()), picture));
     }
-    if let Some(account) = in_time(server::ask_user(user_id)).await {
+    if let Some(account) = in_time(shown_account(about.engine, user_id)).await {
         let picture = account_avatar(&account, PICTURE);
         let picture = picture.unwrap_or_else(|| usual_avatar(user_id));
         return Ok((Some(account.tag()), Some(picture)));

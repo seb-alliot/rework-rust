@@ -6,7 +6,7 @@ use crate::{
     Asked, discord_server, enter_paid_analysis, kept_if, kept_or_read,
     reading::periods::{Range, ShownRange, day_of_key, days_between, each_day, key},
 };
-use base_discord::server_content::server;
+use base_cache::role_menus::role_sizes;
 use base_web::response::Failure;
 use entities_community_life::reaction_role_menu as menu;
 use entities_measures::reaction_role_daily_stat as stat;
@@ -108,7 +108,7 @@ pub async fn read(
                 .collect()
         };
         let ((server, answered), sizes) =
-            tokio::join!(discord_server(guild_id), server::ask_role_sizes(guild_id));
+            tokio::join!(discord_server(guild_id), role_sizes(&engine, guild_id));
         let server = (*server).as_ref();
         let sum = |read: fn(&DayOfClicks) -> i64| daily.iter().map(read).sum::<i64>();
         let (added, removed) = (sum(|day| day.added), sum(|day| day.removed));

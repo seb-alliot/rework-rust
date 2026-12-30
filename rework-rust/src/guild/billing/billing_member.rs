@@ -13,16 +13,11 @@ use base_discord::{
     server_content::server,
 };
 use base_web::{
-    limits::rate_limiter,
     request::{GuildInPath, is_from_dashboard},
     response::Failure,
 };
 use entities_servers::guild;
 use guild_core::access::InGuild;
-
-/// What a member may read of the billing of a server, per minute: every page asks for
-/// the alert.
-static READS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(300, 60));
 
 /// A member who may read the billing of the server.
 pub struct BillingMember {
@@ -47,10 +42,6 @@ impl BillingMember {
         guild_id: String,
     ) -> Result<Self, Failure> {
         let user_id = session.user_id.as_str();
-        if !READS.is_allowed(&format!("{user_id}:{guild_id}")) {
-            let status = StatusCode::TOO_MANY_REQUESTS;
-            return Err(refused(status, "api.too_many_requests_minute"));
-        }
         let (server, member) = tokio::try_join!(
             server::server(&guild_id),
             server::member(&guild_id, user_id)

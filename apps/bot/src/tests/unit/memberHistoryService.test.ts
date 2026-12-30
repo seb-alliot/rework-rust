@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import {
   recordMemberIdentityChange,
   compareAndRecordIdentityChanges,
-  getMemberIdentityHistory,
 } from '../../services/moderation/memberHistoryService.js';
 import prisma from '../../utils/db.js';
 
@@ -138,38 +137,4 @@ describe('memberHistoryService', () => {
       prisma.memberProfileHistory.findFirst = origFindFirst;
     }
   });
-
-  test('getMemberIdentityHistory formate correctement les dates en ISO', async () => {
-    const origFindMany = prisma.memberProfileHistory.findMany;
-    const now = new Date('2026-11-18T12:00:00.000Z');
-
-    // @ts-expect-error test mock
-    prisma.memberProfileHistory.findMany = async () => [
-      {
-        id: 'hist-1',
-        guildId: 'guild-1',
-        userId: 'user-1',
-        field: 'username',
-        oldValue: 'bob',
-        newValue: 'robert',
-        recordedAt: now,
-      },
-    ];
-
-    try {
-      const history = await getMemberIdentityHistory('guild-1', 'user-1');
-      expect(history).toEqual([
-        {
-          id: 'hist-1',
-          field: 'username',
-          oldValue: 'bob',
-          newValue: 'robert',
-          recordedAt: '2026-11-18T12:00:00.000Z',
-        },
-      ]);
-    } finally {
-      prisma.memberProfileHistory.findMany = origFindMany;
-    }
-  });
 });
-

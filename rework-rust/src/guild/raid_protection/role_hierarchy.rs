@@ -4,6 +4,7 @@
 use runique::{prelude::*, translation::t};
 
 use crate::{Doing, answer_of, enter};
+use base_cache::role_menus::role_sizes;
 use base_discord::{
     rights::{
         permissions::{BAN_MEMBERS, KICK_MEMBERS, MANAGE_ROLES, MODERATE_MEMBERS},
@@ -77,12 +78,12 @@ pub async fn read(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
 ) -> Result<Response, Failure> {
-    let hierarchy = of_server(&engine.db, &member).await?;
+    let hierarchy = of_server(&engine, &member).await?;
     Ok(answer_of("hierarchy", hierarchy))
 }
 
-pub async fn of_server(db: &ADb, member: &InGuild) -> Result<Hierarchy, Failure> {
-    enter(db, member, Doing::Reading).await?;
+pub async fn of_server(engine: &AEngine, member: &InGuild) -> Result<Hierarchy, Failure> {
+    enter(&engine.db, member, Doing::Reading).await?;
     let guild_id = member.guild_id.as_str();
     // As they are now: the roles are moved on Discord, then the page is read again.
     let (server, bot_id) = tokio::try_join!(server::ask_server(guild_id), server::bot_id())?;
@@ -93,7 +94,8 @@ pub async fn of_server(db: &ADb, member: &InGuild) -> Result<Hierarchy, Failure>
     let Some(bot) = server::ask_member(guild_id, &bot_id).await? else {
         return Ok(Hierarchy::unknown());
     };
-    let sizes = server::ask_role_sizes(guild_id).await?;
+    // Discord answers this one rarely: a count of a moment ago does.
+    let sizes = role_sizes(engine, guild_id).await?;
     let members = if server.member_count.unwrap_or_default() > MOST_MEMBERS {
         None
     } else {
