@@ -67,7 +67,7 @@
     </div>
 {% endblock content %}
 {% block modules %}
-    {% include "includes/import_map.html" %}
+    <script {% csp %} type="importmap">{{ import_map(pages="wrapped") }}</script>
 {% endblock modules %}
 {% block scripts %}
     <script {% csp %}

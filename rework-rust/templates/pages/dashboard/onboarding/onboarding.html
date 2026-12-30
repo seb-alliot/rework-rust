@@ -196,7 +196,8 @@
     <script {% csp %}
             type="module"
             src='{% static "components/onboarding/info_tip.js" %}'></script>
-    {# Before `shell.js`, which opens the first of them. #}
+    {# Before `shell.js`, which opens the first of them.
+       module scripts: pages/dashboard/onboarding/steps/ #}
     {% for file in onboarding.scripts %}
         <script {% csp %} type="module" src="{{ file | static }}"></script>
     {% endfor %}

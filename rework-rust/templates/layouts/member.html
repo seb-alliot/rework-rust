@@ -21,9 +21,8 @@
     {% block notices %}
     {% endblock notices %}
 {% endblock content %}
-{# The setup of a server and the Wrapped import many of them. #}
 {% block modules %}
-    {% include "includes/import_map.html" %}
+    <script {% csp %} type="importmap">{{ import_map(pages="member") }}</script>
 {% endblock modules %}
 {% block scripts %}
     {% block page_scripts %}

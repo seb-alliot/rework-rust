@@ -173,6 +173,7 @@ guild_welcome_experiments = { path = "src/guild/welcome_experiments" }
 guild_wellbeing = { path = "src/guild/wellbeing" }
 guild_workflows = { path = "src/guild/workflows" }
 health = { path = "src/health" }
+import_maps = { path = "src/pages/import_maps" }
 kotbo_updates = { path = "src/updates" }
 list_pins = { path = "src/pages/module_answers/list_pins" }
 member_notifications = { path = "src/notifications" }
@@ -390,6 +391,7 @@ guild_welcome_experiments.workspace = true
 guild_wellbeing.workspace = true
 guild_workflows.workspace = true
 health.workspace = true
+import_maps.workspace = true
 kotbo_updates.workspace = true
 member_notifications.workspace = true
 page_activity_log.workspace = true

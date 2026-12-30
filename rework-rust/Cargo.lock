@@ -4709,6 +4709,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6e44b0a4eaa4c82f441d50a963f2d5f05a787240aeee097597033e72accfd22f"
 
 [[package]]
+name = "import_maps"
+version = "0.1.0"
+dependencies = [
+ "runique",
+ "serde",
+]
+
+[[package]]
 name = "indexmap"
 version = "2.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8206,6 +8214,7 @@ dependencies = [
  "guild_wellbeing",
  "guild_workflows",
  "health",
+ "import_maps",
  "kotbo_updates",
  "member_notifications",
  "page_activity_log",

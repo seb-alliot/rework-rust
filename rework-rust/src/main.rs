@@ -46,6 +46,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // `<kotbo.…>` in the templates: the components Kotbo's projects share.
     app = app.with_tera(shared_ui::register);
+    // The modules the pages import, listed once.
+    app = app.with_tera(import_maps::register);
 
     // The forms Runique renders, with Kotbo's look.
     for (field, content) in form_fields::FIELDS {
