@@ -9,8 +9,8 @@ use super::{
     relayed_messages::SENT_FROM_SITE,
     visitors::{SentBody, Visit},
 };
-use base_cache::shared_with_bot::forget_key;
 use base_database::{data_server::data_server, db::create_or_change};
+use base_redis::shared_with_bot::forget_key;
 use base_web::{limits::rate_limiter, response::Failure};
 use base_writing::sent_values::cut_text;
 use entities_websites::site_ticket_link as link;

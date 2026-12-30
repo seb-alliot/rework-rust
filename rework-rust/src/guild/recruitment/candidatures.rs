@@ -3,7 +3,7 @@ use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
 use entities_questionnaires::recruitment_candidature as candidature;

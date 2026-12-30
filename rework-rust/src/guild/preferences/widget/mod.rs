@@ -9,8 +9,8 @@ use std::borrow::Cow;
 use runique::prelude::Serialize;
 use runique::{prelude::*, translation::t};
 
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_security::crypto::{hex, random_bytes};
 use base_web::response::Failure;
 use base_writing::format::IsoDate;

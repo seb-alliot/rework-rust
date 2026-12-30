@@ -13,10 +13,8 @@ doctest = false
 base_settings.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
-entities_servers.workspace = true
+entities_progression.workspace = true
 entities_support.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-redis.workspace = true
-reqwest.workspace = true

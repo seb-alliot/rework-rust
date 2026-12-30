@@ -9,7 +9,7 @@ use crate::{
     enter,
     ladder::{self, Tier},
 };
-use base_cache as cache;
+use base_database::ranked_settings;
 use base_discord::{
     rights::{
         permissions::MANAGE_ROLES,
@@ -98,7 +98,7 @@ async fn make_missing(engine: &AEngine, guild_id: &str, reason: &str) -> Result<
     }
 
     let data_id = data_server(db, guild_id).await;
-    let settings = cache::ranked::settings(db, &data_id).await?;
+    let settings = ranked_settings::settings(db, &data_id).await?;
     let tiers = ladder::in_force(settings.as_ref());
     let mut role_of: HashMap<String, String> =
         tied_roles(db, guild_id).await?.into_iter().collect();

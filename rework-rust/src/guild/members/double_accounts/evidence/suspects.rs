@@ -8,12 +8,12 @@ use runique::{
 
 use super::{Evidence, Place, Suspect, ages::said_age, evidence_of, signals::Signal};
 use crate::double_accounts::{Doing, MemberInPath, enter};
-use base_cache::member_directory;
 use base_discord::server_content::server::{self, Member};
 use base_discord_people::{
     identities::{avatar_of, once_each, resized},
     presence_status::PresenceStatus,
 };
+use base_redis::member_directory;
 use base_web::response::Failure;
 use base_writing::{format::IsoDate, sent_values::date_in};
 use entities_servers::member_profile::{Column, Entity};

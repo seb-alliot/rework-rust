@@ -15,9 +15,9 @@ use crate::{
     enter,
     organisation::poles::{PlaceInPole, ShownPole},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::server_content::server;
 use base_discord_people::identities::avatar_of;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_team::{

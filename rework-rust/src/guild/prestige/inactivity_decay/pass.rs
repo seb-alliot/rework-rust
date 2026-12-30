@@ -10,8 +10,8 @@ use crate::{
     ladder::Tier,
     tier_roles::{catch_up::pause_after, on_member::TierRoles},
 };
-use base_cache as cache;
 use base_database::db::now;
+use base_database::ranked_settings;
 use base_web::response::Failure;
 use entities_progression::{
     ranked_config,
@@ -44,7 +44,7 @@ pub async fn run(
         ..PassAnswer::default()
     };
     let data_id = data_server(db, &member.guild_id).await;
-    let settings = cache::ranked::settings(db, &data_id).await?;
+    let settings = ranked_settings::settings(db, &data_id).await?;
     let settings = settings.filter(|settings| settings.enabled && settings.decay_enabled);
     let Some(settings) = settings else {
         return Ok(Json(answer).into_response());

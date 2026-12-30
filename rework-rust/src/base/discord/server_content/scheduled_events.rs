@@ -1,4 +1,4 @@
-//! The events planned on a server, changed. `base_cache` reads them, for the
+//! The events planned on a server, changed. `base_redis` reads them, for the
 //! calendars.
 use reqwest::Method;
 use runique::prelude::{Deserialize, NaiveDateTime, Serialize};

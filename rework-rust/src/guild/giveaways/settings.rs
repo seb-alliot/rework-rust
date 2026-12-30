@@ -11,7 +11,7 @@ use super::{
     appearance::{self, ListedExtraChance, WrittenByBot},
     enter,
 };
-use base_cache as cache;
+use base_redis::server_language;
 use base_web::response::Failure;
 use entities_community_life::giveaway_config::{Entity, Model};
 use guild_core::access::InGuild;
@@ -133,7 +133,7 @@ impl InForce {
 pub(super) async fn in_force(engine: &AEngine, guild_id: &str) -> Result<InForce, DbErr> {
     let (settings, chosen) = tokio::join!(
         search!(Entity => GuildId eq guild_id.to_string()).first(&engine.db),
-        cache::server_language::chosen(engine, guild_id)
+        server_language::chosen(engine, guild_id)
     );
     Ok(InForce {
         settings: settings?,

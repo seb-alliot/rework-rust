@@ -12,7 +12,7 @@ use super::{
     Doing, enter,
     ladder::{self, Ladder, Tier},
 };
-use base_cache as cache;
+use base_database::ranked_settings;
 use base_database::whole_row::whole_row;
 use base_discord_people::identities::{self, Identity};
 use base_web::response::Failure;
@@ -123,7 +123,7 @@ impl Best {
 /// The `most` members after the first `skipped` ones.
 pub async fn best(db: &ADb, data_id: &str, skipped: u64, most: u64) -> Result<Best, DbErr> {
     let (settings, members) = tokio::try_join!(
-        cache::ranked::settings(db, data_id),
+        ranked_settings::settings(db, data_id),
         read_lines(db, ranked(data_id, None), skipped, most),
     )?;
     Ok(Best {
@@ -173,7 +173,7 @@ pub async fn of_closed_season(
     )
     .limit(ARCHIVED_SHOWN)
     .all(db);
-    let (settings, entries) = tokio::join!(cache::ranked::settings(db, data_id), entries);
+    let (settings, entries) = tokio::join!(ranked_settings::settings(db, data_id), entries);
     // Without its ladder, the season is still shown, without the tiers.
     let tiers = settings.map(|settings| ladder::in_force(settings.as_ref()));
     Ok(ClosedSeason {
@@ -216,7 +216,7 @@ pub async fn read(
     let total = ranked(&data_id, among).count(db).await?;
     let page = Page::of(asked.page.as_deref(), total);
     let (settings, members) = tokio::try_join!(
-        cache::ranked::settings(db, &data_id),
+        ranked_settings::settings(db, &data_id),
         read_lines(db, ranked(&data_id, among), page.skipped(), PAGE_SIZE),
     )?;
     let tiers = ladder::in_force(settings.as_ref());

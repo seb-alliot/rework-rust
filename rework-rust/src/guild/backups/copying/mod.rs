@@ -7,9 +7,9 @@ use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, translation::t};
 
 use super::{ListedBackup, backup_as_json, enter, kotbo_settings, note, saved_server::SavedServer};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::server_content::server::read_again;
 use base_discord_people::identities::icon_of;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values;
 use entities_settings::server_backup::{ActiveModel, Entity, Model};

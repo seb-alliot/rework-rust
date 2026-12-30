@@ -10,11 +10,11 @@ use super::{
     scores,
 };
 use crate::bets::standings::{Bonuses, Standing, laureates};
-use base_cache::{
-    role_menus::role_sizes,
+use base_database::data_server::data_server;
+use base_redis::{
+    role_sizes,
     shared_with_bot::{keep_text, kept_text},
 };
-use base_database::data_server::data_server;
 use base_web::response::{Failure, written};
 use base_writing::format::iso_date;
 use entities_community_life::{
@@ -169,10 +169,12 @@ async fn people_of(
 }
 
 async fn sizes_of_roles(engine: &AEngine, guild_id: &str) -> HashMap<String, i64> {
-    role_sizes(engine, guild_id).await.unwrap_or_else(|error| {
-        tracing::warn!(%error, guild_id, "effectif des clans illisible sur Discord");
-        HashMap::new()
-    })
+    role_sizes::of_server(engine, guild_id)
+        .await
+        .unwrap_or_else(|error| {
+            tracing::warn!(%error, guild_id, "effectif des clans illisible sur Discord");
+            HashMap::new()
+        })
 }
 
 async fn debts_shown(

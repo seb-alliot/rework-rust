@@ -16,8 +16,8 @@ use self::{
     raids::Raids,
     solo::Solo,
 };
-use base_cache::shared_with_bot::{keep_text, kept_text};
 use base_database::db::read_column;
+use base_redis::shared_with_bot::{keep_text, kept_text};
 use base_web::{
     limits::rate_limiter,
     request::{GuildInPath, VisitorIp},

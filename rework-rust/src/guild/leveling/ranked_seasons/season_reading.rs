@@ -11,10 +11,10 @@ use super::{
     seasons::{SEASONS, SeasonInPath},
 };
 use crate::enter_to_read;
-use base_cache as cache;
 use base_database::{db::now, whole_row::whole_row};
 use base_discord::rights::bot_rights;
 use base_discord_people::identities::{self, Identity};
+use base_redis::server_language;
 use base_web::response::Failure;
 use entities_progression::{
     leveling_season as season, leveling_season::SeasonStatus, season_snapshot as archived,
@@ -175,7 +175,7 @@ pub async fn read(
         }
     };
     let spoken = async {
-        let chosen = cache::server_language::chosen(&engine, guild_id).await;
+        let chosen = server_language::chosen(&engine, guild_id).await;
         language::spoken(guild_id, chosen.as_deref()).await
     };
     let (archived, of_active, prestige, lang, bot_rights) = tokio::join!(

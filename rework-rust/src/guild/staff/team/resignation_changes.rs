@@ -8,8 +8,8 @@ use runique::{
 
 use super::resignations::ListedResignation;
 use crate::{enter, record_write, refused};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, text};
 use entities_team::{

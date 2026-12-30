@@ -17,8 +17,8 @@ use crate::{
     journal,
 };
 use base_bot::told::after_write::{MODULES_SWITCHED, WELLBEING_DISSOLUTION, tell_bot_about};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::server_content::server::{self, Server};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
 use entities_support::wellbeing_config;

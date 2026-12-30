@@ -6,7 +6,6 @@ pub use routes::routes;
 use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::read_column;
 use base_discord::{
     DiscordError,
@@ -16,6 +15,7 @@ use base_discord::{
         server::{self, kind},
     },
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::is_discord_id;
 use entities_kotbo_admin::bot_global_config;

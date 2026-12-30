@@ -11,8 +11,8 @@ use super::{
     settings::{ShownSettings, shown_settings},
 };
 use crate::formulaires::AppealSettings;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{create_or_change, short_id};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use base_writing::sent_values::is_truthy;
 use entities_questionnaires::custom_form as form;

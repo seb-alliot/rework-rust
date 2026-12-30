@@ -6,8 +6,8 @@ use runique::sea_orm::QueryTrait;
 use sea_query::Order;
 
 use super::{Doing, enter, ladder, leaderboard::PICTURE};
-use base_cache::shared_with_bot::{keep, kept};
 use base_discord_people::identities;
+use base_redis::shared_with_bot::{keep, kept};
 use base_web::response::Failure;
 use base_writing::sent_values::number_in;
 use entities_progression::{

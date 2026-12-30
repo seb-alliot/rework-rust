@@ -8,7 +8,7 @@ use runique::{
     translation::{current_lang, t},
 };
 
-use base_cache::shared_with_bot;
+use base_redis::shared_with_bot;
 use base_web::{
     limits::rate_limiter,
     request::VisitorIp,

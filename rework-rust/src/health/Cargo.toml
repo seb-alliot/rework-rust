@@ -11,7 +11,7 @@ doctest = false
 
 [dependencies]
 base_bot.workspace = true
-base_database.workspace = true
+base_redis.workspace = true
 
 runique.workspace = true
 redis.workspace = true

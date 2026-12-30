@@ -7,7 +7,7 @@ use runique::prelude::{
 };
 
 use crate::{check_admin, discord_server_not_found, refused, server_for};
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::is_discord_id;
 use forms_bot_migration::{FoundId, SETTINGS, fill_settings};

@@ -4,13 +4,14 @@ use runique::sea_orm::Condition;
 use runique::{prelude::*, translation::Lang};
 
 use crate::enter;
-use base_cache::{self as cache, shared_with_bot::forget_server_at_once};
 use base_discord::{
     DiscordError,
     requests::changes::create_role,
     rights::permissions::MANAGE_ROLES,
     server_content::{roles, server},
 };
+use base_redis::server_language;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_team::{
     staff_hierarchy as pole,
@@ -119,7 +120,7 @@ pub(super) async fn apply_on(
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     }
 
-    let chosen = cache::server_language::chosen(engine, guild_id).await;
+    let chosen = server_language::chosen(engine, guild_id).await;
     let lang = language::spoken(guild_id, chosen.as_deref()).await;
     let reason = lang.get("bot.x9_staffsep_reason");
     let mut separators = Vec::with_capacity(poles.len());

@@ -17,7 +17,6 @@ use crate::{
     settings,
 };
 use base_bot::told::after_write::{NATIVE_AUTOMOD, tell_bot};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::whole_row::changed_row;
 use base_discord::{
     rights::reach::BotReach,
@@ -26,6 +25,7 @@ use base_discord::{
         server_settings::{self, ServerSettings},
     },
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_protection::auto_mod_config as auto_mod;
 use entities_servers::guild;

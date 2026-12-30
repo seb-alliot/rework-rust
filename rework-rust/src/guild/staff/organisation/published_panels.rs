@@ -11,11 +11,11 @@ use runique::{
 
 use super::list_panels::{ListedPanel, PanelInPath};
 use crate::enter;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{
     requests::messages::{self, Message, components::Component},
     server_content::channels::{is_of_server, to_write_in},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, length, text};
 use entities_team::{

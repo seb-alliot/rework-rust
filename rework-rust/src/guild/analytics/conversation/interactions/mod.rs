@@ -14,8 +14,8 @@ use crate::{
     reading::periods::{day_at_head, days_asked, key, moved, start_of_day},
     to_keep,
 };
-use base_cache::member_directory;
 use base_discord_people::presence_status::PresenceStatus;
+use base_redis::member_directory;
 use base_web::response::Failure;
 use entities_measures::member_interaction_daily_stat as interaction;
 use entities_servers::member_profile as profile;

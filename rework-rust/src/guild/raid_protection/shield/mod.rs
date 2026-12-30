@@ -23,12 +23,12 @@ use crate::{
     settings::{of_server, shown_settings},
 };
 use base_bot::told::after_write::{HELD_NEWCOMERS, tell_bot};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_discord::{
     requests::messages::{Embed, Message},
     server_content::server::{self, Server},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::iso_date, sent_values::number};
 use entities_protection::raid_protection_config::Model;

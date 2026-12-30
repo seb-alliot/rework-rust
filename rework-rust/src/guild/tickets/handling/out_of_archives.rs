@@ -8,7 +8,7 @@ use crate::{
     enter_to_write,
     records::journal::{self, Event},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use guild_core::access::Own;
 

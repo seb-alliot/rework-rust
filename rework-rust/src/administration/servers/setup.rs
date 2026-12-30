@@ -7,7 +7,7 @@ use runique::{
 };
 
 use super::{log, name_of};
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::GuildInPath, response::Failure};
 use bot_administrators::Admin;
 use entities_servers::guild;

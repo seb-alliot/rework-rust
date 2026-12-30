@@ -11,8 +11,8 @@ use runique::{prelude::*, translation::Lang};
 use sea_query::{Asterisk, Func};
 
 use super::{ACCEPTED, DECIDED, Listed, PENDING, SUGGESTIONS, suggestions_as_json};
-use base_cache::server_language;
 use base_database::db::now;
+use base_redis::server_language;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_community_life::{

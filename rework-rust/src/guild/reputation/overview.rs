@@ -6,10 +6,10 @@ use sea_query::{Asterisk, Func};
 use std::borrow::Cow;
 
 use super::{PICTURE, REPUTATION, start_of};
-use base_cache::server_language;
 use base_database::db::now;
 use base_discord::{rights::bot_rights, server_content::server};
 use base_discord_people::identities;
+use base_redis::server_language;
 use base_web::{request::non_empty, response::Failure};
 use base_writing::format::iso_date;
 use entities_progression::{

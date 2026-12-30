@@ -5,7 +5,7 @@ use runique::prelude::*;
 use runique::sea_orm::{Condition, ConnectionTrait, JoinType, RelationDef};
 use sea_query::{Func, Order};
 
-use base_cache::wellbeing_team;
+use base_memory::wellbeing_team;
 use entities_measures::member_daily_stat as day;
 use entities_progression::{
     member_level as level, season_baseline as opening, season_snapshot as archived,

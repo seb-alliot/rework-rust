@@ -5,7 +5,7 @@ use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{prelude::*, translation::t};
 
 use super::{Doing, FOR_GOOGLE, FormInPath, enter, form_of, not_found, refused};
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_security::crypto::{hex, random_bytes, sha256_hex};
 use base_web::response::Failure;
 use entities_questionnaires::recruitment_form as form;

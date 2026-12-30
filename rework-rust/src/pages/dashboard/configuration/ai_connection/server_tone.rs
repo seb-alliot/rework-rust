@@ -2,7 +2,7 @@
 use runique::{http::request::Request as Page, prelude::*, success};
 
 use super::{address_of, texts::TEXTS};
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
 use guild_mcp_keys::{self as mcp_keys, formulaires::ServerTone};

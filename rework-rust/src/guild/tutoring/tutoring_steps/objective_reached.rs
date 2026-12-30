@@ -5,9 +5,9 @@ use runique::prelude::*;
 
 use super::{account_of, check_ongoing, coached};
 use crate::{note, ongoing_in_full::ShownState, overview::applies_to, tutoring_changes::refused};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_discord::{members::roles, server_content::server};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_team::{
     testing_period as period,

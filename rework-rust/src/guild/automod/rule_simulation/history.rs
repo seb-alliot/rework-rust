@@ -8,11 +8,11 @@ use runique::prelude::*;
 use runique::sea_orm::{Condition, DerivePartialModel};
 
 use crate::filters;
-use base_cache::member_directory;
 use base_discord::{
     rights::permissions::ADMINISTRATOR,
     server_content::server::{self, Server},
 };
+use base_redis::member_directory;
 use base_web::response::Failure;
 use entities_measures::message_log::{Column, Entity};
 use entities_team::{staff_hierarchy, staff_member, staff_member_hierarchy_grade, staff_role};

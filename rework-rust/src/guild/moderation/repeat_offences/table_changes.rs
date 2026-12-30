@@ -7,8 +7,8 @@ use runique::{
     translation::{t, tf},
 };
 
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{
     request::JsonBody,
     response::{Failure, refused_by_rule},

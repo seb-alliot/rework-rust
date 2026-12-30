@@ -16,9 +16,9 @@ use runique::{
 
 use super::{BIRTHDAYS, ShownSettings, role_manageable, settings as shown};
 use crate::formulaires::BirthdaySettings;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
 use base_discord::{requests::messages, rights::bot_rights, server_content::server};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_community_life::birthday_config as config;
 use form_shared::{camel_case, save_in_row};

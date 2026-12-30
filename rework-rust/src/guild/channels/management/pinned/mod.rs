@@ -18,9 +18,9 @@ use runique::{
 
 use crate::threads::auto_threads::{Doing, enter};
 use base_bot::told::after_write::{STICKY_MESSAGE, tell_bot_about};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
 use base_discord::server_content::server;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_channels::sticky_message::{ActiveModel, Column, Entity, Model};

@@ -21,7 +21,7 @@ use crate::{
     formulaires::{Frequency, ReportSchedule, Schedule, Time},
     is_on_free_plan, paid_plan_only, rounded,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_scheduling::calendar::Rhythm;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::iso_date, sent_values::number};

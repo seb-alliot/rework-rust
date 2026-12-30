@@ -16,7 +16,7 @@ use runique::{
 
 use crate::{cycle::NotDone, panel::admins_only};
 use base_bot::told::live_updates::{self, tell_pages};
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::number;
 use guild_core::{

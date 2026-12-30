@@ -12,8 +12,8 @@ use super::{
     pairing::{self, Linking, Pair},
     refused,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use entities_sanctions::linked_account::LinkedAccountType;

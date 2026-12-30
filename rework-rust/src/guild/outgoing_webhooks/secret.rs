@@ -6,8 +6,8 @@ use runique::{
 };
 
 use super::{WebhookInPath, check_admin, find, not_found, note};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_security::{crypto::random_text, secret_box};
 use base_web::response::Failure;
 use entities_channels::outgoing_webhook::{ActiveModel, Column, Entity};

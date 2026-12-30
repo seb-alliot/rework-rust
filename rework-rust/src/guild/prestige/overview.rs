@@ -13,8 +13,8 @@ use super::{
     leaderboard::{Named, PICTURE, RankedLine, best, flames, named},
     tier_roles::catch_up::{self, CatchUpStatus},
 };
-use base_cache as cache;
 use base_database::db::now;
+use base_database::ranked_settings;
 use base_discord_people::identities;
 use base_web::response::Failure;
 use entities_progression::{
@@ -202,7 +202,7 @@ pub async fn read(
     let data_id = data_id.as_str();
 
     let (settings, tier_roles, figures, best, streaks, events) = tokio::try_join!(
-        cache::ranked::settings(db, data_id),
+        ranked_settings::settings(db, data_id),
         listed_roles(db, guild_id),
         Figures::read(db, data_id),
         best(db, data_id, 0, MEMBERS_SHOWN),

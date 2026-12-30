@@ -7,8 +7,8 @@ use super::{
     Counts, Doing, JOURNAL, STATUSES, enter, present,
     settings::{Settings, save},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_measures::ghost_analyzer_config as settings;
 use entities_servers::member_profile as profile;

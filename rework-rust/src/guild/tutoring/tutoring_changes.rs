@@ -11,7 +11,7 @@ use super::{
     tutoring_sheet::{Entered, Role, TutoringInPath, answer, enter_tutoring},
     tutoring_steps::open_list,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
 use entities_settings::dashboard_feature_user_access as granted;

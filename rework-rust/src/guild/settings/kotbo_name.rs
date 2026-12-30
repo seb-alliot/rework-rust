@@ -5,7 +5,7 @@ use runique::{
     translation::t,
 };
 
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild;
 use guild_core::{access::InGuild, free_plan, journal, not_found, save};

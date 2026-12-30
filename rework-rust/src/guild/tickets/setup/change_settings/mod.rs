@@ -22,11 +22,11 @@ use crate::{
     formulaires::{TicketSettings, hours_sent},
 };
 use base_bot::told::live_updates::{TICKETS, tell_pages};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::{
     db::{now, read_column},
     whole_row::whole_row,
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_security::crypto::{hex, random_bytes};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;

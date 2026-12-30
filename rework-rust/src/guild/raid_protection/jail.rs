@@ -8,7 +8,6 @@ use runique::{
 };
 
 use super::{Doing, enter};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::read_column;
 use base_discord::{
     rights::{
@@ -17,6 +16,7 @@ use base_discord::{
     },
     server_content::server,
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
 use entities_protection::{member_jail as jail, raid_protection_config as settings};

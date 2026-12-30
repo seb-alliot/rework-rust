@@ -7,12 +7,13 @@ use runique::prelude::serde_json::Value;
 use runique::{prelude::*, tokio::task::JoinSet};
 
 use super::REACTION_ROLES;
-use base_cache::role_menus;
 use base_database::whole_row::whole_row;
 use base_discord::{
     rights::bot_rights,
     server_content::server::{self, Server, kind},
 };
+use base_memory::menu_messages;
+use base_redis::role_sizes;
 use base_web::response::Failure;
 use entities_community_life::reaction_role_menu::{Entity, Model};
 use guild_core::{access::InGuild, features::sections::Sections};
@@ -33,7 +34,7 @@ async fn holders<'a>(
     if role_ids.is_empty() {
         return BTreeMap::new();
     }
-    let sizes = match role_menus::role_sizes(engine, server.id()).await {
+    let sizes = match role_sizes::of_server(engine, server.id()).await {
         Ok(sizes) => sizes,
         Err(error) => {
             tracing::warn!(%error, guild_id = server.id(), "membres par rôle illisibles");
@@ -67,7 +68,7 @@ async fn statuses(server: &Server, menus: &[Model]) -> BTreeMap<String, &'static
         };
         let (menu_id, channel_id) = (menu.id.clone(), menu.channel_id.clone());
         answers.spawn(async move {
-            let status = match role_menus::is_message_there(&channel_id, &message_id).await {
+            let status = match menu_messages::is_message_there(&channel_id, &message_id).await {
                 Some(true) => "ok",
                 Some(false) => "missing",
                 None => "unknown",

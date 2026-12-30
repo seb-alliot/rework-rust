@@ -9,9 +9,9 @@ use runique::{
     translation::t,
 };
 
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::{db::now, whole_row::whole_row};
 use base_discord::server_content::invitations;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_measures::guild_invite::{ActiveModel, Column, Entity, Model};
 use guild_core::{

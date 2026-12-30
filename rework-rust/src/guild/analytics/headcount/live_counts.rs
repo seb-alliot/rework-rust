@@ -3,9 +3,9 @@
 //! voice and a bot in Redis; Discord gives the size of the server.
 use runique::prelude::*;
 
-use base_cache::member_directory;
 use base_discord::server_content::server;
 use base_discord_people::presence_status::PresenceStatus;
+use base_redis::member_directory;
 use base_web::response::Failure;
 use entities_servers::member_profile::Entity;
 use guild_core::{access::InGuild, network::data_server};

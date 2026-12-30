@@ -17,8 +17,8 @@ use runique::{prelude::*, translation::t};
 use scenarios::ShownScenario;
 use sea_query::OnConflict;
 
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::IsoDate;
 use entities_team::{simulation_config as config, simulation_scenario as scenario};

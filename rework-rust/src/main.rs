@@ -8,8 +8,8 @@ use base_bot::{
     self as bot,
     relay::{CALLED_BY_SERVICES, COUNTED_CLICKS},
 };
-use base_database::redis_db;
 use base_discord_people::identities;
+use base_redis::connection;
 use base_settings::SETTINGS;
 use runique::app::builder::RuniqueAppBuilder as builder;
 use runique::axum::middleware::{from_fn, map_response};
@@ -37,7 +37,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // The base of the absolute links Runique writes, such as `og_image`.
     let mut app = builder::new(config);
-    match redis_db::connect_redis()? {
+    match connection::connect_redis()? {
         Some(redis) => app = app.with_custom_db(redis),
         None => {
             eprintln!("REDIS_URL et REDIS_HOST absents : connexion au dashboard impossible")

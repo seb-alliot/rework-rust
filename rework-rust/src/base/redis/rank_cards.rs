@@ -3,7 +3,7 @@
 use redis::{AsyncCommands, RedisResult};
 use runique::prelude::*;
 
-use base_database::redis_db::shared_redis;
+use crate::connection::shared_redis;
 
 pub use super::shared_with_bot::kept as read;
 

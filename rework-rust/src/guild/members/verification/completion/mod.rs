@@ -16,7 +16,7 @@ use runique::{
 use self::closing::Closing;
 use crate::double_accounts::{decisions::Server, pairing::tell_linked};
 use base_bot::told::business_events::{BusinessEvent, announce};
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_protection::security_verification::Model;
 use entities_sanctions::ban_appeal_config;

@@ -22,8 +22,8 @@ use runique::{
     translation::t,
 };
 
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_channels::{
     outgoing_webhook::{Entity, Model},

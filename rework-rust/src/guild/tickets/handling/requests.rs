@@ -9,7 +9,7 @@ use crate::{
     cycle::{NotDone, review},
     enter_to_write,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, text};
 use entities_support::ticket::{Entity, Model, TicketStatus};

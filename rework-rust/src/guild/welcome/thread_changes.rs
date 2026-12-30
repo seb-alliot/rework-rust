@@ -11,8 +11,8 @@ use super::{
     bad_request, check_chosen, enter, sent_pages, sent_steps, thread,
     thread_rows::{replace_pages, replace_steps},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::whole_row::{changed_row, whole_row};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{is_truthy, whole_in};
 use entities_servers::welcome_thread_config::Model;

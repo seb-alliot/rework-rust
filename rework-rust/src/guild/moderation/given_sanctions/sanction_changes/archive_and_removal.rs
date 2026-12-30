@@ -7,8 +7,8 @@ use crate::{
     MAX,
     applied_sanctions::{Person, linked_accounts::with_their_groups},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use base_writing::sent_values::cut_text;
 use entities_sanctions::{

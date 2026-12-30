@@ -3,9 +3,9 @@
 use runique::{prelude::*, translation::t};
 
 use super::{LEVELING, settings::usual_settings};
-use base_cache::shared_with_bot::{forget_key, forget_server_at_once};
 use base_database::db::create_or_change;
 use base_discord::server_content::server;
+use base_redis::shared_with_bot::{forget_key, forget_server_at_once};
 use base_web::response::Failure;
 use entities_progression::level_config::{ActiveModel, Column, Entity};
 use guild_core::{

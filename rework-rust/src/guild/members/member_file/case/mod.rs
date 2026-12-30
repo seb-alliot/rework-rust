@@ -20,11 +20,11 @@ use runique::{
 use self::profile::{Known, Profile, ServerTag, ShownRole};
 use super::{banner::in_time, member_profile::MEMBERS};
 use crate::member_file::member_profile::linked_accounts;
-use base_cache::{
+use base_discord::server_content::server;
+use base_redis::{
     discord_people::{shown_account, shown_member},
     member_directory,
 };
-use base_discord::server_content::server;
 use base_web::response::Failure;
 use entities_sanctions::{sanction, sanction_report as report};
 use entities_servers::member_profile as kept_profile;

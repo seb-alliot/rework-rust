@@ -9,7 +9,7 @@ use runique::{
     translation::{t, tf},
 };
 
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_security::{
     node_base64::bytes_in,
     signed_links::{Signed, end_of, framed_by_dashboard, signature},

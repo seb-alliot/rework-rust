@@ -12,12 +12,12 @@ use crate::{
     records::journal::{self, Event},
 };
 use base_bot::told::live_updates::{self, tell_pages};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{now, read_column};
 use base_discord::{
     requests::messages::{self, Message},
     server_content::channels,
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild;
 use guild_core::access::Own;

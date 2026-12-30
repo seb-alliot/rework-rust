@@ -8,7 +8,6 @@ use sea_query::OnConflict;
 
 use super::{Doing, enter, refused};
 use crate::member_file::moderator_note::profile_of;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_discord::{
     requests::messages::{
@@ -18,6 +17,7 @@ use base_discord::{
     server_content::server::{self, Member},
 };
 use base_discord_people::identities::{account_avatar, usual_avatar};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::{created_at_of_id, iso_date},

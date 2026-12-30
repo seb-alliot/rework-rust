@@ -11,8 +11,8 @@ use super::{
     seasons::SeasonState,
     settings::{ServerClans, ShownSettings, settings_as_json},
 };
-use base_cache::role_menus;
 use base_database::whole_row::whole_row;
+use base_redis::role_sizes;
 use base_web::response::Failure;
 use entities_community_life::{clan, clan_member_contribution as contribution};
 use entities_servers::guild;
@@ -68,7 +68,7 @@ pub(crate) async fn points_of_clans<C: ConnectionTrait>(
 
 /// How many members have each role. Discord silent, the page is shown without.
 async fn role_sizes(engine: &AEngine, guild_id: &str) -> HashMap<String, i64> {
-    role_menus::role_sizes(engine, guild_id)
+    role_sizes::of_server(engine, guild_id)
         .await
         .unwrap_or_else(|error| {
             tracing::warn!(%error, guild_id, "effectifs des clans illisibles");

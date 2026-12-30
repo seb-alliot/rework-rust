@@ -16,11 +16,11 @@ use runique::{
 };
 
 use base_bot::told::live_updates::{self, tell_pages};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{
     rights::reach::BotReach,
     server_content::server::{self, Member, User},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::is_discord_id, sent_values::text};
 use guild_core::{

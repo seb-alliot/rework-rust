@@ -5,8 +5,8 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{http::request::Request as Page, prelude::*, translation::t};
 
 use crate::{enter, formulaires::MacroDetails};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::{IsoDate, strings_in},

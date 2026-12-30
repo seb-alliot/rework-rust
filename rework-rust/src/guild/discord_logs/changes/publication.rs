@@ -10,7 +10,7 @@ use crate::{
     formulaires::FAMILIES,
     publication_settings::{FORMATS, MEMORY_HOURS, PublicationSettings, saved},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild;
 use guild_core::{

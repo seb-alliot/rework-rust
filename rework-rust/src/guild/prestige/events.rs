@@ -6,8 +6,8 @@ use runique::prelude::serde_json::{Map, Value, json};
 use runique::{prelude::*, translation::t};
 
 use super::{Doing, enter};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::iso_date,

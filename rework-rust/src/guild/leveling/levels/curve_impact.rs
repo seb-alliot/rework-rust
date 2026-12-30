@@ -6,7 +6,7 @@ use runique::prelude::*;
 
 use super::bands::Bands;
 use crate::{LEVELING, enter_to_read};
-use base_cache as cache;
+use base_database::level_settings;
 use base_web::response::Failure;
 use base_writing::sent_values::number_in;
 use entities_progression::{level_role_reward as reward, member_level};
@@ -168,7 +168,7 @@ pub async fn read(
     let (bands, rewards, stacks) = tokio::join!(
         Bands::read(db, &data_id, &curve),
         rewards,
-        cache::leveling::stacks_rewards(db, guild_id)
+        level_settings::stacks_rewards(db, guild_id)
     );
     let (bands, rewards) = (bands?, rewards?);
     // Settings that can't be read count as roles that don't stack.

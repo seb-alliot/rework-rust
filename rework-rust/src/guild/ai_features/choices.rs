@@ -12,8 +12,8 @@ use runique::{
 };
 
 use super::{answer, bad_request, enter, keys, note, providers::ANTHROPIC};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::read_column;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values;
 use entities_servers::guild::{ActiveModel, Column, Entity};

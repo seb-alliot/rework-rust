@@ -13,7 +13,7 @@ use super::{
     refused,
 };
 use crate::formulaires::{KeyLimits, KeyModel, NewKey};
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_security::secret_box;
 use base_web::{limits::rate_limiter, request::JsonBody, response::Failure};
 use base_writing::sent_values::{text, whole_in};

@@ -10,9 +10,9 @@ use super::{
 };
 use crate::formulaires::{LotteryDetails, OFFERS, PRIZES};
 use base_bot::told::live_updates::{self, tell_pages};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::whole_row::whole_row;
 use base_discord::{rights::bot_rights, server_content::server};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::{iso_date, merged};
 use entities_games::{

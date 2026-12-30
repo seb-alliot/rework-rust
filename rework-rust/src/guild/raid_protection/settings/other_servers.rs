@@ -8,8 +8,8 @@ use runique::{
 
 use super::{of_server, settings_changes::check_write, shown_settings};
 use crate::answer_of;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::server_content::invitations;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_protection::raid_protection_config::{ActiveModel, Model};

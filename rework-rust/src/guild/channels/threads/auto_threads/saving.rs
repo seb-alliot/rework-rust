@@ -19,8 +19,8 @@ use super::{
     turn_in_channel,
 };
 use crate::threads::thread_rows;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::server_content::server::{self, Server, kind};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::is_truthy;
 use entities_servers::guild;

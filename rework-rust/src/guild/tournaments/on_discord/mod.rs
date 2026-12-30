@@ -13,8 +13,8 @@ use base_bot::told::{
     after_write::{TOURNAMENT, tell_bot_about},
     live_updates::{self, tell_pages},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{requests::messages, server_content::channels};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_scheduling::background::run_in_background;
 use base_settings::SETTINGS;
 use entities_community_life::tournament::{Entity, Model};

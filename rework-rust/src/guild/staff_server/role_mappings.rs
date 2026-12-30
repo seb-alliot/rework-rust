@@ -4,8 +4,8 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use super::{enter_to_configure, enter_to_remove, own_link, shown_link::ShownMapping};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::server_content::server::server;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{
     request::JsonBody,
     response::{Failure, refused_by_rule},

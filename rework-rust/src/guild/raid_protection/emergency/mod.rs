@@ -19,12 +19,12 @@ use crate::{
     settings::{of_server, shown_settings, tell_changed},
 };
 use base_bot::told::after_write::{RAID_MODE, tell_bot};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_discord::{
     requests::a_few_at_once,
     server_content::{invitations, server, server_settings::close_for_incident},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_protection::raid_protection_config::{ActiveModel, Model};
 use guild_core::{

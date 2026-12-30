@@ -13,7 +13,6 @@ use runique::{
 
 use super::{BIRTHDAYS, role_manageable, settings as shown};
 use crate::settings_changes::{ChangedSettings, changes_in};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
 use base_discord::{
     requests::messages::{
@@ -27,6 +26,7 @@ use base_discord::{
         server::{self, Member, Server},
     },
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{limits::rate_limiter, request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, text};
 use entities_community_life::birthday_config as config;

@@ -15,9 +15,9 @@ use super::{
     status::Status,
 };
 use base_bot::told::live_updates::{self, tell_pages};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
 use base_discord::server_content::server;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_scheduling::background::run_in_background;
 use base_web::{request::JsonBody, response::Failure};
 use entities_community_life::suggestion_config as config;

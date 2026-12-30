@@ -2,11 +2,11 @@
 use runique::prelude::*;
 
 use super::Reading;
-use base_cache::member_directory;
 use base_discord::server_content::{
     channel_details::ChannelDetails,
     server::{Server, kind},
 };
+use base_redis::member_directory;
 use base_writing::format::{IsoDate, created_at_of_id};
 
 #[derive(Serialize)]

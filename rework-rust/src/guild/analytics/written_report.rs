@@ -11,7 +11,7 @@ use runique::{
 };
 
 use crate::{ANALYTICS, enter};
-use base_cache::shared_with_bot::{keep, kept_as};
+use base_redis::shared_with_bot::{keep, kept_as};
 use base_security::crypto::sha256_hex;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::length;

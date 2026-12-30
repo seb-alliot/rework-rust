@@ -12,7 +12,7 @@ use super::{
     Doing, enter,
     ladder::{self, Tier},
 };
-use base_cache as cache;
+use base_database::ranked_settings;
 use base_web::response::Failure;
 use entities_progression::{
     ranked_config,
@@ -186,7 +186,7 @@ pub async fn read(
     enter(db, &member, Doing::Reading).await?;
     let data_id = data_server(db, &member.guild_id).await;
 
-    let settings = cache::ranked::settings(db, &data_id).await?;
+    let settings = ranked_settings::settings(db, &data_id).await?;
     let tiers = ladder::in_force(settings.as_ref());
     let rules = Rules::of(settings.as_ref(), &tiers);
     let today = Utc::now().date_naive();

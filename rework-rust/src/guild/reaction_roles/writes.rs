@@ -13,12 +13,12 @@ use super::{
     bad_request, enter, message, new_roles,
     sent_menu::{SentButton, SentMenu, menu_in},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::{db::set_if_present, whole_row::whole_row};
 use base_discord::{
     requests::messages,
     server_content::{choices::are_of_server, server},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::is_truthy;
 use entities_community_life::reaction_role_menu::{ActiveModel, Entity, Model};

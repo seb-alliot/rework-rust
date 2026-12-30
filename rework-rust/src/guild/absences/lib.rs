@@ -34,7 +34,7 @@ pub use self::{
     superiors::read as read_superiors,
 };
 use base_bot::told::live_updates;
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_team::{staff_absence as absence, staff_member};
 use guild_core::{

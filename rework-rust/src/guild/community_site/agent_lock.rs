@@ -3,7 +3,7 @@
 //! and lifts it (`siteAgentLock.ts`), and keeps it in Redis for as long as it lasts.
 use runique::prelude::{serde_json::json, *};
 
-use base_cache::shared_with_bot;
+use base_redis::shared_with_bot;
 use base_web::response::Failure;
 
 /// Refuses a write on the site while an agent holds it, with what the agent does.

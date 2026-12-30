@@ -15,8 +15,8 @@ use super::{
     draws, enter,
     settings::{SettingsAnswer, in_force},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_scheduling::background::run_in_background;
 use base_web::{request::JsonBody, response::Failure};
 use entities_community_life::giveaway_config::{ActiveModel, Column};

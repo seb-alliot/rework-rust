@@ -11,8 +11,8 @@ use runique::prelude::*;
 use sea_query::OnConflict;
 
 use crate::enter;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, is_truthy, length, number, text};
 use entities_team::staff_org_canvas::{ActiveModel, Column, Entity};

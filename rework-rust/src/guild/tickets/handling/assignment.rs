@@ -20,11 +20,11 @@ use base_bot::told::{
     business_events::{BusinessEvent, announce},
     live_updates::{self, tell_pages},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{
     requests::messages::Message,
     server_content::{channels::Found, server},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::is_discord_id;
 use entities_support::ticket::{ActiveModel, Model, TicketStatus};

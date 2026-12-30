@@ -4,8 +4,8 @@ use runique::prelude::serde_json::Value;
 use runique::{prelude::*, translation::t};
 
 use super::{Doing, enter, note};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::IsoDate;
 use entities_team::tutoring_config::{ActiveModel, Column, Entity, Model};

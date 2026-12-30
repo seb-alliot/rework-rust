@@ -11,8 +11,8 @@ use super::{
     link_changes::{check_link_decision, check_link_removal, decide, remove},
     refused,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::whole_row::whole_row;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::is_discord_id, sent_values::text};
 use entities_sanctions::{

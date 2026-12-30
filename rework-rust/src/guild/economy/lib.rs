@@ -33,7 +33,7 @@ use runique::{
 };
 
 use crate::formulaires::BotRefusal;
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use guild_core::{access::InGuild, features::sections::Sections, journal, language};
 

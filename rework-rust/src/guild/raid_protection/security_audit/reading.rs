@@ -5,7 +5,6 @@ use runique::{prelude::*, serde::de::DeserializeOwned};
 
 use super::known_members::{Members, members_of};
 use super::waiting::{Waiting, waiting};
-use base_cache::discord_refusals;
 use base_database::db::now;
 use base_discord::{
     DiscordError,
@@ -13,6 +12,7 @@ use base_discord::{
     rights::permissions::ADMINISTRATOR,
     server_content::server::{self, Member, Server},
 };
+use base_memory::discord_refusals;
 use base_web::response::Failure;
 use entities_protection::{auto_mod_config as auto_mod, raid_protection_config as protection};
 use entities_servers::{guild, member_profile as profile};

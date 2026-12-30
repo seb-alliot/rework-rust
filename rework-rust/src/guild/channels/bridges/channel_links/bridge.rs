@@ -7,8 +7,8 @@ use runique::{
 };
 
 use super::{ListedBridge, group, linked, servers_of, traffic::shown_member};
-use base_cache::shared_with_bot::forget_key;
 use base_discord::server_content::server;
+use base_redis::shared_with_bot::forget_key;
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use entities_channels::channel_link_group_member::{ChannelLinkMemberMode, ChannelLinkRelayMode};

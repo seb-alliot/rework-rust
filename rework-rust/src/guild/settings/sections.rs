@@ -14,8 +14,8 @@ use runique::{
 use std::collections::BTreeMap;
 
 use base_bot::told::live_updates::{self, tell_pages};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::server_content::server;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::is_truthy;
 use entities_settings::{

@@ -4,8 +4,8 @@ use runique::{prelude::*, translation::t};
 
 use super::check_write;
 use base_bot::told::after_write::{MESSAGE_RECORDING, tell_bot_about};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::set_if_present;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::strings_in;
 use entities_measures::message_log;

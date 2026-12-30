@@ -6,8 +6,8 @@ use runique::sea_orm::IntoActiveModel;
 use runique::{prelude::*, translation::t};
 
 use super::{LEVELING, Right, enter_to_change, enter_to_read};
-use base_cache::shared_with_bot::{forget_key, forget_server_at_once};
 use base_database::{db::now, whole_row::whole_row};
+use base_redis::shared_with_bot::{forget_key, forget_server_at_once};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::is_discord_id,

@@ -9,7 +9,7 @@ use crate::{
     cycle::{NotDone, claiming, closing, reopening, transferring},
     enter_to_write,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_support::ticket::Model;
 use guild_core::access::{InGuild, Own};

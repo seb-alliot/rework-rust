@@ -4,8 +4,8 @@ use runique::prelude::*;
 use runique::sea_orm::DatabaseTransaction;
 
 use super::MODULE;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;
 use entities_servers::welcome_thread_config as thread;

@@ -6,7 +6,7 @@ use std::sync::{Mutex, PoisonError};
 use redis::{AsyncCommands, ExistenceCheck, RedisResult, SetExpiry, SetOptions};
 use runique::prelude::*;
 
-use base_database::redis_db;
+use base_redis::connection;
 use base_security::crypto::{random_text, sha256_hex};
 
 const SALT_SECONDS: u64 = 2 * 24 * 60 * 60;
@@ -40,7 +40,7 @@ async fn salt_of(engine: &AEngine, date: &str) -> Option<String> {
 
 /// The salt in Redis, made up by the first server to ask for it.
 async fn shared_salt(engine: &AEngine, date: &str) -> Option<RedisResult<String>> {
-    let mut redis = redis_db::shared_redis(engine)?;
+    let mut redis = connection::shared_redis(engine)?;
     let key = format!("dash-telemetry:salt:{date}");
     let new = serde_json::json!(random_text::<16>()?).to_string();
     let only_first = SetOptions::default()

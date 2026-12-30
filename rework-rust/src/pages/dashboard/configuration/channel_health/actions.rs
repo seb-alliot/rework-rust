@@ -3,7 +3,7 @@
 use runique::{http::request::Request as Page, prelude::*, translation::t};
 
 use super::{Tab, show};
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use forms_channels_management::{AppliedPreset, JudgedChannel, ResolvedAlert};

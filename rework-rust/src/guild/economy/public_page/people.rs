@@ -1,8 +1,8 @@
 //! The clans the page shows, and the name of who nobody knows.
 use runique::{prelude::*, translation::tf};
 
-use base_cache::role_menus::role_sizes;
 use base_discord::server_content::server::{self, Server};
+use base_redis::role_sizes;
 use entities_community_life::clan;
 
 /// The size of the pictures, in pixels.
@@ -25,7 +25,7 @@ impl Clans {
         let (all, server, sizes) = tokio::join!(
             search!(clan::Entity => GuildId eq data_id, asc Name).all(&engine.db),
             server::server(guild_id),
-            role_sizes(engine, guild_id),
+            role_sizes::of_server(engine, guild_id),
         );
         let sizes = sizes.unwrap_or_else(|error| {
             tracing::warn!(%error, guild_id, "effectif des clans illisible sur Discord");

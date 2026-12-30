@@ -7,9 +7,9 @@ use runique::{
 };
 
 use super::member_profile::MEMBERS;
-use base_cache::discord_people::{shown_account, shown_member};
 use base_discord::DiscordError;
 use base_discord_people::identities::{account_banner, member_banner};
+use base_redis::discord_people::{shown_account, shown_member};
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use entities_servers::member_profile::{Column, Entity};

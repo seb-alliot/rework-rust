@@ -4,8 +4,8 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{note, tell_changed};
 use crate::formulaires::TagAutomodSettings;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_protection::tag_automod_config::{ActiveModel, Column};
 use form_shared::{save_in_row, settings_parts::names_saved, why_refused};

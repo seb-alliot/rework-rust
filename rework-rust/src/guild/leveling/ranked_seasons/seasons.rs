@@ -7,7 +7,7 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
 use base_bot::told::live_updates;
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_progression::{leveling_season as season, leveling_season::SeasonStatus};
 use guild_core::{

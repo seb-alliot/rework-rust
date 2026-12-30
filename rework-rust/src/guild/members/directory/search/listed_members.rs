@@ -4,8 +4,8 @@ use runique::{prelude::*, translation::t};
 
 use super::{Asked, moderation_marks::Marks};
 use crate::directory::identities::{Identity, keep_names};
-use base_cache::member_directory;
 use base_discord_people::presence_status::PresenceStatus;
+use base_redis::member_directory;
 use base_writing::format::IsoDate;
 use entities_servers::member_profile::{Column, Entity};
 use sea_query::{Asterisk, Func};

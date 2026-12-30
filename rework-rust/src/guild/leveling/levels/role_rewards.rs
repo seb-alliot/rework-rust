@@ -5,7 +5,7 @@ use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, translation::t};
 
 use crate::{LEVELING, Right, enter_to_change};
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_progression::level_role_reward::{ActiveModel, Column, Entity};
 use guild_core::{access::Own, hold_server};

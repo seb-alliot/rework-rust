@@ -4,7 +4,6 @@
 use runique::{prelude::*, translation::t};
 
 use crate::{Doing, answer_of, enter};
-use base_cache::role_menus::role_sizes;
 use base_discord::{
     rights::{
         permissions::{BAN_MEMBERS, KICK_MEMBERS, MANAGE_ROLES, MODERATE_MEMBERS},
@@ -12,6 +11,7 @@ use base_discord::{
     },
     server_content::server::{self, Member, Role, Server},
 };
+use base_redis::role_sizes;
 use base_web::response::Failure;
 use guild_core::access::{InGuild, Own};
 
@@ -95,7 +95,7 @@ pub async fn of_server(engine: &AEngine, member: &InGuild) -> Result<Hierarchy, 
         return Ok(Hierarchy::unknown());
     };
     // Discord answers this one rarely: a count of a moment ago does.
-    let sizes = role_sizes(engine, guild_id).await?;
+    let sizes = role_sizes::of_server(engine, guild_id).await?;
     let members = if server.member_count.unwrap_or_default() > MOST_MEMBERS {
         None
     } else {

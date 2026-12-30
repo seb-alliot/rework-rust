@@ -7,8 +7,8 @@ use runique::{prelude::*, translation::t};
 
 use super::report_changes::copy_to_linked_accounts;
 use crate::{applied_sanctions::duration_label, bot_texts::said};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{requests::messages::Embed, server_content::server};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use base_writing::sent_values::cut_text;
 use entities_sanctions::{

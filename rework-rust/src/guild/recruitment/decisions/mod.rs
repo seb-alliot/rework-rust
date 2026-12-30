@@ -15,8 +15,8 @@ use runique::{
 
 use crate::candidatures::CandidatureInPath;
 use base_bot::told::business_events::{BusinessEvent, announce};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::server_content::server;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_questionnaires::{
     custom_form as form,

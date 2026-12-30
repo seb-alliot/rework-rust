@@ -15,8 +15,8 @@ use runique::prelude::{
 use runique::sea_orm::TransactionTrait;
 
 use base_auth::signed_in::SignedIn;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
 use bot_administrators::{Decision, enter, log};

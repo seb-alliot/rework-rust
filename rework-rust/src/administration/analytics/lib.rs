@@ -21,7 +21,7 @@ use runique::{
     translation::{t, tf},
 };
 
-use base_cache::shared_with_bot::{keep_text, kept_text};
+use base_redis::shared_with_bot::{keep_text, kept_text};
 use base_web::request::text_asked;
 use base_web::response::{Failure, json_text, written};
 use base_writing::sent_values::date_in;

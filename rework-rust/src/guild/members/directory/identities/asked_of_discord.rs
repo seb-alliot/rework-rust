@@ -2,13 +2,13 @@
 use runique::{prelude::*, tokio::task::JoinSet};
 
 use super::{IMAGE_SIZE, Identity, shown_tag};
-use base_cache::{member_directory::ServerTag, unknown_accounts};
 use base_database::db::now;
 use base_discord::{
     DiscordError,
     server_content::server::{self, User},
 };
 use base_discord_people::identities::{account_avatar, avatar_of, most_asked};
+use base_redis::{member_directory::ServerTag, unknown_accounts};
 use base_scheduling::background::run_in_background;
 use base_writing::format::iso_date;
 use entities_servers::member_profile::{Column, Entity};

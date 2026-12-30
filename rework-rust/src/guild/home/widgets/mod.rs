@@ -23,8 +23,8 @@ use runique::{
 use sea_query::{Asterisk, Func, FunctionCall};
 
 use base_bot::relay::read_from_bot;
-use base_cache::shared_with_bot::{keep, kept_as};
 use base_database::db::now;
+use base_redis::shared_with_bot::{keep, kept_as};
 use base_web::response::Failure;
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
 

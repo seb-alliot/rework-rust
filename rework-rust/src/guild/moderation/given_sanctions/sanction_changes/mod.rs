@@ -9,7 +9,7 @@ use runique::{prelude::*, translation::t};
 
 use crate::applied_sanctions::{Person, linked_accounts::with_their_groups};
 use archive_and_removal::note;
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_sanctions::sanction::{self, SanctionType};
 use guild_core::{

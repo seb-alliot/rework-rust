@@ -13,8 +13,8 @@ use super::{
     tutoring_sheet::{Entered, TutoringInPath, answer, enter_tutoring},
 };
 use base_bot::told::live_updates;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::read_column;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_team::{
     mentor_report::MentorReportType,

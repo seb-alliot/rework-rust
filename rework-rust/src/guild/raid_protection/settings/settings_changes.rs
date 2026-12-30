@@ -9,8 +9,8 @@ use runique::{
 
 use super::{corrections::correct_sent_settings, of_server, shown_settings::shown_settings};
 use crate::{Doing, answer_of, enter, sent_values::fields_of};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::whole_row::changed_row;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_protection::raid_protection_config as settings;
 use guild_core::{

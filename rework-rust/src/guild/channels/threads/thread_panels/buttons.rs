@@ -20,9 +20,9 @@ use crate::threads::{
     thread_drafts::{self, HeldDraft, Making, is_draft},
     thread_rows,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::whole_row::whole_row;
 use base_discord::server_content::server::{self, Server};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_channels::thread_panel::{ActiveModel, Column, Entity, Model};
 use guild_core::access::InGuild;

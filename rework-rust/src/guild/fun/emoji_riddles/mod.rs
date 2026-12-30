@@ -14,7 +14,7 @@ use runique::{
 
 use super::{enter, note};
 use crate::formulaires::EmojiRiddle;
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_community_life::fun_emoji_riddle::{ActiveModel, Column, Entity};
 use form_shared::why_refused;

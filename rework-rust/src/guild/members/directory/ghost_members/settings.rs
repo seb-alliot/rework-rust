@@ -4,8 +4,8 @@ use runique::{prelude::*, translation::t};
 
 use super::{Doing, JOURNAL, enter};
 use crate::formulaires::GhostMembersSettings;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::IsoDate;
 use entities_measures::ghost_analyzer_config as settings;

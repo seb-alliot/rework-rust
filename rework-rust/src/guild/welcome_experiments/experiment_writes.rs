@@ -11,8 +11,8 @@ use super::{
     DRAFT, Doing, ExperimentInPath, ListedExperiment, METRICS, RUNNING, USUAL_METRIC, answer_ok,
     enter, experiment_of, note, refused, shown_experiment, versions,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
 use entities_channels::welcome_experiment as experiment;

@@ -4,8 +4,8 @@ use runique::prelude::*;
 use runique::translation::t;
 
 use super::access::InGuild;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{create_or_change, read_column};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_scheduling::time_zones::DEFAULT;
 pub use base_scheduling::time_zones::{current, known, time_zone_choices};
 use base_web::{

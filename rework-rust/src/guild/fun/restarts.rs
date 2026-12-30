@@ -8,7 +8,7 @@ use runique::{
 use super::{
     GameState, ServerGames, emoji_riddles::riddle_under_way, enter, games, note, progress,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_community_life::{fun_game_state::ActiveModel, fun_word_chain_word};
 use guild_core::{access::InGuild, language::spoken_on, network::data_server};

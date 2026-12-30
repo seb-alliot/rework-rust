@@ -4,9 +4,9 @@ use runique::prelude::{serde_json::json, *};
 use runique::sea_orm::TransactionTrait;
 
 use crate::threads::auto_threads::{self, Doing, enter};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_discord::server_content::channels;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild::{ActiveModel, Column, Entity};
 use forms_channels_management::one_channel::channel_feature::{

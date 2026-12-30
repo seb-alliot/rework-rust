@@ -14,8 +14,8 @@ use runique::{
 };
 
 use base_bot::told::after_write::{self, tell_bot};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{now, read_column};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, text};
 use entities_protection::banned_word::{self, Column, Entity};

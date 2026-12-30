@@ -16,11 +16,11 @@ use super::{
     session_error::SessionError,
 };
 use base_bot::visitor_session;
-use base_database::redis_db;
 use base_discord::{
     DiscordError,
     requests::oauth::{self, Tokens},
 };
+use base_redis::connection;
 use base_security::crypto::{random_text, sha256_hex};
 use base_settings::DEFAULT_INSTANCE;
 
@@ -121,7 +121,7 @@ pub async fn close_session(engine: &AEngine, browser: &BrowserSession) -> Result
 
 fn session_store(engine: Option<&AEngine>) -> Result<ConnectionManager, SessionError> {
     engine
-        .and_then(redis_db::shared_redis)
+        .and_then(connection::shared_redis)
         .ok_or(SessionError::NoRedis)
 }
 

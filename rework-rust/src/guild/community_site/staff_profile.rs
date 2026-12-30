@@ -5,8 +5,8 @@ use runique::prelude::*;
 use sea_query::OnConflict;
 
 use super::SiteMember;
-use base_cache::shared_with_bot;
 use base_database::db::now;
+use base_redis::shared_with_bot;
 use base_web::{request::JsonBody, response::Failure};
 use entities_websites::site_staff_profile::{ActiveModel, Column, Entity, Model};
 use guild_core::{network::data_server, user::access::staffed};

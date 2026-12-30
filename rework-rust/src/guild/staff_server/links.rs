@@ -10,7 +10,7 @@ use super::{
     own_link,
     shown_link::{ShownHierarchy, ShownLink, ShownMapping},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_team::{
     staff_hierarchy as hierarchy, staff_server_link as link,

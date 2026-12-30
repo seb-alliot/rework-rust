@@ -14,7 +14,7 @@ use super::{
     reasons,
 };
 use crate::{Doing, enter, ladder};
-use base_cache as cache;
+use base_database::ranked_settings;
 use base_discord::{
     rights::{permissions::MANAGE_ROLES, reach::BotReach},
     server_content::server,
@@ -170,7 +170,7 @@ pub async fn start(
         return Ok(Started::Before);
     }
     let data_id = data_server(db, guild_id).await;
-    let settings = cache::ranked::settings(db, &data_id).await?;
+    let settings = ranked_settings::settings(db, &data_id).await?;
     if !settings
         .as_ref()
         .is_some_and(|settings| settings.tier_roles_enabled)

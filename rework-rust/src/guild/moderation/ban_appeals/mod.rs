@@ -23,7 +23,7 @@ pub use self::{
     change_settings::save as save_settings,
     settings::read as read_settings,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_sanctions::{

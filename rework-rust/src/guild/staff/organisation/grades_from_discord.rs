@@ -7,13 +7,14 @@ use runique::prelude::serde_json::json;
 use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, tokio::task::JoinSet};
 
-use base_cache::shared_with_bot::{keep, kept};
-use base_database::{db::read_column, redis_db::shared_redis};
+use base_database::db::read_column;
 use base_discord::{
     DiscordError,
     requests::recent::Recent,
     server_content::server::{self, Member},
 };
+use base_redis::connection::shared_redis;
+use base_redis::shared_with_bot::{keep, kept};
 use entities_servers::guild;
 use entities_team::{
     staff_member, staff_member_hierarchy_grade as pole_grade, staff_role as grade,

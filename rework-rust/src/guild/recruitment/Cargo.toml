@@ -11,9 +11,9 @@ doctest = false
 
 [dependencies]
 base_bot.workspace = true
-base_cache.workspace = true
 base_database.workspace = true
 base_discord.workspace = true
+base_redis.workspace = true
 base_security.workspace = true
 base_settings.workspace = true
 base_web.workspace = true

@@ -25,8 +25,8 @@ pub use routes::routes;
 use runique::{prelude::*, translation::t};
 
 use base_bot::told::live_updates::{self, tell_pages};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord_people::identities;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_community_life::event::{Column, Entity, EventType, Model};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server};

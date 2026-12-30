@@ -6,7 +6,6 @@ use runique::{prelude::*, translation::Lang};
 
 use super::{customization::trimmed, help::PANELS};
 use crate::{Cell, refused};
-use base_cache::server_language;
 use base_discord::{
     requests::messages::{
         self, Message,
@@ -14,6 +13,7 @@ use base_discord::{
     },
     server_content::channels,
 };
+use base_redis::server_language;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::is_discord_id,

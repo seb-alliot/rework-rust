@@ -5,7 +5,7 @@ use std::{fmt::Display, time::Instant};
 
 use runique::prelude::*;
 
-use base_database::redis_db;
+use base_redis::connection;
 
 pub use routes::routes;
 
@@ -19,7 +19,7 @@ pub async fn health_db(Extension(engine): Extension<AEngine>) -> Response {
 
 /// `/health/redis`: the one the dashboard's sessions are in.
 pub async fn health_redis(Extension(engine): Extension<AEngine>) -> Response {
-    let Some(mut redis) = redis_db::shared_redis(&engine) else {
+    let Some(mut redis) = connection::shared_redis(&engine) else {
         return unhealthy("redis", None, "Redis non initialisé".to_string());
     };
     health("redis", async move {

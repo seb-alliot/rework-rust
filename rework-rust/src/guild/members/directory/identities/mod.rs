@@ -9,8 +9,8 @@ use runique::prelude::*;
 
 use crate::member_file::member_profile::MEMBERS;
 use asked_of_discord::ask_discord;
-use base_cache::member_directory::{self, DirectoryMember, ServerTag};
 use base_discord_people::identities::tag_badge;
+use base_redis::member_directory::{self, DirectoryMember, ServerTag};
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_servers::member_profile::{Column, Entity};

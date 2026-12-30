@@ -3,11 +3,11 @@
 use runique::prelude::{serde_json::json, *};
 
 use crate::threads::auto_threads::{Doing, enter};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{
     rights::bot_rights,
     server_content::{channel_changes, channels, server},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, text};
 use guild_core::{

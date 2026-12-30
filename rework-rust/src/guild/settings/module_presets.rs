@@ -7,7 +7,6 @@ use runique::{
 };
 
 use base_bot::told::after_write::{MODULES_SWITCHED, tell_bot_about};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::read_column;
 use base_discord::{
     rights::permissions::{
@@ -15,6 +14,7 @@ use base_discord::{
     },
     server_content::server::{self, Role},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild;
 use forms_command_access::rules::{self, Rule};

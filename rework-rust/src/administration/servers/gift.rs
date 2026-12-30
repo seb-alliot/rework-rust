@@ -13,8 +13,8 @@ use runique::{
 use super::{access, log, name_of, server_in, unknown};
 use crate::activation_codes::PERMANENT;
 use base_bot::told::after_write::{PLAN, tell_bot};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{
     request::{GuildInPath, JsonBody},
     response::Failure,

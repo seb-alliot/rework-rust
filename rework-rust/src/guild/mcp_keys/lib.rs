@@ -15,8 +15,8 @@ use runique::sea_orm::DerivePartialModel;
 use runique::{axum::http::HeaderMap, prelude::*, translation::t};
 pub use tone::tone;
 
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_security::{
     crypto::{hex, random_bytes, sha256_hex},
     json_web_token,

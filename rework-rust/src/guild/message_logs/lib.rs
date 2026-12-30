@@ -13,7 +13,7 @@ pub use self::{
     recording::{record, remember_deleted, save_sent, save_settings as configure, state},
     search::{Search, channels, find_messages, found, found_channels},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use base_writing::sent_values::date_in;
 use entities_measures::message_log::{Column, Entity};

@@ -16,9 +16,9 @@ use super::{
     task, task_as_json, timer_cron,
 };
 use base_bot::told::after_write::{SCHEDULE, SCHEDULE_RUN, tell_bot_about};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::set_if_present;
 use base_discord::server_content::server;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::is_truthy;
 use guild_core::{access::InGuild, features::sections, free_plan, hold_server, journal};

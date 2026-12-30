@@ -7,7 +7,7 @@ use super::{
     Doing, enter,
     ladder::{self, Curve, Tier},
 };
-use base_cache as cache;
+use base_database::ranked_settings;
 use base_web::response::Failure;
 use base_writing::sent_values::is_truthy;
 use entities_progression::ranked_member::{Column, Entity};
@@ -73,7 +73,7 @@ pub async fn read(
     let tiers = match (sent_ladder, sent_curve) {
         (Some(sent), _) => ladder::normalised(Some(sent)),
         (None, Some(curve)) => ladder::generated(&Curve::sent(curve)).into(),
-        (None, None) => ladder::in_force(cache::ranked::settings(db, &data_id).await?.as_ref()),
+        (None, None) => ladder::in_force(ranked_settings::settings(db, &data_id).await?.as_ref()),
     };
 
     let (mut total, mut changed) = (0_i64, 0_i64);

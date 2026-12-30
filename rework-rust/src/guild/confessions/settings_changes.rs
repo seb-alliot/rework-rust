@@ -5,7 +5,6 @@ use runique::prelude::{serde_json::Value, *};
 
 use super::{CONFESSIONS, SavedSettings, refused, settings::Settings, unknown_server};
 use crate::formulaires::ConfessionSettings;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{
     rights::permissions::ADMINISTRATOR,
     server_content::{
@@ -13,6 +12,7 @@ use base_discord::{
         server::{self, Server},
     },
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::is_discord_id;
 use form_shared::why_refused;

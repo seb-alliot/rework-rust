@@ -11,7 +11,7 @@ use runique::prelude::{
 use runique::translation::{current_lang, t, with_lang};
 
 use super::access::InGuild;
-use base_cache::shared_with_bot::{keep, kept_as};
+use base_redis::shared_with_bot::{keep, kept_as};
 use base_web::{limits::rate_limiter, response::Failure};
 
 /// Between two of them that make something.

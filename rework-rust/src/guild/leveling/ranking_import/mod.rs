@@ -13,9 +13,9 @@ use runique::{prelude::*, translation::t};
 use sea_query::OnConflict;
 
 use super::{LEVELING, Right, enter_to_change};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_discord::server_content::server;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_progression::member_level::{ActiveModel, Column, Entity};
 use guild_core::{access::Own, journal, network::data_server};

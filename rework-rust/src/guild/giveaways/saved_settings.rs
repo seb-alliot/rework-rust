@@ -8,8 +8,8 @@ use runique::{db::sql_dialect::like_pattern, prelude::*, translation::t};
 
 use super::{Doing, appearance, enter, note, settings};
 use crate::formulaires::SavedConfiguration;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
 use entities_community_life::giveaway_config_preset::{ActiveModel, Column, Entity, Model};

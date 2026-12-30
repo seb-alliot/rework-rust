@@ -13,7 +13,6 @@ use super::{
     refusal_message, refused, sent_panel::panel_in, shown,
 };
 use crate::threads::thread_rows;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{
     requests::messages::{
         self, Embed, Message,
@@ -21,6 +20,7 @@ use base_discord::{
     },
     server_content::server::{self, kind},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_channels::panel_thread as thread;
 use guild_core::{

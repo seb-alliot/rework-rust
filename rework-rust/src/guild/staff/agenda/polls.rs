@@ -6,8 +6,8 @@ use runique::prelude::*;
 use sea_query::OnConflict;
 
 use crate::{enter, record_write, refused};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::IsoDate, sent_values::text};
 use entities_team::{

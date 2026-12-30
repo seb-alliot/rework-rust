@@ -1,7 +1,7 @@
 //! Who the member talks with, from the messages and the reactions of the journal.
 use runique::prelude::*;
 
-use base_cache::member_directory;
+use base_redis::member_directory;
 use entities_settings::dashboard_audit_log::Model;
 
 const MOST_SHOWN: usize = 40;

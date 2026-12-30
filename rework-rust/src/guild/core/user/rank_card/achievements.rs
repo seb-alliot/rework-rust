@@ -8,8 +8,8 @@ use super::{
     catalogue::{ACHIEVEMENTS, Achievement, MANUAL},
     measures,
 };
-use base_cache::rank_cards;
 use base_database::db::now;
+use base_redis::rank_cards;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
 use entities_progression::user_achievement::{ActiveModel, Column, Entity};

@@ -16,7 +16,7 @@ use super::{
     },
     whole::{Whole, picture, whole},
 };
-use base_cache::shared_with_bot;
+use base_redis::shared_with_bot;
 use base_web::{limits::rate_limiter, request::VisitorIp, response::Failure};
 use base_writing::format::{is_discord_id, is_public_id, iso_date};
 use entities_community_life::tournament::{Entity, Model};

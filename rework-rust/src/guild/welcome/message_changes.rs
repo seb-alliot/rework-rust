@@ -6,11 +6,11 @@ use runique::prelude::{
 };
 
 use super::{bad_request, card_design, check_chosen, enter, messages};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::{
     db::read_column,
     whole_row::{changed_row, whole_row},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::{is_hex_color, strings_in},

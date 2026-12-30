@@ -9,8 +9,8 @@ use super::{
     channel_health::{Doing, enter},
     moved_channels::{put_away, split},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{now, set_if_present};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_channels::channel_health_alert::{
     self as alert, ChannelHealthAlertStatus as Status, ChannelHealthAlertType as Suggested,

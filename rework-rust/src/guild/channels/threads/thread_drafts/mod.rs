@@ -17,7 +17,7 @@ use runique::{
     translation::t,
 };
 
-use base_database::redis_db::shared_redis;
+use base_redis::connection::shared_redis;
 use base_security::crypto::{hex, random_bytes};
 use base_web::response::Failure;
 use guild_core::access::InGuild;

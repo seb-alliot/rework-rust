@@ -12,7 +12,7 @@
 use redis::{AsyncCommands, RedisResult};
 use runique::prelude::{serde_json, *};
 
-use base_database::redis_db::shared_redis;
+use crate::connection::shared_redis;
 use base_discord_people::presence_status::PresenceStatus;
 
 /// Written by the bot so that a key exists even with nobody in it.

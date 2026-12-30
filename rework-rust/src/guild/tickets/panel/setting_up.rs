@@ -11,11 +11,11 @@ use crate::{
     cycle::{NotDone, said_with},
     records::journal,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{
     rights::{bot_rights, permissions::MANAGE_CHANNELS},
     server_content::server,
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use guild_core::{
     access::{InGuild, Own},

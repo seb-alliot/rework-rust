@@ -5,7 +5,7 @@ use std::sync::{Mutex, PoisonError};
 use redis::{AsyncCommands, RedisResult, aio::ConnectionManager};
 use runique::prelude::*;
 
-use base_database::redis_db::shared_redis;
+use base_redis::connection::shared_redis;
 
 const HOUR: i64 = 3_600_000;
 

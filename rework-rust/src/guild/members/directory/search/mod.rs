@@ -14,10 +14,10 @@ use runique::sea_orm::Condition;
 use runique::{db::sql_dialect::like_pattern, prelude::*};
 
 use crate::member_file::member_profile::MEMBERS;
-use base_cache::member_directory;
 use base_database::db::now;
 use base_discord::server_content::server::{self, Member};
 use base_discord_people::{identities::avatar_of, presence_status::PresenceStatus};
+use base_redis::member_directory;
 use base_web::response::Failure;
 use base_writing::{
     format::{IsoDate, is_discord_id},

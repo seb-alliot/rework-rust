@@ -4,8 +4,8 @@ use runique::prelude::serde_json::json;
 use runique::{prelude::*, translation::t};
 
 use super::billing_member::Manager;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild;
 

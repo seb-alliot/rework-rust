@@ -5,8 +5,8 @@ use std::borrow::Cow;
 use runique::{prelude::*, translation::t};
 
 use super::REACTION_ROLES;
-use base_cache::server_language;
 use base_discord::server_content::server;
+use base_redis::server_language;
 use base_web::response::Failure;
 use guild_core::{access::InGuild, features::sections::Sections, language};
 

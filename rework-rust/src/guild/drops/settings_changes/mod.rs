@@ -17,7 +17,7 @@ use super::{
     settings::{Amounts, ShownKind, highest_amount, items_of, of_each_kind, shown_kind, usual_row},
 };
 use base_bot::told::live_updates::{self, tell_pages};
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::clamped;
 use entities_games::drop_config::ActiveModel;

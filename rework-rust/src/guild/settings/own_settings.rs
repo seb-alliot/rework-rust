@@ -10,8 +10,8 @@ use runique::{
 };
 
 use super::state;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::server_content::channels;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::discord_id_in, sent_values::is_truthy};
 use entities_servers::guild;

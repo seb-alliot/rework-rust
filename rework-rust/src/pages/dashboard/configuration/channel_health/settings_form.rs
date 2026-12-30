@@ -3,8 +3,8 @@
 use runique::{http::request::Request as Page, prelude::*, success};
 
 use super::Tab;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use dashboard_frame::visit::{
     member_visit::{OwnVisit, Visit, render_page},

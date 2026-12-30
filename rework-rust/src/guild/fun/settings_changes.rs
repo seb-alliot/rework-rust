@@ -11,7 +11,7 @@ use super::{
     ServerGames, answer, emoji_riddles::riddle_under_way, enter, games, note, number_to_guess,
 };
 use crate::formulaires::FunSettings;
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::is_truthy;
 use entities_community_life::fun_game_state as state;

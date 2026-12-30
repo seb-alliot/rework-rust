@@ -13,8 +13,8 @@ pub mod sections;
 use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, translation::t};
 
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{DiscordError, server_content::server};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{
     request::JsonBody,
     response::{Failure, json_error},

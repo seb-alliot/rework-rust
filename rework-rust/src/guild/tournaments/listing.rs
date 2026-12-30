@@ -9,8 +9,8 @@ use super::{
     loading::{FINISHED, RUNNING, load},
     shown_tournament,
 };
-use base_cache::scheduled_events;
 use base_discord::rights::bot_rights;
+use base_redis::scheduled_events;
 use base_web::response::Failure;
 use entities_community_life::{
     tournament::{Entity, Model},

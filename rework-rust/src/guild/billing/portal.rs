@@ -8,7 +8,7 @@ use super::{
     stripe::{self, objects::PortalSession},
 };
 use base_auth::{session::Session, signed_in::SignedIn};
-use base_cache::shared_with_bot::forget_key;
+use base_redis::shared_with_bot::forget_key;
 use base_settings::SETTINGS;
 use base_web::{
     limits::rate_limiter,

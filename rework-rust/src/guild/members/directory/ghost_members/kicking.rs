@@ -8,13 +8,13 @@ use runique::{
 };
 
 use super::{JOURNAL, cleanup::refused, listed::Row, recount::Status, settings::Settings};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
 use base_discord::{
     members::sanctions::kick,
     rights::reach::{BotReach, outranks},
     server_content::server::{self, Member},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_measures::ghost_prune_run as run;
 use entities_servers::member_profile as profile;

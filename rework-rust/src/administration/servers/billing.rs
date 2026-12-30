@@ -8,8 +8,8 @@ use runique::{
 
 use super::{log, name_of, server_in, unknown};
 use base_bot::told::after_write::{PLAN, tell_bot};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::create_or_change;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{
     request::{GuildInPath, JsonBody},
     response::Failure,

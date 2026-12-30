@@ -5,7 +5,7 @@ use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, translation::t};
 
 use super::{Doing, change_settings, enter};
-use base_cache as cache;
+use base_database::ranked_settings;
 use base_discord::server_content::server;
 use base_web::response::Failure;
 use guild_core::{
@@ -42,7 +42,7 @@ pub async fn make(
     };
 
     let data_id = data_server(db, guild_id).await;
-    let settings = cache::ranked::settings(db, &data_id).await?;
+    let settings = ranked_settings::settings(db, &data_id).await?;
     let known = settings.and_then(|settings| settings.announce_channel_id);
     let wanted = Wanted {
         name: "bot.setup_channel_ranked",

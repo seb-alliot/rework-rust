@@ -9,11 +9,11 @@ use super::{
     levels::{realignment::realign, role_catch_up},
     settings::{ShownSettings, usual_settings},
 };
-use base_cache::shared_with_bot::{forget_key, forget_server_at_once};
 use base_database::{
     db::{create_or_change, set_if_present},
     whole_row::{changed_row, whole_row},
 };
+use base_redis::shared_with_bot::{forget_key, forget_server_at_once};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::number;
 use entities_progression::level_config::{Column, Entity, Model};

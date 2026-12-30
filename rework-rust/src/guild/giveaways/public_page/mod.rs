@@ -6,8 +6,8 @@ mod shown_draws;
 use runique::{prelude::*, translation::t};
 
 use super::GIVEAWAYS;
-use base_cache::shared_with_bot;
 use base_discord::server_content::server;
+use base_redis::shared_with_bot;
 use base_web::{limits::rate_limiter, request::VisitorIp, response::Failure};
 use base_writing::format::{is_discord_id, is_public_id};
 use entities_community_life::giveaway::{Column, Entity, Model};

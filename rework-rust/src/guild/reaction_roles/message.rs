@@ -6,7 +6,6 @@ use runique::{
 };
 
 use super::sent_menu::{ADD_ONLY, EXCLUSIVE, MOST_BUTTONS, button_mode, menu_mode};
-use base_cache::role_menus;
 use base_discord::{
     requests::messages::{
         self, Embed, Message,
@@ -14,6 +13,7 @@ use base_discord::{
     },
     server_content::{emojis::Emojis, server},
 };
+use base_redis::role_sizes;
 use base_web::response::Failure;
 use base_writing::sent_values::{cut_text, length};
 use entities_community_life::reaction_role_menu::{ActiveModel, Model};
@@ -70,7 +70,7 @@ async fn written(engine: &AEngine, menu: &Model) -> Result<Option<String>, Failu
 async fn members_by_role(engine: &AEngine, guild_id: &str) -> HashMap<String, i64> {
     let (server, sizes) = tokio::join!(
         server::server(guild_id),
-        role_menus::role_sizes(engine, guild_id)
+        role_sizes::of_server(engine, guild_id)
     );
     let (server, sizes) = match (server, sizes) {
         (Ok(server), Ok(sizes)) => (server, sizes),

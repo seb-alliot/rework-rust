@@ -7,7 +7,7 @@ use std::sync::{Mutex, PoisonError};
 
 use runique::prelude::{serde_json::json, *};
 
-use base_cache::shared_with_bot::{forget_key, keep, kept_as};
+use base_redis::shared_with_bot::{forget_key, keep, kept_as};
 
 /// How often a task that can't count what it does tells that it goes on.
 const TOLD_AGAIN: Duration = Duration::from_secs(60);

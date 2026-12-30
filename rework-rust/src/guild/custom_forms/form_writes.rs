@@ -9,8 +9,8 @@ use super::{
     Doing, FormInPath, MOST_ON_FREE_PLAN, NAMED_ON_FREE_PLAN, appearance, enter, form_as_json,
     form_of, refused,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::short_id;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::is_truthy;
 use entities_questionnaires::custom_form as form;

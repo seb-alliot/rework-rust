@@ -9,9 +9,9 @@ use super::{
     points_feed::Group,
 };
 use base_bot::told::live_updates::{self, tell_pages};
-use base_cache::shared_with_bot::forget_key;
 use base_database::data_server::data_server;
 use base_discord::server_content::server;
+use base_redis::shared_with_bot::forget_key;
 
 /// The points a member gains, already counted.
 #[derive(Clone)]

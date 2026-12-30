@@ -13,7 +13,7 @@ use super::{
     LONGEST_NAME, LastDay, ListedWebhook, ShownWebhook, WebhookInPath, address, events, find,
     invalid, not_found, note, secret::new_secret,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, text};
 use entities_channels::outgoing_webhook::{ActiveModel, Column, Entity, Model};

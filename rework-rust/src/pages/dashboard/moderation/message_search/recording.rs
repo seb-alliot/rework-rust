@@ -7,7 +7,7 @@ use runique::{
 };
 
 use super::{Asked, PATH, bot_answers::Recording, show, show_page_again};
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use dashboard_frame::visit::{
     member_visit::{OwnVisit, Visit},

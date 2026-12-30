@@ -1,7 +1,7 @@
 //! What the bot keeps of a site to serve it to its visitors.
 use runique::prelude::AEngine;
 
-use base_cache::shared_with_bot::{forget_key, forget_server_at_once};
+use base_redis::shared_with_bot::{forget_key, forget_server_at_once};
 
 /// Makes the visitors see now what was just written: the menu, the lists of pages and the
 /// channels the site announces in.

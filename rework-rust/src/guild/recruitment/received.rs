@@ -12,9 +12,9 @@ use crate::{
     candidatures::ShownCandidature,
     checked_answers::{Answers, Candidate, refusal},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{now, short_id};
 use base_discord::{requests::messages::Embed, server_content::server};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_security::crypto::sha256_hex;
 use base_settings::SETTINGS;
 use base_web::{request::JsonBody, response::Failure};

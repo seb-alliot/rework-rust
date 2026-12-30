@@ -9,8 +9,8 @@ use super::{
     ladder::{self, Tier},
     leaderboard::{Named, PICTURE, flames, named},
 };
-use base_cache as cache;
 use base_database::db::now;
+use base_database::ranked_settings;
 use base_discord_people::identities::{self, Identity};
 use base_web::response::Failure;
 use base_writing::format::iso_date;
@@ -147,7 +147,7 @@ pub async fn read(
         Ok::<HashMap<String, Identity>, DbErr>(who.unwrap_or_default())
     };
     let (settings, known, history, who) = tokio::try_join!(
-        cache::ranked::settings(db, data_id),
+        ranked_settings::settings(db, data_id),
         of_member,
         history(db, data_id, &user_id),
         identity,

@@ -17,7 +17,8 @@ use runique::{
 
 use super::EventInPath;
 use base_bot::told::live_updates::{self, tell_pages};
-use base_cache::{self as cache, shared_with_bot::forget_server_at_once};
+use base_redis::server_language;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use computed_board::{own_tournament, shown_board, tournament_board};
 use guild_core::access::InGuild;
@@ -30,7 +31,7 @@ fn refused(why: &str) -> Failure {
 
 /// The language the bot speaks on the server: its own choice, else English.
 async fn language(engine: &AEngine, guild_id: &str) -> Lang {
-    let chosen = cache::server_language::chosen(engine, guild_id).await;
+    let chosen = server_language::chosen(engine, guild_id).await;
     let french = chosen.as_deref() == Some("fr");
     Lang::from(if french { "fr" } else { "en" })
 }

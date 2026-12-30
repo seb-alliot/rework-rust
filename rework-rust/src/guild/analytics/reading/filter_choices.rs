@@ -7,8 +7,8 @@ use crate::{
     channels::channel_tree::{categories, channels_inside, kind_name},
     discord_server, enter_to_read, kept_if, kept_or_read,
 };
-use base_cache::role_menus::role_sizes;
 use base_discord::server_content::server::{Channel, Role, Server};
+use base_redis::role_sizes;
 use base_web::response::Failure;
 use entities_servers::member_profile as profile;
 use guild_core::{access::InGuild, network::data_server};
@@ -79,7 +79,7 @@ pub async fn read(
             .limit(MOST_TAGS)
             .into_tuple::<(String, i64)>()
             .all(db);
-        let (sizes, tags) = tokio::join!(role_sizes(&engine, guild_id), tags);
+        let (sizes, tags) = tokio::join!(role_sizes::of_server(&engine, guild_id), tags);
         let tags: Vec<_> = tags?
             .into_iter()
             .map(|(tag, members)| TagToChoose { tag, members })

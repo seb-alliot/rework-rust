@@ -12,7 +12,7 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use base_auth::signed_in::SignedIn;
-use base_cache::rank_cards;
+use base_redis::rank_cards;
 use base_web::{request::JsonBody, response::Failure};
 pub use rank_card_catalogue as catalogue;
 

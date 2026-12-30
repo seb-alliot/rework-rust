@@ -10,7 +10,6 @@ use runique::{
 };
 
 use super::invitation_links::{check_changes, link_of, refuse_wrong_code};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::{
     db::{create_or_change, now},
     whole_row::whole_row,
@@ -20,6 +19,7 @@ use base_discord::{
     rights::reach::outranks,
     server_content::server::{self, Member},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::is_discord_id, sent_values::text};
 use entities_measures::{

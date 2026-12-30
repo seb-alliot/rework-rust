@@ -6,7 +6,6 @@ use runique::prelude::Serialize;
 use runique::{prelude::*, translation::Lang, translation::t};
 
 use super::{card, new_token};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::{
     data_server::data_server,
     db::{create_or_change, now},
@@ -15,6 +14,7 @@ use base_discord::{
     Refusal,
     member_widgets::{self, WidgetRefusal},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_settings::SETTINGS;
 use base_web::response::Failure;
 use entities_settings::widget_subscription::{ActiveModel, Column, Entity};

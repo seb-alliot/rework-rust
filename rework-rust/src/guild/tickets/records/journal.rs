@@ -9,12 +9,12 @@ use base_bot::told::{
     business_events::announce,
     live_updates::{self, tell_pages},
 };
-use base_cache as cache;
 use base_database::db::{now, read_column};
 use base_discord::{
     requests::messages::{self, Embed, Message},
     server_content::channels,
 };
+use base_redis::server_language;
 use entities_servers::guild;
 use entities_support::ticket;
 use guild_core::language;
@@ -28,7 +28,7 @@ pub(crate) const DANGER: u32 = 0xed_42_45;
 /// The language the bot speaks on the server of the ticket.
 // Bot: ticketService.ts, `ticketLocale`.
 pub(crate) async fn spoken(engine: &AEngine, guild_id: &str) -> Lang {
-    let chosen = cache::server_language::chosen(engine, guild_id).await;
+    let chosen = server_language::chosen(engine, guild_id).await;
     language::spoken(guild_id, chosen.as_deref()).await
 }
 

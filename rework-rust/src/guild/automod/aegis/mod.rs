@@ -18,8 +18,8 @@ use runique::{
 };
 
 use crate::formulaires::AegisSettings;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{create_or_change, now};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_protection::aegis_config::{ActiveModel, Column, Model};
 use form_shared::{

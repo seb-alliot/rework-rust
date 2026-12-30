@@ -14,11 +14,11 @@ use runique::{prelude::*, translation::t};
 
 use super::{BackupInPath, enter, find_backup, kotbo_settings, note, saved_server::SavedServer};
 use base_bot::told::live_updates::{STATE, tell_pages};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{
     rights::permissions::ADMINISTRATOR,
     server_content::server::{ask_member, read_again},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_settings::server_backup::Model;

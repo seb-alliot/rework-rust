@@ -11,8 +11,8 @@ use runique::{
 
 use super::{auto_responses::answer_as_json, enter, refused};
 use base_bot::told::after_write::{AUTO_RESPONSES, tell_bot};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::{set_if_present, set_if_sent};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::strings_in,

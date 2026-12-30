@@ -12,7 +12,6 @@ use runique::{prelude::*, translation::Lang};
 use sea_query::{Asterisk, Func};
 
 use super::{PICTURE, STARBOARD, entries_as_json, settings};
-use base_cache::server_language;
 use base_database::db::now;
 use base_discord::{
     rights::{
@@ -22,6 +21,7 @@ use base_discord::{
     server_content::server::{self, Server},
 };
 use base_discord_people::identities::{self, Identity};
+use base_redis::server_language;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_progression::{

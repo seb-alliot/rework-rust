@@ -28,12 +28,12 @@ use crate::{
     plan::needed_permissions,
     told,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{
     DiscordError,
     rights::reach::BotReach,
     server_content::server::{self, Server},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_protection::raid_protection_config as raid;
 use entities_servers::guild;

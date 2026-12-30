@@ -14,8 +14,8 @@ use super::{
     },
 };
 use crate::user::access::is_bot_admin;
-use base_cache::{rank_cards, shared_with_bot::kept_as};
 use base_database::db::now;
+use base_redis::{rank_cards, shared_with_bot::kept_as};
 use base_web::response::Failure;
 use entities_progression::{
     rank_card_preference::{ActiveModel, Column, Entity, Model},

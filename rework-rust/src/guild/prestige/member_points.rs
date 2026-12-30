@@ -10,8 +10,8 @@ use super::{
     tier_announcement,
     tier_roles::on_member::TierRoles,
 };
-use base_cache as cache;
 use base_database::db::now;
+use base_database::ranked_settings;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::is_discord_id, sent_values::number};
 use entities_progression::{
@@ -65,7 +65,7 @@ pub async fn adjust(
     let detail = sent.get("reason").and_then(Value::as_str);
 
     let data_id = data_server(db, &member.guild_id).await;
-    let settings = cache::ranked::settings(db, &data_id).await?;
+    let settings = ranked_settings::settings(db, &data_id).await?;
     let tiers = ladder::in_force(settings.as_ref());
     let result = move_points(db, &data_id, &user_id, delta, detail, &tiers).await?;
     if let (Some(moved), Some(settings)) = (result.clone(), settings) {

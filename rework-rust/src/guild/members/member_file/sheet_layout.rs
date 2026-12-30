@@ -5,10 +5,10 @@ use runique::prelude::serde_json::Value;
 use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, translation::t};
 
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::{db::now, whole_row::whole_row};
 use base_discord::server_content::server;
 use base_discord_people::identities::once_each;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::{is_discord_id, strings_in},

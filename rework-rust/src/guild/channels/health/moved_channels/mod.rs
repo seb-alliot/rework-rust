@@ -14,7 +14,6 @@ use runique::{
 };
 
 use super::channel_health::{Doing, enter};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{
     DiscordError,
     server_content::{
@@ -22,6 +21,7 @@ use base_discord::{
         server::{self, Channel, Server, kind},
     },
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_channels::channel_health_config as settings;
 use guild_core::{access::Own, language};

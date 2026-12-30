@@ -5,7 +5,7 @@ use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
 
 use super::{Item, Items, Meta, Period, shown_elsewhere};
-use base_cache::scheduled_events;
+use base_redis::scheduled_events;
 use base_writing::{format::IsoDate, sent_values::date_in};
 use entities_community_life::{
     event::{self, EventStatus, EventType},

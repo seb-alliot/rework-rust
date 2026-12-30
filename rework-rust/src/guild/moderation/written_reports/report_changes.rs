@@ -6,8 +6,8 @@ use runique::{prelude::*, translation::t};
 
 use super::evidence_files::moderating;
 use crate::applied_sanctions::duration_label;
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_sanctions::{
     linked_account as link,

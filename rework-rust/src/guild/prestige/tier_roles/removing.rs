@@ -8,11 +8,11 @@ use crate::{
     change_settings::{ListedRole, listed_roles, tied_roles},
     enter,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::{
     rights::{permissions::MANAGE_ROLES, reach::BotReach},
     server_content::{role_changes, server},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_progression::ranked_tier_role::{Column, Entity};
 use guild_core::{

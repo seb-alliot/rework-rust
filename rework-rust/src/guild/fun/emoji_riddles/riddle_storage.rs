@@ -9,7 +9,7 @@ use runique::{
 
 use super::{refused, told};
 use crate::{formulaires::EmojiRiddle, note};
-use base_cache::shared_with_bot::forget_server_at_once;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use base_writing::sent_values::text;
 use entities_community_life::{

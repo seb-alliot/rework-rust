@@ -11,8 +11,8 @@ use runique::{
 use super::{channel_sent, enter, refused, refused_about, takes_journals};
 use crate::formulaires::EVENT_TYPES;
 use base_bot::told::after_write::{NATIVE_AUTOMOD, tell_bot};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild_log_event_config::{ActiveModel, Column, Entity};
 use guild_core::{

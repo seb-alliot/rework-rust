@@ -15,8 +15,8 @@ use super::{
         objects::{ChargedSubscription, InvoicedSubscription, PaymentError, PaymentIntent},
     },
 };
-use base_cache::shared_with_bot::{keep, kept_as};
 use base_database::db::now;
+use base_redis::shared_with_bot::{keep, kept_as};
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
 use entities_servers::guild;

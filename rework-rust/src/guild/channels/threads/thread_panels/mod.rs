@@ -21,8 +21,8 @@ use super::{
     auto_threads::{Doing, enter},
     thread_panels::sent_panel::{Aim, MOST_BUTTONS, Panel, Wrong, panel_in},
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_discord::server_content::server::{self, Server, kind};
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
 use entities_channels::thread_panel::{ActiveModel, Entity, Model};

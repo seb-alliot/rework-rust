@@ -28,8 +28,8 @@ pub mod written_report;
 
 use runique::prelude::{serde_json::Value, *};
 
-use base_cache::shared_with_bot::{keep_text, kept_text};
 use base_discord::server_content::server::{self, Server};
+use base_redis::shared_with_bot::{keep_text, kept_text};
 use base_web::response::{Failure, json_text, written};
 use entering::{
     ANALYTICS, Asked, enter, enter_paid_analysis, enter_to_configure, enter_to_read,

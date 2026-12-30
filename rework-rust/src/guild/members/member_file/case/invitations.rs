@@ -5,8 +5,8 @@ use sea_query::{ExprTrait, Func};
 
 use super::{About, logs::Written};
 use crate::member_file::banner::in_time;
-use base_cache::{discord_people::shown_account, member_directory};
 use base_discord_people::identities::{account_avatar, resized, usual_avatar};
+use base_redis::{discord_people::shown_account, member_directory};
 use base_writing::format::IsoDate;
 use entities_measures::{guild_invite as link, member_invite as arrival};
 use entities_servers::member_profile as profile;

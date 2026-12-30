@@ -14,8 +14,9 @@ use super::{
     change_settings::{self, ListedRole},
     enter, ladder,
 };
-use base_cache::{self as cache, shared_with_bot::forget_server_at_once};
 use base_database::db::create_or_change;
+use base_database::ranked_settings;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_progression::{
     ranked_config,
@@ -47,7 +48,7 @@ pub async fn link(
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     enter(db, &member, Doing::Writing).await?;
     let data_id = data_server(db, guild_id).await;
-    let settings = cache::ranked::settings(db, &data_id).await?;
+    let settings = ranked_settings::settings(db, &data_id).await?;
     if ladder::by_key(Some(&tier_key), &ladder::in_force(settings.as_ref())).is_none() {
         let why = t("api.ranked_tier_unknown");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));

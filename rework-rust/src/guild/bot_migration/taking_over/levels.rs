@@ -2,8 +2,8 @@
 use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use crate::{bots::profiles::LevelingProfile, findings::roles::LevelRole};
-use base_cache::shared_with_bot::forget_key;
 use base_database::db::{create_or_change, read_column};
+use base_redis::shared_with_bot::forget_key;
 use base_web::response::Failure;
 use entities_progression::{level_config as config, level_role_reward as reward};
 use guild_core::hold_server;

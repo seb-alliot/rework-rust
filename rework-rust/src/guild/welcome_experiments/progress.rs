@@ -12,8 +12,8 @@ use super::{
     DRAFT, Doing, ExperimentInPath, RUNNING, STOPPED, answer_ok, enter, experiment_of, note,
     refused, shown_experiment, versions,
 };
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::db::now;
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_channels::welcome_experiment as experiment;
 use entities_servers::{welcome_config, welcome_thread_config as thread_config};

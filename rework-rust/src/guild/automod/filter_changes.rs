@@ -13,13 +13,13 @@ use runique::{
 
 use super::{AUTOMOD, filters::of_server};
 use base_bot::told::after_write::{NATIVE_AUTOMOD, tell_bot};
-use base_cache::shared_with_bot::forget_server_at_once;
 use base_database::whole_row::{changed_row, whole_row};
 use base_discord::{
     DiscordError,
     rights::{permissions::MANAGE_GUILD, reach::BotReach},
     server_content::{automod_rules, choices::are_of_server, server},
 };
+use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::strings_in,
