@@ -45,7 +45,7 @@ export const LOCAL_MODELS: ReadonlySet<string> = new Set([
   'ChannelLockdown', 'CaptchaSession', 'GuildInvite', 'MemberInvite', 'InviteApprovalRequest',
   'SuspendedInviter', 'ChannelLinkGroup', 'ChannelLinkGroupMember', 'ChannelLinkInvite', 'PanelThread',
   'ThreadPanel', 'StickyMessage', 'AutoThreadConfig', 'AutoThreadCreated', 'BumpState',
-  'ReactionRoleMenu', 'StarboardConfig', 'StarboardEntry', 'WelcomeConfig',
+  'ReactionRoleMenu', 'StarboardConfig', 'StarboardEntry', 'WelcomeConfig', 'WelcomeMessage',
   'WelcomeThreadConfig', 'WelcomeThreadCreated', 'WelcomeThreadStep', 'WelcomeMenuPage',
   'WelcomeExperiment', 'WelcomeExperimentAssignment', 'StaffListPanel', 'RecruitmentPanel',
   'Notification', 'NotificationDm', 'NotificationTarget', 'BroadcastDelivery',
