@@ -14,7 +14,7 @@ use base_database::ranked_settings;
 use base_redis::shared_with_bot::forget_key;
 use base_web::response::Failure;
 use entities_progression::{ranked_member as ranked, ranked_season_entry as archived};
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 
 /// The members written down.
 const MOST_ARCHIVED: u64 = 500;
@@ -26,7 +26,7 @@ const POINTS_DIVIDED_BY: i32 = 4;
 /// without prestige.
 pub async fn close(engine: &AEngine, guild_id: &str, season_id: &str) -> Result<(), Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, ranked::Entity).await;
     let settings = ranked_settings::settings(db, &data_id).await?;
     let Some(settings) = settings.filter(|settings| settings.enabled) else {
         return Ok(());

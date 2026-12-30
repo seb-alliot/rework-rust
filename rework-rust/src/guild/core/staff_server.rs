@@ -20,6 +20,8 @@ pub enum Alert {
     InternalReport,
     Recruitment,
     Offboarding,
+    /// The journal of the link, where the automatic answers are copied.
+    Journal,
 }
 
 impl Alert {
@@ -30,11 +32,12 @@ impl Alert {
             Self::InternalReport => link::Column::InternalReportChannelId,
             Self::Recruitment => link::Column::RecruitmentAlertChannelId,
             Self::Offboarding => link::Column::OffboardingAlertChannelId,
+            Self::Journal => link::Column::StaffLogChannelId,
         }
     }
 }
 
-/// The text channel of the staff's server for `alert`; `None` without a link, without a
+/// The channel of the staff's server for `alert`, a text one but for the journal; `None` without a link, without a
 /// channel chosen for it, or once that channel is gone.
 pub async fn channel_for(db: &ADb, guild_id: &str, alert: Alert) -> Result<Option<String>, DbErr> {
     let column = alert.column();
@@ -58,7 +61,11 @@ pub async fn channel_for(db: &ADb, guild_id: &str, alert: Alert) -> Result<Optio
         }
     };
     let is_theirs = found.is_some_and(|channel| {
-        channel.is_text() && channel.guild_id.as_deref() == Some(staff_guild_id.as_str())
+        let fits = match alert {
+            Alert::Journal => channel.takes_messages(),
+            _ => channel.is_text(),
+        };
+        fits && channel.guild_id.as_deref() == Some(staff_guild_id.as_str())
     });
     Ok(is_theirs.then_some(channel_id))
 }

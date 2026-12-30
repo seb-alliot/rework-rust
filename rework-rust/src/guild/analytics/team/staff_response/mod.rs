@@ -14,7 +14,7 @@ use crate::{
 };
 use base_web::response::Failure;
 use entities_support::ticket::{Column, Entity};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 use work::Team;
 
 const KEPT_SECONDS: u64 = 300;
@@ -115,7 +115,7 @@ pub async fn read(
         zone.name()
     );
     kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
-        let data_id = data_server(db, guild_id).await;
+        let data_id = data_server_of(db, guild_id, Entity).await;
         let (tickets, before) = tokio::try_join!(
             tickets_opened(db, &data_id, range.instants()),
             waits_of(db, &data_id, range.previous_instants()),

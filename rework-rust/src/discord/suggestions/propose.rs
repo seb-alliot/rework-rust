@@ -5,13 +5,10 @@ use runique::prelude::tracing;
 use super::{FORM, SUGGESTIONS};
 use base_discord::{
     Refusal,
-    requests::{
-        interactions::Suggestion,
-        messages::{Message, menus::Choice},
-    },
+    requests::messages::{Message, menus::Choice},
 };
 use discord_shared::{
-    calls::{Call, CommandCall, ComponentCall, FormCall},
+    calls::{Call, CommandCall, ComponentCall, FormCall, Suggestion},
     failures::Failed,
     forms::{Form, MenuField, TextField},
     language::{said, said_with},

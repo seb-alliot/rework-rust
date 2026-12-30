@@ -12,7 +12,7 @@ use crate::{
 use base_database::db::create_or_change;
 use base_web::{request::JsonBody, response::Failure};
 use entities_games::rpg_fish_book_reward::{ActiveModel, Column, Entity};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 
@@ -53,7 +53,7 @@ pub async fn write(
     if body.is_null() {
         return Err(refused(WRONG, "api.body_missing"));
     }
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let columns = FishBookReward::read(&body);
     check_items(db, &member, &data_id, named(&columns.item_name).as_slice()).await?;
     check_titles(db, &data_id, named(&columns.title_id).as_slice()).await?;
@@ -93,7 +93,7 @@ pub async fn reset(
     let db = &engine.db;
     enter(db, &member).await?;
     check_known(&tier)?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     Entity::delete_many()
         .filter(Column::GuildId.eq(data_id))
         .filter(Column::Tier.eq(tier.as_str()))

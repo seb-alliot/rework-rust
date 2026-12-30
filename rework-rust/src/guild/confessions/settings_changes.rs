@@ -6,6 +6,7 @@ use runique::prelude::{serde_json::Value, *};
 use super::{CONFESSIONS, SavedSettings, refused, settings::Settings, unknown_server};
 use crate::formulaires::ConfessionSettings;
 use base_discord::{
+    DiscordError,
     rights::permissions::ADMINISTRATOR,
     server_content::{
         channels::{self, Found},
@@ -65,29 +66,74 @@ async fn check(db: &ADb, member: &InGuild, wanted: &Settings) -> Result<(), Fail
             return Err(refused(StatusCode::FORBIDDEN, "conf_admin_only"));
         }
     }
+    match unfit_channel(guild_id, server, wanted).await? {
+        Some(why) => Err(bad_request(&format!("conf_{}", why.name()))),
+        None => Ok(()),
+    }
+}
+
+/// What is wrong with the channels chosen.
+#[derive(Clone, Copy)]
+pub enum Unfit {
+    /// The bot can't write in the channel of the confessions.
+    Channel,
+    Log,
+    LogNotPrivate,
+    LogMissing,
+}
+
+impl Unfit {
+    /// The end of the names its texts have: `api.conf_…`, `bot.conf_err_…`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Channel => "channel_unavailable",
+            Self::Log => "log_unavailable",
+            Self::LogNotPrivate => "log_not_private",
+            Self::LogMissing => "log_required",
+        }
+    }
+}
+
+async fn unfit_channel(
+    guild_id: &str,
+    server: &Server,
+    wanted: &Settings,
+) -> Result<Option<Unfit>, DiscordError> {
     if let Some(channel_id) = &wanted.channel_id
         && channels::to_write_in(guild_id, channel_id).await?.is_none()
     {
-        return Err(bad_request("conf_channel_unavailable"));
+        return Ok(Some(Unfit::Channel));
     }
     let Some(log_id) = &wanted.log_channel_id else {
-        return if wanted.review_enabled || wanted.show_author {
-            Err(bad_request("conf_log_required"))
-        } else {
-            Ok(())
-        };
+        let is_needed = wanted.review_enabled || wanted.show_author;
+        return Ok(is_needed.then_some(Unfit::LogMissing));
     };
     let Some(log) = channels::to_write_in(guild_id, log_id).await? else {
-        return Err(bad_request("conf_log_unavailable"));
+        return Ok(Some(Unfit::Log));
     };
-    if wanted.channel_id.as_ref() == Some(log_id) || !is_hidden(server, &log) {
-        return Err(bad_request("conf_log_not_private"));
+    let is_private = wanted.channel_id.as_ref() != Some(log_id) && is_hidden(server, &log);
+    Ok((!is_private).then_some(Unfit::LogNotPrivate))
+}
+
+/// The settings an administrator chose with `/confession setup`; nothing is saved when a
+/// channel doesn't fit. That they are one is for the caller to check.
+pub async fn save_from_command(
+    engine: &AEngine,
+    guild_id: &str,
+    wanted: &Settings,
+) -> Result<Option<Unfit>, Failure> {
+    let known = server::read_again(guild_id).await?;
+    let server = (*known).as_ref().ok_or_else(unknown_server)?;
+    let unfit = unfit_channel(guild_id, server, wanted).await?;
+    if unfit.is_none() {
+        guild_core::save(&engine.db, guild_id, wanted.columns()).await?;
+        forget_server_at_once(engine, guild_id).await;
     }
-    Ok(())
+    Ok(unfit)
 }
 
 /// Whether `channel` is closed to who has no role. A thread is as open as its channel.
-fn is_hidden(server: &Server, channel: &Found) -> bool {
+pub(crate) fn is_hidden(server: &Server, channel: &Found) -> bool {
     let place = if channel.is_thread() {
         channel.parent_id.as_deref()
     } else {

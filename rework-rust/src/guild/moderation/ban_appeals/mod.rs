@@ -30,7 +30,7 @@ use entities_sanctions::{
     ban_appeal_blacklist as blacklist, ban_appeal_sanction as contested,
     ban_appeal_sanction::AppealItemOutcome,
 };
-use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server_of};
 
 /// The section the appeals belong to. Its routes answer with the module off:
 /// the page is where it is turned on.
@@ -78,7 +78,7 @@ pub async fn read_blacklist(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, blacklist::Entity).await;
     let entries = search!(blacklist::Entity => GuildId eq data_id, desc CreatedAt)
         .all(db)
         .await?;
@@ -105,7 +105,7 @@ pub async fn remove_from_blacklist(
     user_id: &str,
 ) -> Result<(), Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, blacklist::Entity).await;
     blacklist::Entity::delete_many()
         .filter(blacklist::Column::GuildId.eq(data_id))
         .filter(blacklist::Column::UserId.eq(user_id))
@@ -151,7 +151,7 @@ pub async fn read_moderators(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, contested::Entity).await;
     let sanctions: Vec<(Option<String>, Option<String>, AppealItemOutcome)> =
         search!(contested::Entity => GuildId eq data_id, ModeratorUserId not_null)
             .into_select()

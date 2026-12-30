@@ -14,7 +14,7 @@ use entities_team::{
     staff_member_hierarchy_grade as pole_grade,
     staff_role::{ActiveModel, Column, Entity},
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 use sea_query::Func;
 
 /// `PATCH /staff/roles/order`: `{ orderedRoleIds }`. The grades it leaves out
@@ -26,7 +26,7 @@ pub async fn reorder(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let Some(asked) = sent.get("orderedRoleIds").filter(|sent| sent.is_array()) else {
         return Err(bad_request("api.staff_grades_order_invalid"));

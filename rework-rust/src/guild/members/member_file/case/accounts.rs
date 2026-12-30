@@ -17,7 +17,10 @@ use entities_protection::security_verification as verification;
 use entities_sanctions::linked_account::{Column, Entity, Model};
 use entities_servers::member_profile as profile;
 use entities_team::staff_member;
-use guild_core::access::InGuild;
+use guild_core::{
+    access::InGuild,
+    network::{data_server, data_server_of},
+};
 use guild_moderation::asked_verifications;
 
 #[derive(Serialize)]
@@ -181,14 +184,15 @@ pub(super) async fn connections(reader: &InGuild, user_id: &str) -> (Vec<Value>,
 /// of a member of the staff or of a profile.
 pub(super) async fn account_of(
     db: &ADb,
-    data_id: &str,
+    guild_id: &str,
     sent: &str,
 ) -> Result<Option<String>, DbErr> {
     let sent = sent.strip_prefix('!').unwrap_or(sent);
     if sent.bytes().all(|byte| byte.is_ascii_digit()) {
         return Ok(is_discord_id(sent).then(|| sent.to_string()));
     }
-    let staff = search!(staff_member::Entity => GuildId eq data_id, Id eq sent)
+    let staff_data_id = data_server_of(db, guild_id, staff_member::Entity).await;
+    let staff = search!(staff_member::Entity => GuildId eq staff_data_id, Id eq sent)
         .into_select()
         .select_only()
         .column(staff_member::Column::UserId)
@@ -198,6 +202,7 @@ pub(super) async fn account_of(
     if staff.is_some() {
         return Ok(staff.filter(|id| is_discord_id(id)));
     }
+    let data_id = data_server(db, guild_id).await;
     let known = search!(profile::Entity => GuildId eq data_id, Id eq sent)
         .into_select()
         .select_only()

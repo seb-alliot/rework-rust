@@ -23,7 +23,7 @@ use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_games::rpg_item::{ActiveModel, Column, Entity};
 use entities_settings::marketplace_listing as listing;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 #[derive(Deserialize)]
@@ -69,7 +69,7 @@ pub async fn save_item(
         return Err(refused(WRONG, "api.body_missing"));
     }
     let (columns, price) = Item::read(&body)?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let id = Some(text(body.get("id"))).filter(|id| !id.is_empty());
     let before = async {
         match id {
@@ -128,7 +128,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let elsewhere = "api.item_not_yours_to_remove";
     let name = find(db, &data_id, &item_id, elsewhere).await?;
     let transaction = db.begin().await?;

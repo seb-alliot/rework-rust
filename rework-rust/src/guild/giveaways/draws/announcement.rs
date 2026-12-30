@@ -1,7 +1,10 @@
-//! The messages of a draw: its announcement while it runs and once it is over, and
-//! what the server chose to say of the result.
+//! The announcement of a draw, while it runs and once it is over.
 
-use super::{look::Look, mentions, shown_conditions};
+use super::{
+    look::Look,
+    server_texts::{Named, entrants, filled},
+    shown_conditions,
+};
 use crate::entry_conditions::usable;
 use base_discord::requests::messages::{
     Embed, Message,
@@ -14,20 +17,9 @@ use entities_community_life::giveaway::Model;
 const LONGEST_TITLE: usize = 256;
 const LONGEST_DESCRIPTION: usize = 4096;
 const LONGEST_FOOTER: usize = 2048;
-const LONGEST_MESSAGE: usize = 2000;
 const LONGEST_LABEL: usize = 80;
 /// `#5865F2`, for a colour that can't be read.
 const USUAL_COLOR: u32 = 0x58_65_F2;
-
-/// What the texts of the server name between braces, besides the draw itself.
-#[derive(Default)]
-struct Named<'a> {
-    winners: &'a str,
-    server: &'a str,
-    description: &'a str,
-    rewards: &'a str,
-    roles: &'a str,
-}
 
 /// How a draw that is over is told.
 pub(super) struct Over<'a> {
@@ -38,50 +30,6 @@ pub(super) struct Over<'a> {
     pub winners: &'a str,
     /// Its buttons.
     pub buttons: Vec<Button>,
-}
-
-fn entrants(draw: &Model) -> usize {
-    draw.participants.as_ref().map_or(0, Vec::len)
-}
-
-/// `template` of the server, with what it names.
-fn filled(template: &str, draw: &Model, named: &Named) -> String {
-    let count = draw.winner_count.to_string();
-    let entrants = entrants(draw).to_string();
-    let host = draw.created_by_id.as_deref();
-    let host = host.map_or_else(String::new, |host| format!("<@{host}>"));
-    let ends = draw.ends_at.and_utc().timestamp();
-    let (ends_at, ends_in) = (format!("<t:{ends}:f>"), format!("<t:{ends}:R>"));
-    let values = [
-        ("{id}", draw.id.as_str()),
-        ("{prize}", &draw.prize),
-        ("{lot}", &draw.prize),
-        ("{winnerCount}", &count),
-        ("{gagnants}", &count),
-        ("{participants}", &entrants),
-        ("{winners}", named.winners),
-        ("{description}", named.description),
-        ("{bonus}", named.rewards),
-        ("{bonusRoles}", named.roles),
-        ("{host}", &host),
-        ("{organisateur}", &host),
-        ("{server}", named.server),
-        ("{serveur}", named.server),
-        ("{endsAt}", &ends_at),
-        ("{endsRelative}", &ends_in),
-        ("{minAccountAgeDays}", "0"),
-        ("{minMemberAgeDays}", "0"),
-        ("{minLevel}", "0"),
-    ];
-    values
-        .iter()
-        .fold(template.to_string(), |text, (name, value)| {
-            if text.contains(name) {
-                text.replace(name, value)
-            } else {
-                text
-            }
-        })
 }
 
 /// What the draw gives on top of its prize, and whether the staff has its word.
@@ -136,12 +84,13 @@ fn embed(draw: &Model, look: &Look, description: &str, color: &str, winners: &st
         ..Named::default()
     };
     let title = filled(look.text("titleTemplate"), draw, &named);
+    let (title, description) = (look.emojis.draw(&title), look.emojis.draw(description));
     let footer = filled(look.text("footerTemplate"), draw, &named);
     let color = look.text(color).trim_start_matches('#');
     let picture = |key| Some(look.text(key).to_string()).filter(|url| !url.is_empty());
     Embed {
         title: cut_text(&title, LONGEST_TITLE).to_string(),
-        description: Some(cut_text(description, LONGEST_DESCRIPTION).to_string()),
+        description: Some(cut_text(&description, LONGEST_DESCRIPTION).to_string()),
         color: u32::from_str_radix(color, 16).unwrap_or(USUAL_COLOR),
         footer: Some(cut_text(&footer, LONGEST_FOOTER).to_string()),
         thumbnail: picture("thumbnailUrl"),
@@ -154,7 +103,7 @@ fn embed(draw: &Model, look: &Look, description: &str, color: &str, winners: &st
 fn with_own_emoji(button: Button, look: &Look) -> Button {
     match look.text("joinButtonEmoji") {
         "" => button,
-        emoji => button.with_emoji(emoji),
+        emoji => button.with_emoji(&look.emojis.draw(emoji)),
     }
 }
 
@@ -246,8 +195,8 @@ pub(super) fn over(draw: &Model, look: &Look, told: Over) -> Message {
 
 /// The button that enters no more, which keeps the emoji of the draw, and the list of
 /// those who entered.
-pub(super) fn ended_buttons(draw: &Model, look: &Look) -> Vec<Button> {
-    let label = counted_label(&look.lang.get("bot.gvw_btn_ended"), draw, look);
+pub(super) fn ended_buttons(draw: &Model, look: &Look, label: &str) -> Vec<Button> {
+    let label = counted_label(&look.lang.get(label), draw, look);
     let button = format!("giveaway_ended:{}", draw.id);
     let ended = with_own_emoji(Button::new(Style::Secondary, button, label), look);
     let mut buttons = vec![ended.disabled(true)];
@@ -268,26 +217,4 @@ pub(super) fn decision_buttons(draw: &Model, look: &Look, accept: &str) -> Vec<B
     ];
     buttons.extend(list_button(draw, look));
     buttons
-}
-
-/// What the server says of the result; `None` when it says nothing.
-pub(super) fn result(
-    draw: &Model,
-    look: &Look,
-    winners: &[String],
-    server: &str,
-) -> Option<String> {
-    let (template, named_winners) = if winners.is_empty() {
-        let nobody = look.lang.get("bot.gvw_no_entrant").into_owned();
-        ("announceNoWinnerTemplate", nobody)
-    } else {
-        ("announceWinnersTemplate", mentions(winners))
-    };
-    let named = Named {
-        winners: &named_winners,
-        server,
-        ..Named::default()
-    };
-    let text = filled(look.text(template), draw, &named);
-    (!text.trim().is_empty()).then(|| cut_text(&text, LONGEST_MESSAGE).to_string())
 }

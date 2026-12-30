@@ -25,7 +25,7 @@ use base_writing::format::iso_date;
 use entities_games::{
     rpg_raid as raid, rpg_raid_assault as assault, rpg_raid_boss as boss, rpg_raid_team as team,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 const PAST_RAIDS: u64 = 8;
 const MOST_STRIKERS: u64 = 10;
@@ -167,7 +167,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, raid::Entity).await;
 
     let bosses = bosses_of(db, &data_id);
     let raids = Raids::of_server(db, &data_id);

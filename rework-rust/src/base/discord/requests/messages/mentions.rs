@@ -13,6 +13,8 @@ pub enum Mentions {
     },
     /// The members it names, not the roles nor everyone.
     Members,
+    /// The roles and everyone it names, not the members.
+    AllButMembers,
     /// Everyone it names, as Discord does by itself: for a text the server's
     /// staff wrote knowing it.
     AsWritten,
@@ -51,6 +53,7 @@ impl Mentions {
             Self::Closed => (&[], &[], &[]),
             Self::Only { users, roles } => (&[], users, roles),
             Self::Members => (&["users"], &[], &[]),
+            Self::AllButMembers => (&["roles", "everyone"], &[], &[]),
             Self::AsWritten => (&["users", "roles", "everyone"], &[], &[]),
         };
         Allowed {

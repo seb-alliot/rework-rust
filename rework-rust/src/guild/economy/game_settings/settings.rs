@@ -16,7 +16,7 @@ use base_web::response::Failure;
 use entities_games::economy_config::{ActiveModel, Entity, Model};
 use entities_progression::level_config;
 use entities_servers::guild;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 /// The settings of a server, written with the defaults of the database the
 /// first time they are read. Two requests may write them at once: the second
@@ -217,7 +217,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let settings = of_server(db, &data_id).await?;
     let config = with_modules(db, &member.guild_id, &settings).await?;
     Ok(answer_of("config", config))

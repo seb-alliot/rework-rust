@@ -13,7 +13,7 @@ use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_servers::guild;
 use entities_team::staff_member as staff;
-use guild_core::{language, network::data_server};
+use guild_core::{language, network::data_server_of};
 use member_notifications::{
     kinds::VERIFICATION_UNDELIVERED,
     sending::{Notice, Severity, Ways, send_to_each},
@@ -123,7 +123,7 @@ pub(super) async fn tell_undelivered(
 
 /// The staff members told of double accounts and of what goes with them.
 pub async fn managers_of(db: &ADb, guild_id: &str) -> Result<Vec<String>, DbErr> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, staff::Entity).await;
     staff::Entity::find()
         .select_only()
         .column(staff::Column::UserId)

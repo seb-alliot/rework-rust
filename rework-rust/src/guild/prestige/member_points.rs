@@ -19,7 +19,7 @@ use entities_progression::{
     ranked_member::{ActiveModel, Column, Entity},
     ranked_rp_log as movement,
 };
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 #[derive(Deserialize)]
 pub struct MemberInPath {
@@ -64,7 +64,7 @@ pub async fn adjust(
     }
     let detail = sent.get("reason").and_then(Value::as_str);
 
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let settings = ranked_settings::settings(db, &data_id).await?;
     let tiers = ladder::in_force(settings.as_ref());
     let result = move_points(db, &data_id, &user_id, delta, detail, &tiers).await?;

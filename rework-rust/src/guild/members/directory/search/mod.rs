@@ -174,7 +174,7 @@ pub async fn read(
     if members.is_empty() && asks_discord {
         members = found_on_discord(&engine, &member.guild_id, &data_id, text, size).await;
     }
-    moderation_marks::add_to(db, &data_id, &mut members).await;
+    moderation_marks::add_to(db, &member.guild_id, &mut members).await;
     let listed = i64::try_from(members.len()).unwrap_or(0);
     // Discord's own count when the server was just read, bots included.
     let on_server = server::kept_server(&member.guild_id)

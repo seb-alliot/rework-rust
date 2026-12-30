@@ -5,6 +5,7 @@ use runique::sea_orm::ActiveEnum;
 
 use super::{Reading, activity::Totals};
 use crate::rounded;
+use base_database::data_server::data_server;
 use base_writing::format::IsoDate;
 use entities_channels::{channel_health_alert as alert, channel_health_config as config};
 
@@ -71,10 +72,11 @@ fn status(config: &config::Model, by_day: f64, authors: f64) -> &'static str {
 }
 
 pub(super) async fn read(of: Reading<'_>, totals: &Totals) -> Result<ShownHealth, DbErr> {
+    let data_id = data_server(of.db, of.guild_id).await;
     let (config, alerts) = tokio::try_join!(
         search!(config::Entity => GuildId eq of.guild_id).first(of.db),
         search!(alert::Entity =>
-            GuildId eq of.guild_id, ChannelId eq of.channel_id, desc CreatedAt)
+            GuildId eq data_id, ChannelId eq of.channel_id, desc CreatedAt)
         .limit(ALERTS_SHOWN)
         .all(of.db),
     )?;

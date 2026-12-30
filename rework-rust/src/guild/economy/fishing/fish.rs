@@ -8,7 +8,7 @@ use base_writing::format::iso_date;
 use entities_games::{
     rpg_fish, rpg_fish_book_reward as book_reward, rpg_fish_catch as fish_catch, rpg_title,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 use runique::prelude::*;
 use runique::sea_orm::QueryTrait;
 
@@ -203,7 +203,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, rpg_fish::Entity).await;
 
     let rows = search!(rpg_fish::Entity => GuildId eq data_id.as_str(), asc CreatedAt).all(db);
     let given = search!(book_reward::Entity => GuildId eq data_id.as_str()).all(db);

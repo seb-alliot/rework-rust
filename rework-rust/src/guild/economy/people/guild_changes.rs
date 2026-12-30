@@ -15,7 +15,7 @@ use entities_games::{
     rpg_guild::{ActiveModel, Column, Entity},
     rpg_profile as player,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 #[derive(Deserialize)]
 pub struct GuildInPath {
@@ -151,7 +151,7 @@ pub async fn change(
     if body.is_null() {
         return Err(refused(StatusCode::BAD_REQUEST, "api.body_missing"));
     }
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let before = find(db, &member, &data_id, &rpg_guild_id).await?;
     let row = read_changes(db, &member, &before, &body).await?;
     if !row.is_changed() {
@@ -202,7 +202,7 @@ pub async fn exclude(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let guild = find(db, &member, &data_id, &rpg_guild_id).await?;
     if guild.owner_id == user_id {
         let (status, why) = (StatusCode::BAD_REQUEST, "x5_rpgguildadm_leader_remove");
@@ -237,7 +237,7 @@ pub async fn dissolve(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let members = search!(player::Entity => RpgGuildId eq rpg_guild_id.as_str()).count(db);
     let (guild, members) = tokio::join!(find(db, &member, &data_id, &rpg_guild_id), members);
     let (guild, members) = (guild?, members?);

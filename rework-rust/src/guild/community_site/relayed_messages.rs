@@ -8,7 +8,7 @@ use runique::prelude::{
 };
 
 use super::visitors::{SentBody, Viewer, Visit, a_minute};
-use base_database::{data_server::data_server, db::now};
+use base_database::{data_server::data_server_of, db::now};
 use base_discord::{
     requests::messages::{self, Author, Embed, Message},
     server_content::channels::to_write_in,
@@ -48,7 +48,7 @@ pub async fn answer_ticket(
     let viewer = visit.signed_in().await?;
     visit.slow_down(&TO_TICKETS, &viewer.user_id)?;
     let db = visit.db();
-    let data_id = data_server(db, &visit.site.guild_id).await;
+    let data_id = data_server_of(db, &visit.site.guild_id, ticket::Entity).await;
     let ticket = if is_row_id(&ticket_id) {
         search!(ticket::Entity =>
             Id eq ticket_id, GuildId eq data_id, UserId eq viewer.user_id.as_str())
@@ -92,7 +92,7 @@ pub async fn answer_application(
     let viewer = visit.signed_in().await?;
     visit.slow_down(&TO_APPLICATIONS, &viewer.user_id)?;
     let db = visit.db();
-    let data_id = data_server(db, &visit.site.guild_id).await;
+    let data_id = data_server_of(db, &visit.site.guild_id, application::Entity).await;
     let application = if is_row_id(&application_id) {
         search!(application::Entity =>
             Id eq application_id, GuildId eq data_id, DiscordId eq viewer.user_id.as_str())

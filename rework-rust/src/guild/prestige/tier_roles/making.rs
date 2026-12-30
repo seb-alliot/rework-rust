@@ -21,9 +21,10 @@ use base_discord::{
     },
 };
 use base_web::response::Failure;
+use entities_progression::ranked_config;
 use guild_core::{
     access::Own,
-    network::data_server,
+    network::data_server_of,
     provisioning::{UnderWay, check_not_in_a_row, to_the_end},
 };
 use runique::sea_orm::TransactionTrait;
@@ -97,7 +98,7 @@ async fn make_missing(engine: &AEngine, guild_id: &str, reason: &str) -> Result<
         return Ok(Made::nothing(reasons::NO_RIGHT));
     }
 
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, ranked_config::Entity).await;
     let settings = ranked_settings::settings(db, &data_id).await?;
     let tiers = ladder::in_force(settings.as_ref());
     let mut role_of: HashMap<String, String> =

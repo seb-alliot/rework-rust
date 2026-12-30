@@ -15,7 +15,7 @@ use entities_team::{
     staff_member as staff, staff_role as grade, testing_period as period,
     testing_period::TestingPeriodStatus,
 };
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 /// Why someone is offered, the first shown first.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -115,9 +115,8 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
-    let data_id = data_server(db, &member.guild_id).await;
     let my_id = member.session.user_id.as_str();
-    let superiors = candidates(db, &member.guild_id, &data_id, my_id).await?;
+    let superiors = candidates(db, &member.guild_id, my_id).await?;
     let superiors = superiors
         .iter()
         .map(|one| ListedSuperior {
@@ -135,9 +134,10 @@ pub async fn read(
 pub(super) async fn candidates(
     db: &ADb,
     guild_id: &str,
-    data_id: &str,
     my_id: &str,
 ) -> Result<Vec<Superior>, DbErr> {
+    let data_id = data_server_of(db, guild_id, staff::Entity).await;
+    let data_id = data_id.as_str();
     let mine = search!(staff::Entity => GuildId eq data_id, UserId eq my_id)
         .into_select()
         .select_only()

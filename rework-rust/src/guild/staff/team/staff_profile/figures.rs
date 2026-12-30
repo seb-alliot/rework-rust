@@ -8,7 +8,7 @@ use base_auth::signed_in::SignedIn;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
 use entities_team::{staff_activity as activity, staff_member, staff_warning as warning};
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 
 const DAYS_COUNTED: u64 = 30;
 
@@ -20,7 +20,7 @@ pub async fn read_stats(
 ) -> Result<Response, Failure> {
     let reader = asked.reader(&engine, signed_in).await?;
     let db = &engine.db;
-    let data_id = data_server(db, &reader.guild_id).await;
+    let data_id = data_server_of(db, &reader.guild_id, staff_member::Entity).await;
     let line = search!(staff_member::Entity => GuildId eq data_id.as_str(), UserId eq user_id)
         .first(db)
         .await?

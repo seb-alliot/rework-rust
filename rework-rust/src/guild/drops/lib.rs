@@ -3,6 +3,9 @@
 //!
 //! The settings, the past drops and their winners are read and written here.
 //! Turning the module on or off goes through the bot, with those it needs.
+//!
+//! What happens in the channels themselves is in [`falling`].
+pub mod falling;
 pub mod formulaires;
 pub mod history;
 mod routes;

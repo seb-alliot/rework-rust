@@ -14,7 +14,7 @@ use entities_community_life::{
     event_participant as participant, event_quiz_question as question,
     event_quiz_response as response,
 };
-use guild_core::{features, network::data_server};
+use guild_core::{features, network::data_server_of};
 
 /// A whole room behind one address reloads every 3 seconds: 1200 a minute.
 static READS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(1200, 60));
@@ -107,7 +107,7 @@ pub(crate) async fn running_quiz(
         let key = "api.too_many_requests_later";
         return Err(refused(StatusCode::TOO_MANY_REQUESTS, key));
     }
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, event::Entity).await;
     let event = search!(event::Entity =>
         Id eq event_id, GuildId eq data_id, Kind eq EventType::Quiz)
     .first(db)

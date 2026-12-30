@@ -9,7 +9,7 @@ use runique::{
     translation::tf,
 };
 
-use super::{auto_responses::answer_as_json, enter, refused};
+use super::{answering::rules, auto_responses::answer_as_json, enter, refused};
 use base_bot::told::after_write::{AUTO_RESPONSES, tell_bot};
 use base_database::db::{set_if_present, set_if_sent};
 use base_redis::shared_with_bot::forget_server_at_once;
@@ -26,9 +26,9 @@ use guild_core::{
 };
 
 /// How the trigger is compared to a message: as a regular expression.
-const PATTERN: &str = "REGEX";
+pub(crate) const PATTERN: &str = "REGEX";
 /// The pattern is tried on every message.
-const LONGEST_PATTERN: usize = 200;
+pub(crate) const LONGEST_PATTERN: usize = 200;
 
 #[derive(Deserialize)]
 pub struct TriggerInPath {
@@ -52,7 +52,7 @@ pub async fn create(
 
     answer.guild_id = Set(entered.data_id);
     let answer = answer.insert(db).await?;
-    tell(&engine, &member).await;
+    tell(&engine, &member, &answer.guild_id).await;
     Ok(shown(&answer))
 }
 
@@ -82,7 +82,7 @@ pub async fn change(
     } else {
         saved
     };
-    tell(&engine, &member).await;
+    tell(&engine, &member, &answer.guild_id).await;
     Ok(shown(&answer))
 }
 
@@ -98,8 +98,9 @@ pub async fn remove(
         .first(db)
         .await?
         .ok_or_else(not_found)?;
+    let data_id = saved.guild_id.clone();
     saved.delete(db).await?;
-    tell(&engine, &member).await;
+    tell(&engine, &member, &data_id).await;
     Ok(Json(json!({ "success": true })).into_response())
 }
 
@@ -107,7 +108,9 @@ fn shown(answer: &Model) -> Response {
     Json(json!({ "autoResponse": answer_as_json(answer) })).into_response()
 }
 
-async fn tell(engine: &AEngine, member: &InGuild) {
+/// `data_id` keeps the answers: the main server, in a network.
+async fn tell(engine: &AEngine, member: &InGuild, data_id: &str) {
+    rules::forget(engine, data_id).await;
     forget_server_at_once(engine, &member.guild_id).await;
     tell_bot(&member.guild_id, AUTO_RESPONSES);
 }

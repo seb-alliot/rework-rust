@@ -13,7 +13,11 @@ use base_web::response::Failure;
 use base_writing::format::IsoDate;
 use entities_servers::member_profile as profile;
 use entities_team::{staff_member, staff_warning as warning};
-use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
+use guild_core::{
+    access::InGuild,
+    features::sections::Sections,
+    network::{data_server, data_server_of},
+};
 
 const DISCIPLINE: &str = "discipline";
 
@@ -47,7 +51,8 @@ pub async fn read(
     }
 
     let data_id = data_server(db, &member.guild_id).await;
-    let warnings = search!(warning::Entity => GuildId eq data_id.as_str(), desc CreatedAt)
+    let staff_data_id = data_server_of(db, &member.guild_id, warning::Entity).await;
+    let warnings = search!(warning::Entity => GuildId eq staff_data_id, desc CreatedAt)
         .all(db)
         .await?;
     let warned: HashSet<&str> = warnings
@@ -185,7 +190,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, warning::Entity).await;
 
     let Some((line, reason)) = search!(warning::Entity =>
         Id eq warning_id.as_str(), GuildId eq data_id)

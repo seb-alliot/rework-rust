@@ -26,7 +26,7 @@ use base_discord::{
 use base_web::response::Failure;
 use base_writing::sent_values::cut_text;
 use entities_sanctions::sanction::{self, SanctionType};
-use guild_core::{access::InGuild, language, network::data_server};
+use guild_core::{access::InGuild, language, network::data_server_of};
 
 pub use follow_ups::report::duration_label;
 pub use jail::Source;
@@ -147,7 +147,7 @@ pub async fn apply(
     order: Order<'_>,
     deed: Deed,
 ) -> Result<Option<sanction::Model>, Failure> {
-    let data_id = data_server(db, order.guild_id).await;
+    let data_id = data_server_of(db, order.guild_id, sanction::Entity).await;
     let lang = language::spoken_on(db, order.guild_id).await;
     let kind = record::kind_of(deed);
     let (guild_id, user_id) = (order.guild_id, order.target.id.as_str());

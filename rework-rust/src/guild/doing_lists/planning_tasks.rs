@@ -198,13 +198,14 @@ pub async fn give<C: ConnectionTrait>(
     let giver = &member.session.user_id;
     // An administrator outside the staff may give a card: the task is then
     // made in the name of who gets it.
-    let creator = search!(staff_member::Entity => GuildId eq data_id, UserId eq giver.as_str())
-        .into_select()
-        .select_only()
-        .columns([staff_member::Column::Id, staff_member::Column::UserId])
-        .into_tuple::<(String, String)>()
-        .one(db)
-        .await?;
+    let creator = search!(staff_member::Entity =>
+            GuildId eq assignee.guild_id.as_str(), UserId eq giver.as_str())
+    .into_select()
+    .select_only()
+    .columns([staff_member::Column::Id, staff_member::Column::UserId])
+    .into_tuple::<(String, String)>()
+    .one(db)
+    .await?;
     let (creator_id, actor_id) =
         creator.unwrap_or_else(|| (assignee.id.clone(), assignee.user_id.clone()));
     let task = task::ActiveModel {

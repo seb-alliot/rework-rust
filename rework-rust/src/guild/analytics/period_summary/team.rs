@@ -5,6 +5,7 @@ use runique::sea_orm::{ActiveEnum, DerivePartialModel};
 use std::borrow::Cow;
 
 use super::{super::rounded, name_or_unknown, period::Period, sanctions::Given};
+use base_database::data_server::data_server_of;
 use entities_questionnaires::{
     recruitment_candidature as candidate, recruitment_candidature::CandidatureStatus,
 };
@@ -82,15 +83,19 @@ pub(super) struct Team {
 
 pub(super) async fn staff_of_period(
     db: &ADb,
+    guild_id: &str,
     data_id: &str,
     period: &Period,
 ) -> Result<Team, DbErr> {
-    let members = search!(staff::Entity => GuildId eq data_id)
+    let staff_data_id = data_server_of(db, guild_id, staff::Entity).await;
+    let report_data_id = data_server_of(db, guild_id, report::Entity).await;
+    let candidate_data_id = data_server_of(db, guild_id, candidate::Entity).await;
+    let members = search!(staff::Entity => GuildId eq staff_data_id.as_str())
         .into_select()
         .into_partial_model::<Teammate>()
         .all(db);
     let activities = search!(activity::Entity =>
-        GuildId eq data_id, ActivityDate gte period.start, ActivityDate lte period.end)
+        GuildId eq staff_data_id.as_str(), ActivityDate gte period.start, ActivityDate lte period.end)
     .into_select()
     .select_only()
     .columns([
@@ -104,7 +109,7 @@ pub(super) async fn staff_of_period(
         .select_only()
         .column(report::Column::CreatedByUserId)
         .column_as(report::Column::Id.count(), "written")
-        .filter(report::Column::GuildId.eq(data_id))
+        .filter(report::Column::GuildId.eq(report_data_id))
         .filter(report::Column::CreatedAt.gte(period.start))
         .filter(report::Column::CreatedAt.lte(period.end))
         .group_by(report::Column::CreatedByUserId)
@@ -114,7 +119,7 @@ pub(super) async fn staff_of_period(
         .select_only()
         .column(candidate::Column::Status)
         .column_as(candidate::Column::Id.count(), "candidates")
-        .filter(candidate::Column::GuildId.eq(data_id))
+        .filter(candidate::Column::GuildId.eq(candidate_data_id))
         .group_by(candidate::Column::Status)
         .into_tuple::<(CandidatureStatus, i64)>()
         .all(db);

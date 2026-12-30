@@ -89,7 +89,7 @@ pub async fn change(
     let invited = match sent.get("invitees").filter(|sent| sent.is_array()) {
         Some(_) => {
             let named = texts_in(sent.get("invitees"));
-            Some(invited::lines_of(db, guild_id, &data_id, &named).await?)
+            Some(invited::lines_of(db, guild_id, &named).await?)
         }
         None => None,
     };

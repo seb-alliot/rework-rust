@@ -18,7 +18,7 @@ use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_questionnaires::custom_form as form;
 use entities_sanctions::ban_appeal as appeal;
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 use guild_custom_forms::appearance;
 
 const ICON_SIZE: u16 = 256;
@@ -30,7 +30,7 @@ pub async fn shown(db: &ADb, guild_id: &str, member: Option<&Session>) -> Result
         let why = t("api.server_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, appeal::Entity).await;
 
     let viewer = match member {
         Some(member) => {
@@ -56,7 +56,8 @@ pub async fn shown(db: &ADb, guild_id: &str, member: Option<&Session>) -> Result
         .collect();
     let usual = rules.0.as_ref().and_then(|saved| saved.form_id.as_deref());
     let named = by_kind.iter().map(|(_, form)| *form).chain(usual);
-    let forms = forms_of(db, &data_id, named.collect()).await?;
+    let form_data_id = data_server_of(db, guild_id, form::Entity).await;
+    let forms = forms_of(db, &form_data_id, named.collect()).await?;
     let forms_by_kind: Map<String, Value> = by_kind
         .iter()
         .filter_map(|(kind, form)| Some(((*kind).to_string(), forms.get(*form)?.clone())))

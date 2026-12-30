@@ -14,6 +14,8 @@ use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{Servers, linked_accounts};
+use base_database::data_server::data_server_of;
+use entities_sanctions::sanction;
 use entities_servers::guild;
 
 /// The days covered unless asked otherwise, and the fewest and most of them.
@@ -92,10 +94,11 @@ pub async fn statistics_of_member(
         Rules::of(db, servers.own),
     );
     let rules = rules?;
+    let sanction_data_id = data_server_of(db, servers.own, sanction::Entity).await;
     let accounts: Vec<&str> = accounts.iter().map(String::as_str).collect();
     let (activity, risk, social, places) = tokio::try_join!(
         activity::activity_of_member(db, servers.own, &accounts, days, zone),
-        risk::risk_of_member(db, servers.data, &accounts, rules),
+        risk::risk_of_member(db, &sanction_data_id, &accounts, rules),
         social::relations_of_member(db, servers, &accounts, days),
         ranking::Places::of(db, servers.data, &accounts),
     )?;

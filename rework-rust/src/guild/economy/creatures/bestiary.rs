@@ -22,9 +22,11 @@ use base_discord_people::present_members::{Known, known_members};
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_games::{
-    rpg_battle as battle, rpg_monster::Model, rpg_monster_first_kill as first_kill,
+    rpg_battle as battle,
+    rpg_monster::{Entity, Model},
+    rpg_monster_first_kill as first_kill,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 /// The days of battles the page counts.
 const DAYS_COUNTED: i64 = 30;
@@ -152,7 +154,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let first_kills = search!(first_kill::Entity => GuildId eq data_id.as_str())
         .into_select()

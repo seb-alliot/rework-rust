@@ -6,7 +6,7 @@ use runique::{
     prelude::{serde_json::json, *},
 };
 
-use super::{Doing, DrawInPath, enter, missing, refreshing::rewrite, refused};
+use super::{Doing, DrawInPath, enter, missing, named, refreshing::rewrite, refused};
 use crate::{
     listing::{PICTURE, Profile, profiles},
     note, settings,
@@ -56,6 +56,22 @@ pub async fn list(
         blocked: profiles(blocked, &known),
     };
     Ok(Json(answer).into_response())
+}
+
+/// The prize of the draw and who entered it, for the button that lists them. `None` for a
+/// draw that is gone, and where the server no longer offers the list: the button of an old
+/// announcement is still there.
+pub async fn shown_to_members(
+    engine: &AEngine,
+    guild_id: &str,
+    giveaway_id: &str,
+) -> Result<Option<(String, Vec<String>)>, DbErr> {
+    let in_force = settings::in_force(engine, guild_id).await?;
+    if !in_force.shown(guild_id).show_participants_button {
+        return Ok(None);
+    }
+    let draw = named(&engine.db, guild_id, giveaway_id).await?;
+    Ok(draw.map(|draw| (draw.prize, draw.participants.unwrap_or_default())))
 }
 
 #[derive(Deserialize)]

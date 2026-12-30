@@ -12,7 +12,7 @@ use entities_sanctions::sanction_deletion::{Entity, Model};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
-    network::data_server,
+    network::data_server_of,
 };
 
 const SANCTIONS: &str = "sanctions";
@@ -36,7 +36,7 @@ pub async fn read(
     if !member.access.can_manage_settings() {
         return Err(sections::admins_only());
     }
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let deleted = search!(Entity => GuildId eq data_id, RestoredAt isnull, desc DeletedAt)
         .limit(MOST_LISTED)

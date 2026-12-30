@@ -13,7 +13,7 @@ use twilight_model::gateway::connection_info::BotConnectionInfo;
 
 use super::{
     events::{self, Hearing},
-    interactions, kept_sessions, tasks,
+    interactions, kept_sessions, received, tasks,
     under_way::{self, STOP_TIME},
 };
 use base_bot::presence;
@@ -120,7 +120,7 @@ async fn listen(
     let mut hearing = Hearing::new(engine.clone());
     loop {
         let event = select! {
-            event = shard.next_event(heard) => event,
+            event = received::next_event(&mut shard, heard) => event,
             _ = stopped.changed() => break,
         };
         match event {
@@ -136,7 +136,8 @@ async fn listen(
             Some(Ok(Event::Resumed)) => println!("Bot Discord : connexion {id} reprise"),
             Some(Ok(event)) => hearing.hear(event),
             Some(Err(error)) => {
-                tracing::warn!(shard = id.number(), %error, "message de Discord illisible");
+                let why = received::why(&error);
+                tracing::warn!(shard = id.number(), why, "message de Discord illisible");
             }
             None => {
                 tracing::error!(

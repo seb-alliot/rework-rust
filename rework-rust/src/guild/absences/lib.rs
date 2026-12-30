@@ -41,7 +41,7 @@ use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},
     journal,
-    network::data_server,
+    network::{data_server, data_server_of},
     staff_rows::{Absence, StaffMember, staff_by_id},
 };
 
@@ -108,8 +108,9 @@ pub async fn read(
         if superior_ids.is_empty() {
             return Ok(Vec::new());
         }
+        let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
         search!(
-            staff_member::Entity => GuildId eq data_id.as_str(), UserId in (superior_ids)
+            staff_member::Entity => GuildId eq staff_data_id, UserId in (superior_ids)
         )
         .all(db)
         .await

@@ -7,7 +7,7 @@ use crate::{answer_of, enter, record_write};
 use base_database::db::read_column;
 use base_web::response::Failure;
 use entities_games::rpg_dungeon::{ActiveModel, Column, Entity};
-use guild_core::{access::InGuild, language, network::data_server};
+use guild_core::{access::InGuild, language, network::data_server_of};
 
 #[derive(Deserialize)]
 pub struct DungeonInPath {
@@ -21,7 +21,7 @@ pub async fn forget(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let id = (Column::Id, dungeon_id.as_str());
     let owner = read_column::<Entity, String>(db, Column::GuildId, id).await?;
     let refusal = match &owner {

@@ -19,6 +19,7 @@ use entities_team::staff_hierarchy as pole;
 use guild_core::{
     access::{InGuild, Own},
     free_plan, hold_server,
+    network::data_server_of,
 };
 use guild_recruitment_forms as recruitment_forms;
 
@@ -52,7 +53,8 @@ pub async fn create(
         Some(sent) => Some(sent.as_str().ok_or_else(invalid)?).filter(|id| !id.is_empty()),
     };
     if let Some(pole_id) = pole_id {
-        let is_of_server = search!(pole::Entity => Id eq pole_id, GuildId eq data_id.as_str())
+        let staff_data_id = data_server_of(db, &member.guild_id, pole::Entity).await;
+        let is_of_server = search!(pole::Entity => Id eq pole_id, GuildId eq staff_data_id)
             .count(db)
             .await?
             > 0;

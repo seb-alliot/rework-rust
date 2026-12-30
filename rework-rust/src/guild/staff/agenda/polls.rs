@@ -16,7 +16,7 @@ use entities_team::{
 };
 use guild_core::{
     access::{InGuild, Own},
-    network::data_server,
+    network::{data_server, data_server_of},
 };
 use guild_tutoring::by_owner;
 
@@ -241,6 +241,7 @@ pub async fn cast_vote(
         return Err(refused(StatusCode::BAD_REQUEST, "api.poll_vote_incomplete"));
     }
     let data_id = data_server(db, &member.guild_id).await;
+    let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
 
     // Read together, then looked at one after the other: the first one missing
     // is the one refused.
@@ -251,7 +252,7 @@ pub async fn cast_vote(
         .into_tuple::<(PollStatus, Option<NaiveDateTime>)>()
         .one(db);
     let offered = search!(option::Entity => Id eq option_id, PollId eq poll_id).count(db);
-    let voter = staff_line(db, &data_id, &member.session.user_id);
+    let voter = staff_line(db, &staff_data_id, &member.session.user_id);
     let (voter, asked, offered) = tokio::try_join!(voter, asked, offered)?;
     let Some(voter) = voter else {
         return Err(refused(StatusCode::FORBIDDEN, "api.poll_voter_not_staff"));

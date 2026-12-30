@@ -27,7 +27,7 @@ use entities_games::{
 };
 use entities_progression::member_level;
 use entities_settings::marketplace_listing as listing;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 /// A database takes so many values in a statement and no more.
 const ROWS_AT_ONCE: usize = 1_000;
@@ -175,7 +175,11 @@ fn coins_of_levels(level: i32) -> i64 {
 /// The players. The coins earned by climbing the levels of the server come
 /// from its activity, not from the game: they are given back. How many
 /// players get some, and the coins.
-async fn reset_players(db: &impl ConnectionTrait, data_id: &str) -> Result<(u64, i64), DbErr> {
+async fn reset_players(
+    db: &impl ConnectionTrait,
+    data_id: &str,
+    level_data_id: &str,
+) -> Result<(u64, i64), DbErr> {
     let of_server = player::Entity::find()
         .select_only()
         .column(player::Column::Id)
@@ -188,7 +192,7 @@ async fn reset_players(db: &impl ConnectionTrait, data_id: &str) -> Result<(u64,
     clear::<player::Entity>(db, player::Column::GuildId, data_id).await?;
 
     let climbed: Vec<(String, i32)> = search!(member_level::Entity =>
-        GuildId eq data_id, Level gt 0)
+        GuildId eq level_data_id, Level gt 0)
     .into_select()
     .select_only()
     .columns([member_level::Column::UserId, member_level::Column::Level])
@@ -233,8 +237,9 @@ pub async fn reset_game(
     let db = &engine.db;
     enter(db, &member).await?;
     let (part, label) = Reset::read(&body)?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, player::Entity).await;
     let data_id = data_id.as_str();
+    let level_data_id = data_server_of(db, &member.guild_id, member_level::Entity).await;
     let is_whole = part == "all";
     let includes = |other: &str| is_whole || part == other;
 
@@ -262,7 +267,7 @@ pub async fn reset_game(
     }
     let (players, coins) = if includes("profiles") {
         close_all(&transaction, data_id).await?;
-        reset_players(&transaction, data_id).await?
+        reset_players(&transaction, data_id, &level_data_id).await?
     } else {
         (0, 0)
     };

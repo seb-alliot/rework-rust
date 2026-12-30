@@ -18,6 +18,7 @@ use entities_team::{staff_member, testing_period as period};
 use guild_core::{
     access::{InGuild, Own},
     language,
+    network::data_server_of,
 };
 use guild_doing_lists as doing_lists;
 use guild_staff_file::{NewTrial, Team, open_trial};
@@ -32,8 +33,9 @@ pub async fn create(
     let guild_id = member.guild_id.as_str();
     let data_id = enter(db, &member, Doing::Managing).await?;
     let wanted = body.get("staffMemberId").and_then(Value::as_str);
+    let staff_data_id = data_server_of(db, guild_id, staff_member::Entity).await;
     let newcomer = search!(staff_member::Entity =>
-        Id eq wanted.unwrap_or_default(), GuildId eq data_id.as_str())
+        Id eq wanted.unwrap_or_default(), GuildId eq staff_data_id)
     .into_select()
     .select_only()
     .column(staff_member::Column::Id)
@@ -47,8 +49,8 @@ pub async fn create(
         ));
     };
     let mentor = body.get("mentorId").filter(|sent| sent.is_string());
-    let mentor = mentor_sent(db, &data_id, &newcomer, mentor.unwrap_or(&Value::Null)).await?;
-    let pole_id = pole_sent(db, &data_id, body.get("hierarchyId")).await?;
+    let mentor = mentor_sent(db, guild_id, &newcomer, mentor.unwrap_or(&Value::Null)).await?;
+    let pole_id = pole_sent(db, guild_id, body.get("hierarchyId")).await?;
     let unlocks = match body.get("unlockFeatureKeys") {
         Some(sent) => Some(unlockable(db, guild_id, sent).await?),
         None => None,

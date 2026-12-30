@@ -8,6 +8,7 @@ use crate::{
     discord_server,
     reading::periods::{key, moved, start_of_day},
 };
+use base_database::data_server::data_server_of;
 use base_discord::server_content::server::kind;
 use entities_channels::{
     channel_health_alert as health,
@@ -41,11 +42,12 @@ pub(super) async fn tickets(
     let closed = Condition::all()
         .add(Column::ClosedAt.gte(start))
         .add(Column::ClosedAt.lt(end));
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let counts = Entity::find()
         .select_only()
         .expr_as(count(still_open), "still_open")
         .expr_as(count(closed), "closed")
-        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::GuildId.eq(data_id))
         .into_tuple()
         .one(db)
         .await?;

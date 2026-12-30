@@ -15,7 +15,7 @@ use entities_sanctions::{
     sanction, sanction_deletion as deletion, sanction_evidence_file as evidence,
     sanction_report as report,
 };
-use guild_core::{access::InGuild, journal, network::data_server};
+use guild_core::{access::InGuild, journal, network::data_server_of};
 
 /// Of why a sanction is archived, or closed to appeals.
 const LONGEST_REASON: usize = 500;
@@ -38,7 +38,7 @@ pub async fn change_many(
         return Err(refused("api.sanctions_too_many_selected"));
     }
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, sanction::Entity).await;
     let all = with_their_groups(db, &data_id, ids).await?;
     let all: Vec<&str> = all.iter().map(String::as_str).collect();
     let by = Person::from(member);

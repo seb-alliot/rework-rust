@@ -19,7 +19,11 @@ use base_writing::sent_values::{date_in, text};
 use entities_team::{
     staff_call as call, staff_call::CallStatus, staff_call_invitee as invitee, staff_member,
 };
-use guild_core::{access::Own, language, network::data_server};
+use guild_core::{
+    access::Own,
+    language,
+    network::{data_server, data_server_of},
+};
 use guild_staff_file::stopped;
 use member_notifications::{
     kinds::{CALL_SCHEDULED, Severity},
@@ -118,9 +122,9 @@ pub(super) async fn plan(
     new: NewCall<'_>,
 ) -> Result<Planned, Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, guild_id).await;
+    let staff_data_id = data_server_of(db, guild_id, staff_member::Entity).await;
     let creator = search!(staff_member::Entity =>
-        GuildId eq data_id.as_str(), UserId eq new.author_id, asc CreatedAt)
+        GuildId eq staff_data_id, UserId eq new.author_id, asc CreatedAt)
     .first(db)
     .await?
     .ok_or_else(|| stopped("api.staff_task_creator_not_staff"))?;
@@ -129,14 +133,14 @@ pub(super) async fn plan(
     {
         return Err(refused(StatusCode::BAD_REQUEST, "api.choice_not_on_server"));
     }
-    let invited = invited::lines_of(db, guild_id, &data_id, &new.invited).await?;
+    let invited = invited::lines_of(db, guild_id, &new.invited).await?;
 
     let made = match new.channel_type.filter(|_| new.channel_mode == CREATE_NEW) {
         Some(kind) => Some(own_channel::open(db, guild_id, &new, kind, &invited).await?),
         None => None,
     };
     let row = call::ActiveModel {
-        guild_id: Set(data_id),
+        guild_id: Set(data_server(db, guild_id).await),
         title: Set(new.title.to_string()),
         description: Set(new.description.map(str::to_string)),
         scheduled_at: Set(new.starts_at),

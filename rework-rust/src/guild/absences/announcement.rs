@@ -22,7 +22,7 @@ use entities_settings::{
     notification_target::NotificationTargetType,
 };
 use entities_team::{staff_absence as absence, staff_member as staff};
-use guild_core::language;
+use guild_core::{language, network::data_server_of};
 use guild_outgoing_webhooks::post_plain;
 use member_notifications::{
     kinds::{ABSENCE_PENDING, ABSENCE_REQUESTED, Severity},
@@ -244,8 +244,9 @@ pub(super) async fn tell_colleagues(db: &ADb, relay: &Relay, declared: &Declared
         send_or_log(db, notice, ways).await;
     }
 
+    let staff_data_id = data_server_of(db, guild_id, staff::Entity).await;
     let leaders = search!(staff::Entity =>
-        GuildId eq absence.guild_id.as_str(), Grade in (LEADING_GRADES))
+        GuildId eq staff_data_id, Grade in (LEADING_GRADES))
     .filter(staff::Column::UserId.ne(declared.superior_id))
     .into_select()
     .select_only()

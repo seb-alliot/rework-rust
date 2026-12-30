@@ -18,7 +18,11 @@ use base_discord::server_content::server;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_progression::member_level::{ActiveModel, Column, Entity};
-use guild_core::{access::Own, journal, network::data_server};
+use guild_core::{
+    access::Own,
+    journal,
+    network::{data_server, data_server_of},
+};
 use guild_progression::levels::{LevelSettings, reward_roles};
 use reading::Progress;
 use rows::{Identities, Imported, Matched, RefusedRow, Row};
@@ -86,9 +90,10 @@ pub async fn import(
             .collect()
     };
 
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let settings = LevelSettings::read(db, guild_id).await?;
-    let identities = Identities::read(db, guild_id, &data_id).await?;
+    let member_data_id = data_server(db, guild_id).await;
+    let identities = Identities::read(db, guild_id, &member_data_id).await?;
     let Matched {
         imported,
         refused: unknown,

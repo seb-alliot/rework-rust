@@ -25,7 +25,7 @@ use form_writes::{ShownPole, pole_of};
 use guild_core::{
     access::{Doing, InGuild},
     features::sections::{self, Sections},
-    network::data_server,
+    network::data_server_of,
 };
 
 use listed_form::Listed;
@@ -67,7 +67,7 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<String, Failu
             _ => {}
         }
     }
-    Ok(data_server(db, &member.guild_id).await)
+    Ok(data_server_of(db, &member.guild_id, form::Entity).await)
 }
 
 #[derive(Deserialize)]

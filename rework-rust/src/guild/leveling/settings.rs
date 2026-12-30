@@ -11,7 +11,7 @@ use entities_progression::{
     level_config as config, level_role_reward as reward, member_level as level,
 };
 use entities_servers::guild;
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 256;
@@ -115,7 +115,7 @@ pub async fn read(
     let db = &engine.db;
     enter_to_read(db, &member, LEVELING).await?;
     let guild_id = member.guild_id.as_str();
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, level::Entity).await;
 
     // The settings and the roles belong to the server itself, the levels to
     // its network.

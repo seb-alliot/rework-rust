@@ -16,6 +16,7 @@ use entities_team::{
     staff_absence as absence, staff_absence::AbsenceStatus, staff_reminder as reminder,
     testing_period as tutoring, testing_period::TestingPeriodStatus,
 };
+use guild_core::network::data_server_of;
 
 const MOST_SANCTIONS: u64 = 200;
 
@@ -174,8 +175,9 @@ struct EndingSanction {
 }
 
 pub(super) async fn sanctions(period: Period<'_>) -> Items {
+    let data_id = data_server_of(period.db, period.guild_id, sanction::Entity).await;
     let sanctions = search!(sanction::Entity =>
-        GuildId eq period.data_id, Status eq SanctionStatus::Active,
+        GuildId eq data_id, Status eq SanctionStatus::Active,
         Kind in ([SanctionType::Timeout, SanctionType::TempBan]),
         ExpiresAt range (period.start, period.end))
     .into_select()

@@ -12,7 +12,7 @@ use entities_games::{
     rpg_adventure_event as adventure, rpg_profile as player, rpg_profile_title as owned,
     rpg_title::{ActiveModel, Column, Entity},
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 #[derive(Deserialize)]
 pub struct TitleInPath {
@@ -51,7 +51,7 @@ pub async fn save_title(
     let columns = Title::read(&body)?;
     let name = text(body.get("name"));
 
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let id = Some(text(body.get("id"))).filter(|id| !id.is_empty());
     let known = async {
         match id {
@@ -134,7 +134,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let title = find(db, &data_id, &title_id).await?;
 
     let transaction = db.begin().await?;
@@ -173,7 +173,7 @@ pub async fn give(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let user_id = body.get("userId").and_then(Value::as_str);
     let user_id = user_id.unwrap_or_default();
     let (title, profile_id) = tokio::join!(
@@ -227,7 +227,7 @@ pub async fn take_back(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let (title, profile_id) = tokio::join!(
         find(db, &data_id, &title_id),
         character(db, &data_id, &user_id),

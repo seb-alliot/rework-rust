@@ -23,7 +23,7 @@ use entities_protection::{member_jail as jail, raid_protection_config as setting
 use guild_core::{
     access::{InGuild, Own},
     journal,
-    network::data_server,
+    network::data_server_of,
 };
 use guild_moderation::applied_sanctions::jail::setup::{self, SetUp};
 
@@ -99,7 +99,7 @@ pub async fn read_members(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, jail::Entity).await;
     let jails = search!(jail::Entity => GuildId eq data_id, desc CreatedAt)
         .limit(MOST_MEMBERS)
         .all(db)

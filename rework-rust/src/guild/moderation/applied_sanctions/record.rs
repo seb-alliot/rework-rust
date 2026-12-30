@@ -10,7 +10,7 @@ use base_bot::told::{
     business_events::{BusinessEvent, announce},
     live_updates::{self, tell_pages},
 };
-use base_database::db::now;
+use base_database::{data_server::data_server, db::now};
 use entities_measures::guild_daily_stat as stat;
 use entities_sanctions::sanction::{
     ActiveModel, Column, Entity, Model, SanctionStatus, SanctionType,
@@ -91,7 +91,7 @@ pub(super) async fn write(
             }
             Ok(())
         },
-        name_target(db, data_id, order),
+        name_target(db, order),
     );
     let after = [
         ("journal", noted),
@@ -298,12 +298,13 @@ async fn count(db: &ADb, guild_id: &str, kind: &SanctionType) -> Result<(), DbEr
 
 /// The name is all that is known of the account here: a new profile takes its user
 /// name from it, the oldest tags still ending with `#0000`.
-async fn name_target(db: &ADb, data_id: &str, order: Order<'_>) -> Result<(), DbErr> {
+async fn name_target(db: &ADb, order: Order<'_>) -> Result<(), DbErr> {
+    let data_id = data_server(db, order.guild_id).await;
     let tag = order.target.tag.as_str();
     let username = tag.split('#').next().filter(|name| !name.is_empty());
     let named = profile::ActiveModel {
         id: Set(Uuid::now_v7().to_string()),
-        guild_id: Set(data_id.to_string()),
+        guild_id: Set(data_id),
         user_id: Set(order.target.id.clone()),
         user_tag: Set(Some(tag.to_string())),
         username: Set(username.map(str::to_string)),

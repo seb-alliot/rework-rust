@@ -14,7 +14,7 @@ use entities_games::{
     rpg_item,
     rpg_recipe::{ActiveModel, Column, Entity},
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 #[derive(Deserialize)]
 pub struct RecipeInPath {
@@ -74,7 +74,7 @@ pub async fn save_recipe(
     let columns = Recipe::read(&body)?;
     let crafted_id = text(body.get("resultItemId"));
 
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let id = Some(text(body.get("id"))).filter(|id| !id.is_empty());
     let mut twin = search!(Entity => GuildId eq data_id.as_str(), ResultItemId eq crafted_id);
     if let Some(id) = id {
@@ -139,7 +139,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let recipe = Entity::find_by_id(recipe_id.as_str())
         .select_only()
         .columns([Column::GuildId, Column::ResultItemId])

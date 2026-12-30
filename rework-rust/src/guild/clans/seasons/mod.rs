@@ -25,7 +25,10 @@ use base_scheduling::background::run_in_background;
 use base_web::response::Failure;
 use entities_games::rpg_raid as raid;
 use entities_servers::guild;
-use guild_core::access::{InGuild, Own};
+use guild_core::{
+    access::{InGuild, Own},
+    network::data_server_of,
+};
 
 /// Where the seasons of a server are.
 #[derive(DerivePartialModel)]
@@ -65,7 +68,8 @@ fn season_answer(season: i32) -> Response {
 /// Whether the clans fight a raid: it is settled before the season ends, for its
 /// points to count in it.
 // Only the bot settles a raid for now: `rpgRaidService.settleRaidForSeasonEnd`.
-pub async fn waits_for_raid(db: &ADb, data_id: &str) -> Result<bool, DbErr> {
+pub async fn waits_for_raid(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
+    let data_id = data_server_of(db, guild_id, raid::Entity).await;
     let open = search!(raid::Entity =>
         GuildId eq data_id, Status eq "OPEN", TeamMode ne "RPG_GUILD");
     Ok(open.count(db).await? > 0)
@@ -121,8 +125,8 @@ pub async fn reset_season(
     Own(member): Own,
     request: http::Request<Body>,
 ) -> Result<Response, Failure> {
-    let data_id = enter(&engine.db, &member, |rights| rights.can_configure).await?;
-    if waits_for_raid(&engine.db, &data_id).await? {
+    enter(&engine.db, &member, |rights| rights.can_configure).await?;
+    if waits_for_raid(&engine.db, &member.guild_id).await? {
         return Ok(forward_to_bot(request).await);
     }
     end_season(&engine, &member).await

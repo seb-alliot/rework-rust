@@ -16,7 +16,7 @@ use base_redis::member_directory;
 use base_web::response::Failure;
 use entities_measures::message_log::{Column, Entity};
 use entities_team::{staff_hierarchy, staff_member, staff_member_hierarchy_grade, staff_role};
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 
 const MOST_MESSAGES: usize = 100_000;
 const AT_ONCE: usize = 5_000;
@@ -222,7 +222,7 @@ fn has_one<'r>(mut roles: impl Iterator<Item = &'r str>, wanted: &HashSet<&str>)
 /// The members of the staff: a pole outside of it, volunteers for one, gives none of its
 /// rights.
 pub async fn staff_of(db: &ADb, guild_id: &str) -> Result<HashSet<String>, DbErr> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, staff_hierarchy::Entity).await;
     let hierarchies = |is_staff: bool| {
         Condition::all()
             .add(staff_hierarchy::Column::GuildId.eq(data_id.as_str()))

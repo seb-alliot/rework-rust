@@ -159,7 +159,7 @@ impl Read {
             )
         };
         let (((members, known), bot_id, rules, webhooks, invites), stored, waiting) =
-            tokio::join!(of_discord, of_database, waiting(db, &data_id));
+            tokio::join!(of_discord, of_database, waiting(db, id));
         let (settings, protection, auto_mod) = stored?;
         let bot_id = bot_id?;
 

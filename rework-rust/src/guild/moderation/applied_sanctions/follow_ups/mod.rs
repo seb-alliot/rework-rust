@@ -22,7 +22,7 @@ pub(super) async fn follow(
 ) {
     report::open(db, data_id, order, given).await;
     if !order.reach.is_copy() {
-        notices::tell_staff(db, data_id, order, given).await;
+        notices::tell_staff(db, order, given).await;
     }
     if matches!(deed, Deed::Warn { .. }) {
         notices::tell_warned(db, order).await;

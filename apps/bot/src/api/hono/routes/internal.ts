@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { ButtonBuilder, ButtonStyle, type Client } from 'discord.js';
+import { ActivityType, ButtonBuilder, ButtonStyle, type Client } from 'discord.js';
 import { NOTIFICATION_KINDS, type NotificationSeverity } from '@kotbo/contracts';
 import { kotboEventBus, type KotboEventMap, type KotboEventName } from '@kotbo/core';
 import { validateGraph, type WorkflowGraph } from '@kotbo/shared';
@@ -12,6 +12,7 @@ import { refreshAchievementsInBackground } from '../../../services/progression/a
 import { cache } from '../../../utils/cache.js';
 import { logger } from '../../../utils/logger.js';
 import { AFTER_WRITE, isDiscordId } from './afterRustWrite.js';
+import { registerWelcomeRoutes } from './welcomeForRust.js';
 
 /**
  * Routes appelées par le serveur Rust (`rework-rust`), jamais par un navigateur.
@@ -116,6 +117,8 @@ export function createInternalRouter(client: Client) {
     await next();
   });
 
+  registerWelcomeRoutes(router, client, readJson);
+
   // POST /api/internal/live-updates : { guildId, reason }
   router.post('/api/internal/live-updates', async (c) => {
     const { guildId, reason } = await readJson(c);
@@ -187,6 +190,23 @@ export function createInternalRouter(client: Client) {
     const { userId } = payload as Record<string, unknown>;
     if (name === 'level:up' && isDiscordId(userId)) refreshAchievementsInBackground(userId);
     return c.body(null, 204);
+  });
+
+  // POST /api/internal/members/custom-statuses : { guildId, userIds }
+  // Les présences ne sont gardées que dans ce processus. Un membre dont la
+  // présence est inconnue est absent de la réponse ; sans statut, il a ''.
+  router.post('/api/internal/members/custom-statuses', async (c) => {
+    const { guildId, userIds } = await readJson(c);
+    if (!isDiscordId(guildId) || !Array.isArray(userIds) || !userIds.every(isDiscordId)) {
+      return c.json({ error: 'Membres illisibles.' }, 400);
+    }
+    const presences = client.guilds.cache.get(guildId)?.presences.cache;
+    const statuses: Record<string, string> = {};
+    for (const userId of userIds) {
+      const presence = presences?.get(userId);
+      if (presence) statuses[userId] = presence.activities.find((a) => a.type === ActivityType.Custom)?.state ?? '';
+    }
+    return c.json({ statuses });
   });
 
   // POST /api/internal/tag-automod/check-pattern : { pattern }

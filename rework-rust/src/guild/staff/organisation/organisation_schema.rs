@@ -12,7 +12,7 @@ use entities_team::{
     staff_hierarchy as pole, staff_member, staff_member_hierarchy_grade as pole_grade,
     staff_role as grade,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 use guild_tutoring::by_owner;
 
 /// What the chart shows of a member: their line, their account, their names
@@ -119,7 +119,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     grades_from_discord::follow(&engine, &member.guild_id, &data_id).await;
 
     let poles = search!(pole::Entity =>

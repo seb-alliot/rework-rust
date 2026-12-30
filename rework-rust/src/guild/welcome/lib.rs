@@ -4,6 +4,7 @@
 //!
 //! The bot speaks when a member arrives; here its settings are read and written.
 mod card_design;
+pub mod link_buttons;
 mod message_changes;
 pub mod messages;
 mod routes;

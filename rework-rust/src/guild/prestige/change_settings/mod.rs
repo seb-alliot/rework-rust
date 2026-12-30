@@ -26,7 +26,7 @@ use entities_progression::{
 use guild_core::{
     access::{InGuild, Own},
     modules::switch,
-    network::data_server,
+    network::data_server_of,
 };
 
 /// `PATCH`: `enabled` turns the module on or off with the settings.
@@ -61,7 +61,7 @@ pub async fn apply(
 /// What is left out of `sent` stays as it was.
 async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<SavedSettings, Failure> {
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let transaction = db.begin().await?;
     let written = write(&transaction, guild_id, &data_id, sent).await?;
     transaction.commit().await?;

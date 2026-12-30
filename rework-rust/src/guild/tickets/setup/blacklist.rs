@@ -20,7 +20,7 @@ use base_writing::{
 };
 use entities_support::ticket_blacklist::{ActiveModel, Column, Entity, Model};
 use form_shared::sent_columns::checked;
-use guild_core::{access::InGuild, journal};
+use guild_core::{access::InGuild, journal, network::data_server};
 
 const JOURNAL: &str = "Tickets";
 const MOST_ENTRIES: u64 = 500;
@@ -108,7 +108,8 @@ pub async fn read(
         .all(db)
         .await?;
     let user_ids = once_each(entries.iter().map(|entry| entry.user_id.as_str()));
-    let accounts = written_accounts(db, &data_id, &user_ids, PICTURE).await?;
+    let profile_data_id = data_server(db, &member.guild_id).await;
+    let accounts = written_accounts(db, &profile_data_id, &user_ids, PICTURE).await?;
 
     let entries = entries
         .iter()

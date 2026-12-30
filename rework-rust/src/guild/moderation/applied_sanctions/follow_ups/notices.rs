@@ -10,7 +10,7 @@ use entities_sanctions::sanction::{self, SanctionType};
 use entities_team::{
     staff_hierarchy as hierarchy, staff_member as staff, staff_member_hierarchy_grade as grade,
 };
-use guild_core::language;
+use guild_core::{language, network::data_server_of};
 use member_notifications::{
     kinds::{MEMBER_WARNED, SANCTION_APPLIED},
     sending::{Notice, Severity, Ways, send_or_log, send_to_each},
@@ -31,21 +31,20 @@ pub(crate) fn kind_label(kind: &SanctionType, lang: Lang) -> Cow<'static, str> {
     })
 }
 
-pub(super) async fn tell_staff(db: &ADb, data_id: &str, order: Order<'_>, given: &sanction::Model) {
+pub(super) async fn tell_staff(db: &ADb, order: Order<'_>, given: &sanction::Model) {
     let texts = |lang: Lang| {
         (
             lang.get("bot.y5_sanctionService_staff_title").into_owned(),
             lang.get("bot.y5_sanctionService_staff_body").into_owned(),
         )
     };
-    tell_heads(db, order.guild_id, data_id, given, texts).await;
+    tell_heads(db, order.guild_id, given, texts).await;
 }
 
 /// The same once for all the linked accounts, `names`, the sanction was copied to.
 pub(crate) async fn tell_of_copies(
     db: &ADb,
     guild_id: &str,
-    data_id: &str,
     given: &sanction::Model,
     names: &[String],
 ) {
@@ -60,17 +59,16 @@ pub(crate) async fn tell_of_copies(
         let title = lang.get("bot.y5_sanctionService_synced_title");
         (title.into_owned(), body)
     };
-    tell_heads(db, guild_id, data_id, given, texts).await;
+    tell_heads(db, guild_id, given, texts).await;
 }
 
 async fn tell_heads(
     db: &ADb,
     guild_id: &str,
-    data_id: &str,
     given: &sanction::Model,
     texts: impl Fn(Lang) -> (String, String),
 ) {
-    let heads = match heads_of(db, data_id, given).await {
+    let heads = match heads_of(db, guild_id, given).await {
         Ok(heads) if heads.is_empty() => return,
         Ok(heads) => heads,
         Err(error) => {
@@ -114,11 +112,12 @@ async fn tell_heads(
 
 /// The heads of the hierarchies the sanctioned member has a grade in, but for
 /// themselves and for who gave the sanction.
-async fn heads_of(db: &ADb, data_id: &str, given: &sanction::Model) -> Result<Vec<String>, DbErr> {
+async fn heads_of(db: &ADb, guild_id: &str, given: &sanction::Model) -> Result<Vec<String>, DbErr> {
+    let staff_data_id = data_server_of(db, guild_id, staff::Entity).await;
     let member = staff::Entity::find()
         .select_only()
         .column(staff::Column::Id)
-        .filter(staff::Column::GuildId.eq(data_id))
+        .filter(staff::Column::GuildId.eq(staff_data_id))
         .filter(staff::Column::UserId.eq(given.target_user_id.as_str()))
         .into_tuple::<String>()
         .one(db)

@@ -1,0 +1,17 @@
+[package]
+name = "discord_lotteries"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_discord.workspace = true
+discord_shared.workspace = true
+guild_lotteries.workspace = true
+
+runique.workspace = true

@@ -18,6 +18,7 @@ use entities_team::{
     doing_list as list, doing_list_item as card, staff_task as task,
     staff_task::{TaskPriority, TaskStatus},
 };
+use guild_core::network::data_server_of;
 
 /// A task of the planning, as a card takes it.
 type PlannedTask = (
@@ -42,7 +43,12 @@ pub(super) struct Pinned {
 
 /// The element the request pins. It is read on the member's server: one of
 /// another server isn't found.
-pub(super) async fn pinned_in(db: &ADb, board: &Board, body: &Value) -> Result<Pinned, Failure> {
+pub(super) async fn pinned_in(
+    db: &ADb,
+    guild_id: &str,
+    board: &Board,
+    body: &Value,
+) -> Result<Pinned, Failure> {
     let list = &board.list;
     let data_id = board.data_id.as_str();
     let sent = body.get("sourceModule");
@@ -83,7 +89,8 @@ pub(super) async fn pinned_in(db: &ADb, board: &Board, body: &Value) -> Result<P
             pinned.title = on_one_line(&content);
         }
         "tickets" => {
-            let (reason, username) = search!(ticket::Entity => Id eq id, GuildId eq data_id)
+            let ticket_data_id = data_server_of(db, guild_id, ticket::Entity).await;
+            let (reason, username) = search!(ticket::Entity => Id eq id, GuildId eq ticket_data_id)
                 .into_select()
                 .select_only()
                 .columns([ticket::Column::Reason, ticket::Column::Username])

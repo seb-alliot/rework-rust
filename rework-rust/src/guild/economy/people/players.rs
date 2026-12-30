@@ -14,7 +14,7 @@ use entities_games::{
     rpg_guild, rpg_inventory_item as owned, rpg_item,
     rpg_profile::{Column, Entity, Model},
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 128;
@@ -101,7 +101,7 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member).await?;
     let guild_id = member.guild_id.as_str();
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let data_id = data_id.as_str();
 
     let of_server = || search!(Entity => GuildId eq data_id).into_select();

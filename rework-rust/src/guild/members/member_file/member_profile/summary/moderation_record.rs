@@ -4,8 +4,8 @@ use runique::prelude::*;
 use runique::sea_orm::Condition;
 use sea_query::{Asterisk, Func};
 
-use super::PENDING;
-use base_database::db::now;
+use super::{PENDING, Servers};
+use base_database::{data_server::data_server_of, db::now};
 use entities_measures::member_invite as arrival;
 use entities_protection::member_report as report;
 use entities_sanctions::{
@@ -33,9 +33,11 @@ pub(super) struct Moderation {
 
 pub(super) async fn moderation(
     db: &ADb,
-    data_id: &str,
+    servers: Servers<'_>,
     user_id: &str,
 ) -> Result<Moderation, DbErr> {
+    let sanction_data_id = data_server_of(db, servers.own, sanction::Entity).await;
+    let sanction_data_id = sanction_data_id.as_str();
     let count = |of: Condition| Func::count(Expr::col(Asterisk)).filter(of);
     let active = Condition::all()
         .add(sanction::Column::Status.eq(SanctionStatus::Active))
@@ -47,18 +49,18 @@ pub(super) async fn moderation(
         .select_only()
         .expr_as(count(active), "active")
         .expr_as(count(warns), "warns")
-        .filter(sanction::Column::GuildId.eq(data_id))
+        .filter(sanction::Column::GuildId.eq(sanction_data_id))
         .filter(sanction::Column::TargetUserId.eq(user_id))
         .filter(sanction::Column::ArchivedAt.is_null())
         .into_tuple::<(i64, i64)>()
         .one(db);
     let pending_reports = search!(
-        report::Entity => GuildId eq data_id, TargetId eq user_id, Status eq PENDING
+        report::Entity => GuildId eq sanction_data_id, TargetId eq user_id, Status eq PENDING
     )
     .count(db);
     let linked_accounts = search!(
         linked_account::Entity =>
-        GuildId eq data_id,
+        GuildId eq servers.data,
         Status eq LinkedAccountStatus::Validated,
         or(User1Id eq user_id, User2Id eq user_id)
     )

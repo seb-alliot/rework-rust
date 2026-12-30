@@ -11,6 +11,8 @@ use base_discord::{DiscordError, Refusal};
 pub enum Failed {
     Discord(Refusal),
     Database(DbErr),
+    /// Nothing could be sent, for this reason: a channel gone, a member who takes nothing.
+    Undelivered(&'static str),
 }
 
 impl Failed {
@@ -26,6 +28,7 @@ impl Failed {
         match self {
             Self::Discord(refusal) => told_of_discord(refusal),
             Self::Database(error) => told_of_database(error),
+            Self::Undelivered(_) => UNEXPECTED,
         }
     }
 }
@@ -76,6 +79,7 @@ impl fmt::Display for Failed {
         match self {
             Self::Discord(refusal) => write!(f, "Discord : {}", refusal.in_full()),
             Self::Database(error) => write!(f, "base : {error}"),
+            Self::Undelivered(reason) => f.write_str(reason),
         }
     }
 }

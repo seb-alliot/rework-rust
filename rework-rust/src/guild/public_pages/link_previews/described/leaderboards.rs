@@ -10,6 +10,7 @@ use base_discord_people::identities;
 use base_writing::format::is_discord_id;
 use entities_community_life::clan;
 use entities_progression::member_level;
+use guild_core::network::data_server_of;
 
 const PICTURE_SIZE: u16 = 64;
 
@@ -76,20 +77,20 @@ pub async fn page(db: &ADb, path: &str, shown: &Shown<'_>, ranked: Ranked<'_>) -
 
 /// What changes with the leaderboard: a network keeps a picture it has seen.
 async fn version_of(db: &ADb, shown: &Shown<'_>, ranked: Ranked<'_>) -> Result<String, DbErr> {
-    let data_id = shown.data_id.as_str();
     if matches!(ranked, Ranked::Clans | Ranked::Rpg) {
-        let clans = search!(clan::Entity => GuildId eq data_id)
+        let clans = search!(clan::Entity => GuildId eq shown.data_id.as_str())
             .count(db)
             .await?;
         return Ok(clans.to_string());
     }
-    let ranked_members = search!(member_level::Entity => GuildId eq data_id)
+    let level_data_id = data_server_of(db, shown.id, member_level::Entity).await;
+    let ranked_members = search!(member_level::Entity => GuildId eq level_data_id.as_str())
         .count(db)
         .await?;
     if matches!(ranked, Ranked::Prestige) {
         return Ok(ranked_members.to_string());
     }
-    let first = search!(member_level::Entity => GuildId eq data_id, desc Xp)
+    let first = search!(member_level::Entity => GuildId eq level_data_id, desc Xp)
         .first(db)
         .await?;
     let best = first.map_or(0, |first| first.xp);
@@ -103,7 +104,8 @@ async fn of_member(
     shown: &Shown<'_>,
     member: &str,
 ) -> Result<Option<Description>, DbErr> {
-    let data_id = shown.data_id.as_str();
+    let data_id = data_server_of(db, shown.id, member_level::Entity).await;
+    let data_id = data_id.as_str();
     let standing = search!(member_level::Entity => GuildId eq data_id, UserId eq member)
         .first(db)
         .await?;

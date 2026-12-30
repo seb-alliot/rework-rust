@@ -10,7 +10,6 @@ use runique::{
 use super::{LIVE_PARTS, bad_request, show_page_again, told};
 use crate::{PART, PATH, Tab, answer::Overview, points, read_overview};
 use base_bot::relay::Refusal;
-use base_database::data_server::data_server;
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_clans::{
@@ -82,8 +81,7 @@ impl Deed {
 /// The bot does it while the clans fight a raid, which only it settles.
 async fn end_season(visit: &Visit) -> Result<Value, Refusal> {
     let (Extension(engine), member) = (visit.engine(), &visit.member);
-    let data_id = data_server(&engine.db, &member.guild_id).await;
-    let waits = seasons::waits_for_raid(&engine.db, &data_id).await;
+    let waits = seasons::waits_for_raid(&engine.db, &member.guild_id).await;
     let waits = waits.map_err(|cause| {
         tracing::error!(%cause, "combat de clans en cours illisible");
         Refusal::from(StatusCode::INTERNAL_SERVER_ERROR)

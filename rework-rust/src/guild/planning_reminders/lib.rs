@@ -1,9 +1,16 @@
 //! `/api/dashboard/guilds/{guild_id}/reminders`: what a member asks to be
 //! reminded of, alone or about a task, a call or a meeting of the planning.
 //! The bot sends each one when its time comes, in the channel chosen or in a
-//! private message.
+//! private message: `/reminder` and its task (`discord_reminders`) follow the
+//! same rules.
+pub mod due;
 pub mod formulaires;
+pub mod linked;
+pub mod repeat;
 mod routes;
+pub mod saving;
+pub mod snooze;
+pub mod starting_calls;
 
 pub use routes::routes;
 use runique::prelude::Serialize;
@@ -12,17 +19,19 @@ use runique::{prelude::*, translation::t};
 
 use base_bot::told::live_updates;
 use base_database::db::now;
-use base_discord::server_content::channels;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::IsoDate,
     sent_values::{date, is_truthy},
 };
-use entities_team::{
-    staff_call as call, staff_meeting as meeting, staff_reminder as reminder, staff_task as task,
+use entities_team::staff_reminder as reminder;
+use guild_core::access::InGuild;
+
+use self::{
+    repeat::Repeat,
+    saving::{About, Asked, NotSaved},
 };
-use guild_core::{access::InGuild, network::data_server};
 
 #[derive(Serialize)]
 pub struct RemindersAnswer<'a> {
@@ -35,16 +44,7 @@ pub async fn read(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
-    let reminders = search!(
-        reminder::Entity =>
-        GuildId eq data_id,
-        UserId eq member.session.user_id.as_str(),
-        Fired eq false,
-        asc TargetTime
-    )
-    .all(db)
-    .await?;
+    let reminders = saving::waiting(db, &member.guild_id, &member.session.user_id).await?;
     let reminders = reminders.iter().map(ShownReminder::from).collect();
     Ok(Json(RemindersAnswer { reminders }).into_response())
 }
@@ -53,9 +53,6 @@ pub async fn read(
 pub struct CreatedReminder<'a> {
     pub reminder: ShownReminder<'a>,
 }
-
-/// How often a reminder comes back.
-pub const REPEATS: [&str; 3] = ["daily", "weekly", "monthly"];
 
 /// `POST /reminders`
 pub async fn create(
@@ -77,42 +74,28 @@ pub async fn create(
     let repeat = match repeat {
         None => None,
         Some(sent) => {
-            let known = REPEATS.into_iter().find(|repeat| sent == repeat);
+            let known = sent.as_str().and_then(Repeat::named);
             Some(known.ok_or_else(|| refused("api.reminder_repeat_invalid"))?)
         }
     };
 
-    // The channel and what the reminder is about must be this server's: it
-    // would otherwise post elsewhere, or copy there the title of a private
-    // meeting of another server.
     let channel_id = sent_id(&body, "channelId").map_err(|()| unknown_channel())?;
-    if let Some(channel_id) = channel_id
-        && !channels::is_of_server(channel_id, &member.guild_id).await?
-    {
-        return Err(unknown_channel());
-    }
-    let data_id = data_server(db, &member.guild_id).await;
-    let about = About::read(&body).map_err(|()| unknown_in_planning())?;
-    if !about.is_of(db, &data_id).await? {
-        return Err(unknown_in_planning());
-    }
-
-    let created = reminder::ActiveModel {
-        guild_id: Set(data_id),
-        user_id: Set(member.session.user_id.clone()),
-        channel_id: Set(channel_id.map(String::from)),
-        message: Set(message.to_string()),
-        target_time: Set(time),
-        repeat: Set(repeat.map(String::from)),
-        // The next ones are counted from the first.
-        repeat_from: Set(repeat.and(Some(time))),
-        task_id: Set(about.task_id.map(String::from)),
-        call_id: Set(about.call_id.map(String::from)),
-        meeting_id: Set(about.meeting_id.map(String::from)),
-        ..Default::default()
-    }
-    .insert(db)
-    .await?;
+    let about = about_in(&body).map_err(|()| unknown_in_planning())?;
+    let asked = Asked {
+        guild_id: &member.guild_id,
+        user_id: &member.session.user_id,
+        channel_id,
+        message,
+        target_time: time,
+        repeat,
+        about,
+    };
+    let created = saving::save(db, asked).await.map_err(|why| match why {
+        NotSaved::UnknownChannel => unknown_channel(),
+        NotSaved::UnknownInPlanning => unknown_in_planning(),
+        NotSaved::Discord(error) => error.into(),
+        NotSaved::Database(error) => error.into(),
+    })?;
     told(&engine, &member.guild_id).await;
     let answer = CreatedReminder {
         reminder: (&created).into(),
@@ -132,14 +115,8 @@ pub async fn remove(
     Path(ReminderInPath { reminder_id }): Path<ReminderInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
-    let removed = reminder::Entity::delete_many()
-        .filter(reminder::Column::Id.eq(reminder_id))
-        .filter(reminder::Column::GuildId.eq(data_id))
-        .filter(reminder::Column::UserId.eq(member.session.user_id.as_str()))
-        .exec(db)
-        .await?;
-    if removed.rows_affected == 0 {
+    let user_id = &member.session.user_id;
+    if !saving::remove(db, &member.guild_id, user_id, &reminder_id).await? {
         let why = t("api.reminder_not_found");
         return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
     }
@@ -147,52 +124,13 @@ pub async fn remove(
     Ok(Json(json!({ "ok": true })).into_response())
 }
 
-/// What of the planning a reminder is about.
-struct About<'a> {
-    task_id: Option<&'a str>,
-    call_id: Option<&'a str>,
-    meeting_id: Option<&'a str>,
-}
-
-impl<'a> About<'a> {
-    /// `Err` when one of them isn't an identifier at all.
-    fn read(body: &'a Value) -> Result<Self, ()> {
-        Ok(Self {
-            task_id: sent_id(body, "taskId")?,
-            call_id: sent_id(body, "callId")?,
-            meeting_id: sent_id(body, "meetingId")?,
-        })
-    }
-
-    /// Whether all of them are of the server whose data is `data_id`.
-    async fn is_of(&self, db: &ADb, data_id: &str) -> Result<bool, DbErr> {
-        let task = async {
-            let Some(id) = self.task_id else {
-                return Ok(1);
-            };
-            search!(task::Entity => Id eq id, GuildId eq data_id)
-                .count(db)
-                .await
-        };
-        let call = async {
-            let Some(id) = self.call_id else {
-                return Ok(1);
-            };
-            search!(call::Entity => Id eq id, GuildId eq data_id)
-                .count(db)
-                .await
-        };
-        let meeting = async {
-            let Some(id) = self.meeting_id else {
-                return Ok(1);
-            };
-            search!(meeting::Entity => Id eq id, GuildId eq data_id)
-                .count(db)
-                .await
-        };
-        let (task, call, meeting) = tokio::try_join!(task, call, meeting)?;
-        Ok(task > 0 && call > 0 && meeting > 0)
-    }
+/// What of the planning is sent; `Err` when one of them isn't an identifier at all.
+fn about_in(body: &Value) -> Result<About<'_>, ()> {
+    Ok(About {
+        task_id: sent_id(body, "taskId")?,
+        call_id: sent_id(body, "callId")?,
+        meeting_id: sent_id(body, "meetingId")?,
+    })
 }
 
 /// The identifier sent in `field`; `None` for a field left out, `null` or

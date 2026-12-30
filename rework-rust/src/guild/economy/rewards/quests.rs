@@ -8,7 +8,7 @@ use base_database::db::read_column;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
 use entities_games::rpg_quest::{Column, Entity, RpgQuestScope};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 use guild_quests::{
     storage::{self, ShownQuest, quest_as_json},
     write_sent,
@@ -101,7 +101,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let quests = search!(Entity => GuildId eq data_id, asc Scope, asc Name)
         .all(db)

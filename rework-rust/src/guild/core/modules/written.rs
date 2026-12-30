@@ -7,7 +7,7 @@ use runique::{
 };
 
 use super::find;
-use crate::{features, network::data_server, save};
+use crate::{features, network::data_server_of, save};
 use base_database::db::{create_or_change, now};
 use entities_measures::module_activation_stat as activation;
 use entities_progression::{level_config, ranked_config, starboard_config};
@@ -27,7 +27,7 @@ const COUNTED: [(&str, &str); 7] = [
 
 /// Writes the modules `states` on or off, all or none.
 pub(super) async fn write(db: &ADb, guild_id: &str, states: &[(&str, bool)]) -> Result<(), DbErr> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, ranked_config::Entity).await;
     let transaction = db.begin().await?;
     save(&transaction, guild_id, older_columns(states)).await?;
     for (key, enabled) in states {

@@ -20,7 +20,7 @@ use entities_protection::{member_report as report, report_incident as incident};
 use guild_core::{
     access::{InGuild, Own},
     language,
-    network::data_server,
+    network::data_server_of,
 };
 use guild_moderation::applied_sanctions::Person;
 
@@ -62,7 +62,7 @@ pub async fn decide(
 ) -> Result<report::Model, Failure> {
     let db = &engine.db;
     enter(db, member, Doing::Writing).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, report::Entity).await;
     let handled = || {
         let why = t("api.raid_report_handled");
         Failure::refused(StatusCode::NOT_FOUND, &why)

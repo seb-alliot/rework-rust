@@ -57,11 +57,17 @@ pub async fn vote(call: &ComponentCall) -> Result<(), Failed> { … }
 La clé (`suggestions`) est celle du registre des modules. Sans clé, un module ne déclare que des
 commandes, reprises une par une (`bot-takes /ping`).
 
+Une commande hors du registre qui a aussi des boutons ou une tâche se déclare avec
+`..Module::led_by("/reminder")` : `bot-takes /reminder` reprend alors le tout. Côté TypeScript, ses
+boutons et sa tâche pointent vers `/reminder` dans `UNDECLARED_PREFIXES` et `JOB_MODULES`. Elle ne
+peut pas écouter d'événements.
+
 ## Les noms des boutons et des formulaires
 
 - `registered_prefixes` recopie `interactionPrefixes` du registre
   (`packages/contracts/src/types/modules.ts`), sans rien ajouter. Eux seuls sont refusés quand le
   module est éteint, et comptés dans ses statistiques.
+  Seule exception : `wpage_select`, oublié par le registre, donnait des rôles module éteint.
 - Un bouton absent de cette liste (`suggest_form_open`, `bday:`) appartient quand même au module.
   Il doit alors figurer dans `UNDECLARED_PREFIXES`
   (`apps/bot/src/services/core/rustOwnership.ts`), sinon le bot TypeScript ne sait pas qu'il doit

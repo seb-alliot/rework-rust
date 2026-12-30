@@ -14,7 +14,7 @@ use entities_games::{
     rpg_item,
     rpg_recipe::{Column, Entity},
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 /// A recipe asks for between one and 999 of an ingredient.
 const QUANTITY: (f64, f64) = (1.0, 999.0);
@@ -90,7 +90,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let of_server = || {
         Entity::find().filter(

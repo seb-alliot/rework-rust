@@ -47,8 +47,8 @@ pub struct ShownModeration {
 }
 
 pub async fn read(reading: &Reading<'_>, zone: Tz) -> Result<ShownModeration, DbErr> {
-    let cleanable =
-        search!(ban::Entity => GuildId eq reading.data_id, UnbannedAt isnull).count(reading.db);
+    let cleanable = search!(ban::Entity => GuildId eq reading.sanction_data_id, UnbannedAt isnull)
+        .count(reading.db);
     let (pressure, recidivism, moderators, hours, ages, sources, cleanable) = tokio::try_join!(
         pressure(reading),
         recidivism(reading),
@@ -136,7 +136,7 @@ async fn recidivism(reading: &Reading<'_>) -> Result<ShownRecidivism, DbErr> {
         .select_only()
         .column(sanction::Column::TargetUserId)
         .column_as(sanction::Column::CreatedAt.min(), "first_warned")
-        .filter(sanction::Column::GuildId.eq(reading.data_id))
+        .filter(sanction::Column::GuildId.eq(reading.sanction_data_id))
         .filter(sanction::Column::Kind.eq(SanctionType::Warn))
         .group_by(sanction::Column::TargetUserId)
         .having(
@@ -155,7 +155,7 @@ async fn recidivism(reading: &Reading<'_>) -> Result<ShownRecidivism, DbErr> {
             sanction::Entity,
             "next",
             Condition::all()
-                .add(next(sanction::Column::GuildId).eq(reading.data_id))
+                .add(next(sanction::Column::GuildId).eq(reading.sanction_data_id))
                 .add(
                     next(sanction::Column::TargetUserId)
                         .equals(("warned", sanction::Column::TargetUserId)),
@@ -204,7 +204,7 @@ async fn moderators(reading: &Reading<'_>) -> Result<Vec<ListedModerator>, DbErr
             sanction::Column::ModeratorTag,
         ])
         .column_as(sanction::Column::Id.count(), "given")
-        .filter(sanction::Column::GuildId.eq(reading.data_id))
+        .filter(sanction::Column::GuildId.eq(reading.sanction_data_id))
         .filter(sanction::Column::CreatedAt.gte(days_ago(READ_DAYS)))
         .group_by(sanction::Column::ModeratorUserId)
         .group_by(sanction::Column::ModeratorTag)
@@ -239,7 +239,7 @@ async fn hot_hours(reading: &Reading<'_>, zone: Tz) -> Result<Vec<ListedHotHour>
         .select_only()
         .expr_as(quarter_of(sanction::Column::CreatedAt), "quarter")
         .expr_as(Func::count(Expr::col(Asterisk)), "given")
-        .filter(sanction::Column::GuildId.eq(reading.data_id))
+        .filter(sanction::Column::GuildId.eq(reading.sanction_data_id))
         .filter(sanction::Column::CreatedAt.gte(days_ago(READ_DAYS)))
         .group_by(Expr::col("quarter"))
         .into_tuple()

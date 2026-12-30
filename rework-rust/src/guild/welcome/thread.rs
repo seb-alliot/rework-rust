@@ -72,7 +72,7 @@ pub(super) async fn answer(db: &ADb, saved: &thread::Model) -> Result<Response, 
 
 /// The line of the server. One that never opened the page gets its own here, with the
 /// usual settings.
-pub(super) async fn settings_of(db: &ADb, guild_id: &str) -> Result<thread::Model, DbErr> {
+pub async fn settings_of(db: &ADb, guild_id: &str) -> Result<thread::Model, DbErr> {
     if let Some(saved) = search!(thread::Entity => GuildId eq guild_id)
         .first(db)
         .await?
@@ -94,15 +94,24 @@ pub(super) async fn settings_of(db: &ADb, guild_id: &str) -> Result<thread::Mode
     .await
 }
 
-async fn steps_of(db: &ADb, guild_id: &str) -> Result<Vec<step::Model>, DbErr> {
+/// The messages of the thread, in their order.
+pub async fn steps_of(db: &ADb, guild_id: &str) -> Result<Vec<step::Model>, DbErr> {
     search!(step::Entity => GuildId eq guild_id, asc Order)
         .all(db)
         .await
 }
 
-async fn pages_of(db: &ADb, guild_id: &str) -> Result<Vec<page::Model>, DbErr> {
+/// The choices of the menu that closes the thread, in their order.
+pub async fn pages_of(db: &ADb, guild_id: &str) -> Result<Vec<page::Model>, DbErr> {
     search!(page::Entity => GuildId eq guild_id, asc Order)
         .all(db)
+        .await
+}
+
+/// The choice a button or the menu names.
+pub async fn page_named(db: &ADb, guild_id: &str, id: &str) -> Result<Option<page::Model>, DbErr> {
+    search!(page::Entity => Id eq id, GuildId eq guild_id)
+        .first(db)
         .await
 }
 

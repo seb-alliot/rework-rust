@@ -30,8 +30,7 @@ async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     if !sections.rights(TUTORING).can_configure {
         return Err(sections::admins_only());
     }
-    let data_id = data_server(db, &member.guild_id).await;
-    let line = staff_line(db, &data_id, &member.session.user_id).await?;
+    let line = staff_line(db, &member.guild_id, &member.session.user_id).await?;
     match line {
         Some((_, true)) => Ok(()),
         _ => Err(managers_only()),

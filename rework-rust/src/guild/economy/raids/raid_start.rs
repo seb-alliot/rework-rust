@@ -29,7 +29,7 @@ use entities_games::{
     economy_config::{Column as Setting, Entity as Settings, Model as Chosen},
     rpg_raid::{ActiveModel, Column, Entity, Model},
 };
-use guild_core::{access::InGuild, language, network::data_server};
+use guild_core::{access::InGuild, language, network::data_server_of};
 
 const SCHEDULED: &str = "SCHEDULED";
 const OPEN: &str = "OPEN";
@@ -77,7 +77,7 @@ pub async fn start(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let chosen = settings::of_server(db, &data_id).await?;
     if !chosen.enabled || !chosen.raid_enabled {
         return Err(refused(StatusCode::FORBIDDEN, "api.raid_disabled"));

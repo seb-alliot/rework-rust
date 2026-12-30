@@ -22,7 +22,7 @@ use entities_support::{
     ticket::{self, TicketStatus},
     wellbeing_case as case, wellbeing_distress_signal as signal,
 };
-use guild_core::access::Own;
+use guild_core::{access::Own, network::data_server_of};
 use guild_tickets::cycle::{Actor, closing};
 
 const LONGEST_TITLE: usize = 160;
@@ -208,7 +208,8 @@ pub async fn from_ticket(
     let db = &engine.db;
     let cell = Cell::enter_as_team(db, member).await?;
     let ticket_id = cut_text(text(sent.get("ticketId")), 64);
-    let ticket = search!(ticket::Entity => Id eq ticket_id, GuildId eq cell.guild_id())
+    let data_id = data_server_of(db, cell.guild_id(), ticket::Entity).await;
+    let ticket = search!(ticket::Entity => Id eq ticket_id, GuildId eq data_id)
         .first(db)
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.wellbeing_ticket_not_found"))?;

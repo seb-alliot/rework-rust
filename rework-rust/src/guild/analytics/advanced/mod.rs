@@ -20,8 +20,12 @@ use crate::{
 };
 use base_database::db::now;
 use base_web::response::Failure;
+use entities_sanctions::sanction;
 use entities_servers::member_profile as profile;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{
+    access::InGuild,
+    network::{data_server, data_server_of},
+};
 
 const SECTIONS: [&str; 7] = [
     "retention",
@@ -37,12 +41,13 @@ const SECTIONS: [&str; 7] = [
 const RECORDED_MESSAGES_KEPT_SECONDS: u64 = 1800;
 const KEPT_SECONDS: u64 = 300;
 
-/// The server read: its counters stay its own, its members and its sanctions
-/// are those of its network.
+/// The server read: its counters stay its own, its members are those of its network,
+/// and so are its sanctions unless it keeps them to itself.
 struct Reading<'a> {
     db: &'a ADb,
     guild_id: &'a str,
     data_id: &'a str,
+    sanction_data_id: &'a str,
 }
 
 /// `GET /analytics/advanced?section=&tz=`.
@@ -70,10 +75,12 @@ pub async fn read(
     );
     kept_or_read(&engine, &cache_key, seconds, async {
         let data_id = data_server(db, guild_id).await;
+        let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
         let reading = Reading {
             db,
             guild_id,
             data_id: &data_id,
+            sanction_data_id: &sanction_data_id,
         };
         match section {
             "retention" => to_keep(&retention::read(&reading).await?),

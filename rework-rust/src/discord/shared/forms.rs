@@ -28,6 +28,23 @@ impl Form {
         self.components.push(Label {
             kind: Kind,
             label: label.into(),
+            description: None,
+            component: field.into(),
+        });
+        self
+    }
+
+    /// The same, with a line under the label.
+    pub fn with_note(
+        mut self,
+        label: impl Into<String>,
+        note: impl Into<String>,
+        field: impl Into<Field>,
+    ) -> Self {
+        self.components.push(Label {
+            kind: Kind,
+            label: label.into(),
+            description: Some(note.into()),
             component: field.into(),
         });
         self
@@ -39,6 +56,8 @@ struct Label {
     #[serde(rename = "type")]
     kind: Kind<18>,
     label: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    description: Option<String>,
     component: Field,
 }
 
@@ -48,6 +67,8 @@ pub enum Field {
     Text(TextField),
     Choices(MenuField<3>),
     Members(MenuField<5>),
+    Radio(RadioField),
+    Checkbox(CheckboxField),
 }
 
 impl From<TextField> for Field {
@@ -65,6 +86,18 @@ impl From<MenuField<3>> for Field {
 impl From<MenuField<5>> for Field {
     fn from(field: MenuField<5>) -> Self {
         Self::Members(field)
+    }
+}
+
+impl From<RadioField> for Field {
+    fn from(field: RadioField) -> Self {
+        Self::Radio(field)
+    }
+}
+
+impl From<CheckboxField> for Field {
+    fn from(field: CheckboxField) -> Self {
+        Self::Checkbox(field)
     }
 }
 
@@ -186,5 +219,46 @@ impl<const KIND: u8> MenuField<KIND> {
     pub fn hint(mut self, hint: impl Into<String>) -> Self {
         self.placeholder = Some(hint.into());
         self
+    }
+}
+
+/// Choices all shown, of which one is taken. Read with `FormCall::chosen`.
+#[derive(Serialize)]
+pub struct RadioField {
+    #[serde(rename = "type")]
+    kind: Kind<21>,
+    custom_id: String,
+    required: bool,
+    options: Vec<Choice>,
+}
+
+impl RadioField {
+    /// From two to ten choices.
+    pub fn of_choices(custom_id: impl Into<String>, choices: Vec<Choice>) -> Self {
+        Self {
+            kind: Kind,
+            custom_id: custom_id.into(),
+            required: true,
+            options: choices,
+        }
+    }
+}
+
+/// A box to tick, empty at first. Read with `FormCall::is_checked`.
+#[derive(Serialize)]
+pub struct CheckboxField {
+    #[serde(rename = "type")]
+    kind: Kind<23>,
+    custom_id: String,
+    default: bool,
+}
+
+impl CheckboxField {
+    pub fn new(custom_id: impl Into<String>) -> Self {
+        Self {
+            kind: Kind,
+            custom_id: custom_id.into(),
+            default: false,
+        }
     }
 }

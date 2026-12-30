@@ -18,7 +18,7 @@ use entities_progression::{
     ranked_member::{ActiveModel, Column, Entity, Model},
     ranked_rp_log as movement,
 };
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 const MEMBERS_AT_ONCE: u64 = 500;
 
@@ -43,7 +43,7 @@ pub async fn run(
         guild_id: member.guild_id.clone(),
         ..PassAnswer::default()
     };
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let settings = ranked_settings::settings(db, &data_id).await?;
     let settings = settings.filter(|settings| settings.enabled && settings.decay_enabled);
     let Some(settings) = settings else {

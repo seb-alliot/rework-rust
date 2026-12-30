@@ -12,7 +12,7 @@ use base_web::response::Failure;
 use entities_team::{
     staff_role as grade, staff_server_link as link, staff_server_role_mapping as mapping,
 };
-use guild_core::{language, network::data_server};
+use guild_core::{language, network::data_server_of};
 
 /// How many roles were made, found, and couldn't be made.
 #[derive(Default, Serialize)]
@@ -33,7 +33,7 @@ pub async fn pair(db: &ADb, link: &link::Model) -> Result<Paired, Failure> {
         return Ok(paired);
     };
 
-    let data_id = data_server(db, &link.main_guild_id).await;
+    let data_id = data_server_of(db, &link.main_guild_id, grade::Entity).await;
     let mut grades = search!(grade::Entity =>
         GuildId eq data_id, Enabled eq true, DiscordRoleId not_null, asc SortOrder);
     if let Some(hierarchy_id) = &link.hierarchy_id {

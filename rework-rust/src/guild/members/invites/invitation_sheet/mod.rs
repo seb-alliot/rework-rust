@@ -124,7 +124,7 @@ pub async fn sheet_of(
     let known = (*known).as_ref();
     let (people, quality, ranking, default) = tokio::try_join!(
         shown_joins(db, &data_id, &joins),
-        quality::of(db, &data_id, &joins),
+        quality::of(db, guild_id, &joins),
         ranking::of(db, guild_id, code),
         default_link::of(db, guild_id, known),
     )?;

@@ -29,7 +29,7 @@ use entities_sanctions::{
     ban_appeal_sanction::{self as contested, AppealItemOutcome, Model as Contested},
     sanction,
 };
-use guild_core::{hold_server, network::data_server};
+use guild_core::{hold_server, network::data_server_of};
 
 const MOST_PICKED: usize = 25;
 const LONGEST_STATEMENT: usize = 1500;
@@ -81,7 +81,7 @@ pub(super) async fn submit(
     member: &Session,
     sent: &Sent<'_>,
 ) -> Result<String, Failure> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, appeal::Entity).await;
     let user_id = member.user_id.as_str();
     let open = eligibility::of(db, guild_id, &data_id, user_id, rules)
         .await?

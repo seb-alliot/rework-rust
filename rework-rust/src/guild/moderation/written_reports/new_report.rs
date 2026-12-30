@@ -18,7 +18,7 @@ use entities_sanctions::{
 use guild_core::{
     access::InGuild,
     hold_server, journal, language,
-    network::data_server,
+    network::data_server_of,
     staff_server::{Alert, tell},
 };
 
@@ -61,7 +61,7 @@ pub async fn write(
         return Err(wrong("api.sanction_report_without_proof"));
     }
 
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let transaction = db.begin().await?;
     // The server is held meanwhile: sent twice at once, it is written once.
     hold_server(&transaction, data_id.as_str()).await?;
@@ -138,7 +138,7 @@ pub async fn write(
     .await?;
     transaction.commit().await?;
 
-    if let Err(error) = copy_to_linked_accounts(db, &data_id, &report).await {
+    if let Err(error) = copy_to_linked_accounts(db, guild_id, &report).await {
         tracing::error!(%error, report = report.id, "rapport non recopié sur les comptes liés");
     }
     announce(db, guild_id, &report).await;

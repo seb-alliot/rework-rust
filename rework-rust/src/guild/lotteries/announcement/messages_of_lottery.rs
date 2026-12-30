@@ -147,7 +147,7 @@ fn dressed(
 }
 
 /// A button for each offer. The bot knows them by their names.
-fn offer_buttons(
+pub(crate) fn offer_buttons(
     lottery: &Model,
     offers: &[Offer<'_>],
     words: &Words,

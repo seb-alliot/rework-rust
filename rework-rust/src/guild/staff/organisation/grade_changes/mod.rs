@@ -19,7 +19,7 @@ use base_web::{
 };
 use entities_team::staff_role::{ActiveModel, Column, Entity};
 use form_shared::sent_columns::checked;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 use order_and_members::update;
 use sent_grade::{Sent, changes_of, whole_number};
 
@@ -47,7 +47,7 @@ pub async fn add(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let name = sent.get("name").and_then(Value::as_str);
     let name = name.filter(|name| !name.is_empty());
@@ -77,7 +77,7 @@ pub async fn add_sent(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     sent.for_new_grade();
     let form = checked(sent, request).await?;
     let mut grade = changes_of(db, &data_id, &form).await?;
@@ -121,7 +121,7 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let sent = Sent(&sent);
     let changes = ActiveModel {
@@ -148,7 +148,7 @@ pub async fn change_sent(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     sent.for_change(request);
     let form = checked(sent, request).await?;
     let changes = changes_of(db, &data_id, &form).await?;
@@ -164,7 +164,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let name = search!(Entity => Id eq role_id.as_str(), GuildId eq data_id)
         .into_select()

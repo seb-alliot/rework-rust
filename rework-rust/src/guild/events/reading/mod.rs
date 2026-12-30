@@ -13,7 +13,7 @@ use entities_community_life::{
 };
 use entities_questionnaires::custom_form as form;
 use entities_servers::member_profile as profile;
-use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server_of};
 use guild_custom_forms::{ShownForm, form_as_json};
 use shown_parts::{
     ShownChallenge, ShownEvent, ShownParticipant, ShownProfile, ShownQuestion, ShownRegistration,
@@ -50,7 +50,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     Sections::of(db, &member, EVENTS).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, event::Entity).await;
     let events = search!(event::Entity => GuildId eq data_id, desc CreatedAt)
         .all(db)
         .await?;
@@ -149,7 +149,7 @@ pub async fn read_one(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     Sections::of(db, &member, EVENTS).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, event::Entity).await;
     // An event of another server opens nothing: an identifier alone isn't enough.
     let event = search!(event::Entity => Id eq event_id.as_str(), GuildId eq data_id)
         .first(db)

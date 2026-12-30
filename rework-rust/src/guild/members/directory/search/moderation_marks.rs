@@ -7,7 +7,10 @@ use sea_query::{Asterisk, Expr, Func};
 
 use super::listed_members::ListedMember;
 use crate::member_file::member_profile::{RECENT_WARNS, STILL_IN_FORCE};
-use base_database::db::now;
+use base_database::{
+    data_server::{data_server, data_server_of},
+    db::now,
+};
 use entities_sanctions::sanction::{self, SanctionStatus, SanctionType};
 use entities_servers::member_profile as profile;
 
@@ -21,12 +24,12 @@ pub(super) struct Marks {
 
 /// Adds `moderation` to the members who have something to tell. The list is shown without
 /// them when they can't be read.
-pub(super) async fn add_to(db: &ADb, data_id: &str, members: &mut [ListedMember]) {
+pub(super) async fn add_to(db: &ADb, guild_id: &str, members: &mut [ListedMember]) {
     if members.is_empty() {
         return;
     }
     let ids: Vec<&str> = members.iter().map(|member| member.id.as_str()).collect();
-    let mut marks = match marks_of(db, data_id, &ids).await {
+    let mut marks = match marks_of(db, guild_id, &ids).await {
         Ok(marks) => marks,
         Err(error) => {
             tracing::warn!(%error, "repères de modération des membres illisibles");
@@ -38,7 +41,9 @@ pub(super) async fn add_to(db: &ADb, data_id: &str, members: &mut [ListedMember]
     }
 }
 
-async fn marks_of(db: &ADb, data_id: &str, ids: &[&str]) -> Result<HashMap<String, Marks>, DbErr> {
+async fn marks_of(db: &ADb, guild_id: &str, ids: &[&str]) -> Result<HashMap<String, Marks>, DbErr> {
+    let data_id = data_server(db, guild_id).await;
+    let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
     let count = |of: Condition| Func::count(Expr::col(Asterisk)).filter(of);
     let active = Condition::all()
         .add(sanction::Column::Status.eq(SanctionStatus::Active))
@@ -51,7 +56,7 @@ async fn marks_of(db: &ADb, data_id: &str, ids: &[&str]) -> Result<HashMap<Strin
         .column(sanction::Column::TargetUserId)
         .expr_as(count(active), "active")
         .expr_as(count(warns), "warns")
-        .filter(sanction::Column::GuildId.eq(data_id))
+        .filter(sanction::Column::GuildId.eq(sanction_data_id))
         .filter(sanction::Column::TargetUserId.is_in(ids.iter().copied()))
         .filter(sanction::Column::ArchivedAt.is_null())
         .group_by(sanction::Column::TargetUserId)

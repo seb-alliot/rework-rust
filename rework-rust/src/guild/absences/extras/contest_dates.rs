@@ -7,6 +7,7 @@ use base_writing::format::IsoDate;
 use entities_community_life::{tournament, tournament_entrant as entrant};
 use entities_games::lottery;
 use entities_progression::xp_boost as boost;
+use guild_core::network::data_server_of;
 
 const MOST_BOOSTS: u64 = 100;
 
@@ -125,9 +126,10 @@ pub(super) async fn lotteries(period: Period<'_>) -> Items {
 /// Without a name, the title is left empty: the page makes one of its
 /// multiplier, in its language.
 pub(super) async fn xp_boosts(period: Period<'_>) -> Items {
+    let data_id = data_server_of(period.db, period.guild_id, boost::Entity).await;
     let boosts = search!(
         boost::Entity =>
-        GuildId eq period.data_id,
+        GuildId eq data_id,
         UserId isnull,
         StartsAt lte period.end,
         EndsAt gte period.start

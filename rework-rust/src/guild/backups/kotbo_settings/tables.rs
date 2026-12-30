@@ -6,23 +6,36 @@ use std::pin::Pin;
 
 use runique::prelude::serde_json::Value;
 use runique::prelude::*;
+use runique::sea_orm::EntityName;
 
 use super::rows;
+use base_database::data_server::data_server_of;
 
 /// Whose rows a server uses in a network.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Whose {
+#[derive(Clone, Copy)]
+enum Whose {
     Own,
-    /// Those of the main server.
+    /// Those of the main server, unless the server keeps this table to itself.
     Shared,
 }
 
-type Doing<'a, T> = Pin<Box<dyn Future<Output = Result<T, DbErr>> + Send + 'a>>;
+impl Whose {
+    async fn server(self, db: &ADb, guild_id: &str, table: impl EntityName) -> String {
+        match self {
+            Self::Own => guild_id.to_string(),
+            Self::Shared => data_server_of(db, guild_id, table).await,
+        }
+    }
+}
+
+type Found<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+type Doing<'a, T> = Found<'a, Result<T, DbErr>>;
 
 /// One table, the types of its rows put aside.
 pub(super) struct Table {
     pub name: &'static str,
-    pub whose: Whose,
+    /// The server whose rows `guild_id` uses.
+    pub server: for<'a> fn(&'a ADb, &'a str) -> Found<'a, String>,
     pub read: for<'a> fn(&'a ADb, &'a str) -> Doing<'a, Vec<Value>>,
     /// Writes a row for the server, over the one that has its key.
     pub write: for<'a> fn(&'a ADb, &'a str, Value) -> Doing<'a, ()>,
@@ -36,7 +49,7 @@ macro_rules! tables {
             use $entities::$table::{ActiveModel, Column, Entity};
             Table {
                 name: $name,
-                whose: Whose::$whose,
+                server: |db, guild_id| Box::pin(Whose::$whose.server(db, guild_id, Entity)),
                 read: |db, guild_id| Box::pin(rows::read::<Entity>(db, Column::GuildId, guild_id)),
                 write: |db, guild_id, row| {
                     let server = (Column::GuildId, guild_id);

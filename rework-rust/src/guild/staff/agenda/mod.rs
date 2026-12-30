@@ -19,16 +19,19 @@ use base_scheduling::time_zones::zone_of;
 use base_web::response::Failure;
 use entities_servers::guild;
 use entities_team::staff_member;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{
+    access::InGuild,
+    network::{data_server, data_server_of},
+};
 use runique::chrono_tz::Tz;
 
 /// Refuses who isn't in the staff: any role of the dashboard comes this far.
-/// Gives the server whose data is used.
+/// Gives the server whose planning is used.
 async fn staff_only(db: &ADb, member: &InGuild) -> Result<String, Failure> {
-    let data_id = data_server(db, &member.guild_id).await;
+    let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let lines = search!(
         staff_member::Entity =>
-        GuildId eq data_id.as_str(),
+        GuildId eq staff_data_id,
         UserId eq member.session.user_id.as_str()
     )
     .count(db)
@@ -36,7 +39,7 @@ async fn staff_only(db: &ADb, member: &InGuild) -> Result<String, Failure> {
     if lines == 0 {
         return Err(refused(StatusCode::FORBIDDEN, "api.staff_only"));
     }
-    Ok(data_id)
+    Ok(data_server(db, &member.guild_id).await)
 }
 
 /// The time zone the server reads its hours in.

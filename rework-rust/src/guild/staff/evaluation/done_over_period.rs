@@ -9,6 +9,7 @@ use entities_team::{
     staff_absence as absence, staff_activity as activity, staff_evaluation as evaluation,
     staff_meeting as meeting, staff_meeting_presence as presence,
 };
+use guild_core::network::{data_server, data_server_of};
 
 const SECONDS_PER_DAY: f64 = 86_400.0;
 
@@ -64,20 +65,24 @@ fn accounts(staff: &[(String, String)]) -> impl Iterator<Item = &str> {
 /// account; the rest names the member of the staff.
 pub(super) async fn done_by(
     db: &ADb,
-    data_id: &str,
+    guild_id: &str,
     staff: &[(String, String)],
     period: &Period,
 ) -> Result<Vec<Done>, DbErr> {
     if staff.is_empty() {
         return Ok(Vec::new());
     }
+    let data_id = data_server(db, guild_id).await;
+    let staff_data_id = data_server_of(db, guild_id, activity::Entity).await;
+    let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
+    let ticket_data_id = data_server_of(db, guild_id, ticket::Entity).await;
     let (activity, sanctions, tickets, meetings, absences, previous) = tokio::try_join!(
-        activity_of(db, data_id, staff, period),
-        sanctions_of(db, data_id, staff, period),
-        tickets_of(db, data_id, staff, period),
-        meetings_held(db, data_id, period),
-        absences_of(db, data_id, staff, period),
-        last_scores_of(db, data_id, staff),
+        activity_of(db, &staff_data_id, staff, period),
+        sanctions_of(db, &sanction_data_id, staff, period),
+        tickets_of(db, &ticket_data_id, staff, period),
+        meetings_held(db, &data_id, period),
+        absences_of(db, &data_id, staff, period),
+        last_scores_of(db, &staff_data_id, staff),
     )?;
     let attended = presence::Entity::find()
         .select_only()

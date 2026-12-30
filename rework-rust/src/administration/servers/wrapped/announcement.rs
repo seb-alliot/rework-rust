@@ -8,7 +8,7 @@ use runique::prelude::serde_json::json;
 use runique::prelude::*;
 
 use super::{TARGET, server_in};
-use base_database::db::now;
+use base_database::{data_server::data_server, db::now};
 use base_web::{request::GuildInPath, response::Failure};
 use base_writing::format::iso_date;
 use bot_administrators::{Admin, Decision};
@@ -101,6 +101,7 @@ pub async fn forget(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let guild_id = server_in(path)?;
+    let data_id = data_server(db, &guild_id).await;
     let forgotten = Entity::update_many()
         .set(ActiveModel {
             status: Set(NONE.to_string()),
@@ -113,7 +114,7 @@ pub async fn forget(
             updated_at: Set(now()),
             ..Default::default()
         })
-        .filter(Column::GuildId.eq(&guild_id))
+        .filter(Column::GuildId.eq(&data_id))
         .filter(Column::Status.ne(NONE))
         .exec(db)
         .await?

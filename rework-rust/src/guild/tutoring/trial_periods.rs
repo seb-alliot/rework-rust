@@ -11,7 +11,6 @@ use entities_team::{mentor_report as report, staff_member, testing_period as per
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
-    network::data_server,
     staff_rows::{StaffMember, staff_by_id},
 };
 
@@ -34,8 +33,7 @@ pub async fn read(
         return Err(sections::closed(TUTORING));
     }
     if !is_admin {
-        let data_id = data_server(db, &member.guild_id).await;
-        let line = staff_line(db, &data_id, &member.session.user_id).await?;
+        let line = staff_line(db, &member.guild_id, &member.session.user_id).await?;
         if !line.is_some_and(|(_, is_tutor)| is_tutor) {
             let why = t("api.tutoring_managers_only");
             return Err(Failure::refused(StatusCode::FORBIDDEN, &why));

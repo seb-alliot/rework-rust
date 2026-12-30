@@ -1,9 +1,9 @@
-//! `POST /lotteries/{lottery_id}/draw`: the draw, ahead of its time. The bot draws by
-//! itself the lotteries whose time has come.
+//! The draw of a lottery: once its time has come, or ahead of it by
+//! `POST /lotteries/{lottery_id}/draw`.
 pub mod another_winner;
 mod chance;
 
-use runique::sea_orm::TransactionTrait;
+use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
@@ -23,11 +23,12 @@ use entities_games::{
 use guild_core::{access::Own, provisioning::to_the_end};
 
 /// Draws the winners and closes the sales in one go: a purchase under way waits for it
-/// and is then refused. Gives the lottery as it is once drawn; `None` when it wasn't
-/// open.
+/// and is then refused. Gives the lottery as it is once drawn; `None` when it no longer
+/// `may_draw`.
 async fn draw_winners(
     db: &ADb,
     lottery: &Model,
+    may_draw: Condition,
     absent: &HashSet<String>,
 ) -> Result<Option<Model>, Failure> {
     let transaction = db.begin().await?;
@@ -39,7 +40,7 @@ async fn draw_winners(
             ..Default::default()
         })
         .filter(Column::Id.eq(lottery.id.as_str()))
-        .filter(Column::Status.eq("OPEN"))
+        .filter(may_draw)
         .exec(&transaction)
         .await?;
     if claimed.rows_affected == 0 {
@@ -95,6 +96,45 @@ async fn give_and_tell(db: &ADb, lottery: &Model) -> Result<(), DbErr> {
     announcement::results::announce_all(db, lottery, &winners).await
 }
 
+fn is_open() -> Condition {
+    Condition::all().add(Column::Status.eq("OPEN"))
+}
+
+/// Draws the lottery, gives its prizes and says who won; `None` when it no longer
+/// `may_draw`.
+async fn draw_and_tell(
+    db: &ADb,
+    lottery: &Model,
+    may_draw: Condition,
+) -> Result<Option<Model>, Failure> {
+    let absent = chance::absent(db, &lottery.guild_id, &lottery.id).await?;
+    let Some(drawn) = draw_winners(db, lottery, may_draw, &absent).await? else {
+        return Ok(None);
+    };
+    if let Err(error) = give_and_tell(db, &drawn).await {
+        tracing::error!(%error, lottery = %drawn.id, "suites du tirage interrompues");
+    }
+    requests::expire_notices_aside(db, &drawn);
+    Ok(Some(drawn))
+}
+
+/// The open lotteries whose time has come, `most` of them, the oldest first.
+pub(super) async fn due(db: &ADb, most: u64) -> Result<Vec<Model>, DbErr> {
+    search!(Entity => Status eq "OPEN", EndsAt lte now(), asc EndsAt)
+        .limit(most)
+        .all(db)
+        .await
+}
+
+/// Draws a lottery of [`due`], unless it was drawn, called off or put off since it was read.
+pub(super) async fn draw_due(db: &ADb, lottery: &Model) -> Result<(), Failure> {
+    let is_due = is_open().add(Column::EndsAt.lte(now()));
+    if draw_and_tell(db, lottery, is_due).await?.is_some() {
+        tracing::info!(lottery = %lottery.id, "loterie tirée");
+    }
+    Ok(())
+}
+
 pub async fn draw(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -106,13 +146,8 @@ pub async fn draw(
     }
     to_the_end(async move {
         let db = &engine.db;
-        let absent = chance::absent(db, &lottery.guild_id, &lottery.id).await?;
-        let drawn = draw_winners(db, &lottery, &absent).await?;
+        let drawn = draw_and_tell(db, &lottery, is_open()).await?;
         let drawn = drawn.ok_or_else(|| conflict("lot_not_open"))?;
-        if let Err(error) = give_and_tell(db, &drawn).await {
-            tracing::error!(%error, lottery = %drawn.id, "suites du tirage interrompues");
-        }
-        requests::expire_notices_aside(db, &drawn);
 
         let details = format!("« {} », {} tickets vendus", drawn.title, drawn.ticket_count);
         record_write(&engine, &member, "Tirage anticipé d'une loterie", &details).await;

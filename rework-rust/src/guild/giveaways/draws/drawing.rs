@@ -2,7 +2,8 @@
 use runique::prelude::*;
 
 use super::{
-    eligibility::{one_by_person, present, still_allowed},
+    eligibility::{present, still_allowed},
+    linked_accounts::one_by_person,
     look::Look,
     refused,
 };

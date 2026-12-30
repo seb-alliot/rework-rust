@@ -111,7 +111,7 @@ async fn previewed(
     profiles.truncate(MOST_ANALYZED);
 
     let settings = Settings::of(db, &data_id).await?;
-    let safeguards = Safeguards::of(db, &data_id, settings).await?;
+    let safeguards = Safeguards::of(db, guild_id, settings).await?;
     let mut candidates = rows(guild_id, &safeguards, profiles).await?;
     let analyzed_count = candidates.len();
     candidates.retain(|row| {

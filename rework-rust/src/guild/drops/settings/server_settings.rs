@@ -16,6 +16,7 @@ use entities_servers::guild;
 #[derive(DerivePartialModel)]
 #[sea_orm(entity = "guild::Entity")]
 pub(crate) struct ServerSettings {
+    pub(crate) id: String,
     drops_enabled: bool,
     drop_channel_id: Option<String>,
     drop_mention_role_id: Option<String>,
@@ -35,6 +36,15 @@ pub(crate) async fn of_server(db: &ADb, guild_id: &str) -> Result<Option<ServerS
         .into_select()
         .into_partial_model()
         .one(db)
+        .await
+}
+
+/// The settings of every server whose drops are on.
+pub(crate) async fn with_drops_on(db: &ADb) -> Result<Vec<ServerSettings>, DbErr> {
+    search!(guild::Entity => DropsEnabled eq true)
+        .into_select()
+        .into_partial_model()
+        .all(db)
         .await
 }
 

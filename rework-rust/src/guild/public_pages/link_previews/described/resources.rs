@@ -12,7 +12,7 @@ use base_discord::server_content::server;
 use base_writing::format::{grouped_number, is_discord_id};
 use entities_sanctions::{ban_appeal_config, sanction_evidence_file as evidence_file};
 use entities_support::transcript;
-use guild_core::{language::chosen, network::data_server};
+use guild_core::language::chosen;
 use guild_moderation::written_reports::evidence_access::shared_link;
 
 const FRENCH_MONTHS: [&str; 12] = [
@@ -105,8 +105,8 @@ pub async fn appeal(db: &ADb, path: &str, guild_id: &str) -> Result<Option<Descr
     if !is_discord_id(guild_id) {
         return Ok(None);
     }
-    let data_id = data_server(db, guild_id).await;
-    let is_open = search!(ban_appeal_config::Entity => GuildId eq data_id, Enabled eq true)
+    // Each server of a network has its own ban appeals.
+    let is_open = search!(ban_appeal_config::Entity => GuildId eq guild_id, Enabled eq true)
         .count(db)
         .await?
         > 0;

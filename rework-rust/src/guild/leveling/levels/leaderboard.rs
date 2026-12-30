@@ -13,7 +13,7 @@ use entities_progression::member_level::{Column, Entity};
 use guild_core::{
     access::Own,
     leaderboards::{PAGE_SIZE, Page, places, searched},
-    network::data_server,
+    network::{data_server, data_server_of},
 };
 
 /// The size of the pictures, in pixels.
@@ -65,9 +65,9 @@ pub async fn read(
     let db = &engine.db;
     enter_to_read(db, &member, LEVELING).await?;
     let guild_id = member.guild_id.as_str();
-    let data_id = data_server(db, guild_id).await;
-
-    let searched = searched(db, &data_id, &asked.search).await?;
+    let data_id = data_server_of(db, guild_id, Entity).await;
+    let member_data_id = data_server(db, guild_id).await;
+    let searched = searched(db, &member_data_id, &asked.search).await?;
     let among = searched.as_ref().map(|found| found.user_ids.as_slice());
     let total = ranked(&data_id, among).count(db).await?;
     let page = Page::of(asked.page.as_deref(), total);
@@ -94,7 +94,7 @@ pub async fn read(
     let user_ids: Vec<&str> = rows.iter().map(|row| row.user_id.as_str()).collect();
     let (identities, names) = tokio::try_join!(
         identities::of_members(db, guild_id, &user_ids, PICTURE),
-        identities::account_names(db, guild_id, &data_id, &user_ids),
+        identities::account_names(db, guild_id, &member_data_id, &user_ids),
     )?;
     let lines = rows
         .iter()

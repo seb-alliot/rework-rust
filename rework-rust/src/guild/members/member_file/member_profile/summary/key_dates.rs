@@ -5,7 +5,7 @@ use runique::chrono::{Datelike, NaiveDate, TimeZone};
 use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
-use base_database::db::now;
+use base_database::{data_server::data_server_of, db::now};
 use base_scheduling::calendar::next_celebration;
 use base_writing::format::IsoDate;
 use entities_community_life::member_birthday as birthday;
@@ -30,9 +30,10 @@ pub(super) async fn birthday(
 /// The first of their sanctions to end.
 pub(super) async fn sanction_end(
     db: &ADb,
-    data_id: &str,
+    guild_id: &str,
     user_id: &str,
 ) -> Result<Option<(SanctionType, NaiveDateTime)>, DbErr> {
+    let data_id = data_server_of(db, guild_id, sanction::Entity).await;
     search!(sanction::Entity =>
         GuildId eq data_id, TargetUserId eq user_id, Status eq SanctionStatus::Active,
         ArchivedAt isnull, ExpiresAt gt now(), asc ExpiresAt)

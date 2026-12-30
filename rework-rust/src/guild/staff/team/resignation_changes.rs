@@ -19,7 +19,7 @@ use entities_team::{
 use guild_core::{
     access::{InGuild, Own},
     language,
-    network::data_server,
+    network::data_server_of,
 };
 use member_notifications::{
     kinds::{RESIGNATION_DECIDED, RESIGNATION_REQUESTED, Severity},
@@ -55,7 +55,7 @@ pub async fn ask(
         let why = "api.resignation_reason_missing";
         return Err(refused(StatusCode::BAD_REQUEST, why));
     }
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let user_id = member.session.user_id.as_str();
 
     let transaction = db.begin().await?;
@@ -177,7 +177,7 @@ pub async fn decide(
     };
     let is_approved = decision == ResignationStatus::Approved;
     let note = sent.get("note").and_then(|note| note.as_str());
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let found = asked_on(db, &data_id, &resignation_id).await?;
     let Some((_, asking)) = found else {
         let why = "api.resignation_not_found";

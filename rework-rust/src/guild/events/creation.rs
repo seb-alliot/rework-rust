@@ -17,7 +17,7 @@ use base_web::{
 use base_writing::sent_values::{date_in, is_truthy, text};
 use entities_community_life::event::{ActiveModel, Entity, EventType, Model};
 use entities_questionnaires::custom_form as form;
-use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server_of};
 
 /// What the publication reads again, kept as it is sent.
 const KEPT_SETTINGS: [&str; 5] = [
@@ -41,7 +41,7 @@ pub async fn create(
     check_channels(guild_id, &sent).await?;
     let kind = kind_in(&sent)?;
     let is_announced = planned_event::is_announced(&kind);
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let row = ActiveModel {
         id: Set(short_id()),
         guild_id: Set(data_id.clone()),
@@ -75,7 +75,7 @@ pub async fn add_draft(
     let sent = json!({ "title": title, "description": "" });
     let row = ActiveModel {
         id: Set(short_id()),
-        guild_id: Set(data_server(db, guild_id).await),
+        guild_id: Set(data_server_of(db, guild_id, Entity).await),
         kind: Set(kind.clone()),
         ..described(&sent, &kind)?
     };

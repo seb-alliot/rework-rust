@@ -19,7 +19,7 @@ use entities_progression::{
     ranked_member::{Column, Entity, Model},
     ranked_rp_log as movement,
 };
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 use runique::sea_orm::Condition;
 use sea_query::{Asterisk, Func};
 
@@ -137,7 +137,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let data_id = data_id.as_str();
 
     let of_member = search!(Entity => GuildId eq data_id, UserId eq user_id.as_str()).first(db);

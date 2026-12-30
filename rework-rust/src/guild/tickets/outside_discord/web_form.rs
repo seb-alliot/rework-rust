@@ -22,7 +22,7 @@ use base_writing::{
 };
 use entities_servers::guild;
 use entities_support::ticket::{self, TicketStatus};
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 
 const WEB: &str = "WEB";
 
@@ -154,7 +154,7 @@ pub async fn open(
         None => description.to_string(),
     };
     // The tickets of a server in a network are kept on the one whose data it uses.
-    let data_id = data_server(db, &guild_id).await;
+    let data_id = data_server_of(db, &guild_id, ticket::Entity).await;
     let transaction = db.begin().await?;
     let created = ticket::ActiveModel {
         id: Set(short_id()),

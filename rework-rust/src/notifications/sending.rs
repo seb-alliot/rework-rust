@@ -9,6 +9,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 
 use base_bot::told::{live_updates, notifications::deliver};
+use base_discord::Refusal;
 use base_settings::SETTINGS;
 use entities_settings::notification_preference as preference;
 use guild_core::user::access::staffed;
@@ -138,6 +139,18 @@ pub async fn send_and_see(db: &ADb, notice: Notice<'_>) -> Result<bool, DbErr> {
     Ok(match addressed {
         Some((message, _)) => direct_message::write_to_member(db, &message).await,
         None => false,
+    })
+}
+
+/// [`send_and_see`] by other `ways` than the usual ones, with why Discord refused.
+pub async fn send_or_why(
+    db: &ADb,
+    notice: Notice<'_>,
+    ways: Ways<'_>,
+) -> Result<Result<(), Refusal>, DbErr> {
+    Ok(match written(db, notice, ways).await? {
+        Some((message, _)) => direct_message::write_or_why(db, &message).await,
+        None => Ok(()),
     })
 }
 

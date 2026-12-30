@@ -16,7 +16,10 @@ use base_web::response::Failure;
 use base_writing::{format::IsoDate, sent_values::cut_text};
 use entities_servers::member_profile::{Column, Entity, Model};
 use entities_team::{staff_member, staff_role};
-use guild_core::{access::Own, network::data_server};
+use guild_core::{
+    access::Own,
+    network::{data_server, data_server_of},
+};
 
 const LONGEST_SEARCH: usize = 100;
 const USUAL_PAGE_SIZE: f64 = 50.0;
@@ -56,7 +59,7 @@ pub(super) struct Safeguards {
 }
 
 impl Safeguards {
-    pub async fn of(db: &ADb, data_id: &str, settings: Settings) -> Result<Self, DbErr> {
+    pub async fn of(db: &ADb, guild_id: &str, settings: Settings) -> Result<Self, DbErr> {
         let mut known = Self {
             settings,
             staff_roles: HashSet::new(),
@@ -66,14 +69,15 @@ impl Safeguards {
         if !known.settings.protect_staff {
             return Ok(known);
         }
+        let data_id = data_server_of(db, guild_id, staff_member::Entity).await;
         let roles = search!(staff_role::Entity =>
-            GuildId eq data_id, Enabled eq true, DiscordRoleId not_null)
+            GuildId eq data_id.as_str(), Enabled eq true, DiscordRoleId not_null)
         .into_select()
         .select_only()
         .column(staff_role::Column::DiscordRoleId)
         .into_tuple::<Option<String>>()
         .all(db);
-        let staff = search!(staff_member::Entity => GuildId eq data_id)
+        let staff = search!(staff_member::Entity => GuildId eq data_id.as_str())
             .into_select()
             .select_only()
             .column(staff_member::Column::UserId)
@@ -249,7 +253,7 @@ pub async fn read_members(
     let (some, total, safeguards) = tokio::try_join!(
         some,
         listed.count(db),
-        Safeguards::of(db, &data_id, settings),
+        Safeguards::of(db, &member.guild_id, settings),
     )?;
     let mut members = rows(&member.guild_id, &safeguards, some).await?;
     if asked.only_prunable == "true" {

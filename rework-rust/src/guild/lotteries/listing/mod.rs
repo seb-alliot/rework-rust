@@ -22,7 +22,7 @@ use entities_games::{
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
-    network::data_server,
+    network::{data_server, data_server_of},
 };
 
 const ECONOMY: &str = "economy";
@@ -188,11 +188,12 @@ pub async fn read(
     }
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;
+    let item_data_id = data_server_of(db, guild_id, item::Entity).await;
 
     let lotteries = search!(lottery::Entity => GuildId eq data_id.as_str(), desc CreatedAt)
         .limit(MOST_SHOWN)
         .all(db);
-    let currency = economy::Entity::find_by_id(data_id.clone())
+    let currency = economy::Entity::find_by_id(item_data_id.as_str())
         .select_only()
         .columns([
             economy::Column::RpgEnabled,
@@ -201,7 +202,8 @@ pub async fn read(
         ])
         .into_tuple::<(bool, String, String)>()
         .one(db);
-    let (lotteries, items, currency) = tokio::try_join!(lotteries, items(db, &data_id), currency)?;
+    let (lotteries, items, currency) =
+        tokio::try_join!(lotteries, items(db, &item_data_id), currency)?;
     let events: Vec<&str> = lotteries
         .iter()
         .filter_map(|lottery| lottery.discord_event_id.as_deref())

@@ -8,7 +8,7 @@ use runique::prelude::serde_json::{Value, json};
 use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, translation::t};
 
-use base_database::db::create_or_change;
+use base_database::{data_server::data_server, db::create_or_change};
 use base_web::{
     request::{GuildInPath, JsonBody, non_empty, valid_discord_id},
     response::Failure,
@@ -76,8 +76,9 @@ pub async fn read_snapshot(
     let guild_id = of(needs_server, asked.guild_id, "api.server_id_invalid")?;
     let user_id = of(needs_member, asked.user_id, "api.member_id_invalid")?;
 
+    let data_id = data_server(&engine.db, &guild_id).await;
     let row = search!(snapshot::Entity =>
-        GuildId eq guild_id, UserId eq user_id, Year eq YEAR, Kind eq kind)
+        GuildId eq data_id, UserId eq user_id, Year eq YEAR, Kind eq kind)
     .first(&engine.db)
     .await?
     .ok_or_else(|| {
@@ -121,7 +122,7 @@ pub async fn lock(
     };
 
     let row = setting::ActiveModel {
-        guild_id: Set(guild_id.clone()),
+        guild_id: Set(data_server(db, &guild_id).await),
         lock_override: Set(open),
         ..Default::default()
     };
@@ -147,16 +148,17 @@ pub async fn purge(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let guild_id = server_in(path)?;
+    let data_id = data_server(db, &guild_id).await;
 
     let transaction = db.begin().await?;
     let removed = snapshot::Entity::delete_many()
-        .filter(snapshot::Column::GuildId.eq(&guild_id))
+        .filter(snapshot::Column::GuildId.eq(&data_id))
         .filter(snapshot::Column::Year.eq(YEAR))
         .exec(&transaction)
         .await?
         .rows_affected;
     reaction::Entity::delete_many()
-        .filter(reaction::Column::GuildId.eq(&guild_id))
+        .filter(reaction::Column::GuildId.eq(&data_id))
         .exec(&transaction)
         .await?;
     transaction.commit().await?;

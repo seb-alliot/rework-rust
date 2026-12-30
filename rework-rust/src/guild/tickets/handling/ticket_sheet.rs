@@ -17,7 +17,7 @@ use base_web::response::Failure;
 use base_writing::format::{IsoDate, iso_date};
 use entities_servers::guild;
 use entities_support::{ticket_web_message as written_elsewhere, transcript};
-use guild_core::access::InGuild;
+use guild_core::{access::InGuild, network::data_server};
 
 const PICTURE: u16 = 128;
 /// The reopenings allowed when the server sets no number.
@@ -142,12 +142,7 @@ async fn most_reopenings(
 
 /// The picture of an account, on the server or gone. `None` for who has no
 /// Discord account: they wrote from the web or by e-mail.
-async fn picture(
-    db: &ADb,
-    guild_id: &str,
-    data_id: &str,
-    user_id: Option<&str>,
-) -> Result<Option<String>, DbErr> {
+async fn picture(db: &ADb, guild_id: &str, user_id: Option<&str>) -> Result<Option<String>, DbErr> {
     let is_account = |id: &&str| !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit());
     let Some(user_id) = user_id.filter(is_account) else {
         return Ok(None);
@@ -157,7 +152,8 @@ async fn picture(
         let chosen = account_avatar(&member.user, PICTURE);
         return Ok(Some(chosen.unwrap_or_else(|| usual_picture(user_id))));
     }
-    let written = written_accounts(db, data_id, &[user_id], PICTURE).await?;
+    let data_id = data_server(db, guild_id).await;
+    let written = written_accounts(db, &data_id, &[user_id], PICTURE).await?;
     if written.is_known(user_id) {
         return Ok(written.picture(user_id));
     }
@@ -186,8 +182,8 @@ pub async fn read(
         tokio::try_join!(
             written,
             most_reopenings(db, guild_id, ticket.ticket_type_id.as_deref()),
-            picture(db, guild_id, data_id, Some(&ticket.user_id)),
-            picture(db, guild_id, data_id, claimed_by),
+            picture(db, guild_id, Some(&ticket.user_id)),
+            picture(db, guild_id, claimed_by),
         )
     };
     let (read, live) = tokio::join!(read, live_conversation::read(channel_id));

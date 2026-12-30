@@ -22,7 +22,7 @@ use entities_sanctions::{
     },
     sanction::{self, SanctionStatus},
 };
-use guild_core::{language, network::data_server};
+use guild_core::{language, network::data_server_of};
 
 const LONGEST_NOTE: usize = 500;
 
@@ -35,7 +35,7 @@ pub async fn judge_one(
     by: &Person,
     note: Option<&str>,
 ) -> Result<Contested, Failure> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, appeal::Entity).await;
     let item = search!(Entity =>
         Id eq item_id, AppealId eq appeal_id, GuildId eq data_id.as_str())
     .first(db)

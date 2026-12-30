@@ -10,7 +10,7 @@ use base_security::crypto::{hex, random_bytes, sha256_hex};
 use base_web::response::Failure;
 use entities_questionnaires::recruitment_form as form;
 use entities_team::{api_key, staff_member};
-use guild_core::access::Own;
+use guild_core::{access::Own, network::data_server_of};
 
 /// What a key may do: receive the answers of a form.
 const PERMISSIONS: [&str; 2] = ["recruitment:submit", "recruitment:webhook"];
@@ -26,8 +26,9 @@ pub struct NewKey {
 
 /// The staff member a key is made in the name of: the member, else any of the
 /// server's staff, since a key belongs to one. `None` on a server without staff.
-pub async fn author(db: &ADb, data_id: &str, user_id: &str) -> Result<Option<String>, DbErr> {
-    let own = search!(staff_member::Entity => GuildId eq data_id, UserId eq user_id)
+pub async fn author(db: &ADb, guild_id: &str, user_id: &str) -> Result<Option<String>, DbErr> {
+    let data_id = data_server_of(db, guild_id, staff_member::Entity).await;
+    let own = search!(staff_member::Entity => GuildId eq data_id.as_str(), UserId eq user_id)
         .into_select()
         .select_only()
         .column(staff_member::Column::Id)
@@ -100,7 +101,7 @@ pub async fn regenerate(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Writing).await?;
-    let author = author(db, &data_id, &member.session.user_id)
+    let author = author(db, &member.guild_id, &member.session.user_id)
         .await?
         .ok_or_else(|| refused(StatusCode::FORBIDDEN, "api.recruitment_key_no_staff"))?;
 

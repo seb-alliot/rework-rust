@@ -18,7 +18,8 @@ mod trial_periods;
 use runique::{prelude::*, translation::t};
 
 use base_web::response::Failure;
-use guild_core::network::data_server;
+use entities_team::staff_member;
+use guild_core::network::data_server_of;
 
 pub use bulk::{Arrival, bring_in};
 pub use discipline::{NewWarning, blacklist, warn};
@@ -29,7 +30,7 @@ pub use recruits::{Recruit, recruit};
 pub use rows::{line_named, write_pole_grade};
 pub use trial_periods::{NewTrial, end_trial, open_trial, report_on_trial};
 
-/// The staff of the server `guild_id`. Its lines are those of the network, under
+/// The staff of the server `guild_id`. Its lines, its grades and its poles are under
 /// `data_id`; the roles and the settings are those of the server itself.
 #[derive(Clone)]
 pub struct Team {
@@ -43,7 +44,7 @@ impl Team {
         Self {
             engine: Arc::clone(engine),
             guild_id: guild_id.to_string(),
-            data_id: data_server(&engine.db, guild_id).await,
+            data_id: data_server_of(&engine.db, guild_id, staff_member::Entity).await,
         }
     }
 

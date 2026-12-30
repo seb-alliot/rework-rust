@@ -71,14 +71,14 @@ impl Groups {
     pub async fn of(
         db: &ADb,
         guild_id: &str,
-        data_id: &str,
+        sanction_data_id: &str,
         holders: &[String],
         total: i64,
     ) -> Result<Self, DbErr> {
         let counted = i64::try_from(holders.len()).unwrap_or(i64::MAX);
         let ((all, all_days), (part, part_days), top) = tokio::try_join!(
-            group(db, guild_id, data_id, None, total),
-            group(db, guild_id, data_id, Some(holders), counted),
+            group(db, guild_id, sanction_data_id, None, total),
+            group(db, guild_id, sanction_data_id, Some(holders), counted),
             most_present(db, guild_id, holders),
         )?;
         let by_day = each_day(moved(today(), 1 - DAYS), today())
@@ -116,7 +116,7 @@ fn among(member: Expr, ids: Option<&[String]>) -> Condition {
 async fn group(
     db: &ADb,
     guild_id: &str,
-    data_id: &str,
+    sanction_data_id: &str,
     ids: Option<&[String]>,
     members: i64,
 ) -> Result<(Group, HashMap<String, i64>), DbErr> {
@@ -153,7 +153,7 @@ async fn group(
         .one(db);
     let sanctioned_since = now() - TimeDelta::days(SANCTION_DAYS);
     let sanctions = search!(sanction::Entity =>
-        GuildId eq data_id, CreatedAt gte sanctioned_since)
+        GuildId eq sanction_data_id, CreatedAt gte sanctioned_since)
     .into_select()
     .filter(among(Expr::col(sanction::Column::TargetUserId), ids))
     .count(db);

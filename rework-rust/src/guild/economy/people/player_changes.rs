@@ -19,7 +19,7 @@ use entities_games::{
     rpg_inventory_item as owned, rpg_item as item, rpg_item_instance as copy,
     rpg_profile::{Column, Entity},
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 /// Where a player wears an item.
@@ -86,7 +86,7 @@ pub async fn change(
         return Err(refused_by_bot(db, &member, WRONG, "x5_nothing_to_edit", &[]).await);
     }
 
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     row.id = Unchanged(find(db, &member, &data_id, &user_id).await?);
     let player = row.update(db).await?;
 
@@ -114,7 +114,7 @@ pub async fn give(
         Err(refusal) => return Err(refused_by_form(db, &member, &refusal).await),
     };
 
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     // An item of another server can't be seen on this one.
     let name = item::Entity::find()
         .select_only()
@@ -181,7 +181,7 @@ pub async fn take(
         let why = "x5_rpgplayeradm_quantity_invalid";
         return Err(refused_by_bot(db, &member, WRONG, why, &[]).await);
     };
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let profile_id = find(db, &member, &data_id, &user_id).await?;
     let transaction = db.begin().await?;
     // The game locks the player too before touching a bag: a purchase made at

@@ -7,7 +7,7 @@ use runique::{prelude::*, translation::Lang, translation::t};
 
 use super::{card, new_token};
 use base_database::{
-    data_server::data_server,
+    data_server::data_server_of,
     db::{create_or_change, now},
 };
 use base_discord::{
@@ -133,7 +133,7 @@ pub async fn refresh_all(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, staff_member::Entity).await;
     let staff = search!(staff_member::Entity => GuildId eq data_id.as_str())
         .into_select()
         .select_only()

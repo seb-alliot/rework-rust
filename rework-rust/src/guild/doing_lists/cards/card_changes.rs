@@ -23,7 +23,10 @@ use base_web::{request::JsonBody, response::Failure};
 use entities_team::{
     doing_list_column as step, doing_list_item as card, staff_member, staff_task as task,
 };
-use guild_core::access::{InGuild, Own};
+use guild_core::{
+    access::{InGuild, Own},
+    network::data_server_of,
+};
 
 /// Who a request gives a card to.
 enum Given {
@@ -61,7 +64,7 @@ pub async fn change(
         check_room(db, step, Some(&before.id)).await?;
     }
     let index = sent::whole_number(body.get("index"));
-    let given = given_in(db, &board, &before, &body).await?;
+    let given = given_in(db, &member.guild_id, &before, &body).await?;
 
     let transaction = db.begin().await?;
     if !fields.is_empty() {
@@ -220,7 +223,7 @@ fn following(task_id: String, card: &card::Model, steps: &[step::Model]) -> task
 /// Who the request gives the card to; `None` when it doesn't say.
 async fn given_in(
     db: &ADb,
-    board: &Board,
+    guild_id: &str,
     card: &card::Model,
     body: &Value,
 ) -> Result<Option<Given>, Failure> {
@@ -239,7 +242,8 @@ async fn given_in(
     let Some(id) = sent.as_str() else {
         return Ok(None);
     };
-    let assignee = search!(staff_member::Entity => Id eq id, GuildId eq board.data_id.as_str())
+    let staff_data_id = data_server_of(db, guild_id, staff_member::Entity).await;
+    let assignee = search!(staff_member::Entity => Id eq id, GuildId eq staff_data_id)
         .first(db)
         .await?
         .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_assignee_not_staff"))?;

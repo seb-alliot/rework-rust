@@ -17,7 +17,7 @@ use base_discord::server_content::server::{Role, Server};
 use entities_progression::level_role_reward as reward;
 use entities_servers::guild;
 use entities_team::staff_hierarchy as pole;
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 use guild_server_template::known_ids;
 
 /// The key of the member role among what Kotbo knows of the server.
@@ -133,7 +133,7 @@ async fn of_staff(db: &ADb, server: &Server) -> Result<Option<Finding>, DbErr> {
     if ladder.len() < FEWEST {
         return Ok(None);
     }
-    let data_id = data_server(db, server.id()).await;
+    let data_id = data_server_of(db, server.id(), pole::Entity).await;
     if search!(pole::Entity => GuildId eq data_id)
         .count(db)
         .await?

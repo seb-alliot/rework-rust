@@ -4,7 +4,7 @@ use runique::sea_orm::TransactionTrait;
 
 use base_bot::told::business_events::{BusinessEvent, announce};
 use entities_community_life::giveaway::Model;
-use guild_progression::{belongings, characters, is_running};
+use guild_progression::{belongings, characters, coins::server_of, is_running};
 
 const ECONOMY: &str = "economy";
 
@@ -17,7 +17,7 @@ pub(super) async fn give_out(engine: &AEngine, guild_id: &str, draw: &Model, win
         false
     });
     for user_id in winners {
-        if pays && let Err(error) = pay(engine, draw, user_id).await {
+        if pays && let Err(error) = pay(engine, guild_id, draw, user_id).await {
             tracing::error!(%error, guild_id, giveaway = %draw.id, user_id, "lot de giveaway non remis");
         }
         // Said last: what listens finds the prize already there.
@@ -31,9 +31,11 @@ pub(super) async fn give_out(engine: &AEngine, guild_id: &str, draw: &Model, win
     }
 }
 
-async fn pay(engine: &AEngine, draw: &Model, user_id: &str) -> Result<(), DbErr> {
+async fn pay(engine: &AEngine, guild_id: &str, draw: &Model, user_id: &str) -> Result<(), DbErr> {
     let db = &engine.db;
-    let data_id = draw.guild_id.as_str();
+    // Not the server of the giveaway: this one may keep its economy for itself.
+    let data_id = server_of(db, guild_id).await;
+    let data_id = data_id.as_str();
     let coins = i64::from(Ord::max(0, draw.rpg_coins));
     let xp = i64::from(Ord::max(0, draw.rpg_xp));
     if coins > 0 || xp > 0 {

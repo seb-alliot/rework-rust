@@ -16,7 +16,7 @@ use entities_games::{
     rpg_guild::{Column, Entity},
     rpg_guild_building as building, rpg_profile as player,
 };
-use guild_core::{access::InGuild, language, network::data_server};
+use guild_core::{access::InGuild, language, network::data_server_of};
 
 /// The buildings of the game (`rpgGuildBuildings.ts`), their names and what
 /// they bring being texts of the bot.
@@ -104,7 +104,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let of_server = || search!(Entity => GuildId eq data_id.as_str()).into_select();
     let ids = || of_server().select_only().column(Column::Id).into_query();

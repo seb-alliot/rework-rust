@@ -18,7 +18,7 @@ use entities_team::{
 use guild_core::{
     access::InGuild,
     features::sections::Sections,
-    network::data_server,
+    network::data_server_of,
     staff_rows::{StaffMember, staff_by_id},
 };
 use guild_tutoring::trial_periods::{PeriodInFull, people_of, periods_in_full};
@@ -67,7 +67,7 @@ pub async fn read(
         return Err(section_closed());
     }
 
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let Some(line) = line_named(db, &data_id, &user_id).await? else {
         return Ok(Json(MemberSheetAnswer::default()).into_response());
     };

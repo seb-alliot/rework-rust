@@ -13,6 +13,7 @@ use base_writing::sent_values::whole_in;
 use entities_community_life::birthday_config as config;
 use entities_games::rpg_item as item;
 use form_shared::first_refusal;
+use guild_core::network::data_server_of;
 
 pub(super) const CALENDAR_CHANNEL: &str = "calendar_channel_id";
 
@@ -155,7 +156,6 @@ pub(super) fn left_behind(
 /// checked. `named`: what the column of this name is changed to.
 pub(super) async fn check(
     db: &ADb,
-    data_id: &str,
     guild_id: &str,
     named: impl Fn(&str) -> Option<String>,
     server: Option<&Server>,
@@ -178,8 +178,9 @@ pub(super) async fn check(
     }
     let channel_ids = ["channel_id", "reminder_channel_id", CALENDAR_CHANNEL].map(&named);
     if let Some(item_id) = named("gift_item_id") {
+        let data_id = data_server_of(db, guild_id, item::Entity).await;
         let found = item::Entity::find_by_id(item_id)
-            .filter(may_be_given(data_id))
+            .filter(may_be_given(&data_id))
             .count(db)
             .await?;
         if found == 0 {

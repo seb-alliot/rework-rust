@@ -7,8 +7,10 @@ pub use routes::routes;
 use runique::prelude::*;
 use runique::translation::t;
 
+use base_database::data_server::data_server_of;
 use base_web::response::json_error;
-
+use entities_sanctions::sanction;
+use entities_team::staff_role;
 use guild_core::{access::InGuild, not_found};
 use guild_moderation::{
     given_sanctions::sanctions, regulation, repeat_offences::tables, written_reports::reports,
@@ -46,7 +48,8 @@ async fn read(db: &ADb, member: &InGuild, overview: bool) -> Result<Option<Respo
         let state = light_state::overview(db, member).await?;
         return Ok(state.map(|state| Json(state).into_response()));
     }
-    let lists = |moderator_role, data_id| read_lists(db, moderator_role, data_id);
+    let guild_id = member.guild_id.as_str();
+    let lists = |moderator_role, data_id| read_lists(db, guild_id, moderator_role, data_id);
     let write = |state: &State<_, _>| Json(state).into_response();
     Box::pin(light_state::build(db, member, false, lists, write)).await
 }
@@ -62,15 +65,18 @@ struct Moderation<Sanction, Report, Table> {
 
 async fn read_lists(
     db: &ADb,
+    guild_id: &str,
     moderator_role: Option<String>,
     data_id: String,
 ) -> Result<ModuleLists<impl Serialize, impl Serialize>, DbErr> {
+    let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
+    let staff_data_id = data_server_of(db, guild_id, staff_role::Entity).await;
     let (sanctions, sanction_reports, regulation, sanction_tables, staff_roles) = tokio::try_join!(
-        sanctions::latest(db, &data_id),
-        reports::latest(db, &data_id),
+        sanctions::latest(db, &sanction_data_id),
+        reports::latest(db, &sanction_data_id),
         regulation::articles(db, &data_id),
-        tables::all_tables(db, &data_id),
-        staff::dashboard_roles(db, moderator_role, &data_id),
+        tables::all_tables(db, &sanction_data_id),
+        staff::dashboard_roles(db, moderator_role, &staff_data_id),
     )?;
     Ok(ModuleLists {
         sanctions_count: sanctions.len(),

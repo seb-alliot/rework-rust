@@ -139,6 +139,22 @@ pub enum BusinessEvent {
         total: i64,
         source: &'static str,
     },
+    /// Never who wrote it: an automation must not be able to tell.
+    #[serde(rename = "confession:posted")]
+    ConfessionPosted {
+        channel_id: String,
+        message_id: String,
+        number: i64,
+        content: String,
+    },
+    #[serde(rename = "drop:claimed")]
+    DropClaimed {
+        channel_id: String,
+        user_id: String,
+        /// `XP`, `RPG_XP`, `CLAN_POINTS`, `COINS` or `RPG_ITEM`.
+        drop_type: String,
+        amount: i64,
+    },
     #[serde(rename = "event:published")]
     EventPublished {
         event_id: String,
@@ -161,6 +177,14 @@ pub enum BusinessEvent {
         channel_id: String,
         participant_count: i64,
         winner_count: i64,
+    },
+    #[serde(rename = "giveaway:entry")]
+    GiveawayEntry {
+        giveaway_id: String,
+        user_id: String,
+        prize: String,
+        channel_id: String,
+        participant_count: i64,
     },
     #[serde(rename = "giveaway:winner")]
     GiveawayWinner {

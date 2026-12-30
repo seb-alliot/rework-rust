@@ -81,11 +81,11 @@ impl Places {
 impl Decision<'_> {
     async fn places(&self) -> Result<Places, DbErr> {
         let db = self.db();
-        let grades = search!(grade::Entity => GuildId eq self.data_id, asc Level)
+        let grades = search!(grade::Entity => GuildId eq self.staff_data_id, asc Level)
             .into_select()
             .into_partial_model::<Grade>()
             .all(db);
-        let poles = search!(pole::Entity => GuildId eq self.data_id)
+        let poles = search!(pole::Entity => GuildId eq self.staff_data_id)
             .into_select()
             .into_partial_model::<Pole>()
             .all(db);
@@ -97,13 +97,14 @@ impl Decision<'_> {
     /// take its place.
     async fn grade_kept(&self, account: &str, places: &Places) -> Result<Option<String>, DbErr> {
         let db = self.db();
-        let line = search!(staff_member::Entity => GuildId eq self.data_id, UserId eq account)
-            .into_select()
-            .select_only()
-            .columns([staff_member::Column::Id, staff_member::Column::Grade])
-            .into_tuple::<(String, String)>()
-            .one(db)
-            .await?;
+        let line =
+            search!(staff_member::Entity => GuildId eq self.staff_data_id, UserId eq account)
+                .into_select()
+                .select_only()
+                .columns([staff_member::Column::Id, staff_member::Column::Grade])
+                .into_tuple::<(String, String)>()
+                .one(db)
+                .await?;
         let Some((line, main_grade)) = line else {
             return Ok(None);
         };

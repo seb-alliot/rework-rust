@@ -15,7 +15,7 @@ use crate::{
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_games::rpg_adventure_event::{ActiveModel, Entity, Model};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 #[derive(Deserialize)]
 pub struct EventInPath {
@@ -62,7 +62,7 @@ pub async fn save_adventure_event(
     if body.is_null() {
         return Err(refused(StatusCode::BAD_REQUEST, "api.body_missing"));
     }
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let sent = AdventureEvent::read(&body)?;
     let gives: Vec<&str> = sent.gives.iter().map(String::as_str).collect();
     let (titles, events) =
@@ -133,7 +133,7 @@ pub async fn switch(
     let Some(is_on) = body.get("enabled").and_then(Value::as_bool) else {
         return Err(refused(StatusCode::BAD_REQUEST, "api.game_switch_missing"));
     };
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let events = of_server(db, &data_id).await?;
     let event = events.iter().find(|event| event.id == event_id);
     let event = event.ok_or_else(unknown)?;
@@ -178,7 +178,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let events = of_server(db, &data_id).await?;
     let event = events.iter().find(|event| event.id == event_id);
     let event = event.ok_or_else(unknown)?;

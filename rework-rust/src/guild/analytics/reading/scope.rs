@@ -12,7 +12,7 @@ use crate::{Asked, discord_id, discord_server};
 use base_discord::server_content::server::{Server, kind};
 use base_web::response::Failure;
 use entities_team::staff_member as staff;
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 
 /// The channels each type asked stands for.
 const CHANNEL_TYPES: [(&str, [u8; 2]); 3] = [
@@ -82,13 +82,14 @@ impl Scope {
         }
 
         let excluded_ids = if without_staff {
-            search!(staff::Entity => GuildId eq data_server(db, guild_id).await)
-                .into_select()
-                .select_only()
-                .column(staff::Column::UserId)
-                .into_tuple()
-                .all(db)
-                .await?
+            search!(staff::Entity =>
+                GuildId eq data_server_of(db, guild_id, staff::Entity).await)
+            .into_select()
+            .select_only()
+            .column(staff::Column::UserId)
+            .into_tuple()
+            .all(db)
+            .await?
         } else {
             Vec::new()
         };

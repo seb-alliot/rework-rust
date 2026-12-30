@@ -4,6 +4,7 @@
 mod answers;
 pub mod formulaires;
 pub mod panel;
+pub mod posts;
 mod routes;
 pub mod settings;
 pub mod settings_changes;
@@ -12,6 +13,7 @@ pub use answers::{ConfessionsAnswer, ListedConfession, ListedReveal, SavedSettin
 pub use routes::routes;
 use runique::{prelude::*, translation::t};
 
+use base_database::data_server::data_server;
 use base_discord_people::identities;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
@@ -53,9 +55,9 @@ fn unknown_server() -> Failure {
     refused(StatusCode::NOT_FOUND, "conf_guild_not_found")
 }
 
-async fn last_confessions(db: &ADb, guild_id: &str) -> Result<Vec<Told>, DbErr> {
+async fn last_confessions(db: &ADb, data_id: &str) -> Result<Vec<Told>, DbErr> {
     use confession::Column;
-    search!(confession::Entity => GuildId eq guild_id, desc Number)
+    search!(confession::Entity => GuildId eq data_id, desc Number)
         .into_select()
         .select_only()
         .columns([
@@ -90,9 +92,9 @@ async fn replies_of(db: &ADb, told: &[Told]) -> Result<HashMap<Pk, i64>, DbErr> 
     Ok(counted.into_iter().collect())
 }
 
-async fn last_reveals(db: &ADb, guild_id: &str) -> Result<Vec<Revealed>, DbErr> {
+async fn last_reveals(db: &ADb, data_id: &str) -> Result<Vec<Revealed>, DbErr> {
     use reveal::Column;
-    search!(reveal::Entity => join ConfessionId, GuildId eq guild_id, desc CreatedAt)
+    search!(reveal::Entity => join ConfessionId, GuildId eq data_id, desc CreatedAt)
         .into_select()
         .select_only()
         .columns([
@@ -117,15 +119,17 @@ pub async fn read(
     let db = &engine.db;
     Sections::to_see(db, &member, CONFESSIONS).await?;
     let guild_id = member.guild_id.as_str();
+    // The settings are the server's own, the confessions those of its network.
+    let data_id = data_server(db, guild_id).await;
 
     let (config, (told, replies), reveals) = tokio::try_join!(
         Settings::read(db, guild_id),
         async {
-            let told = last_confessions(db, guild_id).await?;
+            let told = last_confessions(db, &data_id).await?;
             let replies = replies_of(db, &told).await?;
             Ok((told, replies))
         },
-        last_reveals(db, guild_id),
+        last_reveals(db, &data_id),
     )?;
     let readers = identities::once_each(reveals.iter().map(|(_, by, ..)| by.as_str()));
     let known = identities::of_members(db, guild_id, &readers, PICTURE).await?;

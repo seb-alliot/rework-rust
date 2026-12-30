@@ -10,6 +10,9 @@ use base_writing::sent_values::length;
 
 const MOST_CONDITIONS: usize = 15;
 const MOST_ROLES: usize = 25;
+const MOST_DAYS: i64 = 3650;
+const MOST_COUNTED: i64 = 10_000_000;
+const MOST_OWNED: i64 = 2_000_000_000;
 pub(crate) const LONGEST_TEXT: usize = 64;
 const PERIODS: [&str; 4] = ["total", "7d", "30d", "since_start"];
 
@@ -36,9 +39,9 @@ fn roles_in(sent: Option<&Value>) -> Option<Vec<&str>> {
 }
 
 /// A whole number from 1 to `highest`, sent as a number.
-fn whole_in(sent: Option<&Value>, highest: f64) -> Option<i64> {
+fn whole_in(sent: Option<&Value>, highest: i64) -> Option<i64> {
     let number = sent?.as_f64()?;
-    (number.fract() == 0.0 && (1.0..=highest).contains(&number)).then_some(number as i64)
+    (number.fract() == 0.0 && (1.0..=highest as f64).contains(&number)).then_some(number as i64)
 }
 
 /// A condition, with only the settings its kind has.
@@ -68,6 +71,58 @@ pub struct EntryCondition<'a> {
     pub(crate) guild_name: Option<Cow<'a, str>>,
 }
 
+/// The conditions `/giveaway start` adds. A number out of its limits is brought back
+/// within them: stored as it is, the condition would be left out at the click.
+impl<'a> EntryCondition<'a> {
+    pub fn role(role_id: &'a str) -> Self {
+        Self {
+            kind: "roles_any",
+            role_ids: Some(vec![role_id]),
+            ..Self::default()
+        }
+    }
+
+    pub fn level(least: i64) -> Self {
+        Self {
+            kind: "level",
+            min: Some(least.clamp(1, MOST_OWNED)),
+            ..Self::default()
+        }
+    }
+
+    pub fn messages(least: i64) -> Self {
+        Self {
+            kind: "messages",
+            min: Some(least.clamp(1, MOST_COUNTED)),
+            period: Some("total"),
+            ..Self::default()
+        }
+    }
+
+    pub fn account_age(days: i64) -> Self {
+        Self::age("account_age", days)
+    }
+
+    pub fn member_age(days: i64) -> Self {
+        Self::age("member_age", days)
+    }
+
+    fn age(kind: &'static str, days: i64) -> Self {
+        Self {
+            kind,
+            days: Some(days.clamp(1, MOST_DAYS)),
+            ..Self::default()
+        }
+    }
+
+    pub fn topgg_vote() -> Self {
+        Self {
+            kind: "topgg_vote",
+            ..Self::default()
+        }
+    }
+}
+
 fn usable_condition(sent: &Value) -> Option<EntryCondition<'_>> {
     let kind = sent.as_object()?.get("type")?.as_str()?;
     let of = |name: &str| sent.get(name);
@@ -82,16 +137,16 @@ fn usable_condition(sent: &Value) -> Option<EntryCondition<'_>> {
         "roles_all" | "roles_any" | "roles_none" => {
             kept.role_ids = Some(roles_in(of("roleIds"))?);
         }
-        "account_age" | "member_age" => kept.days = Some(whole_in(of("days"), 3650.0)?),
+        "account_age" | "member_age" => kept.days = Some(whole_in(of("days"), MOST_DAYS)?),
         "booster" => kept.mode = Some(one_of("mode", &["required", "excluded"])?),
         "avatar" | "banner" | "server_tag" | "topgg_vote" => {}
         "nickname_contains" | "status_contains" => kept.text = Some(text_in(of("text"))?),
         "messages" | "voice_minutes" => {
-            kept.min = Some(whole_in(of("min"), 10_000_000.0)?);
+            kept.min = Some(whole_in(of("min"), MOST_COUNTED)?);
             kept.period = Some(one_of("period", &PERIODS)?);
         }
         "invites" | "level" | "xp" | "coins" | "reputation" => {
-            kept.min = Some(whole_in(of("min"), 2_000_000_000.0)?);
+            kept.min = Some(whole_in(of("min"), MOST_OWNED)?);
         }
         "in_guild" => {
             let guild_id = of("guildId")?.as_str().filter(|id| is_identifier(id))?;

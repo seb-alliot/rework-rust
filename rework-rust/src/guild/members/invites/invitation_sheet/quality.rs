@@ -12,6 +12,7 @@ use runique::{
 use sea_query::Func;
 
 use super::{Join, one_decimal, percent};
+use base_database::data_server::{data_server, data_server_of};
 use entities_progression::member_level as level;
 use entities_sanctions::sanction;
 use entities_servers::member_profile as profile;
@@ -60,7 +61,7 @@ impl From<Row> for Person {
 }
 
 /// `joins` go from the latest to the first.
-pub(super) async fn of(db: &ADb, data_id: &str, joins: &[Join]) -> Result<Value, DbErr> {
+pub(super) async fn of(db: &ADb, guild_id: &str, joins: &[Join]) -> Result<Value, DbErr> {
     let read = &joins[..joins.len().min(MOST_READ)];
     let is_sampled = read.len() < joins.len();
     let user_ids: HashSet<&str> = read.iter().map(|join| join.user_id.as_str()).collect();
@@ -68,37 +69,46 @@ pub(super) async fn of(db: &ADb, data_id: &str, joins: &[Join]) -> Result<Value,
         return Ok(of_nobody());
     }
     let user_ids: Vec<&str> = user_ids.into_iter().collect();
-    let people = search!(profile::Entity => GuildId eq data_id, UserId in (user_ids.clone()))
-        .into_select()
-        .select_only()
-        .columns([
-            profile::Column::UserId,
-            profile::Column::UserTag,
-            profile::Column::Username,
-            profile::Column::MessageCount,
-            profile::Column::IsBot,
-            profile::Column::GhostStatus,
-            profile::Column::AccountCreatedAt,
-        ])
-        .into_tuple::<Row>()
-        .all(db);
-    let levels = search!(level::Entity => GuildId eq data_id, UserId in (user_ids.clone()))
-        .into_select()
-        .select_only()
-        .column(level::Column::Level)
-        .into_tuple::<i32>()
-        .all(db);
+    let data_id = data_server(db, guild_id).await;
+    let level_data_id = data_server_of(db, guild_id, level::Entity).await;
+    let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
+    let people =
+        search!(profile::Entity => GuildId eq data_id.as_str(), UserId in (user_ids.clone()))
+            .into_select()
+            .select_only()
+            .columns([
+                profile::Column::UserId,
+                profile::Column::UserTag,
+                profile::Column::Username,
+                profile::Column::MessageCount,
+                profile::Column::IsBot,
+                profile::Column::GhostStatus,
+                profile::Column::AccountCreatedAt,
+            ])
+            .into_tuple::<Row>()
+            .all(db);
+    let levels =
+        search!(level::Entity => GuildId eq level_data_id.as_str(), UserId in (user_ids.clone()))
+            .into_select()
+            .select_only()
+            .column(level::Column::Level)
+            .into_tuple::<i32>()
+            .all(db);
     let sanctions = sanction::Entity::find()
         .select_only()
         .column(sanction::Column::TargetUserId)
         .column_as(sanction::Column::Id.count(), "given")
-        .filter(sanction::Column::GuildId.eq(data_id))
+        .filter(sanction::Column::GuildId.eq(sanction_data_id))
         .filter(sanction::Column::TargetUserId.is_in(user_ids))
         .group_by(sanction::Column::TargetUserId)
         .into_tuple::<(String, i64)>()
         .all(db);
-    let (people, levels, mut sanctions, (usual_messages, usual_level)) =
-        tokio::try_join!(people, levels, sanctions, usual(db, data_id))?;
+    let (people, levels, mut sanctions, (usual_messages, usual_level)) = tokio::try_join!(
+        people,
+        levels,
+        sanctions,
+        usual(db, &data_id, &level_data_id)
+    )?;
     let people: Vec<Person> = people.into_iter().map(Person::from).collect();
 
     // Who came several times counts from their first arrival, read last.
@@ -182,7 +192,11 @@ fn of_nobody() -> Value {
 }
 
 /// The messages and the level of the members of the server, on average.
-async fn usual(db: &ADb, data_id: &str) -> Result<(Option<f64>, Option<f64>), DbErr> {
+async fn usual(
+    db: &ADb,
+    data_id: &str,
+    level_data_id: &str,
+) -> Result<(Option<f64>, Option<f64>), DbErr> {
     // Here only: its methods would hide those of columns.
     let (messages_read, level_read) = {
         use sea_query::ExprTrait;
@@ -199,7 +213,7 @@ async fn usual(db: &ADb, data_id: &str) -> Result<(Option<f64>, Option<f64>), Db
     .expr_as(messages_read, "average")
     .into_tuple::<Option<f64>>()
     .one(db);
-    let level = search!(level::Entity => GuildId eq data_id)
+    let level = search!(level::Entity => GuildId eq level_data_id)
         .into_select()
         .select_only()
         .expr_as(level_read, "average")

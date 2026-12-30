@@ -16,7 +16,7 @@ use entities_team::{
 };
 use guild_core::{
     access::Own,
-    network::data_server,
+    network::{data_server, data_server_of},
     staff_rows::{Absence, StaffMember, VoiceSession, staff_by_id},
 };
 use sea_query::{Query as Statement, SelectStatement};
@@ -35,6 +35,8 @@ pub struct Asked {
 #[derive(Clone, Copy)]
 struct Period<'a> {
     data_id: &'a str,
+    /// The one its staff comes from.
+    staff_data_id: &'a str,
     start: NaiveDateTime,
     end: NaiveDateTime,
     /// Nobody in particular when empty.
@@ -59,6 +61,7 @@ pub async fn read(
         return Err(refused("api.calendar_period_invalid"));
     }
     let data_id = data_server(db, &member.guild_id).await;
+    let staff_data_id = data_server_of(db, &member.guild_id, voice_session::Entity).await;
     let staff_ids: Vec<&str> = if asked.staff_ids.is_empty() {
         Vec::new()
     } else {
@@ -66,6 +69,7 @@ pub async fn read(
     };
     let period = Period {
         data_id: &data_id,
+        staff_data_id: &staff_data_id,
         start,
         end,
         staff_ids: &staff_ids,
@@ -217,7 +221,7 @@ async fn voice_sessions(
 ) -> Result<Lines<voice_session::Model>, DbErr> {
     let mut sessions = search!(
         voice_session::Entity =>
-        GuildId eq period.data_id,
+        GuildId eq period.staff_data_id,
         JoinedAt range (period.start, period.end)
     )
     .filter(voice_session::Column::StaffUserId.not_in_subquery(blacklisted()));

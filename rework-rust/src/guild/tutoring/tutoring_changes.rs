@@ -8,7 +8,7 @@ use super::{
     note,
     objectives::pole_sent,
     ongoing_in_full::ShownLog,
-    tutoring_sheet::{Entered, Role, TutoringInPath, answer, enter_tutoring},
+    tutoring_sheet::{Role, TutoringInPath, answer, enter_tutoring},
     tutoring_steps::open_list,
 };
 use base_redis::shared_with_bot::forget_server_at_once;
@@ -16,7 +16,7 @@ use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
 use entities_settings::dashboard_feature_user_access as granted;
 use entities_team::{staff_member, testing_period as period, tutoring_log as log};
-use guild_core::{access::Own, features, modules};
+use guild_core::{access::Own, features, modules, network::data_server_of};
 
 pub(super) const LONGEST_TEXT: usize = 4000;
 pub(super) const LONGEST_GRADE: usize = 80;
@@ -51,9 +51,7 @@ pub async fn change(
     if entered.role != Role::Manager {
         return Err(managers_only());
     }
-    let Entered {
-        data_id, tutoring, ..
-    } = &entered;
+    let tutoring = &entered.tutoring;
     let mut changes = period::ActiveModel {
         id: Set(tutoring.id.clone()),
         ..Default::default()
@@ -66,7 +64,7 @@ pub async fn change(
         changed.push("unlockFeatureKeys");
     }
     if let Some(sent) = body.get("mentorId") {
-        let mentor = mentor_sent(db, data_id, &tutoring.staff_user_id, sent).await?;
+        let mentor = mentor_sent(db, &member.guild_id, &tutoring.staff_user_id, sent).await?;
         changes.mentor_id = Set(mentor);
         changed.push("mentorId");
     }
@@ -85,7 +83,7 @@ pub async fn change(
         changed.push("targetGrade");
     }
     if let Some(sent) = body.get("hierarchyId") {
-        let aimed = pole_sent(db, data_id, Some(sent)).await?;
+        let aimed = pole_sent(db, &member.guild_id, Some(sent)).await?;
         changes.hierarchy_id = Set(aimed);
         changed.push("hierarchyId");
     }
@@ -112,7 +110,7 @@ pub(super) fn days_sent(sent: &Value) -> Option<i32> {
 /// The tutor `sent`, none for `null` or an empty text. A newcomer isn't their own.
 pub(super) async fn mentor_sent(
     db: &ADb,
-    data_id: &str,
+    guild_id: &str,
     newcomer: &str,
     sent: &Value,
 ) -> Result<Option<String>, Failure> {
@@ -121,6 +119,7 @@ pub(super) async fn mentor_sent(
         Some("") => return Ok(None),
         None => None,
         Some(wanted) => {
+            let data_id = data_server_of(db, guild_id, staff_member::Entity).await;
             search!(staff_member::Entity => Id eq wanted, GuildId eq data_id)
                 .into_select()
                 .select_only()

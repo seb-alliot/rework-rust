@@ -29,7 +29,7 @@ use base_discord_people::identities;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_community_life::event::{Column, Entity, EventType, Model};
-use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server_of};
 
 const EVENTS: &str = "events";
 const ICON_SIZE: u16 = 128;
@@ -81,7 +81,7 @@ async fn kind_of(db: &ADb, member: &InGuild, id: &str) -> Result<EventType, Fail
 /// module is off.
 async fn data_of(db: &ADb, member: &InGuild) -> Result<String, Failure> {
     Sections::of(db, member, EVENTS).await?;
-    Ok(data_server(db, &member.guild_id).await)
+    Ok(data_server_of(db, &member.guild_id, Entity).await)
 }
 
 /// The event `id`, refused as `kind_of` does.

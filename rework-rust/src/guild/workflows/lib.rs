@@ -4,6 +4,7 @@
 //! The database is read and written here. The bot is asked what only it knows:
 //! whether a graph is valid, and whether its author may put in it what it does.
 //! The test of a graph (`/workflows/test`) needs the engine: the bot answers it.
+pub mod answering;
 mod auto_response_writes;
 pub mod auto_responses;
 mod checked_by_bot;

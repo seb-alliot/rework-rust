@@ -1,5 +1,6 @@
 //! The prizes of a lottery drawn, given to their winners, and
 //! `POST /lotteries/{lottery_id}/retry-prizes`, which tries again those that wait.
+use runique::chrono::TimeDelta;
 use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
@@ -14,8 +15,11 @@ use super::{
 use base_database::db::now;
 use base_discord::{DiscordError, members::roles, rights::reach::BotReach, server_content::server};
 use base_web::response::Failure;
-use entities_games::lottery_winner::{ActiveModel, Column, Entity, Model};
-use guild_core::{access::Own, provisioning::to_the_end};
+use entities_games::{
+    lottery_winner::{ActiveModel, Column, Entity, Model},
+    rpg_profile,
+};
+use guild_core::{access::Own, network::data_server_of, provisioning::to_the_end};
 use guild_progression::{
     belongings, coins,
     daily_gains::{self, Gained},
@@ -23,6 +27,9 @@ use guild_progression::{
 
 /// The bot tries a prize this many times.
 const MOST_ATTEMPTS: i32 = 5;
+
+/// Between two tries of a same prize.
+const TRIED_AGAIN_AFTER: TimeDelta = TimeDelta::minutes(5);
 
 /// Why a prize still waits, as the page and the bot know it.
 #[derive(Clone, Copy, PartialEq)]
@@ -81,6 +88,19 @@ pub(super) async fn waiting(db: &ADb, lottery_id: &str) -> Result<Vec<Model>, Db
         .await
 }
 
+/// The prizes to try again on every server, `most` of them, those tried the longest ago
+/// first. A new winner counts as tried when drawn: a bot stopped before it gave the prize
+/// leaves it here.
+pub(super) async fn late(db: &ADb, most: u64) -> Result<Vec<Model>, DbErr> {
+    let before = now() - TRIED_AGAIN_AFTER;
+    search!(Entity =>
+        PaidAt isnull, PrizeKind ne CUSTOM, Attempts lt MOST_ATTEMPTS, AttemptedAt lte before,
+        asc AttemptedAt)
+    .limit(most)
+    .all(db)
+    .await
+}
+
 /// Marks the prize as given; `false` when it already was, or when its rank went to
 /// another member meanwhile.
 async fn mark_given<C: ConnectionTrait>(db: &C, winner: &Model) -> Result<bool, DbErr> {
@@ -114,7 +134,9 @@ async fn give_role(db: &ADb, winner: &Model, role_id: &str) -> Result<Option<Not
 
 /// Gives the prize; `Some` for why it wasn't.
 async fn give(db: &ADb, winner: &Model) -> Result<Option<NotGiven>, Broken> {
-    let (data_id, user_id) = (winner.guild_id.as_str(), winner.user_id.as_str());
+    let (guild_id, user_id) = (winner.guild_id.as_str(), winner.user_id.as_str());
+    let data_id = data_server_of(db, guild_id, rpg_profile::Entity).await;
+    let data_id = data_id.as_str();
     match stored::prize(&winner.prize) {
         None | Some(Prize::Custom { .. }) => {}
         Some(Prize::Role { role_id }) => return give_role(db, winner, role_id).await,
@@ -128,7 +150,7 @@ async fn give(db: &ADb, winner: &Model) -> Result<Option<NotGiven>, Broken> {
                     coins,
                     ..Gained::default()
                 };
-                daily_gains::count(db, data_id, user_id, gained).await;
+                daily_gains::count(db, guild_id, user_id, gained).await;
             }
         }
         Some(Prize::Item { item_id, quantity }) => {

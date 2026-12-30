@@ -23,6 +23,10 @@ runique = { git = "https://github.com/seb-alliot/runique.git", branch = "main", 
 
 serde = { version = "1", features = ["derive"] }
 
+# The patterns of the automatic answers that look around, which `regex` can't do. Runique
+# has it too, for itself only.
+fancy-regex = "0.21"
+
 # Redis, shared with the TypeScript bot: the dashboard sessions live there.
 redis = { version = "1.8", default-features = false, features = ["tokio-comp", "connection-manager"] }
 # Discord's API.
@@ -66,13 +70,22 @@ base_web = { path = "src/base/web" }
 base_writing = { path = "src/base/writing" }
 bot_administrators = { path = "src/administration/administrators" }
 dashboard_frame = { path = "src/pages/dashboard_frame" }
+discord_auto_responses = { path = "src/discord/auto_responses" }
 discord_birthdays = { path = "src/discord/birthdays" }
 discord_bot = { path = "src/discord/bot" }
+discord_bump_reminder = { path = "src/discord/bump_reminder" }
 discord_general_commands = { path = "src/discord/general_commands" }
+discord_confessions = { path = "src/discord/confessions" }
+discord_drops = { path = "src/discord/drops" }
+discord_giveaways = { path = "src/discord/giveaways" }
+discord_lotteries = { path = "src/discord/lotteries" }
+discord_reaction_roles = { path = "src/discord/reaction_roles" }
+discord_reminders = { path = "src/discord/reminders" }
 discord_reputation = { path = "src/discord/reputation" }
 discord_shared = { path = "src/discord/shared" }
 discord_starboard = { path = "src/discord/starboard" }
 discord_suggestions = { path = "src/discord/suggestions" }
+discord_welcome = { path = "src/discord/welcome" }
 entities_automations = { path = "src/entities/automations" }
 entities_channels = { path = "src/entities/channels" }
 entities_community_life = { path = "src/entities/community_life" }
@@ -528,3 +541,12 @@ telemetry.workspace = true
 # Keeps the work between two builds: remove for a real deployment.
 [profile.release]
 incremental = true
+# The pages and the modules mostly wait for the database and for Discord: optimizing them
+# to the end is what takes the time of a build. The libraries and the images still are.
+opt-level = 1
+
+[profile.release.package."*"]
+opt-level = 3
+
+[profile.release.package.base_images]
+opt-level = 3

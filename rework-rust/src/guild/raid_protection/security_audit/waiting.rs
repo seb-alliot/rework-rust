@@ -3,6 +3,7 @@ use runique::prelude::*;
 use runique::sea_orm::Condition;
 use sea_query::{Asterisk, Func};
 
+use base_database::data_server::{data_server, data_server_of};
 use entities_protection::{dc_detection_sample as sample, member_report as report};
 use entities_sanctions::sanction;
 
@@ -18,7 +19,9 @@ pub struct Waiting {
     pub reports: Option<u64>,
 }
 
-pub(super) async fn waiting(db: &ADb, data_id: &str) -> Waiting {
+pub(super) async fn waiting(db: &ADb, guild_id: &str) -> Waiting {
+    let data_id = data_server(db, guild_id).await;
+    let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
     let without_reason = Condition::all().add(sanction::Column::Reason.is_in(["", NO_REASON]));
     let sanctions = sanction::Entity::find()
         .select_only()
@@ -27,13 +30,14 @@ pub(super) async fn waiting(db: &ADb, data_id: &str) -> Waiting {
             Func::count(Expr::col(Asterisk)).filter(without_reason),
             "without_reason",
         )
-        .filter(sanction::Column::GuildId.eq(data_id))
+        .filter(sanction::Column::GuildId.eq(sanction_data_id.as_str()))
         .into_tuple::<(i64, i64)>()
         .one(db);
     let (sanctions, double_accounts, reports) = tokio::join!(
         sanctions,
         search!(sample::Entity => GuildId eq data_id, Label isnull).count(db),
-        search!(report::Entity => GuildId eq data_id, Status eq "PENDING").count(db),
+        search!(report::Entity => GuildId eq sanction_data_id.as_str(), Status eq "PENDING")
+            .count(db),
     );
     Waiting {
         sanctions: sanctions.ok().map(|counted| {

@@ -20,6 +20,7 @@ pub enum Component {
     Gallery(Gallery),
     Separator(Separator),
     Container(Container),
+    Folded(Folded),
 }
 
 impl Component {
@@ -83,6 +84,22 @@ impl Component {
             kind: Kind,
             accent_color: color,
             components: parts,
+        })
+    }
+
+    /// Parts hidden under a label until the member opens them.
+    pub fn folded(
+        label: impl Into<String>,
+        description: impl Into<String>,
+        parts: Vec<Self>,
+    ) -> Self {
+        Self::Folded(Folded {
+            kind: Kind,
+            items: vec![FoldedItem {
+                label: label.into(),
+                description: description.into(),
+                components: parts,
+            }],
         })
     }
 
@@ -270,5 +287,19 @@ pub struct Container {
     kind: Kind<17>,
     #[serde(skip_serializing_if = "Option::is_none")]
     accent_color: Option<u32>,
+    components: Vec<Component>,
+}
+
+#[derive(Clone, Serialize)]
+pub struct Folded {
+    #[serde(rename = "type")]
+    kind: Kind<24>,
+    items: Vec<FoldedItem>,
+}
+
+#[derive(Clone, Serialize)]
+struct FoldedItem {
+    label: String,
+    description: String,
     components: Vec<Component>,
 }

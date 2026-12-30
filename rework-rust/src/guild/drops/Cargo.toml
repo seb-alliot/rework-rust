@@ -15,6 +15,7 @@ base_database.workspace = true
 base_discord.workspace = true
 base_discord_people.workspace = true
 base_redis.workspace = true
+base_security.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 entities_games.workspace = true
@@ -22,6 +23,7 @@ entities_servers.workspace = true
 form_shared.workspace = true
 guild_core.workspace = true
 guild_lotteries.workspace = true
+guild_progression.workspace = true
 
 runique.workspace = true
 serde.workspace = true

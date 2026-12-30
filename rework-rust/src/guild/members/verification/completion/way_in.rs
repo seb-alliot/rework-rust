@@ -2,7 +2,7 @@
 use runique::{prelude::*, translation::Lang};
 
 use super::AppealRules;
-use base_database::db::read_column;
+use base_database::{data_server::data_server_of, db::read_column};
 use base_discord::{
     members::{
         roles,
@@ -73,7 +73,6 @@ pub(super) async fn lift_ban(
 pub(super) async fn open(
     db: &ADb,
     asked: &Model,
-    data_id: &str,
     role_id: Option<&str>,
     lang: Lang,
 ) -> Result<(), Failure> {
@@ -82,6 +81,7 @@ pub(super) async fn open(
         return Ok(());
     };
     if member.is_silenced() {
+        let data_id = data_server_of(db, guild_id, Entity).await;
         let by_moderators = search!(Entity =>
             GuildId eq data_id,
             TargetUserId eq user_id,

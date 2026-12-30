@@ -10,7 +10,7 @@ use crate::{
     levels::xp::{self, Given},
     role_gifts,
 };
-use base_database::db::now;
+use base_database::{data_server::data_server, db::now};
 use base_discord::{
     requests::messages::{self, Mentions, Message},
     server_content::{channels, server},
@@ -103,9 +103,11 @@ async fn enter_giveaway(
     user_id: &str,
     giveaway_id: &str,
 ) -> Result<(), DbErr> {
-    let transaction = counted.engine.db.begin().await?;
+    let db = &counted.engine.db;
+    let data_id = data_server(db, counted.guild_id).await;
+    let transaction = db.begin().await?;
     let entered: Option<Option<Vec<String>>> = search!(giveaway::Entity =>
-        Id eq giveaway_id, GuildId eq counted.data_id, Ended eq false)
+        Id eq giveaway_id, GuildId eq data_id, Ended eq false)
     .into_select()
     .select_only()
     .column(giveaway::Column::Participants)

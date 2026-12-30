@@ -2,6 +2,7 @@
 use runique::prelude::*;
 
 use super::{MOST_LISTED, Reading, Section, count};
+use base_database::data_server::data_server_of;
 use base_writing::{format::IsoDate, sent_values::date_in};
 use entities_community_life::event::{self, EventStatus, EventType};
 use entities_team::{staff_poll as poll, staff_poll::PollStatus, staff_poll_vote as vote};
@@ -33,8 +34,9 @@ pub(super) async fn events(reading: &Reading<'_>) -> Section<Events> {
         Option<String>,
         Option<String>,
     );
+    let data_id = data_server_of(&reading.engine.db, reading.guild_id, Entity).await;
     let rows: Vec<Row> = search!(Entity =>
-        GuildId eq reading.data_id, Status in ([EventStatus::Published, EventStatus::Ongoing]),
+        GuildId eq data_id, Status in ([EventStatus::Published, EventStatus::Ongoing]),
         desc CreatedAt)
     .into_select()
     .select_only()

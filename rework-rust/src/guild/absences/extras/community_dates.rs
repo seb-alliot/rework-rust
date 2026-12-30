@@ -11,6 +11,7 @@ use entities_community_life::{
     event::{self, EventStatus, EventType},
     giveaway,
 };
+use guild_core::network::data_server_of;
 use sea_query::Func;
 
 /// Discord's own numbers.
@@ -40,8 +41,9 @@ pub(super) async fn events(
     sees_tournaments: bool,
     sees_lotteries: bool,
 ) -> Items {
+    let data_id = data_server_of(period.db, period.guild_id, event::Entity).await;
     let ours = search!(event::Entity =>
-        GuildId eq period.data_id, Kind in ([EventType::Custom, EventType::Tournament]),
+        GuildId eq data_id, Kind in ([EventType::Custom, EventType::Tournament]),
         Status ne EventStatus::Cancelled)
     .into_select()
     .into_partial_model::<OwnEvent>()

@@ -2,6 +2,7 @@
 //! which language to answer, what may refuse, and what is counted.
 pub mod calls;
 pub mod counts;
+pub mod deliver_once;
 pub mod embeds;
 pub mod failures;
 pub mod flags;

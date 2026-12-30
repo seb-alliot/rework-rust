@@ -13,7 +13,7 @@ use crate::{
     handling::live_conversation, records::journal::timestamp, setup::settings::TicketSettings,
 };
 use base_bot::told::after_write::{TICKET_TRANSCRIPT, tell_bot_about};
-use base_database::db::now;
+use base_database::{data_server::data_server_of, db::now};
 use base_discord::{requests::api::as_bot, server_content::channels::Found};
 use base_settings::SETTINGS;
 use base_writing::sent_values::date_in;
@@ -122,7 +122,7 @@ pub async fn write_these(
         data["deletedMessageIds"] = json!(deleted);
     }
     let written = transcript::ActiveModel {
-        guild_id: Set(guild_id.to_string()),
+        guild_id: Set(data_server_of(db, guild_id, transcript::Entity).await),
         channel_id: Set(channel.id.clone()),
         channel_name: Set(channel.name.clone()),
         format: Set("json".to_string()),

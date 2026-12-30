@@ -15,7 +15,7 @@ use entities_sanctions::sanction::{self, SanctionType};
 use guild_core::{
     access::InGuild,
     features::sections::{Sections, admins_only},
-    network::data_server,
+    network::data_server_of,
 };
 
 pub use archive_and_removal::change_many;
@@ -94,7 +94,7 @@ pub async fn check_removal(db: &ADb, member: &InGuild) -> Result<(), Failure> {
 /// [`check_removal`].
 pub async fn delete_one(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, sanction::Entity).await;
     let found: Option<(SanctionType, Option<String>, String)> = search!(sanction::Entity =>
         Id eq id, GuildId eq data_id.as_str())
     .into_select()

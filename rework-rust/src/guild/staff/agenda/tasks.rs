@@ -15,7 +15,7 @@ use entities_team::{
 };
 use guild_core::{
     access::InGuild,
-    network::data_server,
+    network::{data_server, data_server_of},
     staff_rows::{StaffMember, Task, staff_by_id},
 };
 use guild_doing_lists::planning_tasks::{self, ToldTask, tell_of_task};
@@ -113,9 +113,9 @@ pub async fn add(
         Some(due) => Some(date(due).ok_or_else(of_wrong_kind)?),
         None => None,
     };
-    let data_id = data_server(db, &member.guild_id).await;
+    let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let staff_of = |column: staff_member::Column, named: &str| {
-        search!(staff_member::Entity => GuildId eq data_id.as_str(), asc CreatedAt)
+        search!(staff_member::Entity => GuildId eq staff_data_id.as_str(), asc CreatedAt)
             .filter(column.eq(named))
     };
     let creator_id = member.session.user_id.as_str();
@@ -135,7 +135,7 @@ pub async fn add(
         (None, None) => creator.clone(),
     };
     let task = task::ActiveModel {
-        guild_id: Set(data_id.clone()),
+        guild_id: Set(data_server(db, &member.guild_id).await),
         title: Set(title.to_string()),
         description: Set(sent_text("description").map(str::to_string)),
         priority: Set(priority),
@@ -217,7 +217,7 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let known = search!(task::Entity => Id eq task_id.as_str(), GuildId eq data_id.as_str())
+    let known = search!(task::Entity => Id eq task_id.as_str(), GuildId eq data_id)
         .count(db)
         .await?;
     if known == 0 {
@@ -234,8 +234,9 @@ pub async fn change(
         ));
     }
     if let Set(assignee_id) = &changes.assignee_id {
+        let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
         let in_staff = search!(staff_member::Entity =>
-            Id eq assignee_id.as_str(), GuildId eq data_id.as_str())
+            Id eq assignee_id.as_str(), GuildId eq staff_data_id)
         .count(db)
         .await?;
         if in_staff == 0 {

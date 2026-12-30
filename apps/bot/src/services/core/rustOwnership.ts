@@ -73,6 +73,10 @@ export function isOwnedByRust(moduleKey: string | undefined): boolean {
 const UNDECLARED_PREFIXES: Array<[prefix: string, moduleKey: string]> = [
   ['suggest_form_', 'suggestions'],
   ['bday:', 'birthdays'],
+  ['giveaway_check:', 'giveaways'],
+  ['giveaway_list:', 'giveaways'],
+  ['rappel_snooze:', '/reminder'],
+  ['wpage_select', 'welcome_goodbye'],
 ];
 
 function isInteractionOwned(interaction: Interaction, moduleKey: string | undefined): boolean {
@@ -108,6 +112,9 @@ export async function isLeftToRust(interaction: Interaction, moduleKey: string |
  * mêle plusieurs modules, ou n'en a aucun : elle reste toujours à ce bot.
  */
 const JOB_MODULES: Record<string, string> = {
+  // Commande sans module au registre
+  'staff-reminders': '/reminder',
+
   // Modération et sécurité
   sanctions: 'sanctions',
   convocations: 'sanctions',

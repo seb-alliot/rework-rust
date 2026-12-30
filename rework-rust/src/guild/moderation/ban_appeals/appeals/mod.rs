@@ -15,7 +15,7 @@ use base_writing::format::iso_date;
 use entities_sanctions::{
     ban_appeal as appeal, ban_appeal::BanAppealStatus, ban_appeal_sanction as contested, sanction,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 /// The most appeals listed, and the most sanctions shown of a member's record.
 const MOST_APPEALS: u64 = 200;
@@ -47,7 +47,7 @@ pub async fn read(
             Failure::refused(StatusCode::BAD_REQUEST, &t("api.appeal_status_invalid"))
         })?),
     };
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, appeal::Entity).await;
 
     let mut appeals = search!(appeal::Entity => GuildId eq data_id, desc CreatedAt);
     if let Some(status) = status {
@@ -113,7 +113,7 @@ pub async fn read_one(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, appeal::Entity).await;
 
     let found = search!(appeal::Entity => Id eq appeal_id.as_str(), GuildId eq data_id.as_str())
         .first(db)

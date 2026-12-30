@@ -4,46 +4,20 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{prelude::*, translation::t};
 
 use base_database::db::{create_or_change, now};
-use base_discord::server_content::server::{Member, ask_member};
-use base_discord_people::identities::avatar_of;
+use base_discord::server_content::server::ask_member;
+use base_discord_people::new_profiles::profile_of;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::{format::is_discord_id, sent_values::date_in};
+use base_writing::format::is_discord_id;
 use entities_servers::member_profile::{ActiveModel, Column, Entity};
 use guild_core::{access::Own, features::sections::Sections, journal, network::data_server};
 
 /// The section of the members, which has no module of its own.
 const MEMBERS: &str = "members";
-/// The size the bot keeps the pictures in.
-const PICTURE: u16 = 256;
 
 #[derive(Deserialize)]
 pub struct MemberInPath {
     user_id: String,
-}
-
-/// Discord writes in an identifier when it was given.
-fn created_at(user_id: &str) -> Option<NaiveDateTime> {
-    const DISCORD_STARTED_MS: i64 = 1_420_070_400_000;
-    let id: u64 = user_id.parse().ok()?;
-    let milliseconds = i64::try_from(id >> 22).ok()? + DISCORD_STARTED_MS;
-    DateTime::from_timestamp_millis(milliseconds).map(|date| date.naive_utc())
-}
-
-/// The profile of someone the database doesn't know yet, as Discord shows them.
-pub(crate) fn profile_of(guild_id: &str, member: &Member) -> ActiveModel {
-    let user = &member.user;
-    ActiveModel {
-        user_tag: Set(Some(user.tag())),
-        username: Set(Some(user.username.clone())),
-        global_name: Set(user.global_name.clone()),
-        display_name: Set(Some(member.shown_name().to_string())),
-        avatar_url: Set(avatar_of(guild_id, member, PICTURE)),
-        is_bot: Set(user.bot),
-        account_created_at: Set(created_at(&user.id)),
-        guild_joined_at: Set(member.joined_at.as_deref().and_then(date_in)),
-        ..Default::default()
-    }
 }
 
 /// `PATCH /members/{user_id}/note`: `{ note }`, none to erase it.

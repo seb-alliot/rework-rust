@@ -74,6 +74,7 @@ const SECURITY: &str = "security";
 const MODERATION: &str = "moderation";
 const TICKETS: &str = "tickets";
 const COMMUNITY: &str = "community";
+const SYSTEM: &str = "system";
 
 pub const GRADE_CHANGED: Kind = Kind::new("staff.grade_changed", STAFF).mandatory();
 pub const SUSPENSION_CHANGED: Kind = Kind::new("staff.suspension_changed", STAFF)
@@ -100,6 +101,10 @@ pub const ABSENCE_DECIDED: Kind = Kind::new("planning.absence_decided", PLANNING
 pub const MEETING_SCHEDULED: Kind = Kind::new("planning.meeting_scheduled", PLANNING);
 pub const CALL_SCHEDULED: Kind = Kind::new("planning.call_scheduled", PLANNING);
 pub const DATE_POLL: Kind = Kind::new("planning.date_poll", PLANNING);
+pub const CALL_STARTED: Kind = Kind::new("planning.call_started", PLANNING).urgent();
+pub const REMINDER: Kind = Kind::new("planning.reminder", PLANNING)
+    .mandatory()
+    .urgent();
 
 pub const APPLICATION_RECEIVED: Kind = Kind::new("recruitment.application_received", RECRUITMENT);
 pub const APPLICATION_ACCEPTED: Kind =
@@ -138,3 +143,9 @@ pub const LEVEL_UP: Kind = Kind::new("community.level_up", COMMUNITY);
 pub const SITE_ACTIVITY: Kind = Kind::new("community.site", COMMUNITY);
 /// What the staff decides on an order of the shop.
 pub const SHOP: Kind = Kind::new("community.shop", COMMUNITY);
+
+/// A button of a menu of roles can't give its role any more.
+pub const REACTION_ROLE_BLOCKED: Kind = Kind::new("system.reaction_role_blocked", SYSTEM);
+/// The message of a menu of roles was deleted.
+pub const REACTION_ROLE_MESSAGE_DELETED: Kind =
+    Kind::new("system.reaction_role_message_deleted", SYSTEM);

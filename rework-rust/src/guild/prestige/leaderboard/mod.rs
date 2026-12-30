@@ -24,7 +24,7 @@ use entities_progression::{
 use guild_core::{
     access::Own,
     leaderboards::{PAGE_SIZE, Page, places, searched},
-    network::data_server,
+    network::{data_server, data_server_of},
 };
 
 /// The lines given at once to who asks for a number of them.
@@ -190,7 +190,7 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
     let guild_id = member.guild_id.as_str();
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
 
     // Asked by number of lines, as the bot's widgets do.
     if asked.page.is_none()
@@ -211,7 +211,8 @@ pub async fn read(
         return Ok(Json(ServerLeaderboardAnswer { leaderboard }).into_response());
     }
 
-    let searched = searched(db, &data_id, &asked.search).await?;
+    let member_data_id = data_server(db, guild_id).await;
+    let searched = searched(db, &member_data_id, &asked.search).await?;
     let among = searched.as_ref().map(|found| found.user_ids.as_slice());
     let total = ranked(&data_id, among).count(db).await?;
     let page = Page::of(asked.page.as_deref(), total);

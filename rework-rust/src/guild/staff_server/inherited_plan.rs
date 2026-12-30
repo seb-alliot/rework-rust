@@ -11,7 +11,7 @@ use entities_games::economy_config;
 use entities_progression::level_config;
 use entities_servers::guild;
 use entities_team::staff_server_link as link;
-use guild_core::{modules::plan::FREE, network::data_server, save};
+use guild_core::{modules::plan::FREE, network::data_server_of, save};
 
 /// What tells whose plan a server has: when the bot joined it, whether its
 /// plan is inherited, its activation code, its plan.
@@ -179,7 +179,7 @@ fn changed_by(staff: &Access, main: Option<&Access>) -> Option<(guild::ActiveMod
 /// own keeps it.
 pub async fn follow(engine: &AEngine, staff_guild_id: &str) -> Result<Followed, DbErr> {
     let db = &engine.db;
-    let data_id = data_server(db, staff_guild_id).await;
+    let data_id = data_server_of(db, staff_guild_id, economy_config::Entity).await;
     let transaction = db.begin().await?;
     let followed = follow_in(&transaction, staff_guild_id, data_id).await?;
     transaction.commit().await?;
@@ -197,7 +197,7 @@ pub(super) async fn tell_followed(engine: &AEngine, staff_guild_id: &str, follow
 }
 
 /// The writes of `follow`, within the action that calls for them; `tell_followed` comes
-/// after it. `data_id` is the server whose data the staff's one uses.
+/// after it. `data_id` is the server whose economy the staff's one uses.
 pub(super) async fn follow_in<C: ConnectionTrait>(
     db: &C,
     staff_guild_id: &str,

@@ -16,7 +16,7 @@ use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, is_truthy, length, number, text};
 use entities_team::staff_org_canvas::{ActiveModel, Column, Entity};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 const MOST_POLES: usize = 300;
 const MOST_FRAMES: usize = 60;
@@ -178,7 +178,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let stored = search!(Entity => GuildId eq data_id).first(db).await?;
     let drawing = stored.map_or(Value::Null, |stored| stored.data);
@@ -196,7 +196,7 @@ pub async fn save_chart(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let drawing = rebuilt(sent.get("canvas").unwrap_or(&Value::Null));
 
     Entity::insert(ActiveModel {

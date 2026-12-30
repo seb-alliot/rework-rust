@@ -24,7 +24,7 @@ use base_writing::{
     sent_values::{clamped, cut_text, date, is_truthy, text},
 };
 use entities_team::{date_poll as poll, date_poll_vote as vote, staff_member};
-use guild_core::{access::Own, language};
+use guild_core::{access::Own, language, network::data_server_of};
 use member_notifications::{
     kinds::{DATE_POLL, Severity},
     sending::{Notice, Ways, send_to_each},
@@ -80,7 +80,8 @@ pub async fn open(
         .flatten()
         .filter_map(Value::as_str)
         .collect();
-    let invited = invited_among(db, &data_id, named, creator_id).await?;
+    let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
+    let invited = invited_among(db, &staff_data_id, named, creator_id).await?;
     let length = sent.get("durationMin").filter(|sent| is_truthy(sent));
     let description = cut_text(text(sent.get("description")).trim(), LONGEST_DESCRIPTION);
     let opened = poll::ActiveModel {

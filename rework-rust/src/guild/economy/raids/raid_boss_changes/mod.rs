@@ -21,7 +21,7 @@ use base_database::{db::now, whole_row::whole_row};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_games::rpg_raid_boss::{ActiveModel, Column, Entity};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 use next_raid::follow_in_settings;
 
 pub(super) use next_raid::boss_to_come;
@@ -65,7 +65,7 @@ pub async fn save_boss(
     let columns = RaidBoss::read(&body)?;
     let name = text(body.get("name"));
     let id = Some(text(body.get("id"))).filter(|id| !id.is_empty());
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let mut twin = search!(Entity => GuildId eq data_id.as_str(), Name eq name);
     if let Some(id) = id {
         twin = twin.filter(Column::Id.ne(id));
@@ -117,7 +117,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let boss = find(db, &data_id, &boss_id).await?;
     let transaction = db.begin().await?;
     Entity::delete_by_id(boss_id).exec(&transaction).await?;
@@ -177,7 +177,7 @@ pub async fn restore(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let restored = write_missing(db, &data_id).await?;
 
     let details = format!("{restored} boss livré(s) de base rétabli(s)");

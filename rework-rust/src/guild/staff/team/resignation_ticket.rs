@@ -25,7 +25,7 @@ use base_web::response::Failure;
 use base_writing::sent_values::cut_text;
 use entities_servers::guild;
 use entities_team::staff_resignation::{ActiveModel, Column, Entity, ResignationStatus};
-use guild_core::{access::InGuild, language, network::data_server};
+use guild_core::{access::InGuild, language, network::data_server_of};
 
 const TALKS: u128 = VIEW_CHANNEL | SEND_MESSAGES | READ_MESSAGE_HISTORY;
 const LONGEST_NAME: usize = 30;
@@ -40,7 +40,7 @@ pub async fn open(
     let db = &engine.db;
     enter(db, &member).await?;
     let guild_id = member.guild_id.as_str();
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let found = asked_on(db, &data_id, &resignation_id).await?;
     let Some((asked, asking)) = found else {
         let why = "api.resignation_not_found";

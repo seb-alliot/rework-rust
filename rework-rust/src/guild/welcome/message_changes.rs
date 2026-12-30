@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use super::{bad_request, card_design, check_chosen, enter, messages};
+use super::{bad_request, card_design, check_chosen, enter, link_buttons, messages};
 use base_database::{
     db::read_column,
     whole_row::{changed_row, whole_row},
@@ -14,7 +14,7 @@ use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::{is_hex_color, strings_in},
-    sent_values::{cut_text, is_truthy, length, text},
+    sent_values::{cut_text, is_truthy, text},
 };
 use entities_protection::raid_protection_config as raid;
 use entities_servers::welcome_config as settings;
@@ -31,10 +31,6 @@ const SCOPES: [&str; 3] = ["STATUS", "ACTIVITY", "BOTH"];
 const MOST_EXTRA_TEXTS: usize = 9;
 const LONGEST_TEXT: usize = 2000;
 const LONGEST_KEYWORD: usize = 100;
-const MOST_BUTTONS: usize = 5;
-const LONGEST_LABEL: usize = 80;
-const LONGEST_LINK: usize = 512;
-const LONGEST_EMOJI: usize = 8;
 
 const CHANNELS: [&str; 3] = ["welcomeChannelId", "leaveChannelId", "boostChannelId"];
 const ROLES: [&str; 3] = ["joinRoleId", "tagAutoRoleId", "statusScanRoleId"];
@@ -58,14 +54,6 @@ const KEPT_AS_SENT: [&str; 16] = [
     "tagAutoRoleEnabled",
     "statusScanEnabled",
 ];
-
-static SERVER_EMOJI: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^<a?:[0-9A-Za-z_]{2,32}:[0-9]{17,20}>$").expect("the pattern is valid")
-});
-static PICTOGRAM: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\p{Extended_Pictographic}").expect("the pattern is valid"));
-static LINK: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)^https?://\S+$").expect("the pattern is valid"));
 
 /// `PATCH /announcement`.
 pub async fn change(
@@ -177,31 +165,9 @@ fn correct(sent: &mut Map<String, Value>) {
         *texts = json!(kept);
     }
     if let Some(buttons) = sent.get_mut("welcomeButtons") {
-        let kept: Vec<Value> = buttons
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(button)
-            .take(MOST_BUTTONS)
-            .collect();
-        *buttons = Value::Array(kept);
+        *buttons = json!(link_buttons::read(buttons));
     }
     if let Some(Value::String(keyword)) = sent.get_mut("statusScanKeyword") {
         *keyword = cut_text(keyword, LONGEST_KEYWORD).to_string();
     }
-}
-
-/// A button that opens a link, `None` when it could not be sent.
-fn button(sent: &Value) -> Option<Value> {
-    let label = cut_text(sent["label"].as_str()?.trim(), LONGEST_LABEL);
-    let url = sent["url"].as_str()?.trim();
-    if label.is_empty() || !LINK.is_match(url) || length(url) > LONGEST_LINK {
-        return None;
-    }
-    let emoji = Some(text(sent.get("emoji"))).filter(|emoji| {
-        // One emoji, not a word that holds one.
-        SERVER_EMOJI.is_match(emoji)
-            || PICTOGRAM.is_match(emoji) && emoji.chars().count() <= LONGEST_EMOJI
-    });
-    Some(json!({ "label": label, "url": url, "emoji": emoji }))
 }

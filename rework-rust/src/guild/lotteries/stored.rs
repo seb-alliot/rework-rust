@@ -9,8 +9,10 @@ use crate::formulaires::{MOST_OFFERS, MOST_PRIZES};
 use crate::look::{Button, button};
 use base_writing::sent_values::length;
 
-/// The kind of a prize the staff hands over itself.
+/// The kind of a prize the staff hands over itself, and of an offer paid outside Discord.
 pub(super) const CUSTOM: &str = "CUSTOM";
+/// The kind of the offer taken once by each member.
+pub(super) const FREE: &str = "FREE";
 
 const TICKETS: RangeInclusive<f64> = 1.0..=100.0;
 const OFFER_COINS: RangeInclusive<f64> = 1.0..=1_000_000.0;
@@ -62,6 +64,27 @@ pub enum Terms<'a> {
         label: &'a str,
         tickets: i64,
     },
+}
+
+impl Terms<'_> {
+    /// What is paid with, as it is kept beside each purchase.
+    pub(super) fn kind(&self) -> &'static str {
+        match self {
+            Self::Coins { .. } => "COINS",
+            Self::Item { .. } => "ITEM",
+            Self::Free { .. } => FREE,
+            Self::Custom { .. } => CUSTOM,
+        }
+    }
+
+    /// How many tickets it gives, a hundred at the most.
+    pub(super) fn tickets(&self) -> i32 {
+        let (Self::Coins { tickets, .. }
+        | Self::Item { tickets, .. }
+        | Self::Free { tickets }
+        | Self::Custom { tickets, .. }) = self;
+        i32::try_from(*tickets).unwrap_or(i32::MAX)
+    }
 }
 
 /// An offer, with the look of its button when it has one of its own.

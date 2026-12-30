@@ -49,16 +49,13 @@ pub(super) async fn account_ages(reading: &Reading<'_>) -> Result<SanctionsByAcc
             JoinType::InnerJoin,
             profile::Entity,
             Condition::all()
-                .add(
-                    Expr::col((profile::Entity, profile::Column::GuildId))
-                        .equals((sanction::Entity, sanction::Column::GuildId)),
-                )
+                .add(Expr::col((profile::Entity, profile::Column::GuildId)).eq(reading.data_id))
                 .add(
                     Expr::col((profile::Entity, profile::Column::UserId))
                         .equals((sanction::Entity, sanction::Column::TargetUserId)),
                 ),
         )
-        .and_where(sanction::Column::GuildId.eq(reading.data_id))
+        .and_where(sanction::Column::GuildId.eq(reading.sanction_data_id))
         .and_where(sanction::Column::CreatedAt.gte(days_ago(READ_DAYS)))
         .and_where(profile::Column::AccountCreatedAt.is_not_null())
         .to_owned();
@@ -99,7 +96,7 @@ pub(super) async fn toxic_sources(reading: &Reading<'_>) -> Result<Vec<ListedTox
             JoinType::LeftJoin,
             sanction::Entity,
             Condition::all()
-                .add(of_sanction(sanction::Column::GuildId).eq(reading.data_id))
+                .add(of_sanction(sanction::Column::GuildId).eq(reading.sanction_data_id))
                 .add(
                     of_sanction(sanction::Column::TargetUserId)
                         .equals((invite::Entity, invite::Column::UserId)),

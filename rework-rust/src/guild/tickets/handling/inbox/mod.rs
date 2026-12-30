@@ -21,7 +21,7 @@ use base_discord_people::{identities::once_each, present_members::written_accoun
 use base_web::{request::non_empty, response::Failure};
 use base_writing::sent_values::{cut_text, leading_number};
 use entities_support::ticket::{Column, Entity, TicketStatus};
-use guild_core::access::InGuild;
+use guild_core::{access::InGuild, network::data_server};
 use listed_ticket::{Listed, PICTURE, ShownListedTicket, status_named};
 use sea_query::{Asterisk, Func, Order};
 use views::{View, search_condition};
@@ -143,7 +143,8 @@ pub async fn read(
         })
         .flatten();
     let user_ids = once_each(shown_people);
-    let accounts = written_accounts(db, &data_id, &user_ids, PICTURE).await?;
+    let profile_data_id = data_server(db, &member.guild_id).await;
+    let accounts = written_accounts(db, &profile_data_id, &user_ids, PICTURE).await?;
 
     let tickets: Vec<_> = page
         .iter()

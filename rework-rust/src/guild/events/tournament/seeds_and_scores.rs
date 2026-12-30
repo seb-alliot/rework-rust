@@ -25,7 +25,7 @@ use entities_community_life::{
     event::{self, EventStatus},
     event_tournament_match as played,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 use sea_query::OnConflict;
 
 #[derive(Deserialize)]
@@ -253,7 +253,7 @@ pub async fn clear(
     let event_id = path.event_id.as_str();
     kind_of(db, &member, event_id).await?;
     // The event's server is the one whose data the member's server uses.
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, event::Entity).await;
     let lang = language(&engine, &data_id).await;
     let (round, position) = match_key(&path, &lang)?;
 

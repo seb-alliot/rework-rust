@@ -4,11 +4,16 @@ use runique::sea_orm::TransactionTrait;
 use sea_query::{Alias, ExprTrait, OnConflict};
 
 use crate::as_column;
-use base_database::db::now;
+use base_database::{data_server::data_server_of, db::now};
 use entities_games::rpg_profile::{ActiveModel, Column, Entity};
 
 /// The members one statement writes: a statement only takes so many values.
 const MEMBERS_AT_ONCE: usize = 1000;
+
+/// The server whose coins `guild_id` uses: the `data_id` of what follows.
+pub async fn server_of(db: &ADb, guild_id: &str) -> String {
+    data_server_of(db, guild_id, Entity).await
+}
 
 /// Adds `amount` coins to the member, whose character is created when they have
 /// none. `data_id` is the server whose data is used.

@@ -6,7 +6,7 @@ use super::Reading;
 use crate::remembered_channels::{OF_CHANNELS, remembered};
 use base_writing::format::{IsoDate, created_at_of_id};
 use entities_support::transcript;
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 
 const TRANSCRIPTS_SHOWN: u64 = 10;
 
@@ -49,7 +49,7 @@ async fn transcripts(
     guild_id: &str,
     channel_id: &str,
 ) -> Result<Vec<KeptTranscript>, DbErr> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, transcript::Entity).await;
     let kept: Vec<(String, NaiveDateTime, Option<i32>)> = transcript::Entity::find()
         .select_only()
         .columns([

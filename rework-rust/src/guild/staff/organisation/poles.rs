@@ -12,7 +12,7 @@ use entities_team::{
     staff_hierarchy::{Entity, Model},
     staff_member, staff_member_hierarchy_grade as pole_grade, staff_role,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 use guild_tutoring::by_owner;
 
 /// A pole, without its grades and its members.
@@ -131,7 +131,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let poles = search!(Entity => GuildId eq data_id, asc SortOrder, asc CreatedAt)
         .all(db)

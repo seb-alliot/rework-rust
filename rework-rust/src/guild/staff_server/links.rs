@@ -12,11 +12,12 @@ use super::{
 };
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
+use entities_games::economy_config;
 use entities_team::{
     staff_hierarchy as hierarchy, staff_server_link as link,
     staff_server_link::StaffServerSyncMode, staff_server_role_mapping as mapping,
 };
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 #[derive(Deserialize)]
 pub struct LinkInPath {
@@ -95,7 +96,7 @@ pub async fn change(
         ..Default::default()
     };
     let is_switched = changes.enabled.is_set();
-    let data_id = data_server(db, &staff_id).await;
+    let data_id = data_server_of(db, &staff_id, economy_config::Entity).await;
     let transaction = db.begin().await?;
     let changed = changes.update(&transaction).await?;
     let followed = if is_switched {
@@ -119,7 +120,7 @@ pub async fn remove(
     let db = &engine.db;
     enter_to_remove(db, &member).await?;
     let (main_id, staff_id) = own_link(db, &member.guild_id, &link_id).await?;
-    let data_id = data_server(db, &staff_id).await;
+    let data_id = data_server_of(db, &staff_id, economy_config::Entity).await;
     let transaction = db.begin().await?;
     link::Entity::delete_by_id(link_id)
         .exec(&transaction)

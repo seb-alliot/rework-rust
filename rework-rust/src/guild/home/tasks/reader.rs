@@ -14,7 +14,7 @@ use entities_team::{
     staff_member, staff_poll as poll, staff_poll::PollStatus, staff_poll_vote as vote,
     staff_task as task, staff_task::TaskStatus,
 };
-use guild_core::features::sections::Sections;
+use guild_core::{features::sections::Sections, network::data_server_of};
 
 const MOST_TASKS: u64 = 50;
 const MOST_POLLS: u64 = 20;
@@ -24,13 +24,15 @@ type Due = (String, String, Option<NaiveDateTime>);
 
 pub(super) async fn waiting(
     db: &ADb,
+    guild_id: &str,
     data_id: &str,
     user_id: &str,
     sections: &Sections,
 ) -> Result<OfReader, DbErr> {
     let now = now();
+    let staff_data_id = data_server_of(db, guild_id, staff_member::Entity).await;
     let staff_id: Option<String> = search!(staff_member::Entity =>
-        GuildId eq data_id, UserId eq user_id)
+        GuildId eq staff_data_id, UserId eq user_id)
     .into_select()
     .select_only()
     .column(staff_member::Column::Id)
@@ -43,7 +45,8 @@ pub(super) async fn waiting(
         if sections.is_off("sanctions") {
             return Ok(0);
         }
-        without_report(data_id, now)
+        let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
+        without_report(&sanction_data_id, now)
             .filter(sanction::Column::ModeratorUserId.eq(user_id))
             .count(db)
             .await

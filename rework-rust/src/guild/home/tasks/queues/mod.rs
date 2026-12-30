@@ -14,7 +14,10 @@ use runique::{
 use super::{PREVIEWS, Preview, Severity, Subject, Task};
 use base_database::db::now;
 use base_writing::format::iso_date;
-use guild_core::features::sections::Sections;
+use entities_questionnaires::recruitment_candidature as candidature;
+use entities_sanctions::sanction;
+use entities_support::ticket;
+use guild_core::{features::sections::Sections, network::data_server_of};
 use requests::{
     admin_requests, ban_appeals, candidatures, suggestions, tickets_to_validate, tickets_unclaimed,
 };
@@ -37,26 +40,29 @@ pub(super) async fn waiting(
     sections: &Sections,
 ) -> Vec<Task> {
     let now = now();
+    let ticket_data_id = data_server_of(db, guild_id, ticket::Entity).await;
+    let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
+    let candidature_data_id = data_server_of(db, guild_id, candidature::Entity).await;
     let of_members: [Option<Task>; 7] = tokio::join!(
         task_unless_off(
             sections,
             Subject::TicketsPendingValidation,
-            tickets_to_validate(db, data_id, now)
+            tickets_to_validate(db, &ticket_data_id, now)
         ),
         task_unless_off(
             sections,
             Subject::TicketsUnclaimed,
-            tickets_unclaimed(db, data_id, now)
+            tickets_unclaimed(db, &ticket_data_id, now)
         ),
         task_unless_off(
             sections,
             Subject::BanAppealsPending,
-            ban_appeals(db, data_id, now)
+            ban_appeals(db, &sanction_data_id, now)
         ),
         task_unless_off(
             sections,
             Subject::SanctionReportsMissing,
-            missing_reports(db, data_id, now)
+            missing_reports(db, &sanction_data_id, now)
         ),
         task_unless_off(
             sections,
@@ -81,7 +87,7 @@ pub(super) async fn waiting(
         task_unless_off(
             sections,
             Subject::RecruitmentPending,
-            candidatures(db, data_id, now)
+            candidatures(db, &candidature_data_id, now)
         ),
         task_unless_off(
             sections,

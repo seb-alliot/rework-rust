@@ -14,7 +14,10 @@ use base_scheduling::time_zones::zone_of;
 use base_web::response::Failure;
 use entities_servers::guild;
 use entities_team::{staff_availability as availability, staff_member};
-use guild_core::access::InGuild;
+use guild_core::{
+    access::InGuild,
+    network::{data_server, data_server_of},
+};
 
 #[derive(Serialize)]
 struct SlotsAnswer {
@@ -26,11 +29,13 @@ pub async fn read(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = enter_to_change(db, &member).await?;
+    enter_to_change(db, &member).await?;
+    let data_id = data_server(db, &member.guild_id).await;
+    let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let own_id = (guild::Column::Id, member.guild_id.as_str());
     let (zone, staff, free) = tokio::try_join!(
         read_column::<guild::Entity, String>(db, guild::Column::Timezone, own_id),
-        search!(staff_member::Entity => GuildId eq data_id.as_str())
+        search!(staff_member::Entity => GuildId eq staff_data_id.as_str())
             .into_select()
             .select_only()
             .column(staff_member::Column::UserId)

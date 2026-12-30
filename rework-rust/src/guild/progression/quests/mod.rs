@@ -12,7 +12,7 @@ pub mod teams;
 use runique::prelude::*;
 use runique::sea_orm::Condition;
 
-use base_database::data_server::data_server;
+use base_database::data_server::data_server_of;
 pub use conditions::Action;
 use conditions::Judge;
 pub use entities_games::rpg_quest::RpgQuestObjective as Objective;
@@ -91,7 +91,7 @@ async fn follow(
     action: Action,
 ) -> Result<(), DbErr> {
     let db = &engine.db;
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, quest::Entity).await;
     let quests = under_way(db, &data_id, &objective).await?;
     if quests.is_empty() {
         return Ok(());

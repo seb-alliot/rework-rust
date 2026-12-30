@@ -155,7 +155,7 @@ async fn of_reader(
     if let Some(kept) = kept_as(engine, &key).await {
         return Ok(kept);
     }
-    let found = reader::waiting(&engine.db, data_id, user_id, sections).await?;
+    let found = reader::waiting(&engine.db, guild_id, data_id, user_id, sections).await?;
     keep(engine, &key, &found, KEPT_SECONDS).await;
     Ok(found)
 }

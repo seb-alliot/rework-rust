@@ -32,7 +32,7 @@ use entities_team::staff_member;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
-    network::data_server,
+    network::{data_server, data_server_of},
 };
 use guild_moderation::{
     given_sanctions::sanctions::ShownLatest, written_reports::reports::ListedLatest,
@@ -74,7 +74,7 @@ pub async fn read(
         return Err(sections::closed(MEMBERS));
     }
     let data_id = data_server(db, guild_id).await;
-    let Some(user_id) = accounts::account_of(db, &data_id, &sent).await? else {
+    let Some(user_id) = accounts::account_of(db, guild_id, &sent).await? else {
         return Err(unknown());
     };
     let about = About {
@@ -122,16 +122,19 @@ async fn file(
         let account = in_time(shown_account(engine, user_id));
         Ok::<_, DbErr>(tokio::join!(present, account))
     };
+    let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
     let sanctions = search!(sanction::Entity =>
-        GuildId eq data_id, TargetUserId in (accounts), desc CreatedAt)
+        GuildId eq sanction_data_id.as_str(), TargetUserId in (accounts), desc CreatedAt)
     .limit(MOST_READ)
     .all(db);
     let reports = search!(report::Entity =>
-        GuildId eq data_id, MemberReference in (accounts), desc CreatedAt)
+        GuildId eq sanction_data_id.as_str(), MemberReference in (accounts), desc CreatedAt)
     .limit(MOST_READ)
     .all(db);
     let kept = search!(kept_profile::Entity => GuildId eq data_id, UserId eq user_id).first(db);
-    let staff = search!(staff_member::Entity => GuildId eq data_id, UserId eq user_id).first(db);
+    let staff_data_id = data_server_of(db, guild_id, staff_member::Entity).await;
+    let staff =
+        search!(staff_member::Entity => GuildId eq staff_data_id, UserId eq user_id).first(db);
     let ((present, account), kept, staff, sanctions, reports, journal, latest) = tokio::try_join!(
         from_discord,
         kept,
@@ -183,7 +186,7 @@ async fn file(
         sent,
         boosts::read(db, guild_id, user_id),
         past::names_and_pictures(db, data_id, user_id),
-        past::candidatures(db, data_id, user_id),
+        past::candidatures(db, guild_id, user_id),
     )?;
     let (cross_server_sanctions, cross_server_links, linked, verifications) = tokio::try_join!(
         elsewhere::sanctions(db, guild_id, &accounts),

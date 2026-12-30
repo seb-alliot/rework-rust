@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::planned::{CoinsStatus, Outcome, Planned, RoleStatus};
 use base_discord::{DiscordError, members::roles, rights::reach::BotReach};
-use guild_core::{language, network::data_server};
+use guild_core::language;
 use guild_progression::{
     coins,
     daily_gains::{self, Gained},
@@ -66,7 +66,7 @@ async fn give_coins(engine: &AEngine, guild_id: &str, plan: &[Planned]) -> Coins
         if !is_running(db, guild_id, ECONOMY).await? {
             return Ok(CoinsStatus::EconomyOff);
         }
-        let data_id = data_server(db, guild_id).await;
+        let data_id = coins::server_of(db, guild_id).await;
         let gifts: Vec<(&str, i64)> = plan
             .iter()
             .map(|gift| (gift.user_id.as_str(), gift.coins))

@@ -6,7 +6,10 @@ pub(super) mod planned_event;
 pub(super) mod results;
 mod words;
 
-use runique::prelude::*;
+use runique::{
+    prelude::*,
+    tokio::sync::{Mutex, MutexGuard},
+};
 
 use super::stored;
 use base_discord::{
@@ -23,12 +26,23 @@ use entities_games::{
 };
 use guild_core::{language, provisioning::UnderWay};
 
-use words::Words;
-pub(super) use words::say;
+pub(super) use messages_of_lottery::offer_buttons;
+pub(super) use words::{Words, say};
 
 /// Before the announcement counts tickets just taken: those taken meanwhile are counted
 /// with them, and Discord isn't asked for each.
 const DELAY: Duration = Duration::from_secs(15);
+
+/// Whose turn it is to write an announcement. One written again while its lottery is drawn
+/// would otherwise get back the buttons that sell tickets.
+static TURNS: [Mutex<()>; 16] = [const { Mutex::const_new(()) }; 16];
+
+async fn turn_of(lottery_id: &str) -> MutexGuard<'static, ()> {
+    let sum = lottery_id.bytes().fold(0_usize, |sum, byte| {
+        sum.wrapping_mul(31).wrapping_add(usize::from(byte))
+    });
+    TURNS[sum % TURNS.len()].lock().await
+}
 
 /// The lottery as it is now.
 pub(super) async fn read(db: &ADb, lottery_id: &str) -> Result<Option<Model>, DbErr> {
@@ -101,6 +115,8 @@ pub(super) async fn refresh(db: &ADb, lottery_id: &str) {
 }
 
 async fn write_again(db: &ADb, lottery_id: &str) -> Result<(), DbErr> {
+    // Read once it is its turn: the last to write shows the lottery as it is.
+    let _turn = turn_of(lottery_id).await;
     let Some(lottery) = read(db, lottery_id).await? else {
         return Ok(());
     };

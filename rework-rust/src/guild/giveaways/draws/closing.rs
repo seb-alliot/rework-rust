@@ -1,13 +1,12 @@
+//! A draw ends, its time come, from `/giveaway end` or by
 //! `POST /giveaways/{giveaway_id}/end`: the winners are drawn at once, paid, and named
 //! where the draw is held; or first shown to the staff, when it has its word.
-use runique::{
-    aliases::ADb,
-    prelude::{serde_json::json, *},
-};
+use runique::prelude::{serde_json::json, *};
+use runique::sea_orm::TransactionTrait;
 
 use super::{
-    Doing, DrawInPath, announcement, announcement::Over, draw_of, drawing::winners_among,
-    look::Look, mentions, prizes, refused, say, write_over,
+    Doing, DrawInPath, announcement, announcement::Over, draw_of, drawing::winners_among, held_on,
+    look::Look, mentions, prizes, refused, say, server_texts, write_over,
 };
 use base_bot::told::business_events::{BusinessEvent, announce};
 use base_database::db::now;
@@ -22,48 +21,84 @@ pub async fn end(
     Own(member): Own,
     Path(DrawInPath { giveaway_id }): Path<DrawInPath>,
 ) -> Result<Response, Failure> {
-    let db = &engine.db;
-    let guild_id = member.guild_id.as_str();
-    let draw = draw_of(db, &member, Doing::RunningDraws, &giveaway_id).await?;
+    let draw = draw_of(&engine.db, &member, Doing::RunningDraws, &giveaway_id).await?;
     if draw.ended {
         return Err(refused(StatusCode::CONFLICT, "api.giveaway_already_ended"));
     }
-    let server = server::server(guild_id).await?;
-    let Some(server) = &*server else {
+    let guild_id = held_on(&draw).await?;
+    if !end_draw(&engine, &guild_id, draw).await? {
         return Err(refused(StatusCode::NOT_FOUND, "api.guild_not_found"));
-    };
-    let look = Look::read(&engine, guild_id, &draw).await?;
-    let entrants = draw.participants.clone().unwrap_or_default();
-    let most = usize::try_from(draw.winner_count).unwrap_or(0);
-    let winners = winners_among(&engine, guild_id, &draw, &look, entrants, most).await?;
-
-    // The bot ends the draws whose time has come: only the first of the two goes on.
-    if close(db, &draw, &winners).await? {
-        let ended = Ended {
-            engine: engine.clone(),
-            guild_id: guild_id.to_string(),
-            server: server.name.clone(),
-            draw,
-            look,
-            winners,
-        };
-        // Set apart: a page closed meanwhile must not cut the prizes halfway.
-        if let Err(error) = tokio::spawn(ended.follow_up()).await {
-            tracing::error!(%error, "suite du giveaway interrompue");
-        }
     }
     Ok(Json(json!({ "success": true })).into_response())
 }
 
-/// Ends the draw with its winners, in one write; `false` when it was already over.
-async fn close(db: &ADb, draw: &Model, winners: &[String]) -> Result<bool, DbErr> {
+/// Ends the draw held on the server: draws its winners, pays and names them. `false` when
+/// the bot is no longer there, and the draw stays open. A draw ended meanwhile is left to
+/// who ended it.
+pub async fn end_draw(engine: &AEngine, guild_id: &str, mut draw: Model) -> Result<bool, Failure> {
+    let server = server::server(guild_id).await?;
+    let Some(server) = &*server else {
+        return Ok(false);
+    };
+    let look = Look::read(engine, guild_id, &draw).await?;
+    let most = usize::try_from(draw.winner_count).unwrap_or(0);
+    let winners = loop {
+        let entrants = draw.participants.clone().unwrap_or_default();
+        let winners = winners_among(engine, guild_id, &draw, &look, entrants, most).await?;
+        match close(&engine.db, &draw.id, &winners).await? {
+            Closing::Done(held) => {
+                draw = held;
+                break winners;
+            }
+            Closing::WithoutAWinner(held) => draw = held,
+            Closing::AlreadyOver => return Ok(true),
+        }
+    };
+    let ended = Ended {
+        engine: engine.clone(),
+        guild_id: guild_id.to_string(),
+        server: server.name.clone(),
+        draw,
+        look,
+        winners,
+    };
+    // Set apart: a page closed meanwhile must not cut the prizes halfway.
+    if let Err(error) = tokio::spawn(ended.follow_up()).await {
+        tracing::error!(%error, "suite du giveaway interrompue");
+    }
+    Ok(true)
+}
+
+/// What came of closing a draw, with the draw as it is now.
+enum Closing {
+    Done(Model),
+    /// One of those drawn left the draw meanwhile: others have to be drawn.
+    WithoutAWinner(Model),
+    AlreadyOver,
+}
+
+/// Ends the draw with its winners. The button, the task and the dashboard may all end it
+/// at once: only the first goes on.
+async fn close(db: &ADb, giveaway_id: &str, winners: &[String]) -> Result<Closing, DbErr> {
+    let transaction = db.begin().await?;
+    let held = Entity::find_by_id(giveaway_id)
+        .lock_exclusive()
+        .one(&transaction)
+        .await?;
+    let Some(held) = held.filter(|held| !held.ended) else {
+        return Ok(Closing::AlreadyOver);
+    };
+    let entered = held.participants.as_deref().unwrap_or_default();
+    if !winners.iter().all(|winner| entered.contains(winner)) {
+        return Ok(Closing::WithoutAWinner(held));
+    }
     let winners = Set(Some(winners.to_vec()));
     let ended = ActiveModel {
         ended: Set(true),
         updated_at: Set(now()),
         ..Default::default()
     };
-    let ended = if draw.need_validation {
+    let ended = if held.need_validation {
         ActiveModel {
             validation_status: Set("PENDING".to_string()),
             pending_winners: winners,
@@ -76,13 +111,13 @@ async fn close(db: &ADb, draw: &Model, winners: &[String]) -> Result<bool, DbErr
             ..ended
         }
     };
-    let closed = Entity::update_many()
+    Entity::update_many()
         .set(ended)
-        .filter(Column::Id.eq(draw.id.as_str()))
-        .filter(Column::Ended.eq(false))
-        .exec(db)
+        .filter(Column::Id.eq(giveaway_id))
+        .exec(&transaction)
         .await?;
-    Ok(closed.rows_affected > 0)
+    transaction.commit().await?;
+    Ok(Closing::Done(held))
 }
 
 /// A draw just ended.
@@ -126,11 +161,11 @@ impl Ended {
             color: "embedColorEnded",
             label: "bot.gvw_label_winners",
             winners: &named,
-            buttons: announcement::ended_buttons(draw, look),
+            buttons: announcement::ended_buttons(draw, look, "bot.gvw_btn_ended"),
         };
         write_over(draw, announcement::over(draw, look, told)).await;
         self.tell_workflows();
-        if let Some(text) = announcement::result(draw, look, &self.winners, &self.server) {
+        if let Some(text) = server_texts::result(draw, look, &self.winners, &self.server) {
             say(&draw.channel_id, &text).await;
         }
     }

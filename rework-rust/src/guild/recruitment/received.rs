@@ -23,7 +23,7 @@ use entities_questionnaires::recruitment_candidature::{self as candidature, Cand
 use entities_team::{api_key, staff_member};
 use guild_core::{
     language,
-    network::data_server,
+    network::data_server_of,
     staff_server::{self, Alert},
 };
 use member_notifications::{
@@ -122,7 +122,7 @@ pub async fn receive(
         .unwrap_or_else(|| account.map_or_else(|| NAMELESS.to_string(), |id| format!("User_{id}")));
     let received = candidature::ActiveModel {
         id: Set(short_id()),
-        guild_id: Set(data_server(db, &guild_id).await),
+        guild_id: Set(data_server_of(db, &guild_id, candidature::Entity).await),
         origin_guild_id: Set(Some(guild_id.clone())),
         discord_id: Set(candidate.discord_id),
         username: Set(Some(username)),
@@ -154,8 +154,9 @@ pub async fn receive(
 /// Tells those of the staff who recruit.
 async fn tell_staff(db: &ADb, guild_id: &str, received: &candidature::Model) -> Result<(), DbErr> {
     let grades: Vec<&str> = IN_CHARGE.into_iter().chain(HELPING).collect();
+    let staff_data_id = data_server_of(db, guild_id, staff_member::Entity).await;
     let told: Vec<(String, String)> = search!(staff_member::Entity =>
-        GuildId eq received.guild_id.as_str(), Grade in (grades))
+        GuildId eq staff_data_id, Grade in (grades))
     .into_select()
     .select_only()
     .columns([staff_member::Column::UserId, staff_member::Column::Grade])

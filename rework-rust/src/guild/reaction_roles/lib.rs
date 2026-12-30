@@ -1,6 +1,8 @@
 //! `/api/dashboard/guilds/{guild_id}/reaction-roles`: the messages whose
-//! buttons give roles. The bot answers the clicks.
+//! buttons give roles. The clicks are answered in `discord_reaction_roles`.
+pub mod counts;
 pub mod formulaires;
+pub mod menu_buttons;
 pub mod menus;
 mod message;
 mod new_roles;
@@ -9,6 +11,7 @@ mod routes;
 mod sent_menu;
 pub mod writes;
 
+pub use message::copy_of;
 pub use routes::routes;
 use runique::{prelude::*, translation::t};
 

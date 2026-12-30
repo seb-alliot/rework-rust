@@ -2,7 +2,7 @@
 use runique::prelude::{serde_json::Value, *};
 use sea_query::{Expr, extension::postgres::PgExpr};
 
-use base_database::db::read_column;
+use base_database::{data_server::data_server, db::read_column};
 use base_web::{request::valid_discord_id, response::Failure};
 use base_writing::format::iso_date;
 use bot_administrators::Admin;
@@ -102,10 +102,14 @@ pub async fn read_status(
     Query(asked): Query<StatusAsked>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let guild_id = asked.guild_id.as_deref();
-    let lock_override: Option<bool> = match guild_id {
-        Some(guild_id) => {
-            let owner = (setting::Column::GuildId, guild_id);
+    let data_id = match &asked.guild_id {
+        Some(guild_id) => Some(data_server(db, guild_id).await),
+        None => None,
+    };
+    let data_id = data_id.as_deref();
+    let lock_override: Option<bool> = match data_id {
+        Some(data_id) => {
+            let owner = (setting::Column::GuildId, data_id);
             read_column::<setting::Entity, Option<bool>>(db, setting::Column::LockOverride, owner)
                 .await?
                 .flatten()
@@ -143,8 +147,8 @@ pub async fn read_status(
             snapshot::Column::SchemaVersion,
         ])
         .expr_as(since, "since");
-    if let Some(guild_id) = guild_id {
-        made = made.filter(snapshot::Column::GuildId.eq(guild_id));
+    if let Some(data_id) = data_id {
+        made = made.filter(snapshot::Column::GuildId.eq(data_id));
     }
     let made: Vec<Row> = made.limit(MOST_SHOWN).into_tuple().all(db).await?;
 

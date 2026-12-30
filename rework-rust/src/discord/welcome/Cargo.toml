@@ -1,0 +1,31 @@
+[package]
+name = "discord_welcome"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_bot.workspace = true
+base_database.workspace = true
+base_discord.workspace = true
+base_redis.workspace = true
+base_security.workspace = true
+base_writing.workspace = true
+discord_shared.workspace = true
+entities_protection.workspace = true
+entities_servers.workspace = true
+guild_core.workspace = true
+guild_progression.workspace = true
+guild_reaction_roles.workspace = true
+guild_welcome.workspace = true
+guild_welcome_experiments.workspace = true
+
+runique.workspace = true
+redis.workspace = true
+serde.workspace = true
+twilight-model.workspace = true

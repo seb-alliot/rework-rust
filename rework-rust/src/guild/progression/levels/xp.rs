@@ -1,8 +1,7 @@
 //! Giving XP to a member, taking it back, or setting it.
 //!
-//! The line of the member is held from its change to its new level: of two
-//! gains at once, the second sees what the first reached, and a level is only
-//! climbed, and paid, once.
+//! The line of the member is held from its change to its new level: of two gains at once,
+//! the second sees what the first reached, and a level is only climbed, and paid, once.
 use runique::prelude::*;
 use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use sea_query::{ExprTrait, OnConflict};
@@ -20,7 +19,7 @@ use crate::{
     is_running,
     quests::{self, Action, Objective},
 };
-use base_database::{data_server::data_server, db::now};
+use base_database::{data_server::data_server_of, db::now};
 use entities_progression::member_level::{ActiveModel, Column, Entity, Model};
 
 pub const LEVELING: &str = "leveling";
@@ -59,9 +58,10 @@ pub async fn give(
     if amount <= 0 || !is_running(db, guild_id, LEVELING).await? {
         return Ok(None);
     }
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
+    let coin_data_id = coins::server_of(db, guild_id).await;
     let settings = LevelSettings::read(db, guild_id).await?;
-    let amount = with_clan_bonus(db, guild_id, &data_id, user_id, amount)
+    let amount = with_clan_bonus(db, guild_id, user_id, amount)
         .await
         .unwrap_or_else(|error| {
             tracing::error!(%error, guild_id, user_id, "bonus d'XP du clan vainqueur non appliqué");
@@ -71,7 +71,7 @@ pub async fn give(
     if amount <= 0 {
         return Ok(None);
     }
-    let coins = climbing::coins_of_server(db, guild_id, &data_id).await;
+    let coins = climbing::coins_of_server(db, guild_id, &coin_data_id).await;
 
     let transaction = db.begin().await?;
     let row = ActiveModel {
@@ -92,7 +92,7 @@ pub async fn give(
         .exec_with_returning(&transaction)
         .await?;
     let xp = Ord::min(i64::from(line.xp), HIGHEST_XP);
-    let change = write(&transaction, &data_id, &line, xp, &settings, coins).await?;
+    let change = write(&transaction, &coin_data_id, &line, xp, &settings, coins).await?;
     transaction.commit().await?;
 
     if !given.by_staff {
@@ -140,9 +140,10 @@ pub async fn set(
     channel_id: Option<&str>,
 ) -> Result<Reached, DbErr> {
     let db = &engine.db;
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
+    let coin_data_id = coins::server_of(db, guild_id).await;
     let settings = LevelSettings::read(db, guild_id).await?;
-    let coins = climbing::coins_of_server(db, guild_id, &data_id).await;
+    let coins = climbing::coins_of_server(db, guild_id, &coin_data_id).await;
     let xp = xp.clamp(0, HIGHEST_XP);
 
     let transaction = db.begin().await?;
@@ -158,7 +159,7 @@ pub async fn set(
         )
         .exec_with_returning(&transaction)
         .await?;
-    let change = write(&transaction, &data_id, &line, xp, &settings, coins).await?;
+    let change = write(&transaction, &coin_data_id, &line, xp, &settings, coins).await?;
     transaction.commit().await?;
 
     follow(
@@ -179,7 +180,7 @@ pub async fn take(
     if amount <= 0 {
         return Ok(None);
     }
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let settings = LevelSettings::read(db, guild_id).await?;
 
     let transaction = db.begin().await?;
@@ -230,7 +231,7 @@ struct Change {
 /// saved, or none.
 async fn write(
     transaction: &DatabaseTransaction,
-    data_id: &str,
+    coin_data_id: &str,
     line: &Model,
     xp: i64,
     settings: &LevelSettings,
@@ -244,7 +245,7 @@ async fn write(
         ..coins
     });
     if let Some(coins) = &coins {
-        coins::give(transaction, data_id, &line.user_id, coins.amount).await?;
+        coins::give(transaction, coin_data_id, &line.user_id, coins.amount).await?;
     }
     Ok(Change { from, to, coins })
 }

@@ -4,6 +4,7 @@ use runique::{
     prelude::{serde_json::Value, *},
 };
 
+use base_database::data_server::data_server_of;
 use base_discord::server_content::previews;
 use base_discord_people::identities::{of_server, server_icon};
 use base_writing::format::IsoDate;
@@ -62,9 +63,10 @@ pub(super) struct Candidature {
 
 pub(super) async fn candidatures(
     db: &ADb,
-    data_id: &str,
+    guild_id: &str,
     user_id: &str,
 ) -> Result<Vec<Candidature>, DbErr> {
+    let data_id = data_server_of(db, guild_id, candidature::Entity).await;
     let sent = search!(candidature::Entity =>
         GuildId eq data_id, DiscordId eq user_id, desc CreatedAt)
     .all(db)

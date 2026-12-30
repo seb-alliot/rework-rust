@@ -2,10 +2,11 @@
 //! written, published, drawn and called off, with their prizes and the requests to
 //! take part.
 //!
-//! The bot sells the tickets, draws those whose time has come and tries
-//! again to give the prizes that wait.
+//! `discord_lotteries` answers the buttons, which [`tickets`] sells from, and runs the
+//! [`cycle`] every minute: the draws whose time has come and the prizes that wait.
 mod announcement;
 pub mod cancelling;
+pub mod cycle;
 pub mod drafts;
 pub mod drawing;
 pub mod formulaires;
@@ -21,6 +22,7 @@ pub mod requests;
 mod routes;
 pub mod sales;
 mod stored;
+pub mod tickets;
 
 pub use routes::routes;
 use runique::prelude::serde_json::json;

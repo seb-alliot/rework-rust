@@ -11,7 +11,7 @@ use entities_team::{
     staff_member,
     staff_resignation::{Column, Entity, Model},
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 #[derive(Serialize)]
 pub struct ResignationsAnswer<'a> {
@@ -83,7 +83,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let mut asked = search!(Entity => GuildId eq data_id, asc Status, desc CreatedAt);
     if !member.access.can_manage_settings() {

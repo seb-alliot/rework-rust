@@ -8,7 +8,7 @@ use crate::{account_in, enter, formulaires::MemberClearances, record_write, refu
 use base_web::{request::JsonBody, response::Failure};
 use entities_team::{staff_clearance_level as level, staff_hierarchy as pole, staff_member};
 use form_shared::sent_columns::checked;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 #[derive(Deserialize)]
 pub struct AccountInPath {
@@ -70,7 +70,7 @@ async fn save_clearances(
     asked: Asked,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
 
     // Held: a level removed meanwhile would be written back.
     let transaction = db.begin().await?;

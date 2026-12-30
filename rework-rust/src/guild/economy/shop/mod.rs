@@ -15,7 +15,8 @@ use runique::prelude::*;
 
 use crate::formulaires::MOST_OFFERS;
 use base_web::response::Failure;
-use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
+use entities_games::shop_settings;
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server_of};
 
 /// The section whose right to configure opens the shop's settings.
 const ECONOMY: &str = "economy";
@@ -38,5 +39,5 @@ async fn enter(db: &ADb, member: &InGuild) -> Result<String, Failure> {
             ));
         }
     }
-    Ok(data_server(db, &member.guild_id).await)
+    Ok(data_server_of(db, &member.guild_id, shop_settings::Entity).await)
 }

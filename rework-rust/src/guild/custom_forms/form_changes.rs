@@ -16,7 +16,7 @@ use base_writing::sent_values::{date_in, is_truthy, number};
 use entities_community_life::event;
 use entities_questionnaires::custom_form as form;
 use entities_team::staff_hierarchy as pole;
-use guild_core::{access::Own, free_plan, hold_server};
+use guild_core::{access::Own, free_plan, hold_server, network::data_server_of};
 use guild_recruitment_forms::{
     self as recruitment_forms,
     open_positions::{PAST_ITS_DATE, follow_candidatures, panels},
@@ -117,8 +117,9 @@ pub async fn change(
     let sent = Sent(body.as_object().ok_or_else(invalid)?);
     let pole_id = sent.cleared_text("hierarchyId")?;
     if let Some(Some(pole_id)) = &pole_id {
+        let staff_data_id = data_server_of(db, &member.guild_id, pole::Entity).await;
         let of_server = search!(pole::Entity =>
-            Id eq pole_id.as_str(), GuildId eq data_id.as_str());
+            Id eq pole_id.as_str(), GuildId eq staff_data_id);
         if of_server.count(db).await? == 0 {
             return Err(wrong("api.custom_form_pole_not_found"));
         }

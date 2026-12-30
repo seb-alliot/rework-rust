@@ -6,6 +6,7 @@ use runique::sea_orm::Condition;
 use base_database::db::now;
 use base_writing::format::is_discord_id;
 use entities_team::{staff_call_invitee as invitee, staff_member as staff};
+use guild_core::network::data_server_of;
 use guild_staff_file::on_server;
 
 /// The grade of who enters the staff by an invitation.
@@ -16,16 +17,16 @@ const USUAL_GRADE: &str = "Staff";
 pub(super) async fn lines_of(
     db: &ADb,
     guild_id: &str,
-    data_id: &str,
     named: &[&str],
 ) -> Result<Vec<staff::Model>, DbErr> {
     if named.is_empty() {
         return Ok(Vec::new());
     }
+    let data_id = data_server_of(db, guild_id, staff::Entity).await;
     let pointed_at = Condition::any()
         .add(staff::Column::Id.is_in(named.iter().copied()))
         .add(staff::Column::UserId.is_in(named.iter().copied()));
-    let mut known = search!(staff::Entity => GuildId eq data_id, asc CreatedAt)
+    let mut known = search!(staff::Entity => GuildId eq data_id.as_str(), asc CreatedAt)
         .filter(pointed_at)
         .all(db)
         .await?;
@@ -49,7 +50,7 @@ pub(super) async fn lines_of(
         };
         arriving.push(staff::ActiveModel {
             id: Set(Uuid::now_v7().to_string()),
-            guild_id: Set(data_id.to_string()),
+            guild_id: Set(data_id.clone()),
             user_id: Set(user_id.to_string()),
             grade: Set(USUAL_GRADE.to_string()),
             username: Set(who.username),

@@ -17,7 +17,7 @@ use entities_team::{staff_evaluation as evaluation, staff_member};
 use guild_core::{
     access::{InGuild, Own},
     features::sections::{Sections, admins_only},
-    network::data_server,
+    network::data_server_of,
 };
 
 /// The module, and its section.
@@ -27,13 +27,13 @@ const NOTABLE_CHANGE: i32 = 5;
 const USUAL_DAYS: f64 = 30.0;
 const MOST_DAYS: f64 = 365.0;
 
-/// Refuses who may not write in the section. Gives the server whose data is used.
+/// Refuses who may not write in the section. Gives the server whose staff is used.
 async fn enter_to_write(db: &ADb, member: &InGuild) -> Result<String, Failure> {
     let sections = Sections::of(db, member, EVALUATIONS).await?;
     if !member.access.can_manage_settings() && !sections.rights(EVALUATIONS).can_configure {
         return Err(admins_only());
     }
-    Ok(data_server(db, &member.guild_id).await)
+    Ok(data_server_of(db, &member.guild_id, evaluation::Entity).await)
 }
 
 /// `POST /evaluations/generate`: `{ staffUserId?, periodDays? }`, one member of the
@@ -60,7 +60,7 @@ pub async fn generate_asked(
                 Some(known) => [known],
                 None => [(asked.to_string(), asked.to_string())],
             };
-            let done = done_by(db, &data_id, &staff, &period).await?;
+            let done = done_by(db, &member.guild_id, &staff, &period).await?;
             let mut made = Vec::with_capacity(1);
             for ((_, account), done) in staff.iter().zip(&done) {
                 made.push(evaluate(db, &data_id, account, done, &period).await?);
@@ -68,7 +68,7 @@ pub async fn generate_asked(
             json!(made.first().map(ShownEvaluation::from))
         }
         None => {
-            let made = evaluate_all(db, &data_id, &period).await?;
+            let made = evaluate_all(db, &member.guild_id, &data_id, &period).await?;
             let shown: Vec<ShownEvaluation> = made.iter().map(ShownEvaluation::from).collect();
             json!({ "evaluations": shown, "count": made.len() })
         }
@@ -86,7 +86,7 @@ pub async fn generate(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter_to_write(db, &member).await?;
-    let made = evaluate_all(db, &data_id, &Period::of_last(days)).await?;
+    let made = evaluate_all(db, &member.guild_id, &data_id, &Period::of_last(days)).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "count": made.len() })).into_response())
 }
@@ -109,11 +109,12 @@ async fn lines_of(
 
 async fn evaluate_all(
     db: &ADb,
+    guild_id: &str,
     data_id: &str,
     period: &Period,
 ) -> Result<Vec<evaluation::Model>, DbErr> {
     let staff = lines_of(db, data_id, None).await?;
-    let done = done_by(db, data_id, &staff, period).await?;
+    let done = done_by(db, guild_id, &staff, period).await?;
     let mut made = Vec::with_capacity(done.len());
     for ((_, account), done) in staff.iter().zip(&done) {
         match evaluate(db, data_id, account, done, period).await {

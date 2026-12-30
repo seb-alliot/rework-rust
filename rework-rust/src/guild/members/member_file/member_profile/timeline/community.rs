@@ -4,6 +4,7 @@ use runique::{prelude::*, translation::tf};
 
 use super::{Actor, COMMUNITY, Event, Page, shortened};
 use crate::member_file::member_profile::summary::won_by;
+use base_database::data_server::data_server_of;
 use entities_community_life::{giveaway, suggestion};
 use entities_progression::{reputation_vote as vote, reputation_vote::ReputationVoteKind};
 use entities_questionnaires::{custom_form as form, custom_form_submission as answer};
@@ -51,8 +52,9 @@ pub async fn suggestions(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> 
 }
 
 pub async fn form_answers(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
+    let data_id = data_server_of(db, page.servers.own, answer::Entity).await;
     let answers: Vec<(String, String, NaiveDateTime)> = search!(answer::Entity =>
-        GuildId eq page.servers.data, UserId eq page.user_id, CreatedAt lt page.before,
+        GuildId eq data_id, UserId eq page.user_id, CreatedAt lt page.before,
         desc CreatedAt)
     .into_select()
     .select_only()

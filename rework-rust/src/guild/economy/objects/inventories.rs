@@ -9,7 +9,7 @@ use base_web::response::Failure;
 use entities_games::{
     rpg_inventory_item as owned, rpg_item, rpg_item_instance as copy, rpg_profile,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 /// The identifier of a player, and the item in each of the `SLOTS`.
 type Player = (
@@ -46,7 +46,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, rpg_profile::Entity).await;
 
     let (profile_id, worn) = search!(rpg_profile::Entity => GuildId eq data_id, UserId eq user_id)
         .into_select()

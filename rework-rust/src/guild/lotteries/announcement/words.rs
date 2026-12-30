@@ -7,6 +7,7 @@ use runique::translation::Lang;
 use crate::stored::{self, Offer, Prize, Terms};
 use base_writing::format::grouped_number;
 use entities_games::{economy_config, lottery_winner as winner, rpg_item as item};
+use guild_core::network::data_server_of;
 
 const USUAL_CURRENCY: &str = "KotboCoins";
 
@@ -72,16 +73,17 @@ async fn currency(db: &ADb, data_id: &str) -> Result<String, DbErr> {
 }
 
 impl Words {
-    /// `data_id`: the server the lottery is kept under.
+    /// `guild_id`: the server the lottery is kept under.
     pub async fn read(
         db: &ADb,
-        data_id: &str,
+        guild_id: &str,
         lang: Lang,
         offers: &[Offer<'_>],
         prizes: &[Prize<'_>],
     ) -> Result<Self, DbErr> {
-        let items = item_names(db, data_id, item_ids(offers, prizes));
-        let (items, currency) = tokio::try_join!(items, currency(db, data_id))?;
+        let data_id = data_server_of(db, guild_id, economy_config::Entity).await;
+        let items = item_names(db, &data_id, item_ids(offers, prizes));
+        let (items, currency) = tokio::try_join!(items, currency(db, &data_id))?;
         Ok(Self {
             lang,
             items,
@@ -126,25 +128,27 @@ impl Words {
         }
     }
 
+    /// What an offer costs; `None` when it is free.
+    pub fn cost(&self, terms: &Terms<'_>) -> Option<String> {
+        match terms {
+            Terms::Free { .. } => None,
+            Terms::Coins { coins, .. } => Some(self.coins(*coins)),
+            Terms::Item {
+                item_id, quantity, ..
+            } => Some(self.item(item_id, *quantity)),
+            Terms::Custom { label, .. } => Some((*label).to_string()),
+        }
+    }
+
     /// What an offer sells, and for what.
     pub fn offer(&self, terms: &Terms<'_>) -> String {
-        let (tickets, cost) = match terms {
-            Terms::Free { tickets } => {
-                let tickets = self.number(*tickets);
-                return self.say("lottery_offer_free", &[("tickets", &tickets)]);
-            }
-            Terms::Coins { coins, tickets } => (*tickets, self.coins(*coins)),
-            Terms::Item {
-                item_id,
-                quantity,
-                tickets,
-            } => (*tickets, self.item(item_id, *quantity)),
-            Terms::Custom { label, tickets } => (*tickets, (*label).to_string()),
+        let tickets = self.number(terms.tickets().into());
+        let Some(cost) = self.cost(terms) else {
+            return self.say("lottery_offer_free", &[("tickets", &tickets)]);
         };
-        if tickets == 1 {
+        if terms.tickets() == 1 {
             return self.say("lottery_offer_one", &[("cost", &cost)]);
         }
-        let tickets = self.number(tickets);
         self.say(
             "lottery_offer_many",
             &[("tickets", &tickets), ("cost", &cost)],

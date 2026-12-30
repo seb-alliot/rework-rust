@@ -28,7 +28,7 @@ use entities_team::{
     testing_period::TestingPeriodStatus,
 };
 use guild_core::{
-    access::InGuild, features::sections::Sections, network::data_server, staff_rows::StaffMember,
+    access::InGuild, features::sections::Sections, network::data_server_of, staff_rows::StaffMember,
 };
 use guild_tutoring::{by_owner, trial_periods::ShownPeriod};
 
@@ -69,7 +69,7 @@ pub async fn read(
     let open = Sections::of(db, &member, DIRECTORY).await?;
     let sees = |section: &str| member.access.can_manage_settings() || open.rights(section).can_view;
     let (sees_discipline, sees_tutoring) = (sees(DISCIPLINE), sees(TUTORING));
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     grades_from_discord::follow(&engine, &member.guild_id, &data_id).await;
 
     let staff =
@@ -245,7 +245,7 @@ pub async fn switch_tutor(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
 
     // Held: two requests at once would both read the same state.
     let transaction = db.begin().await?;

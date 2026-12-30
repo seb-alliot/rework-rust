@@ -28,6 +28,7 @@ use entities_protection::mod_transparency_config::{ActiveModel, Column, Model};
 use guild_core::{
     access::{InGuild, Own},
     language,
+    network::data_server,
 };
 use guild_moderation::bot_texts::said;
 
@@ -98,7 +99,7 @@ pub async fn create(
     let made = channel_changes::create(guild_id, &wanted, REASON).await?;
 
     let mut row = ActiveModel {
-        guild_id: Set(guild_id.to_string()),
+        guild_id: Set(data_server(db, guild_id).await),
         ..Default::default()
     };
     match purpose {

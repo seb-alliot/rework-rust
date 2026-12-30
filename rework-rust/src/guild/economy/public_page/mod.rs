@@ -26,7 +26,7 @@ use base_web::{
 use entities_games::economy_config::{Column as Setting, Entity as Settings};
 use entities_servers::guild;
 use guild_core::{
-    network::data_server,
+    network::{data_server, data_server_of},
     public_page::{admit, key_in_language, known_id, shown_server},
 };
 
@@ -82,7 +82,7 @@ pub async fn game(engine: &AEngine, guild_id: &str) -> Result<String, Failure> {
     let Some(clans_enabled) = clans_enabled else {
         return written(&Closed::of(shown_server(guild_id).await));
     };
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Settings).await;
     let data_id = data_id.as_str();
     let Some((true, raid_enabled)) = switches(db, data_id).await? else {
         return written(&Closed::of(shown_server(guild_id).await));
@@ -90,7 +90,8 @@ pub async fn game(engine: &AEngine, guild_id: &str) -> Result<String, Failure> {
 
     let clans = async {
         if clans_enabled {
-            Clans::read(engine, guild_id, data_id).await
+            let clan_data_id = data_server(db, guild_id).await;
+            Clans::read(engine, guild_id, &clan_data_id).await
         } else {
             Ok(Clans::default())
         }

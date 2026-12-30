@@ -22,7 +22,7 @@ impl Decision<'_> {
         let newcomer = self.candidature.staff_member_id.as_deref();
         let newcomer = newcomer.ok_or_else(|| stopped("api.candidature_not_in_staff"))?;
         let tutor = search!(staff_member::Entity =>
-            GuildId eq self.data_id, UserId eq tutor_user_id, asc CreatedAt)
+            GuildId eq self.staff_data_id, UserId eq tutor_user_id, asc CreatedAt)
         .into_select()
         .select_only()
         .column(staff_member::Column::Id)

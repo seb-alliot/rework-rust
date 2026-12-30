@@ -32,7 +32,7 @@ use base_writing::format::iso_date;
 use entities_games::{
     rpg_tower_config as tower, rpg_tower_profile as climber, rpg_tower_reward as reward,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 use guild_members::member_file::member_profile::reading_zone;
 use rankings::{daily_ranking, ranking, runs_by_status};
 
@@ -117,7 +117,7 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member).await?;
     let guild_id = member.guild_id.as_str();
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, climber::Entity).await;
     let data_id = data_id.as_str();
 
     let (bestiary, zone, tower) = tokio::try_join!(

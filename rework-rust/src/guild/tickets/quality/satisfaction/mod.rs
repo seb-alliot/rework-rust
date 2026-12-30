@@ -168,7 +168,7 @@ pub async fn read(
         concerned.push(&review.user_id);
         concerned.extend(review.staff_id.as_deref());
     }
-    let people = people(db, &reader.data_id, &once_each(concerned)).await?;
+    let people = people(db, &reader.guild_id, &once_each(concerned)).await?;
 
     let distribution: Vec<_> = by_rating
         .iter()

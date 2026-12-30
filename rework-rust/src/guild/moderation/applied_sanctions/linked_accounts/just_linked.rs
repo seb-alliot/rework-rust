@@ -17,11 +17,12 @@ use base_discord::{
 };
 use base_web::response::Failure;
 use entities_sanctions::sanction::{self, SanctionStatus, SanctionType};
-use guild_core::language;
+use guild_core::{language, network::data_server_of};
 
 /// The bans looked at to find one that still holds.
 const BANS_READ: u64 = 5;
 
+/// `data_id` is the server whose links between accounts are read.
 pub async fn catch_up(db: &ADb, guild_id: &str, data_id: &str, user_ids: &[&str]) {
     let settings = match settings_of(db, guild_id).await {
         Ok(settings) => settings,
@@ -55,12 +56,21 @@ async fn catch_up_one(
     if accounts.len() < 2 {
         return Ok(());
     }
+    let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
+    let sanction_data_id = sanction_data_id.as_str();
     if settings.one_account_each {
-        hold_second_account(db, guild_id, data_id, &member, &accounts).await?;
+        hold_second_account(
+            db,
+            guild_id,
+            (data_id, sanction_data_id),
+            &member,
+            &accounts,
+        )
+        .await?;
     }
     if settings.traps {
         let others: Vec<&str> = accounts.iter().skip(1).map(String::as_str).collect();
-        let Some(running) = running_on(db, guild_id, data_id, &others).await? else {
+        let Some(running) = running_on(db, guild_id, sanction_data_id, &others).await? else {
             return Ok(());
         };
         let reason = language::chosen(db, guild_id)
@@ -69,7 +79,7 @@ async fn catch_up_one(
             .replace("{reason}", &running.reason);
         let copying = Copying {
             guild_id,
-            data_id,
+            data_id: sanction_data_id,
             first: &running,
             reason: &reason,
             evidence_links: &[],
@@ -93,7 +103,7 @@ async fn catch_up_one(
 async fn hold_second_account(
     db: &ADb,
     guild_id: &str,
-    data_id: &str,
+    (data_id, sanction_data_id): (&str, &str),
     member: &Member,
     accounts: &[String],
 ) -> Result<(), Failure> {
@@ -101,7 +111,9 @@ async fn hold_second_account(
     let Some(main) = main.filter(|main| main != member.id()) else {
         return Ok(());
     };
-    let is_held = jail::of_member(db, data_id, member.id()).await?.is_some();
+    let is_held = jail::of_member(db, sanction_data_id, member.id())
+        .await?
+        .is_some();
     if is_held || !jail::is_set_up(db, guild_id).await? {
         return Ok(());
     }

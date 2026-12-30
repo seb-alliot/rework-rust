@@ -16,7 +16,7 @@ use base_database::whole_row::whole_row;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_games::rpg_tower_reward::{ActiveModel, Column, Entity};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 
@@ -50,7 +50,7 @@ pub async fn save_reward(
         return Err(refused(WRONG, "api.body_missing"));
     }
     let columns = TowerReward::read(&body)?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let named = |name: &str| -> Vec<&str> {
         let named = Some(text(body.get(name))).filter(|named| !named.is_empty());
         named.into_iter().collect()
@@ -111,7 +111,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let reward = find(db, &data_id, &reward_id).await?;
     Entity::delete_by_id(reward_id).exec(db).await?;
 

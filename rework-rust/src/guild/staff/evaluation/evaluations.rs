@@ -11,7 +11,7 @@ use entities_team::{staff_evaluation as evaluation, staff_member};
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
-    network::data_server,
+    network::data_server_of,
 };
 
 /// The module, and its section.
@@ -46,7 +46,7 @@ pub async fn read(
         return Err(sections::closed(EVALUATIONS));
     }
 
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, evaluation::Entity).await;
     let evaluations = search!(evaluation::Entity => GuildId eq data_id.as_str(), desc PeriodEnd)
         .limit(MOST_SHOWN)
         .all(db);

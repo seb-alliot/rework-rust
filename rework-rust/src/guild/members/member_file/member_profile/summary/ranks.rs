@@ -3,6 +3,7 @@ use runique::prelude::*;
 use runique::sea_orm::QueryTrait;
 use sea_query::ExprTrait;
 
+use base_database::data_server::data_server_of;
 use entities_games::rpg_profile as wallet;
 use entities_progression::member_level as level;
 
@@ -22,7 +23,9 @@ pub(super) struct Money {
 }
 
 /// `None` for a member without a level.
-pub(super) async fn level(db: &ADb, data_id: &str, user_id: &str) -> Result<Option<Level>, DbErr> {
+pub(super) async fn level(db: &ADb, guild_id: &str, user_id: &str) -> Result<Option<Level>, DbErr> {
+    let data_id = data_server_of(db, guild_id, level::Entity).await;
+    let data_id = data_id.as_str();
     let of_member = || {
         search!(level::Entity => GuildId eq data_id, UserId eq user_id)
             .into_select()
@@ -47,9 +50,11 @@ pub(super) async fn level(db: &ADb, data_id: &str, user_id: &str) -> Result<Opti
 /// `None` for a member who never had money.
 pub(super) async fn economy(
     db: &ADb,
-    data_id: &str,
+    guild_id: &str,
     user_id: &str,
 ) -> Result<Option<Money>, DbErr> {
+    let data_id = data_server_of(db, guild_id, wallet::Entity).await;
+    let data_id = data_id.as_str();
     let own_balance = || {
         search!(wallet::Entity => GuildId eq data_id, UserId eq user_id)
             .into_select()

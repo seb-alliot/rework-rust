@@ -8,6 +8,7 @@ use runique::{
 };
 
 use super::{Actor, Event, MODERATION, Page, shortened, span};
+use base_database::data_server::data_server_of;
 use entities_protection::{
     member_report as report, security_verification as verification,
     security_verification::VerificationStatus,
@@ -40,8 +41,9 @@ struct Given {
 }
 
 pub async fn sanctions(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
+    let data_id = data_server_of(db, page.servers.own, sanction::Entity).await;
     let sanctions = search!(sanction::Entity =>
-        GuildId eq page.servers.data, TargetUserId eq page.user_id, CreatedAt lt page.before,
+        GuildId eq data_id, TargetUserId eq page.user_id, CreatedAt lt page.before,
         desc CreatedAt)
     .into_select()
     .limit(page.size)
@@ -120,9 +122,10 @@ fn sanction_name(kind: &SanctionType) -> Cow<'static, str> {
 }
 
 pub async fn reports(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
+    let data_id = data_server_of(db, page.servers.own, report::Entity).await;
     let reports = search!(
         report::Entity =>
-        GuildId eq page.servers.data,
+        GuildId eq data_id,
         TargetId eq page.user_id,
         CreatedAt lt page.before,
         desc CreatedAt
@@ -165,8 +168,9 @@ struct Appealed {
 }
 
 pub async fn appeals(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
+    let data_id = data_server_of(db, page.servers.own, appeal::Entity).await;
     let appeals = search!(appeal::Entity =>
-        GuildId eq page.servers.data, UserId eq page.user_id, CreatedAt lt page.before,
+        GuildId eq data_id, UserId eq page.user_id, CreatedAt lt page.before,
         desc CreatedAt)
     .into_select()
     .limit(page.size)

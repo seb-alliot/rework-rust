@@ -178,7 +178,7 @@ async fn settle(engine: AEngine, asked: Model, mut proof: Proof) -> Result<Compl
         let role_id = rules
             .as_ref()
             .and_then(|rules| rules.verification_role_id.as_deref());
-        if let Err(error) = way_in::open(db, &asked, &data_id, role_id, lang).await {
+        if let Err(error) = way_in::open(db, &asked, role_id, lang).await {
             let user_id = &asked.user_id;
             tracing::warn!(?error, user_id, "accès non rendu après la vérification");
         }

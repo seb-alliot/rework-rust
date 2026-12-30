@@ -2,6 +2,7 @@
 use runique::prelude::*;
 
 use super::{DISCORD_EVENT, Reading, sensitive_actions::is_sensitive};
+use base_database::data_server::{data_server, data_server_of};
 use base_web::page_cursor;
 use base_writing::format::IsoDate;
 use entities_servers::member_profile;
@@ -140,8 +141,9 @@ async fn complete(db: &ADb, guild_id: &str, entries: &mut [Entry]) -> Result<(),
         if grades.is_empty() {
             return Ok(Vec::new());
         }
+        let staff_data_id = data_server_of(db, guild_id, staff_role::Entity).await;
         search!(staff_role::Entity =>
-            GuildId eq guild_id, Name in (grades), DiscordRoleId not_null)
+            GuildId eq staff_data_id, Name in (grades), DiscordRoleId not_null)
         .into_select()
         .select_only()
         .columns([staff_role::Column::Name, staff_role::Column::DiscordRoleId])
@@ -153,7 +155,8 @@ async fn complete(db: &ADb, guild_id: &str, entries: &mut [Entry]) -> Result<(),
         if names.is_empty() {
             return Ok(Vec::new());
         }
-        search!(member_profile::Entity => GuildId eq guild_id, Username in (names))
+        let data_id = data_server(db, guild_id).await;
+        search!(member_profile::Entity => GuildId eq data_id, Username in (names))
             .into_select()
             .select_only()
             .columns([

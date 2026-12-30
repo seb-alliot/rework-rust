@@ -16,7 +16,7 @@ use base_settings::SETTINGS;
 use base_web::response::Failure;
 use base_writing::sent_values::cut_text;
 use entities_questionnaires::{custom_form as form, recruitment_panel as panel};
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 
 const OPEN: u32 = 0x57_F2_87;
 const CLOSED: u32 = 0xED_42_45;
@@ -32,7 +32,7 @@ const LONGEST_LABEL: usize = 80;
 
 async fn drawn(db: &ADb, panel: &panel::Model) -> Result<Message, DbErr> {
     let ids = panel.form_ids.clone().unwrap_or_default();
-    let data_id = data_server(db, &panel.guild_id).await;
+    let data_id = data_server_of(db, &panel.guild_id, form::Entity).await;
     let found: Vec<(String, String, bool)> = search!(form::Entity =>
         Id in (ids.clone()), GuildId eq data_id, IsRecruitment eq true)
     .into_select()

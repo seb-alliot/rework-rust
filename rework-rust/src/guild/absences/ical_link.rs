@@ -15,7 +15,7 @@ use base_settings::SETTINGS;
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use entities_team::staff_member::{Column, Entity};
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 /// What the signature is for: a token signed for something else isn't a link.
 const PURPOSE: &str = "planning-ical:v1";
@@ -42,7 +42,7 @@ pub async fn renew(
     let db = &engine.db;
     enter(db, &member, Doing::Writing).await?;
     let (guild_id, user_id) = (member.guild_id.as_str(), member.session.user_id.as_str());
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     // The database adds one: two requests at once give two versions.
     let next_version = {
         // Here only: its methods would hide those of columns.
@@ -64,7 +64,7 @@ pub async fn renew(
 
 /// The version of the member's links; refuses someone who isn't in the staff.
 async fn version(db: &ADb, guild_id: &str, user_id: &str) -> Result<i32, Failure> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let version: Option<i32> = search!(Entity => GuildId eq data_id, UserId eq user_id)
         .into_select()
         .select_only()

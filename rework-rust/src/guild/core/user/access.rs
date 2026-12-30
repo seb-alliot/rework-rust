@@ -2,7 +2,7 @@
 use runique::sea_orm::{Condition, DerivePartialModel};
 use runique::{prelude::*, tokio::task::JoinSet};
 
-use crate::network::{data_server, data_servers};
+use crate::network::{data_server_of, data_servers_of};
 use base_database::db::now;
 use base_discord::server_content::server;
 use base_settings::SETTINGS;
@@ -164,7 +164,7 @@ pub async fn opened_to(
 /// unless they have a grade in a staff one too.
 pub async fn staffed(db: &ADb, user_id: &str, ids: &[&str]) -> Result<HashSet<String>, DbErr> {
     // A network's servers share the staff of the main one.
-    let data_ids = data_servers(db, ids).await;
+    let data_ids = data_servers_of(db, ids, staff_member::Entity).await;
     let shared: Vec<&str> = data_ids.values().map(String::as_str).collect();
     let staffed: HashSet<String> = staff_places(db, user_id, &shared)
         .await?
@@ -185,7 +185,7 @@ pub async fn tutors_in_staff(
     user_id: &str,
     guild_id: &str,
 ) -> Result<Option<bool>, DbErr> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, staff_member::Entity).await;
     let places = staff_places(db, user_id, &[&data_id]).await?;
     Ok(places.first().map(|place| place.is_tutor))
 }

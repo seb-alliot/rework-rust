@@ -220,7 +220,7 @@ pub async fn read(
         upcoming(db, &data_id, today),
         counts(db, &data_id),
         signups(db, &data_id),
-        gifts::offered(db, &data_id),
+        gifts::offered(db, guild_id),
     )?;
     let user_ids = identities::once_each(soon.iter().map(|(user_id, ..)| user_id.as_str()));
     let (known, asked, bot) = tokio::join!(

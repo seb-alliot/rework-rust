@@ -16,9 +16,12 @@ use base_database::{
 use base_redis::shared_with_bot::{forget_key, forget_server_at_once};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::number;
-use entities_progression::level_config::{Column, Entity, Model};
+use entities_progression::{
+    level_config::{Column, Entity, Model},
+    member_level,
+};
 use entities_servers::guild;
-use guild_core::{access::Own, hold_server, journal, network::data_server};
+use guild_core::{access::Own, hold_server, journal, network::data_server_of};
 use guild_progression::levels::Curve;
 
 /// Written as they are sent.
@@ -216,7 +219,7 @@ async fn follow_curve(db: &ADb, guild_id: &str, saved: &Model) -> Option<u64> {
         Some(saved.curve_exponent),
         Some(f64::from(saved.max_level)),
     );
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, member_level::Entity).await;
     match realign(db, guild_id, &data_id, &curve, saved.stack_rewards).await {
         Ok(count) => {
             tracing::info!(guild_id, count, "courbe modifiée, niveaux réalignés");

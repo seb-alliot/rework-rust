@@ -18,7 +18,7 @@ use entities_community_life::{
     event::{self, EventStatus, EventType},
     event_ctf_challenge as challenge, event_quiz_question as question,
 };
-use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server_of};
 
 /// An event of the server, whose questions or challenges are written.
 pub struct Contents<'a> {
@@ -50,7 +50,7 @@ impl<'a> Contents<'a> {
     ) -> Result<Self, Failure> {
         let db = &engine.db;
         Sections::of(db, member, EVENTS).await?;
-        let data_id = data_server(db, &member.guild_id).await;
+        let data_id = data_server_of(db, &member.guild_id, event::Entity).await;
         let event = search!(event::Entity => Id eq id, GuildId eq data_id, Kind eq kind)
             .first(db)
             .await?;

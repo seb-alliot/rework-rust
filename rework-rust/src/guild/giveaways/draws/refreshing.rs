@@ -2,7 +2,7 @@
 //! entered changed.
 use runique::prelude::*;
 
-use super::{announcement, look::Settings, write_over};
+use super::{announcement, look::Settings, turn_of, write_in_turn};
 use entities_community_life::giveaway::{Entity, Model};
 
 pub(crate) async fn refresh(engine: &AEngine, guild_id: &str, data_id: &str) -> Result<(), DbErr> {
@@ -13,7 +13,8 @@ pub(crate) async fn refresh(engine: &AEngine, guild_id: &str, data_id: &str) -> 
 }
 
 /// Writes the announcements of the draws of `open` again: one after the other, to stay
-/// within what Discord allows.
+/// within what Discord allows. Each is read again at its turn: it may be over by now, and
+/// the last to write must know how many entered.
 pub(super) async fn rewrite(engine: &AEngine, guild_id: &str, open: &[Model]) -> Result<(), DbErr> {
     if open.is_empty() {
         return Ok(());
@@ -21,8 +22,14 @@ pub(super) async fn rewrite(engine: &AEngine, guild_id: &str, open: &[Model]) ->
     let db = &engine.db;
     let settings = Settings::read(engine, guild_id).await?;
     for draw in open {
-        let look = settings.look_of(db, draw).await?;
-        write_over(draw, announcement::open(draw, &look)).await;
+        let _turn = turn_of(&draw.id).await;
+        let draw = search!(Entity => Id eq draw.id.as_str(), Ended eq false)
+            .first(db)
+            .await?;
+        if let Some(draw) = draw {
+            let look = settings.look_of(db, &draw).await?;
+            write_in_turn(&draw, announcement::open(&draw, &look)).await;
+        }
     }
     Ok(())
 }

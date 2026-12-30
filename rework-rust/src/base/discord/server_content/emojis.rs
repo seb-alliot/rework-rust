@@ -156,9 +156,19 @@ pub struct PartialEmoji {
 }
 
 impl PartialEmoji {
-    /// `text` as a message writes it: `<:name:id>`, or a plain emoji.
+    /// `text` as a message writes it: `<:name:id>`, its brackets left out or not, or a
+    /// plain emoji.
     pub fn written(text: &str) -> Option<Self> {
         let text = text.trim();
+        let bracketed = if text.starts_with("a:") {
+            format!("<{text}>")
+        } else {
+            format!("<:{text}>")
+        };
+        let text = match custom_emoji(&bracketed) {
+            Some(_) => bracketed.as_str(),
+            None => text,
+        };
         let Some((name, length)) = custom_emoji(text) else {
             return (!text.is_empty()).then(|| Self {
                 id: None,

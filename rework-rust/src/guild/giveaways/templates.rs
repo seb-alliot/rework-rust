@@ -1,12 +1,11 @@
 //! `/giveaways/templates`: the draws kept ready to run again.
+mod checking;
+
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::Map;
 use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::{
-    ActiveValue, Condition, DatabaseTransaction, DerivePartialModel, TransactionTrait,
-};
+use runique::sea_orm::TransactionTrait;
 use runique::{
-    db::sql_dialect::like_pattern,
     prelude::*,
     translation::{t, tf},
 };
@@ -19,14 +18,13 @@ use super::{
 use crate::formulaires::GiveawayTemplate;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
-use entities_community_life::{
-    giveaway_config_preset as preset,
-    giveaway_template::{ActiveModel, Column, Entity, Model},
-};
+use checking::{Before, check};
+use entities_community_life::giveaway_template::{ActiveModel, Column, Entity, Model};
 use entities_games::rpg_item as item;
 use guild_core::{
     access::{InGuild, Own},
     hold_server,
+    network::data_server_of,
 };
 
 #[derive(Deserialize)]
@@ -58,7 +56,7 @@ pub struct ShownTemplate<'a> {
 
 /// A template as the page reads it. What it stores is read again as the bot
 /// reads it: a condition or a look that can no longer be used is left out.
-fn template_as_json(row: &Model) -> ShownTemplate<'_> {
+pub fn template_as_json(row: &Model) -> ShownTemplate<'_> {
     let conditions = row.conditions.as_ref().filter(|stored| !stored.is_null());
     let look = row.style_overrides.as_ref().unwrap_or(&Value::Null);
     ShownTemplate {
@@ -118,77 +116,6 @@ fn sent_template(sent: &Value) -> Result<ActiveModel, Failure> {
     })
 }
 
-/// What a template being changed already had.
-#[derive(DerivePartialModel)]
-#[sea_orm(entity = "Entity")]
-struct Before {
-    id: String,
-    rpg_item_id: Option<String>,
-    preset_id: Option<String>,
-}
-
-/// Refuses an item the server can't give, a saved configuration of another
-/// server and a name already taken. `before` is the template being changed: what
-/// it already had isn't checked again.
-async fn check(
-    transaction: &DatabaseTransaction,
-    data_id: &str,
-    template: &ActiveModel,
-    before: Option<&Before>,
-) -> Result<(), Failure> {
-    let item_id = chosen(&template.rpg_item_id);
-    let had = before.and_then(|before| before.rpg_item_id.as_deref());
-    let new_item = item_id.filter(|id| had != Some(*id));
-    if let Some(item_id) = new_item {
-        let given_here = Condition::any()
-            .add(item::Column::GuildId.is_null())
-            .add(item::Column::GuildId.eq(data_id));
-        let known = item::Entity::find_by_id(item_id)
-            .filter(given_here)
-            .count(transaction)
-            .await
-            .map_err(not_written)?;
-        if known == 0 {
-            return Err(refused("api.giveaway_template_item_unknown"));
-        }
-    }
-    let preset_id = chosen(&template.preset_id);
-    let had = before.and_then(|before| before.preset_id.as_deref());
-    let new_preset = preset_id.filter(|id| had != Some(*id));
-    if let Some(preset_id) = new_preset {
-        let known = search!(preset::Entity => Id eq preset_id, GuildId eq data_id)
-            .into_select()
-            .count(transaction)
-            .await
-            .map_err(not_written)?;
-        if known == 0 {
-            return Err(refused("api.giveaway_template_preset_unknown"));
-        }
-    }
-    let name: &String = template.name.as_ref();
-    let mut same_name = search!(Entity => GuildId eq data_id)
-        .filter(Column::Name.ilike(like_pattern("", name, "")));
-    if let Some(before) = before {
-        same_name = same_name.filter(Column::Id.ne(before.id.as_str()));
-    }
-    let same_name = same_name
-        .into_select()
-        .count(transaction)
-        .await
-        .map_err(not_written)?;
-    if same_name > 0 {
-        return Err(refused("api.giveaway_template_name_taken"));
-    }
-    Ok(())
-}
-
-fn chosen(value: &ActiveValue<Option<String>>) -> Option<&str> {
-    match value {
-        Set(value) => value.as_deref(),
-        _ => None,
-    }
-}
-
 #[derive(Serialize)]
 pub struct TemplateAnswer<'a> {
     pub template: ShownTemplate<'a>,
@@ -202,12 +129,13 @@ pub async fn add(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::ChangingTemplate).await?;
+    let item_data_id = data_server_of(db, &member.guild_id, item::Entity).await;
     let mut template = sent_template(&sent)?;
     let transaction = db.begin().await.map_err(not_written)?;
     hold_server(&transaction, &data_id)
         .await
         .map_err(not_written)?;
-    check(&transaction, &data_id, &template, None).await?;
+    check(&transaction, &data_id, &item_data_id, &template, None).await?;
     template.guild_id = Set(data_id);
     let template = template.insert(&transaction).await.map_err(not_written)?;
     transaction.commit().await.map_err(not_written)?;
@@ -236,6 +164,7 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::ChangingTemplate).await?;
+    let item_data_id = data_server_of(db, &member.guild_id, item::Entity).await;
     let mut template = sent_template(&sent)?;
     let transaction = db.begin().await.map_err(not_written)?;
     hold_server(&transaction, &data_id)
@@ -248,7 +177,14 @@ pub async fn change(
         .await
         .map_err(not_written)?
         .ok_or_else(|| refused("api.giveaway_template_not_found"))?;
-    check(&transaction, &data_id, &template, Some(&before)).await?;
+    check(
+        &transaction,
+        &data_id,
+        &item_data_id,
+        &template,
+        Some(&before),
+    )
+    .await?;
     template.id = Set(before.id);
     let template = template.update(&transaction).await.map_err(not_written)?;
     transaction.commit().await.map_err(not_written)?;

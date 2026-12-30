@@ -20,9 +20,11 @@ pub type Answer<'a> = BoxFuture<'a, Result<(), Failed>>;
 pub type Run<C> = for<'a> fn(&'a C) -> Answer<'a>;
 
 pub struct Module {
-    /// As in the registry of the modules. Without one, only commands can be declared:
-    /// nothing could say that this bot took over the rest.
+    /// As in the registry of the modules. Without one, only commands can be declared,
+    /// unless one of them leads the rest.
     pub key: Option<&'static str>,
+    /// Without a key: the command (`/reminder`) that is taken over with all the rest.
+    pub led_by: Option<&'static str>,
     pub commands: &'static [Command],
     /// Exactly the `interactionPrefixes` the registry gives the module: only the
     /// components named so stop with it and are counted. The others are its own all the
@@ -39,6 +41,7 @@ impl Module {
     pub const fn of(key: Option<&'static str>) -> Self {
         Self {
             key,
+            led_by: None,
             commands: &[],
             registered_prefixes: &[],
             components: &[],
@@ -46,6 +49,20 @@ impl Module {
             listeners: &[],
             tasks: &[],
         }
+    }
+
+    /// The same, for what is in no module of the registry: it follows its `command`,
+    /// written with its slash.
+    pub const fn led_by(command: &'static str) -> Self {
+        Self {
+            led_by: Some(command),
+            ..Self::of(None)
+        }
+    }
+
+    /// The name that says which bot has all this, in what the two bots share.
+    pub fn shared_as(&self) -> Option<&'static str> {
+        self.key.or(self.led_by)
     }
 }
 

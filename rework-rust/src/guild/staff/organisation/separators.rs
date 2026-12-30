@@ -18,7 +18,7 @@ use entities_team::{
     staff_hierarchy::{Column, Entity},
     staff_role,
 };
-use guild_core::{access::InGuild, language, network::data_server};
+use guild_core::{access::InGuild, language, network::data_server_of};
 
 /// The longest part of a pole's name a separator shows.
 const LONGEST_NAME: usize = 60;
@@ -80,7 +80,7 @@ pub(super) async fn apply_on(
     guild_id: &str,
 ) -> Result<Vec<ShownSeparator>, Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let separated = Condition::any()
         .add(Column::SeparatorStyle.is_not_null())
         .add(Column::SeparatorRoleId.is_not_null());

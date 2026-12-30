@@ -22,7 +22,7 @@ use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_community_life::birthday_config as config;
 use form_shared::{camel_case, save_in_row};
-use guild_core::{access::InGuild, features::sections::Sections, journal, network::data_server};
+use guild_core::{access::InGuild, features::sections::Sections, journal};
 use sent_settings::{CALENDAR_CHANNEL, check, left_behind};
 
 pub(crate) use sent_settings::changes_in;
@@ -117,7 +117,6 @@ pub async fn save_sent(
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
     Sections::of(db, member, BIRTHDAYS).await?;
-    let data_id = data_server(db, guild_id).await;
     save_in_row(
         sent.forms_mut(),
         BirthdaySettings::NAME,
@@ -146,7 +145,7 @@ pub async fn save_sent(
     let asked = asked.ok();
     let server = asked.as_deref().and_then(Option::as_ref);
     let named = |name: &str| form.id_saved(name).flatten();
-    check(db, &data_id, guild_id, named, server, bot.as_ref()).await?;
+    check(db, guild_id, named, server, bot.as_ref()).await?;
 
     // `save` changes a row: it is made for a server that never saved any.
     let transaction = db.begin().await?;
@@ -185,7 +184,6 @@ pub async fn save_settings(
     let guild_id = member.guild_id.as_str();
     Sections::of(db, &member, BIRTHDAYS).await?;
     let mut changes = changes_in(&sent)?;
-    let data_id = data_server(db, guild_id).await;
     let (before, asked, bot) = tokio::join!(
         search!(config::Entity => GuildId eq guild_id).first(db),
         server::server(guild_id),
@@ -199,7 +197,7 @@ pub async fn save_settings(
         let id = id.map(str::trim).filter(|id| !id.is_empty());
         id.map(str::to_string)
     };
-    check(db, &data_id, guild_id, named, server, bot.as_ref()).await?;
+    check(db, guild_id, named, server, bot.as_ref()).await?;
 
     if changes.calendar_channel_id.is_set() {
         // Without its key, the calendar is drawn again at the bot's next round.

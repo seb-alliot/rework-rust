@@ -15,24 +15,30 @@ use base_database::db::now;
 use entities_sanctions::{sanction, sanction_report as report};
 use entities_servers::{guild, guild_regulation_article as article, member_profile as profile};
 use entities_settings::dashboard_audit_log as log;
-use guild_core::{language, public_page};
+use guild_core::{language, network::data_server, public_page};
 use member_notifications::{
     kinds::SANCTION_REPORT_REQUIRED,
     sending::{Notice, Severity, Ways, send_or_log},
 };
 
-pub(super) async fn open(db: &ADb, data_id: &str, order: Order<'_>, given: &sanction::Model) {
+pub(super) async fn open(
+    db: &ADb,
+    sanction_data_id: &str,
+    order: Order<'_>,
+    given: &sanction::Model,
+) {
     let opened = async {
+        let data_id = data_server(db, order.guild_id).await;
         let (wanted, skips_bots) = asked_for(db, order.guild_id).await?;
-        if skips_bots && is_bot(db, data_id, &given.target_user_id).await? {
+        if skips_bots && is_bot(db, &data_id, &given.target_user_id).await? {
             return Ok(());
         }
         let rules = if wanted {
-            broken_rules(db, data_id, order.reason).await?
+            broken_rules(db, &data_id, order.reason).await?
         } else {
             "[]".to_string()
         };
-        write(db, data_id, order, given, rules, wanted).await?;
+        write(db, sanction_data_id, order, given, rules, wanted).await?;
         if wanted {
             ask_for(db, order, given).await?;
         }

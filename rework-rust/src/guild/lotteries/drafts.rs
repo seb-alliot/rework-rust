@@ -22,7 +22,7 @@ use entities_games::{
 use guild_core::{
     access::{InGuild, Own},
     features::sections::Sections,
-    network::data_server,
+    network::{data_server, data_server_of},
 };
 
 async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
@@ -89,7 +89,7 @@ fn read(sent: &Value) -> Result<Draft<'_>, stored::Wrong> {
 
 /// Refuses a channel or an item the server doesn't have, and a role the bot
 /// can't give.
-async fn check(db: &ADb, guild_id: &str, data_id: &str, draft: &Draft<'_>) -> Result<(), Failure> {
+async fn check(db: &ADb, guild_id: &str, draft: &Draft<'_>) -> Result<(), Failure> {
     let Draft {
         lottery,
         item_ids,
@@ -117,6 +117,7 @@ async fn check(db: &ADb, guild_id: &str, data_id: &str, draft: &Draft<'_>) -> Re
         if item_ids.is_empty() {
             return Ok(0);
         }
+        let data_id = data_server_of(db, guild_id, item::Entity).await;
         let of_server = Condition::any()
             .add(item::Column::GuildId.is_null())
             .add(item::Column::GuildId.eq(data_id));
@@ -170,7 +171,7 @@ pub async fn create(
     enter(db, &member).await?;
     let draft = read(&body).map_err(invalid)?;
     let data_id = data_server(db, &member.guild_id).await;
-    check(db, &member.guild_id, &data_id, &draft).await?;
+    check(db, &member.guild_id, &draft).await?;
     let lottery = ActiveModel {
         guild_id: Set(data_id),
         created_by: Set(Some(member.session.user_id.clone())),
@@ -225,13 +226,12 @@ fn unknown_lottery() -> Failure {
 async fn change_draft(
     db: &ADb,
     guild_id: &str,
-    data_id: &str,
     before: &Model,
     body: Value,
 ) -> Result<(), Failure> {
     let sent = sent_over_saved(before, body);
     let draft = read(&sent).map_err(invalid)?;
-    check(db, guild_id, data_id, &draft).await?;
+    check(db, guild_id, &draft).await?;
     let lottery = ActiveModel {
         id: Unchanged(before.id.clone()),
         ..draft.lottery
@@ -249,9 +249,9 @@ pub async fn change(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let (data_id, before) = find_lottery(db, &member, &lottery_id).await?;
+    let (_, before) = find_lottery(db, &member, &lottery_id).await?;
     match before.status.as_str() {
-        "DRAFT" => change_draft(db, &member.guild_id, &data_id, &before, body).await?,
+        "DRAFT" => change_draft(db, &member.guild_id, &before, body).await?,
         "OPEN" => open_changes::save(&engine, &member.guild_id, &before, &body).await?,
         _ => return Err(conflict("lot_not_editable")),
     }

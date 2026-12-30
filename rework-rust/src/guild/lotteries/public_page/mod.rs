@@ -126,7 +126,7 @@ pub async fn read(
     let (mut rows, drawn) = tokio::try_join!(open, drawn)?;
     rows.extend(drawn);
 
-    let shown = ShownLotteries::of(db, &guild_id, &data_id, rows).await?;
+    let shown = ShownLotteries::of(db, &guild_id, rows).await?;
     let payload = LotteriesAnswer {
         enabled: true,
         server,
@@ -178,7 +178,7 @@ pub async fn read_one(
     .first(db)
     .await?;
     let rows: Vec<lottery::Model> = row.into_iter().collect();
-    let shown = ShownLotteries::of(db, &guild_id, &data_id, rows).await?;
+    let shown = ShownLotteries::of(db, &guild_id, rows).await?;
     let lottery = shown.lotteries(&guild_id).into_iter().next();
     if lottery.is_none() {
         return Ok(refused(

@@ -3,7 +3,7 @@ use runique::chrono::NaiveDateTime;
 use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, translation::Lang};
 
-use base_database::data_server::data_server;
+use base_database::data_server::{data_server, data_server_of};
 use base_discord::{
     member_widgets::{Field, Fields, Widget},
     server_content::{
@@ -66,14 +66,16 @@ pub(super) async fn of_member(
         return Ok(None);
     };
     let data_id = data_server(db, guild_id).await;
-    let data_id = data_id.as_str();
-    let staff = search!(staff_member::Entity => GuildId eq data_id, UserId eq user_id)
-        .into_select()
-        .into_partial_model::<Staff>();
+    let staff_data_id = data_server_of(db, guild_id, staff_member::Entity).await;
+    let level_data_id = data_server_of(db, guild_id, member_level::Entity).await;
+    let staff =
+        search!(staff_member::Entity => GuildId eq staff_data_id.as_str(), UserId eq user_id)
+            .into_select()
+            .into_partial_model::<Staff>();
     let profile = search!(member_profile::Entity => GuildId eq data_id, UserId eq user_id)
         .into_select()
         .into_partial_model::<Profile>();
-    let xp = search!(member_level::Entity => GuildId eq data_id, UserId eq user_id)
+    let xp = search!(member_level::Entity => GuildId eq level_data_id, UserId eq user_id)
         .into_select()
         .select_only()
         .column(member_level::Column::Xp)
@@ -89,7 +91,7 @@ pub(super) async fn of_member(
         }
         None => 0,
     };
-    let score = score_of(db, data_id, &staff.id).await?;
+    let score = score_of(db, &staff_data_id, &staff.id).await?;
     let (messages, voice_seconds) = profile.as_ref().map_or((0, 0), |profile| {
         (profile.message_count, profile.voice_time_seconds)
     });

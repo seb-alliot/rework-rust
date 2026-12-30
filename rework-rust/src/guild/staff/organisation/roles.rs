@@ -6,7 +6,7 @@ use crate::enter;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
 use entities_team::staff_role::{Entity, Model};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 /// A grade of the staff.
 #[derive(Serialize)]
@@ -71,7 +71,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let roles = search!(
         Entity =>

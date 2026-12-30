@@ -136,7 +136,7 @@ async fn bring_up_to_date(db: &ADb, guild_id: &str, data_id: &str) -> Result<(),
             .map(|(line, pole_id)| (line.as_str(), pole_id.as_str()))
             .collect();
         let written = |change: &&Change| written.contains(&(change.line, change.pole_id));
-        record(&transaction, guild_id, changes.iter().filter(written)).await?;
+        record(&transaction, data_id, changes.iter().filter(written)).await?;
     }
     transaction.commit().await
 }

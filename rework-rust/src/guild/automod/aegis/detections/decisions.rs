@@ -26,7 +26,11 @@ use entities_protection::{
     aegis_detection::{ActiveModel, Column, Entity, Model},
 };
 use entities_sanctions::sanction::{self, SanctionStatus, SanctionType};
-use guild_core::{access::InGuild, language, network::data_server};
+use guild_core::{
+    access::InGuild,
+    language,
+    network::{data_server, data_server_of},
+};
 use guild_moderation::{
     applied_sanctions::{Person, rank},
     bot_texts::said,
@@ -229,7 +233,7 @@ impl Deciding<'_> {
 
     /// Archives the warning, or lifts the silence; tells what was undone.
     async fn undo_sanction(&self, id: &str, reason: &str) -> Result<Option<String>, Failure> {
-        let data_id = self.data_id.as_str();
+        let data_id = data_server_of(self.db, self.guild_id, sanction::Entity).await;
         let Some(given) = search!(sanction::Entity => Id eq id, GuildId eq data_id)
             .first(self.db)
             .await?

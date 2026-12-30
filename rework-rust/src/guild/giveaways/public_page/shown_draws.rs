@@ -11,6 +11,7 @@ use base_discord_people::{
 use base_writing::format::iso_date;
 use entities_community_life::giveaway::Model;
 use entities_games::rpg_item as item;
+use guild_core::network::data_server_of;
 
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 128;
@@ -97,12 +98,13 @@ pub(super) struct PublicDraw<'a> {
 /// those the game ships with.
 async fn item_names(
     db: &ADb,
-    data_id: &str,
+    guild_id: &str,
     item_ids: HashSet<&str>,
 ) -> Result<HashMap<String, String>, DbErr> {
     if item_ids.is_empty() {
         return Ok(HashMap::new());
     }
+    let data_id = data_server_of(db, guild_id, item::Entity).await;
     let whose = Condition::any()
         .add(item::Column::GuildId.is_null())
         .add(item::Column::GuildId.eq(data_id));
@@ -125,12 +127,7 @@ pub(super) struct ShownDraws {
 }
 
 impl ShownDraws {
-    pub(super) async fn of(
-        db: &ADb,
-        guild_id: &str,
-        data_id: &str,
-        rows: Vec<Model>,
-    ) -> Result<Self, DbErr> {
+    pub(super) async fn of(db: &ADb, guild_id: &str, rows: Vec<Model>) -> Result<Self, DbErr> {
         let user_ids = once_each(rows.iter().flat_map(|draw| {
             let winners = announced(draw).iter().map(String::as_str);
             creator(draw).into_iter().chain(winners)
@@ -142,7 +139,7 @@ impl ShownDraws {
             .collect();
         let (known, items) = tokio::try_join!(
             known_members(db, guild_id, &user_ids, PICTURE),
-            item_names(db, data_id, item_ids),
+            item_names(db, guild_id, item_ids),
         )?;
         Ok(Self { rows, known, items })
     }

@@ -24,8 +24,11 @@ use super::{
 use crate::{records::journal, setup::settings::TicketSettings};
 use base_database::db::now;
 use base_discord::server_content::server;
-use entities_support::{ticket::Model, ticket_blacklist as kept_out};
-use guild_core::{network::data_server, provisioning::UnderWay};
+use entities_support::{
+    ticket::{self, Model},
+    ticket_blacklist as kept_out,
+};
+use guild_core::{network::data_server_of, provisioning::UnderWay};
 pub(super) use order::{Order, Workspace};
 
 /// Why no ticket was opened for the member.
@@ -88,7 +91,7 @@ async fn opened_for(
     let db = &engine.db;
     let lang = journal::spoken(engine, guild_id).await;
     let settings = settings_of(engine, guild_id, &lang, "y3_ticket_no_config").await?;
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, kept_out::Entity).await;
     if let Some(entry) = kept_out(db, &data_id, user.id).await? {
         return Ok(Err(NotOpened::KeptOut(entry.reason)));
     }
@@ -174,7 +177,7 @@ async fn open_as(
     let waits_for_room = own.is_none();
     let kind = own.or_else(|| PanelType::chosen(&settings, None, &lang));
     let missing = || NotDone::Failed("serveur sans type de ticket".to_string());
-    let data_id = data_server(&engine.db, guild_id).await;
+    let data_id = data_server_of(&engine.db, guild_id, ticket::Entity).await;
     let order = Order {
         guild_id,
         data_id: &data_id,

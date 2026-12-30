@@ -6,7 +6,7 @@ use base_discord_people::present_members::known_members;
 use base_writing::{format::grouped_number, html::escaped};
 use entities_measures::guild_daily_stat as day;
 use entities_progression::member_level as level;
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 
 const MOST_MEMBERS: u64 = 5;
 /// The lowest bar still shows.
@@ -97,7 +97,7 @@ pub(super) async fn messages(db: &ADb, shown: &Shown<'_>, days: u64) -> Result<S
 
 /// The members with the most experience.
 pub(super) async fn leaderboard(db: &ADb, shown: &Shown<'_>) -> Result<String, DbErr> {
-    let data_id = data_server(db, shown.guild_id).await;
+    let data_id = data_server_of(db, shown.guild_id, level::Entity).await;
     let first = search!(level::Entity => GuildId eq data_id, desc Xp)
         .into_select()
         .select_only()

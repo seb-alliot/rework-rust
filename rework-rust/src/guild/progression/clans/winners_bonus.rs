@@ -2,6 +2,7 @@
 use runique::prelude::*;
 
 use super::of_server;
+use base_database::data_server::data_server;
 use base_discord::server_content::server;
 use entities_servers::guild;
 
@@ -10,7 +11,6 @@ use entities_servers::guild;
 pub(crate) async fn with_clan_bonus(
     db: &ADb,
     guild_id: &str,
-    data_id: &str,
     user_id: &str,
     amount: i64,
 ) -> Result<i64, DbErr> {
@@ -27,7 +27,8 @@ pub(crate) async fn with_clan_bonus(
     let Some((true, rate, Some(winners))) = chosen else {
         return Ok(amount);
     };
-    let clans = of_server(db, data_id).await?;
+    let data_id = data_server(db, guild_id).await;
+    let clans = of_server(db, &data_id).await?;
     let winners: Vec<_> = clans
         .iter()
         .filter(|clan| winners.split(',').any(|id| id == clan.id))

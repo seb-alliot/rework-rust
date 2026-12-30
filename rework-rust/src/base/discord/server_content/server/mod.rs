@@ -142,6 +142,20 @@ pub async fn member(guild_id: &str, user_id: &str) -> Result<Arc<Option<Member>>
         .await
 }
 
+/// The member asked again now, and kept for who reads them next, like [`read_again`].
+pub async fn read_member_again(
+    guild_id: &str,
+    user_id: &str,
+) -> Result<Arc<Option<Member>>, DiscordError> {
+    MEMBERS
+        .get(
+            &format!("{guild_id}:{user_id}"),
+            true,
+            ask_member(guild_id, user_id),
+        )
+        .await
+}
+
 /// The member as they are now, for what can't rely on a kept answer.
 pub async fn ask_member(guild_id: &str, user_id: &str) -> Result<Option<Member>, DiscordError> {
     if !is_discord_id(guild_id) || !is_discord_id(user_id) {

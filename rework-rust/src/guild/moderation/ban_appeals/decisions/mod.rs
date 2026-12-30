@@ -21,7 +21,7 @@ use entities_sanctions::{
     ban_appeal_blacklist as blacklist,
     ban_appeal_sanction::{AppealItemOutcome, Model as Contested},
 };
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 use items::apply;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -71,7 +71,7 @@ pub struct Judgement<'a> {
 
 /// Closes the appeal. The caller has checked that who asks may.
 pub async fn decide(db: &ADb, guild_id: &str, judgement: Judgement<'_>) -> Result<Model, Failure> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let appeal = open_appeal(db, &data_id, judgement.appeal_id).await?;
     let rules = ServerRules::of(db, guild_id).await?;
     let items = items_of(db, &appeal.id).await?;

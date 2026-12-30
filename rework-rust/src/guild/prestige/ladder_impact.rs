@@ -11,7 +11,7 @@ use base_database::ranked_settings;
 use base_web::response::Failure;
 use base_writing::sent_values::is_truthy;
 use entities_progression::ranked_member::{Column, Entity};
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 use sea_query::{ExprTrait, Func};
 
 /// The name of a tier's place on the ladder, in the query that counts them.
@@ -60,7 +60,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Writing).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     // Read whatever the content type, as the bot does; nothing sent is `{}`.
     let sent: Value = if body.trim_ascii().is_empty() {
         Value::Null

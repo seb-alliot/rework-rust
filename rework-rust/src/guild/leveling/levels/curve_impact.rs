@@ -10,7 +10,7 @@ use base_database::level_settings;
 use base_web::response::Failure;
 use base_writing::sent_values::number_in;
 use entities_progression::{level_role_reward as reward, member_level};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 use guild_progression::levels::Curve;
 
 /// The levels the chart of the dashboard shows.
@@ -141,7 +141,7 @@ pub async fn read(
     let db = &engine.db;
     enter_to_read(db, &member, LEVELING).await?;
     let guild_id = member.guild_id.as_str();
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, member_level::Entity).await;
     let curve = Curve::normalised(
         sent_number(asked.base_xp),
         sent_number(asked.linear_xp),

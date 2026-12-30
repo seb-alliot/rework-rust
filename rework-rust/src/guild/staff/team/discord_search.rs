@@ -8,7 +8,7 @@ use base_discord_people::identities::avatar_of;
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use entities_team::staff_member;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 const USUAL_LIMIT: u64 = 12;
 const HIGHEST_LIMIT: f64 = 25.0;
@@ -109,7 +109,7 @@ pub async fn read(
         .map(|found| FoundMember::of(guild_id, found))
         .collect();
     if asked.staff_only == "true" && !members.is_empty() {
-        let data_id = data_server(db, guild_id).await;
+        let data_id = data_server_of(db, guild_id, staff_member::Entity).await;
         let ids: Vec<&str> = members.iter().map(|found| found.id.as_str()).collect();
         let staff: HashSet<String> = search!(staff_member::Entity =>
             GuildId eq data_id, UserId in (ids))

@@ -12,7 +12,7 @@ use base_web::{
 };
 use entities_progression::{level_config as config, member_level as level};
 use guild_core::{
-    network::data_server,
+    network::data_server_of,
     public_page::{ShownServer, USUAL_SERVER_NAME, admit, admit_a_page, known_id, shown_server},
 };
 use guild_progression::levels::Curve;
@@ -119,7 +119,7 @@ pub async fn read(
         return Ok(Json(closed).into_response());
     };
 
-    let data_id = data_server(db, &guild_id).await;
+    let data_id = data_server_of(db, &guild_id, level::Entity).await;
     let members = search!(level::Entity => GuildId eq data_id, desc Xp)
         .into_select()
         .select_only()

@@ -27,7 +27,7 @@ use entities_sanctions::sanction;
 use guild_core::{
     access::{InGuild, Own},
     journal, language,
-    network::data_server,
+    network::{data_server, data_server_of},
 };
 use guild_moderation::{
     applied_sanctions::{
@@ -234,7 +234,7 @@ async fn try_punish(
     }
 
     let author_id = judged.author_id.as_str();
-    if was_just_sanctioned(db, judged).await? {
+    if was_just_sanctioned(db, guild_id, judged).await? {
         return Ok(None);
     }
     let (account, author) = tokio::try_join!(
@@ -259,11 +259,16 @@ async fn try_punish(
 }
 
 /// Whether the bot sanctioned the author a moment ago.
-async fn was_just_sanctioned(db: &ADb, judged: &review::Model) -> Result<bool, Failure> {
+async fn was_just_sanctioned(
+    db: &ADb,
+    guild_id: &str,
+    judged: &review::Model,
+) -> Result<bool, Failure> {
+    let data_id = data_server_of(db, guild_id, sanction::Entity).await;
     let bot_id = server::bot_id().await?;
     let since = now() - BETWEEN_SANCTIONS;
     let given = search!(sanction::Entity =>
-        GuildId eq judged.guild_id.as_str(), TargetUserId eq judged.author_id.as_str(),
+        GuildId eq data_id, TargetUserId eq judged.author_id.as_str(),
         ModeratorUserId eq bot_id, CreatedAt gte since)
     .count(db)
     .await?;

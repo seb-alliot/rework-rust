@@ -12,7 +12,7 @@ use entities_games::{
     rpg_tower_config as tower, rpg_tower_profile as climber, rpg_tower_reward as reward,
     rpg_tower_run as run,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 /// `POST /economy/tower/reset`: `{ everything }`. The climbs and what the
 /// players earned in the tower go; with `everything`, its settings, its floors
@@ -25,7 +25,7 @@ pub async fn reset(
     let db = &engine.db;
     enter(db, &member).await?;
     let is_whole = body.get("everything") == Some(&Value::Bool(true));
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, run::Entity).await;
     let data_id = data_id.as_str();
 
     let transaction = db.begin().await?;
@@ -109,7 +109,7 @@ pub async fn new_season(
     let db = &engine.db;
     enter(db, &member).await?;
     let with_milestones = body.get("resetMilestones") != Some(&Value::Bool(false));
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, run::Entity).await;
 
     let transaction = db.begin().await?;
     let row = tower::ActiveModel {

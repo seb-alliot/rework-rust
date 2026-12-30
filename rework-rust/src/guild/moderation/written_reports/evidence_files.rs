@@ -25,7 +25,7 @@ use guild_core::{
     access::{InGuild, Own},
     features::sections::Sections,
     hold_server,
-    network::data_server,
+    network::data_server_of,
 };
 
 pub(super) const SANCTIONS: &str = "sanctions";
@@ -48,7 +48,7 @@ fn not_found() -> Failure {
 
 /// Whether the server holds the file. Its bytes stay in the database.
 async fn is_held(db: &ADb, guild_id: &str, file_id: &str) -> Result<bool, DbErr> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let held: Option<String> = search!(Entity => Id eq file_id, GuildId eq data_id)
         .into_select()
         .select_only()
@@ -139,7 +139,7 @@ pub async fn add(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     moderating(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, why);
     let said = |name: &str| sent_values::text(body.get(name));
@@ -223,7 +223,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     moderating(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let removed = Entity::delete_many()
         .filter(Column::Id.eq(file_id))
         .filter(Column::GuildId.eq(data_id))

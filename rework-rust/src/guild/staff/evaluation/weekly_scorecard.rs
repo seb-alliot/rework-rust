@@ -16,7 +16,7 @@ use entities_team::{
     staff_activity as activity, staff_meeting as meeting, staff_meeting_presence as presence,
     staff_meeting_presence::PresenceStatus, staff_member,
 };
-use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server_of};
 
 /// What a full week looks like: each one is worth 100.
 const MESSAGES_EXPECTED: f64 = 300.0;
@@ -116,9 +116,9 @@ pub async fn read(
         return Err(section_closed());
     }
 
-    let data_id = data_server(db, &member.guild_id).await;
+    let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let line = search!(staff_member::Entity =>
-        GuildId eq data_id.as_str(), UserId eq user_id.as_str(), asc CreatedAt)
+        GuildId eq staff_data_id.as_str(), UserId eq user_id.as_str(), asc CreatedAt)
     .into_select()
     .select_only()
     .column(staff_member::Column::Id)
@@ -133,8 +133,12 @@ pub async fn read(
     let today = now();
     let a_week_ago = today - TimeDelta::days(7);
     let two_weeks_ago = today - TimeDelta::days(14);
+    let sanction_data_id = data_server_of(db, &member.guild_id, sanction::Entity).await;
+    let ticket_data_id = data_server_of(db, &member.guild_id, ticket::Entity).await;
     let who = Who {
-        data_id: &data_id,
+        staff_data_id: &staff_data_id,
+        sanction_data_id: &sanction_data_id,
+        ticket_data_id: &ticket_data_id,
         line: &line,
         account: &user_id,
     };
@@ -177,9 +181,11 @@ pub async fn read(
 }
 
 /// The member whose week is counted: their line in the staff and their Discord
-/// account.
+/// account, with the servers their activity, their sanctions and their tickets are under.
 struct Who<'a> {
-    data_id: &'a str,
+    staff_data_id: &'a str,
+    sanction_data_id: &'a str,
+    ticket_data_id: &'a str,
     line: &'a str,
     account: &'a str,
 }
@@ -226,16 +232,17 @@ async fn both_weeks(
             sum(VoiceMinutes, ActivityDate.lt(a_week_ago)),
             "voice_before",
         )
-        .filter(activity::Column::GuildId.eq(who.data_id))
+        .filter(activity::Column::GuildId.eq(who.staff_data_id))
         .filter(activity::Column::StaffUserId.eq(who.line))
         .filter(ActivityDate.gte(two_weeks_ago))
         .into_tuple::<(Option<i64>, Option<i64>, Option<i64>, Option<i64>)>()
         .one(db);
     let sanctions = search!(sanction::Entity =>
-        GuildId eq who.data_id, ModeratorUserId eq who.account)
+        GuildId eq who.sanction_data_id, ModeratorUserId eq who.account)
     .into_select();
     let tickets =
-        search!(ticket::Entity => GuildId eq who.data_id, ClosedById eq who.account).into_select();
+        search!(ticket::Entity => GuildId eq who.ticket_data_id, ClosedById eq who.account)
+            .into_select();
     let attended = presence::Entity::find()
         .select_only()
         .column(presence::Column::MeetingId)

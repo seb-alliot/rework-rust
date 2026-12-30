@@ -17,7 +17,7 @@ use base_web::response::Failure;
 use base_writing::sent_values::is_truthy;
 use entities_questionnaires::custom_form as form;
 use entities_sanctions::ban_appeal_config::{ActiveModel, Column, Entity};
-use guild_core::{access::InGuild, language, modules::switch, network::data_server};
+use guild_core::{access::InGuild, language, modules::switch, network::data_server_of};
 
 fn refused(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, &t(why))
@@ -31,7 +31,7 @@ pub async fn save(
     sent: &Value,
 ) -> Result<ShownSettings, Failure> {
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, form::Entity).await;
     let mut changes = AppealSettings::read(sent)?;
     check_forms(db, &data_id, &changes).await?;
     let needs_form = sent.get("createDefaultForm").is_some_and(is_truthy);

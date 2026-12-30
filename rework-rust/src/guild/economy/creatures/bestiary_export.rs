@@ -13,8 +13,8 @@ use crate::{
 };
 use base_web::response::Failure;
 use base_writing::format::iso_date;
-use entities_games::rpg_monster::Model;
-use guild_core::{access::InGuild, network::data_server};
+use entities_games::rpg_monster::{Entity, Model};
+use guild_core::{access::InGuild, network::data_server_of};
 
 const FORMAT: &str = "kotbo-bestiary";
 const VERSION: u8 = 1;
@@ -92,7 +92,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let bestiary: Bestiary = Bestiary::of_server(db, &data_id).await?;
     let monsters = bestiary.shown().map(exported).collect();

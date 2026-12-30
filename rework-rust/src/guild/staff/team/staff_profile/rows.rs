@@ -12,7 +12,7 @@ use entities_team::{
 };
 use guild_core::{
     journal::{self, Written},
-    network::data_server,
+    network::{data_server, data_server_of},
     staff_rows::staff_by_id,
 };
 use guild_staff_file::line_named;
@@ -58,7 +58,9 @@ impl Rows {
     ) -> Result<Option<Self>, DbErr> {
         let data_id = data_server(db, guild_id).await;
         let data_id = data_id.as_str();
-        let Some(line) = line_named(db, data_id, named).await? else {
+        let staff_data_id = data_server_of(db, guild_id, staff_member::Entity).await;
+        let staff_data_id = staff_data_id.as_str();
+        let Some(line) = line_named(db, staff_data_id, named).await? else {
             return Ok(None);
         };
         let line = line.as_str();
@@ -72,13 +74,13 @@ impl Rows {
         let of_the_staff = async {
             tokio::try_join!(
                 search!(warning::Entity =>
-                    GuildId eq data_id, StaffUserId eq line, desc CreatedAt)
+                    GuildId eq staff_data_id, StaffUserId eq line, desc CreatedAt)
                 .all(db),
                 search!(blacklist::Entity =>
                     GuildId eq data_id, StaffUserId eq line, desc CreatedAt)
                 .all(db),
                 search!(activity::Entity =>
-                    GuildId eq data_id, StaffUserId eq line, desc ActivityDate)
+                    GuildId eq staff_data_id, StaffUserId eq line, desc ActivityDate)
                 .limit(DAYS_SHOWN)
                 .all(db),
                 // The periods stay with their own server, even inside a network.

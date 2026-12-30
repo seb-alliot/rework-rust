@@ -3,7 +3,7 @@ use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
 
 use super::{MODULES, Module, find, requirements};
-use crate::network::data_server;
+use crate::network::data_server_of;
 use base_database::db::read_column;
 use entities_progression::{level_config, ranked_config};
 use entities_sanctions::ban_appeal_config;
@@ -74,7 +74,7 @@ pub async fn declared(
                 .await
         }),
         read_if(misses("prestige"), async {
-            let data_id = data_server(db, id).await;
+            let data_id = data_server_of(db, id, ranked_config::Entity).await;
             let owner = (ranked_config::Column::GuildId, data_id.as_str());
             read_column::<ranked_config::Entity, bool>(db, ranked_config::Column::Enabled, owner)
                 .await

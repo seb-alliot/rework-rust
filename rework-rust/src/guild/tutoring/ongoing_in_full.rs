@@ -59,7 +59,8 @@ pub async fn read_own(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::ReadingOwn).await?;
     let nothing = || Json(json!({ "progress": null })).into_response();
-    let Some((staff_id, _)) = staff_line(db, &data_id, &member.session.user_id).await? else {
+    let line = staff_line(db, &member.guild_id, &member.session.user_id).await?;
+    let Some((staff_id, _)) = line else {
         return Ok(nothing());
     };
     let tutoring = search!(
@@ -100,7 +101,8 @@ pub async fn read_tutored(
         Status eq TestingPeriodStatus::Ongoing
     );
     if !member.access.can_manage_settings() {
-        let Some((staff_id, _)) = staff_line(db, &data_id, &member.session.user_id).await? else {
+        let line = staff_line(db, &member.guild_id, &member.session.user_id).await?;
+        let Some((staff_id, _)) = line else {
             return Ok(Json(json!({ "apprentices": [] })).into_response());
         };
         tutorings = tutorings.filter(period::Column::MentorId.eq(staff_id));
@@ -119,7 +121,7 @@ pub async fn read_tutored(
 }
 
 /// What the tutorings are shown with. A tutoring stays with its own server; the
-/// staff, the objectives, the voice time and the absences are those of `data_id`,
+/// objectives, the voice time and the absences are those of `data_id`,
 /// the server whose data a network shares.
 #[derive(Default)]
 struct Rows {

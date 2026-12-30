@@ -98,12 +98,11 @@ pub async fn change_sent(
     save_settings(engine, guild_id, changes).await
 }
 
-/// The section's own rules can't open this to a role. Gives the server whose data this
-/// one uses.
-pub(super) async fn enter_to_change(db: &ADb, member: &InGuild) -> Result<String, Failure> {
-    let data_id = enter(db, member).await?;
+/// The section's own rules can't open this to a role.
+pub(super) async fn enter_to_change(db: &ADb, member: &InGuild) -> Result<(), Failure> {
+    enter(db, member).await?;
     if member.access.can_manage_settings() {
-        return Ok(data_id);
+        return Ok(());
     }
     let why = t("api.ticket_settings_admins_only");
     Err(Failure::refused(StatusCode::FORBIDDEN, &why))

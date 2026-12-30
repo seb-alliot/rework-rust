@@ -144,7 +144,7 @@ pub async fn read_reviews(
         concerned.push(&review.user_id);
         concerned.extend(review.staff_id.as_deref());
     }
-    let people = people(db, &reader.data_id, &once_each(concerned)).await?;
+    let people = people(db, &reader.guild_id, &once_each(concerned)).await?;
     let reviews = reviews
         .iter()
         .map(|review| reader.shown_with_staff(review, &people))

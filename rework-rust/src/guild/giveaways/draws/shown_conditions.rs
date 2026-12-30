@@ -44,7 +44,18 @@ pub(super) fn listed(conditions: &[EntryCondition], lang: Lang) -> String {
     if conditions.is_empty() {
         return String::new();
     }
-    let mut lines = vec![format!("**{}**", lang.get("bot.gvw_cond_title"))];
+    let title = format!("**{}**", lang.get("bot.gvw_cond_title"));
+    under(title, conditions, lang)
+}
+
+/// The same for those a member doesn't meet, told to them.
+pub(super) fn lacking(conditions: &[EntryCondition], lang: Lang) -> String {
+    let title = lang.get("bot.gvw_cond_header").into_owned();
+    under(title, conditions, lang)
+}
+
+fn under(title: String, conditions: &[EntryCondition], lang: Lang) -> String {
+    let mut lines = vec![title];
     let mut groups: Vec<&str> = Vec::new();
     for condition in conditions {
         match condition.group {

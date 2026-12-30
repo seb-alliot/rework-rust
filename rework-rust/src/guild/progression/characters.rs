@@ -6,7 +6,7 @@ use sea_query::{ExprTrait, OnConflict};
 
 use crate::{as_column, game_rules, worth::Belongings};
 use base_database::{
-    data_server::data_server,
+    data_server::data_server_of,
     db::{now, read_column},
 };
 use entities_games::{
@@ -207,7 +207,7 @@ pub(crate) struct TeamsInForce {
 
 impl TeamsInForce {
     pub async fn read(db: &ADb, guild_id: &str) -> Result<Self, DbErr> {
-        let data_id = data_server(db, guild_id).await;
+        let data_id = data_server_of(db, guild_id, economy_config::Entity).await;
         let owner = (economy_config::Column::GuildId, data_id.as_str());
         let mode = read_column::<economy_config::Entity, String>(
             db,

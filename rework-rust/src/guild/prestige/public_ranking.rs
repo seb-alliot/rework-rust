@@ -9,8 +9,9 @@ use super::{
 use base_database::ranked_settings;
 use base_discord_people::identities;
 use base_web::{request::GuildInPath, response::Failure};
+use entities_progression::ranked_config;
 use guild_core::{
-    network::data_server,
+    network::data_server_of,
     public_page::{ShownServer, USUAL_SERVER_NAME, known_id, shown_server},
 };
 
@@ -40,7 +41,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let guild_id = known_id(guild_id)?;
     let db = &engine.db;
-    let data_id = data_server(db, &guild_id).await;
+    let data_id = data_server_of(db, &guild_id, ranked_config::Entity).await;
     let settings = ranked_settings::settings(db, &data_id).await?;
     if !settings.is_some_and(|settings| settings.enabled) {
         let closed = ClosedRanking {

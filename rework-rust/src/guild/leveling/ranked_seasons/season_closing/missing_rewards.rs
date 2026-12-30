@@ -17,7 +17,7 @@ use base_web::response::Failure;
 use entities_progression::{leveling_season as season, leveling_season::SeasonStatus};
 use guild_core::{
     access::Own,
-    network::data_server,
+    network::data_server_of,
     provisioning::{UnderWay, to_the_end},
 };
 
@@ -44,7 +44,7 @@ async fn give_missing(
     let busy = || Failure::named(StatusCode::CONFLICT, "sea_rewards_busy", &[]);
     // Held to the end: a second request would read what the first one hasn't written yet.
     let _under_way = UnderWay::start(&format!("season-rewards:{season_id}")).ok_or_else(busy)?;
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, season::Entity).await;
     let season = search!(season::Entity => Id eq season_id, GuildId eq data_id.as_str(),
         Status eq SeasonStatus::Ended)
     .first(db)

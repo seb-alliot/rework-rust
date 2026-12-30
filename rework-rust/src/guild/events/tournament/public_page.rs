@@ -11,7 +11,7 @@ use base_web::{
 };
 use base_writing::format::{is_discord_id, is_public_id};
 use entities_community_life::event::{self, EventType};
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 
 /// A visitor reads a board 60 times a minute at most.
 static READS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(60, 60));
@@ -50,7 +50,7 @@ pub async fn read(
 
     // The server's filter keeps a tournament from being read from another
     // server's address; a draft stays private until the staff publishes it.
-    let data_id = data_server(db, &guild_id).await;
+    let data_id = data_server_of(db, &guild_id, event::Entity).await;
     let event = search!(event::Entity =>
         Id eq event_id, GuildId eq data_id, Kind eq EventType::Tournament)
     .first(db)

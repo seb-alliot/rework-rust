@@ -85,7 +85,7 @@ pub async fn answer(engine: AEngine, interaction: Interaction) {
         Some(InteractionData::ApplicationCommand(asked)) => Some(asked.name.as_str()),
         _ => None,
     };
-    if !owner::is_ours(&engine, command, module.key).await {
+    if !owner::is_ours(&engine, command, module.shared_as()).await {
         return;
     }
     let id = interaction.id.to_string();

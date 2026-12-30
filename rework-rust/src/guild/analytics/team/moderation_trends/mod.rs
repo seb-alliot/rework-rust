@@ -16,7 +16,8 @@ use crate::{
     share, to_keep,
 };
 use base_web::response::Failure;
-use guild_core::{access::InGuild, network::data_server};
+use entities_sanctions::sanction;
+use guild_core::{access::InGuild, network::data_server_of};
 use rows::{Report, read_rows};
 use tally::{Moderator, Offender, Tally};
 
@@ -38,7 +39,7 @@ pub async fn read(
     let (start, end) = range.keys();
     let cache_key = format!("guild:{guild_id}:analytics:insights:moderation:{start}:{end}");
     kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
-        let data_id = data_server(db, guild_id).await;
+        let data_id = data_server_of(db, guild_id, sanction::Entity).await;
         let (sanctions, by_moderator, by_member, reports) = read_rows(db, &data_id, &range).await?;
 
         let days: Vec<String> = each_day(range.start, range.end)

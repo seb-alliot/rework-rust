@@ -11,7 +11,7 @@ use discord_shared::{
     servers,
 };
 use entities_games::{economy_config as config, rpg_profile as player};
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 use guild_progression::coins;
 
 const ECONOMY: &str = "economy";
@@ -37,7 +37,7 @@ pub struct Transfer<'a> {
 impl Economy {
     pub async fn of(engine: &AEngine, guild_id: &str) -> Result<Self, DbErr> {
         let db = &engine.db;
-        let data_id = data_server(db, guild_id).await;
+        let data_id = data_server_of(db, guild_id, config::Entity).await;
         let (is_running, saved) = tokio::try_join!(
             servers::runs(engine, guild_id, ECONOMY),
             search!(config::Entity => GuildId eq data_id.as_str()).first(db),

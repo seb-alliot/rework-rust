@@ -7,7 +7,7 @@ use super::{
     accounts_of, announced, settings_of,
 };
 use base_bot::told::live_updates::{self, tell_pages};
-use base_database::db::now;
+use base_database::{data_server::data_server, db::now};
 use base_discord::{
     rights::permissions::ADMINISTRATOR,
     server_content::server::{self, User},
@@ -39,7 +39,8 @@ pub(crate) async fn copy_to_all(
         if !settings_of(db, guild_id).await?.copies(&given.kind) {
             return Ok(Vec::new());
         }
-        let mut accounts = accounts_of(db, data_id, &given.target_user_id).await?;
+        let links_data_id = data_server(db, guild_id).await;
+        let mut accounts = accounts_of(db, &links_data_id, &given.target_user_id).await?;
         accounts.retain(|id| *id != given.target_user_id);
         Ok::<_, DbErr>(accounts)
     };
@@ -80,7 +81,7 @@ pub(crate) async fn copy_to_all(
         }
     }
     tell_pages(guild_id, live_updates::SANCTIONS);
-    tell_of_copies(db, guild_id, data_id, given, &names).await;
+    tell_of_copies(db, guild_id, given, &names).await;
     announced::publish(db, guild_id, given, &touched, &left, announced::Why::Copied).await;
 }
 

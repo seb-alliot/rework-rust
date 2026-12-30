@@ -109,7 +109,7 @@ pub async fn read(
     }
     let data_id = data_server(db, &guild_id).await;
     let rows = listed(db, &data_id).await?;
-    let shown = ShownDraws::of(db, &guild_id, &data_id, rows).await?;
+    let shown = ShownDraws::of(db, &guild_id, rows).await?;
     let payload = DrawsAnswer {
         enabled: true,
         server,
@@ -165,7 +165,7 @@ pub async fn read_one(
         .await?
         .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.public_giveaway_not_found"))?;
     let channel_name = channel_name(&guild_id, &row.channel_id).await;
-    let shown = ShownDraws::of(db, &guild_id, &data_id, vec![row]).await?;
+    let shown = ShownDraws::of(db, &guild_id, vec![row]).await?;
     let giveaway = shown
         .draws(&guild_id)
         .next()

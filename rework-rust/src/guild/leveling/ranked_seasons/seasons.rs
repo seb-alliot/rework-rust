@@ -13,7 +13,7 @@ use entities_progression::{leveling_season as season, leveling_season::SeasonSta
 use guild_core::{
     access::Own,
     features::sections::{self, Sections},
-    network::data_server,
+    network::data_server_of,
 };
 
 /// The module, and its section.
@@ -41,7 +41,7 @@ pub async fn remove(
     if !member.access.can_manage_settings() && !rights.can_delete {
         return Err(sections::admins_only());
     }
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, season::Entity).await;
     let removed = season::Entity::delete_many()
         .filter(season::Column::Id.eq(season_id))
         .filter(season::Column::GuildId.eq(data_id))

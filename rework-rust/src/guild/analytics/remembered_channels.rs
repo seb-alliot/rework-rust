@@ -7,7 +7,7 @@ use runique::prelude::*;
 use base_discord::server_content::server::Server;
 use entities_measures::guild_channel_record as record;
 use entities_support::transcript;
-use guild_core::network::data_server;
+use guild_core::network::{data_server, data_server_of};
 
 /// The transcripts written in a channel itself.
 pub(crate) const OF_CHANNELS: [&str; 2] = ["ticket", "messages"];
@@ -32,10 +32,9 @@ pub(crate) async fn remembered(
         return Ok(HashMap::new());
     }
     let data_id = data_server(db, guild_id).await;
-    let records =
-        search!(record::Entity => GuildId eq data_id.as_str(), ChannelId in (channel_ids.clone()))
-            .all(db)
-            .await?;
+    let records = search!(record::Entity => GuildId eq data_id, ChannelId in (channel_ids.clone()))
+        .all(db)
+        .await?;
     let mut known: HashMap<String, Remembered> = records
         .into_iter()
         .map(|record| {
@@ -57,6 +56,7 @@ pub(crate) async fn remembered(
     if unknown.is_empty() {
         return Ok(known);
     }
+    let transcript_data_id = data_server_of(db, guild_id, transcript::Entity).await;
     // The oldest first: the last name a channel had replaces the others.
     let named: Vec<(String, String)> = transcript::Entity::find()
         .select_only()
@@ -64,7 +64,7 @@ pub(crate) async fn remembered(
             transcript::Column::ChannelId,
             transcript::Column::ChannelName,
         ])
-        .filter(transcript::Column::GuildId.eq(data_id))
+        .filter(transcript::Column::GuildId.eq(transcript_data_id))
         .filter(transcript::Column::ChannelId.is_in(unknown))
         .filter(transcript::Column::Kind.is_in(OF_CHANNELS))
         .group_by(transcript::Column::ChannelId)

@@ -21,7 +21,7 @@ use entities_progression::{
     ranked_config,
     ranked_member::{Column, Entity},
 };
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 const MEMBERS_SHOWN: u64 = 25;
 const STREAKS_SHOWN: u64 = 10;
@@ -198,7 +198,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     enter(db, &member, Doing::Reading).await?;
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let data_id = data_id.as_str();
 
     let (settings, tier_roles, figures, best, streaks, events) = tokio::try_join!(

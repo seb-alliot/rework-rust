@@ -17,7 +17,10 @@ use entities_team::{
     staff_absence as absence, staff_absence::AbsenceStatus, staff_member as staff,
 };
 use guild_core::{
-    access::Own, features::sections::Sections, network::data_server, staff_rows::Absence,
+    access::Own,
+    features::sections::Sections,
+    network::{data_server, data_server_of},
+    staff_rows::Absence,
 };
 use guild_staff_file::stopped;
 
@@ -93,9 +96,10 @@ pub async fn add(
     let sent = Sent::read(&body, my_id, member.access.can_manage_settings())?;
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;
+    let staff_data_id = data_server_of(db, guild_id, staff::Entity).await;
     let (away, superior) = tokio::try_join!(
-        line_of(db, &data_id, sent.user_id),
-        line_of(db, &data_id, sent.superior_id)
+        line_of(db, &staff_data_id, sent.user_id),
+        line_of(db, &staff_data_id, sent.superior_id)
     )?;
     let Some(away) = away else {
         return Err(refused(
@@ -103,7 +107,7 @@ pub async fn add(
             "api.absence_staff_not_found",
         ));
     };
-    let offered = superiors::candidates(db, guild_id, &data_id, &away.user_id).await?;
+    let offered = superiors::candidates(db, guild_id, &away.user_id).await?;
     if !offered.iter().any(|one| one.user_id == sent.superior_id) {
         return Err(stopped("bot.y6_staff_absence_bad_recipient"));
     }

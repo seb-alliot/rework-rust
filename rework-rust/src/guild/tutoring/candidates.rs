@@ -11,7 +11,9 @@ use entities_team::{
     staff_hierarchy as pole, staff_member, staff_role as grade, testing_period as period,
     testing_period::TestingPeriodStatus,
 };
-use guild_core::{access::InGuild, notifications::feature_settings::is_listed};
+use guild_core::{
+    access::InGuild, network::data_server_of, notifications::feature_settings::is_listed,
+};
 
 #[derive(DerivePartialModel)]
 #[sea_orm(entity = "staff_member::Entity")]
@@ -70,13 +72,14 @@ pub async fn read(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = enter(db, &member, Doing::Reading).await?;
-    let data_id = data_id.as_str();
+    enter(db, &member, Doing::Reading).await?;
     let guild_id = member.guild_id.as_str();
+    let data_id = data_server_of(db, guild_id, staff_member::Entity).await;
+    let data_id = data_id.as_str();
     let is_tutor = if member.access.can_manage_settings() {
         false
     } else {
-        let line = staff_line(db, data_id, &member.session.user_id).await?;
+        let line = staff_line(db, guild_id, &member.session.user_id).await?;
         line.is_some_and(|(_, is_tutor)| is_tutor)
     };
     if !is_in_charge(&member, is_tutor) {
@@ -85,7 +88,7 @@ pub async fn read(
     }
 
     // The sections are the server's own, and so are its tutorings; the staff
-    // is shared inside a network. `enter` added the sections the server missed.
+    // may be shared inside a network. `enter` added the sections the server missed.
     let (staff, in_tutoring, poles, grades, sections) = tokio::try_join!(
         search!(staff_member::Entity => GuildId eq data_id, asc Username)
             .into_select()

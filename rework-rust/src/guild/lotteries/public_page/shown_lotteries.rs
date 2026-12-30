@@ -18,7 +18,7 @@ use base_writing::format::iso_date;
 use entities_games::{
     economy_config, lottery, lottery_entry as entry, lottery_winner as winner, rpg_item as item,
 };
-use guild_core::features;
+use guild_core::{features, network::data_server_of};
 
 const AVATAR_SIZE: u16 = 128;
 
@@ -196,7 +196,6 @@ impl ShownLotteries {
     pub(super) async fn of(
         db: &ADb,
         guild_id: &str,
-        data_id: &str,
         mut rows: Vec<lottery::Model>,
     ) -> Result<Self, Failure> {
         rows.retain(|row| row.status == "OPEN" || row.status == "DRAWN");
@@ -212,7 +211,8 @@ impl ShownLotteries {
             .all(db);
         let lottery_ids: Vec<&str> = ids().collect();
         let winners = search!(winner::Entity => LotteryId in (lottery_ids), asc Rank).all(db);
-        let currency = economy_config::Entity::find_by_id(data_id.to_string())
+        let data_id = data_server_of(db, guild_id, economy_config::Entity).await;
+        let currency = economy_config::Entity::find_by_id(data_id.as_str())
             .select_only()
             .columns([
                 economy_config::Column::CurrencyName,
@@ -226,7 +226,7 @@ impl ShownLotteries {
         let winner_ids: HashSet<&str> = winners.iter().map(|one| one.user_id.as_str()).collect();
         let winner_ids: Vec<&str> = winner_ids.into_iter().collect();
         let (items, roles, known) = tokio::join!(
-            named_items(db, data_id, item_ids),
+            named_items(db, &data_id, item_ids),
             named_roles(guild_id, role_ids),
             identities::of_members(db, guild_id, &winner_ids, AVATAR_SIZE),
         );

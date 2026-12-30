@@ -10,7 +10,11 @@ use crate::{enter, record_write, refused};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{date, is_truthy, text};
 use entities_team::{staff_member, staff_poll as poll, staff_poll_option as option};
-use guild_core::{access::InGuild, language, network::data_server};
+use guild_core::{
+    access::InGuild,
+    language,
+    network::{data_server, data_server_of},
+};
 use member_notifications::{
     kinds::{POLL_CREATED, Severity},
     sending::{Notice, Ways, send_to_each},
@@ -48,8 +52,8 @@ pub async fn open(
         }
         None => None,
     };
-    let data_id = data_server(db, &member.guild_id).await;
-    let author = staff_line(db, &data_id, &member.session.user_id).await?;
+    let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
+    let author = staff_line(db, &staff_data_id, &member.session.user_id).await?;
     let Some(author) = author else {
         let why = "api.staff_poll_author_not_staff";
         return Err(refused(StatusCode::FORBIDDEN, why));
@@ -57,7 +61,7 @@ pub async fn open(
 
     let transaction = db.begin().await?;
     let poll = poll::ActiveModel {
-        guild_id: Set(data_id.clone()),
+        guild_id: Set(data_server(db, &member.guild_id).await),
         author_user_id: Set(author),
         title: Set(title.to_string()),
         description: Set(Some(text(sent.get("description")).to_string())),
@@ -92,7 +96,8 @@ pub async fn open(
 
 async fn tell_staff(engine: &AEngine, guild_id: &str, poll: &poll::Model) -> Result<(), DbErr> {
     let db = &engine.db;
-    let staff: Vec<String> = search!(staff_member::Entity => GuildId eq poll.guild_id.as_str())
+    let staff_data_id = data_server_of(db, guild_id, staff_member::Entity).await;
+    let staff: Vec<String> = search!(staff_member::Entity => GuildId eq staff_data_id)
         .into_select()
         .select_only()
         .column(staff_member::Column::UserId)

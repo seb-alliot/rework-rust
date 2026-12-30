@@ -14,7 +14,10 @@ use crate::{
     records::journal::{self, Event},
     setup::settings::TicketSettings,
 };
-use base_database::db::now;
+use base_database::{
+    data_server::{data_server, data_server_of},
+    db::now,
+};
 use base_discord::server_content::server::{self, Member};
 use base_security::crypto::random_bytes;
 use entities_support::ticket::{ActiveModel, Model, TicketStatus};
@@ -89,9 +92,11 @@ async fn is_under_holder(db: &ADb, ticket: &Model, user_id: &str) -> Result<bool
 // Bot: ticketActionsService.ts, `staffLevel`.
 async fn levels(
     db: &ADb,
-    data_id: &str,
+    guild_id: &str,
     user_ids: [&str; 2],
 ) -> Result<HashMap<String, i32>, DbErr> {
+    let data_id = data_server_of(db, guild_id, staff::Entity).await;
+    let data_id = data_id.as_str();
     let held: Vec<(String, String)> = staff::Entity::find()
         .select_only()
         .columns([staff::Column::UserId, staff::Column::Grade])
@@ -220,6 +225,7 @@ async fn least_busy(
 /// of, which covers this moment.
 // Bot: absenceStatus.ts, `absentUserIds`.
 async fn absent(db: &ADb, guild_id: &str, user_ids: &[&str]) -> Result<HashSet<String>, DbErr> {
+    let data_id = data_server(db, guild_id).await;
     let now = now();
     let still_runs = Condition::any()
         .add(absence::Column::IsIndefinite.eq(true))
@@ -227,7 +233,7 @@ async fn absent(db: &ADb, guild_id: &str, user_ids: &[&str]) -> Result<HashSet<S
     let absences = absence::Entity::find()
         .select_only()
         .column(absence::Column::StaffUserId)
-        .filter(absence::Column::GuildId.eq(guild_id))
+        .filter(absence::Column::GuildId.eq(data_id))
         .filter(absence::Column::IsVoid.eq(false))
         .filter(
             absence::Column::Status.is_in([AbsenceStatus::Approved, AbsenceStatus::Acknowledged]),

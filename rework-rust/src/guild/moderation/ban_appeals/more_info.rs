@@ -20,7 +20,7 @@ use base_database::db::now;
 use base_web::response::Failure;
 use base_writing::{format::iso_date, sent_values::cut_text};
 use entities_sanctions::ban_appeal::{ActiveModel, BanAppealStatus, Entity, Model};
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 
 const LONGEST_QUESTION: usize = 1000;
 const LONGEST_ANSWER: usize = 2000;
@@ -33,7 +33,7 @@ pub async fn ask(
     question: &str,
     by: &Person,
 ) -> Result<Model, Failure> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     open_appeal(db, &data_id, appeal_id).await?;
     let question = cut_text(question.trim(), LONGEST_QUESTION);
     let message = json!({
@@ -76,7 +76,7 @@ pub async fn ask(
 /// Gives the staff the answer of the member, which isn't empty.
 pub async fn answer(db: &ADb, guild_id: &str, user_id: &str, answer: &str) -> Result<(), Failure> {
     let nothing_asked = || Failure::refused(StatusCode::NOT_FOUND, &t("api.appeal_nothing_asked"));
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let waiting = search!(Entity =>
         GuildId eq data_id, UserId eq user_id, Status eq BanAppealStatus::NeedsInfo,
         desc CreatedAt)

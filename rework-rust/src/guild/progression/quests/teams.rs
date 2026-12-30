@@ -11,7 +11,7 @@ use crate::{
         of_server,
     },
 };
-use base_database::data_server::data_server;
+use base_database::data_server::{data_server, data_server_of};
 use base_discord::server_content::server;
 use entities_games::{rpg_guild, rpg_profile as player};
 
@@ -33,8 +33,8 @@ pub async fn of_member(
     user_id: &str,
     mode: &str,
 ) -> Result<Option<Team>, DbErr> {
-    let data_id = data_server(db, guild_id).await;
     if mode == GUILDS {
+        let data_id = data_server_of(db, guild_id, player::Entity).await;
         let Some(id) = guild_of(db, &data_id, user_id).await? else {
             return Ok(None);
         };
@@ -56,6 +56,7 @@ pub async fn of_member(
     let Some(member) = member.as_ref() else {
         return Ok(None);
     };
+    let data_id = data_server(db, guild_id).await;
     let clans = of_server(db, &data_id).await?;
     Ok(clan_among(&clans, member).map(|clan| Team {
         key: clan.id.clone(),
@@ -119,7 +120,7 @@ async fn try_to_award(
         if !teams.guilds_opened {
             return Ok(Brought::default());
         }
-        let data_id = data_server(db, guild_id).await;
+        let data_id = data_server_of(db, guild_id, player::Entity).await;
         let Some(guild) = guild_of(db, &data_id, user_id).await? else {
             return Ok(Brought::default());
         };

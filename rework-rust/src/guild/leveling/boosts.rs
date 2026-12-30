@@ -14,7 +14,7 @@ use base_writing::{
     sent_values::{cut_text, date_in, number, text},
 };
 use entities_progression::xp_boost::{ActiveModel, Entity};
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 const LOWEST_MULTIPLIER: f64 = 1.1;
 const HIGHEST_MULTIPLIER: f64 = 5.0;
@@ -49,7 +49,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_to_read(db, &member, LEVELING).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let boosts = search!(Entity =>
         GuildId eq data_id,
         UserId isnull,
@@ -75,7 +75,7 @@ pub async fn plan(
     let planned = sent_boost(&sent, now())
         .map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &t(why)))?;
     let boost = ActiveModel {
-        guild_id: Set(data_server(db, &member.guild_id).await),
+        guild_id: Set(data_server_of(db, &member.guild_id, Entity).await),
         created_by_id: Set(Some(member.session.user_id.clone())),
         ..planned
     }
@@ -96,7 +96,7 @@ pub async fn stop(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_to_change(db, &member, LEVELING, Right::Delete).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let boost = search!(Entity => Id eq boost_id, GuildId eq data_id, UserId isnull)
         .first(db)
         .await?;

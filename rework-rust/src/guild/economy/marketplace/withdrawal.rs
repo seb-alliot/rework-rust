@@ -17,7 +17,7 @@ use base_bot::told::after_write::tell_site;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
 use entities_settings::marketplace_listing::{Entity, ListingStatus};
-use guild_core::{access::Own, journal, network::data_server};
+use guild_core::{access::Own, journal, network::data_server_of};
 
 pub const LONGEST_REASON: usize = 300;
 
@@ -44,7 +44,7 @@ pub async fn withdraw(
     check_right(&member, moderates)?;
     let reason = reason_in(&body);
     let guild_id = member.guild_id.as_str();
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
 
     let closed = || {
         refused(

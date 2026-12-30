@@ -8,11 +8,12 @@ use super::{Doing, change_settings, enter};
 use base_database::ranked_settings;
 use base_discord::server_content::server;
 use base_web::response::Failure;
+use entities_progression::ranked_config;
 use guild_core::{
     access::Own,
     announcement_channel::{self, Wanted},
     journal,
-    network::data_server,
+    network::data_server_of,
     provisioning::{UnderWay, check_not_in_a_row},
 };
 
@@ -41,7 +42,7 @@ pub async fn make(
         return Err(Failure::refused(StatusCode::TOO_MANY_REQUESTS, &why));
     };
 
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, ranked_config::Entity).await;
     let settings = ranked_settings::settings(db, &data_id).await?;
     let known = settings.and_then(|settings| settings.announce_channel_id);
     let wanted = Wanted {

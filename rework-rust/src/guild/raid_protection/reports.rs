@@ -7,7 +7,7 @@ use super::{Doing, MOST_LISTED, enter};
 use base_web::{request::non_empty, response::Failure};
 use base_writing::format::iso_date;
 use entities_protection::member_report::{Column, Entity, Model};
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 #[derive(Deserialize)]
 pub struct Asked {
@@ -28,7 +28,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let mut reports = search!(Entity => GuildId eq data_id, desc CreatedAt);
     if let Some(status) = asked.status {

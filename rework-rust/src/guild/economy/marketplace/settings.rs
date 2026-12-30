@@ -13,13 +13,13 @@ use base_discord::server_content::channels;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_games::{
-    economy_config::{ActiveModel, Model},
+    economy_config::{ActiveModel, Entity, Model},
     rpg_item,
 };
 use guild_core::{
     access::{InGuild, Own},
     journal,
-    network::data_server,
+    network::data_server_of,
 };
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
@@ -80,7 +80,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let items = rpg_item::Entity::find()
         .filter(items_of(&data_id))
         .order_by_asc(rpg_item::Column::Name);
@@ -115,7 +115,7 @@ pub async fn change(
         ));
     }
 
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let current = MarketSettings::from(of_server(db, &data_id).await?);
     let least = row.market_min_unit_price.try_as_ref();
     let most = row.market_max_unit_price.try_as_ref();

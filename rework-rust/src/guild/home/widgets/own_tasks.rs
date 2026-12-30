@@ -4,7 +4,7 @@ use runique::sea_orm::Condition;
 use sea_query::{NullOrdering, Order};
 
 use super::{Reading, Section, count};
-use base_database::db::now;
+use base_database::{data_server::data_server_of, db::now};
 use base_writing::format::IsoDate;
 use entities_team::{
     staff_member,
@@ -33,8 +33,9 @@ pub(super) struct OwnTasks {
 
 pub(super) async fn read(reading: &Reading<'_>, user_id: &str) -> Section<OwnTasks> {
     let db = &reading.engine.db;
+    let staff_data_id = data_server_of(db, reading.guild_id, staff_member::Entity).await;
     let staff_id: Option<String> = search!(staff_member::Entity =>
-        GuildId eq reading.data_id, UserId eq user_id)
+        GuildId eq staff_data_id, UserId eq user_id)
     .into_select()
     .select_only()
     .column(staff_member::Column::Id)

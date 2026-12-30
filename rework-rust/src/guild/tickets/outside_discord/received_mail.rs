@@ -23,7 +23,7 @@ use entities_support::{
     ticket::{self, TicketStatus},
     ticket_web_message as message,
 };
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 
 const EMAIL: &str = "EMAIL";
 
@@ -176,7 +176,7 @@ pub async fn receive_mail(
     let body = sent_body(&body);
     let mail = Mail::read(&body)?;
 
-    let data_id = data_server(db, &guild_id).await;
+    let data_id = data_server_of(db, &guild_id, ticket::Entity).await;
     if let Some((answered, status)) = ticket_answered(db, &data_id, &mail).await? {
         let transaction = db.begin().await?;
         mail.said_in(&answered).insert(&transaction).await?;

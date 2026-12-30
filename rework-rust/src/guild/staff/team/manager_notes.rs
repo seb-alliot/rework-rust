@@ -6,10 +6,10 @@ use runique::prelude::*;
 use crate::{account_in, enter, line_named, record_write, refused, section_closed};
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
-use entities_team::staff_manager_note as note;
+use entities_team::{staff_manager_note as note, staff_member};
 use guild_core::{
     access::InGuild,
-    network::data_server,
+    network::{data_server, data_server_of},
     staff_rows::{StaffMember, staff_by_id},
 };
 
@@ -34,9 +34,10 @@ pub async fn read(
     }
 
     let data_id = data_server(db, &member.guild_id).await;
+    let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     // The notes are kept under the member's line in the staff. The bot looked
     // for them under the Discord account itself, and never found any.
-    let notes = match line_named(db, &data_id, &staff_user_id).await? {
+    let notes = match line_named(db, &staff_data_id, &staff_user_id).await? {
         Some(line) => {
             search!(
                 note::Entity =>

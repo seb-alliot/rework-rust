@@ -20,7 +20,11 @@ use entities_team::{
     staff_member,
     staff_task::{self as task, TaskStatus},
 };
-use guild_core::{language, network::data_server, public_page::USUAL_SERVER_NAME};
+use guild_core::{
+    language,
+    network::{data_server, data_server_of},
+    public_page::USUAL_SERVER_NAME,
+};
 
 const PAST: TimeDelta = TimeDelta::days(30);
 const COMING: TimeDelta = TimeDelta::days(120);
@@ -58,10 +62,10 @@ pub async fn read(
     }
 
     let db = &engine.db;
-    let data_id = data_server(db, &named.guild_id).await;
-    let Some(staff_id) = reader(db, &data_id, &named).await? else {
+    let Some(staff_id) = reader(db, &named).await? else {
         return Ok(unknown_link());
     };
+    let data_id = data_server(db, &named.guild_id).await;
     let events = planned(db, &named.guild_id, &data_id, &staff_id).await?;
     let server = identities::of_server(&named.guild_id, ICON_SIZE).await;
     let server = server.map(|(name, _)| name).filter(|name| !name.is_empty());
@@ -76,7 +80,8 @@ fn unknown_link() -> Response {
 }
 
 /// The line of who the link names; `None` once they left the staff or renewed it.
-async fn reader(db: &ADb, data_id: &str, named: &Named) -> Result<Option<String>, DbErr> {
+async fn reader(db: &ADb, named: &Named) -> Result<Option<String>, DbErr> {
+    let data_id = data_server_of(db, &named.guild_id, staff_member::Entity).await;
     search!(staff_member::Entity =>
         GuildId eq data_id,
         UserId eq named.user_id.as_str(),

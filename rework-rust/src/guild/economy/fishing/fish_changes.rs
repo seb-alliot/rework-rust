@@ -19,7 +19,7 @@ use entities_games::{
     rpg_fish::{ActiveModel, Column, Entity, Model},
     rpg_fish_catch as fish_catch,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 const SHIPPED_KEY: &str = "default:";
@@ -118,7 +118,7 @@ pub async fn save_fish(
         Err(refusal) => return Err(refused_by_form(db, &member, &refusal).await),
     };
     let name = text(body.get("name"));
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let key = body.get("key").and_then(Value::as_str);
     let species = match key.filter(|key| !key.is_empty()) {
         Some(key) => Some(find(db, &member, &data_id, key).await?),
@@ -181,7 +181,7 @@ pub async fn switch(
     let Some(is_on) = body.get("enabled").and_then(Value::as_bool) else {
         return Err(refused(WRONG, "api.game_switch_missing"));
     };
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let fish = match find(db, &member, &data_id, &key).await? {
         Species::Created(row) | Species::Shipped(_, Some(row)) => {
             let row = ActiveModel {
@@ -228,7 +228,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let (row, brings_back) = match find(db, &member, &data_id, &key).await? {
         Species::Created(row) => (row, false),
         Species::Shipped(_, Some(row)) => (row, true),

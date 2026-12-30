@@ -261,7 +261,7 @@ pub async fn read(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::ReadingOwn).await?;
     let (line, settings, objectives) = tokio::try_join!(
-        staff_line(db, &data_id, &member.session.user_id),
+        staff_line(db, &member.guild_id, &member.session.user_id),
         settings::of_server(db, &data_id),
         search!(objective::Entity => GuildId eq data_id.as_str()).all(db),
     )?;

@@ -15,7 +15,7 @@ use entities_team::{
     staff_absence as absence, staff_absence::AbsenceStatus, staff_meeting as meeting,
     staff_meeting_presence as presence, staff_meeting_presence::PresenceStatus, staff_member,
 };
-use guild_core::{access::Own, features::sections::Sections};
+use guild_core::{access::Own, features::sections::Sections, network::data_server_of};
 
 /// The kind of the absence written for who doesn't come: the bot finds it by this name.
 const ABSENT: &str = "Réunion (Absent)";
@@ -46,8 +46,9 @@ pub async fn answer(
     let asked = own_meeting(db, &member.guild_id, &meeting_id)
         .await?
         .ok_or_else(not_found)?;
+    let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let line = search!(staff_member::Entity =>
-        GuildId eq asked.guild_id.as_str(), UserId eq member.session.user_id.as_str(),
+        GuildId eq staff_data_id, UserId eq member.session.user_id.as_str(),
         asc CreatedAt)
     .into_select()
     .select_only()

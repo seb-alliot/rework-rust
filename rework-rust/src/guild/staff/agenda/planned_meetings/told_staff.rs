@@ -4,6 +4,7 @@ use runique::{prelude::*, translation::Lang};
 use crate::agenda::clock_of_server;
 use base_scheduling::{time_zones::zone_of, written_dates};
 use entities_team::{staff_meeting as meeting, staff_member};
+use guild_core::network::data_server_of;
 use member_notifications::{
     kinds::{MEETING_SCHEDULED, Severity},
     sending::{Notice, Ways, send_to_each},
@@ -16,7 +17,8 @@ pub(super) async fn tell_staff(
     planned: &meeting::Model,
     lang: Lang,
 ) -> Result<(), DbErr> {
-    let staff = search!(staff_member::Entity => GuildId eq planned.guild_id.as_str())
+    let staff_data_id = data_server_of(db, guild_id, staff_member::Entity).await;
+    let staff = search!(staff_member::Entity => GuildId eq staff_data_id)
         .into_select()
         .select_only()
         .column(staff_member::Column::UserId)

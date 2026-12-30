@@ -22,7 +22,7 @@ use base_discord::{
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::is_truthy;
 use entities_progression::ranked_member::{Column, Entity};
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 /// After a member whose roles changed: Discord slows down who changes them in bursts.
 const PAUSE_AFTER_CHANGE: Duration = Duration::from_millis(1100);
@@ -169,7 +169,7 @@ pub async fn start(
     if status(guild_id).running {
         return Ok(Started::Before);
     }
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let settings = ranked_settings::settings(db, &data_id).await?;
     if !settings
         .as_ref()

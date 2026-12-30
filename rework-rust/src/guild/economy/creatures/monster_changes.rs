@@ -21,7 +21,7 @@ use entities_games::{
     rpg_dungeon as dungeon,
     rpg_monster::{ActiveModel, Column, Entity, Model},
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 
@@ -129,7 +129,7 @@ pub async fn save_monster(
         return Err(refused(WRONG, "api.body_missing"));
     }
     let form = Monster::read(&body).map_err(|why| Failure::refused(WRONG, &why))?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let id = Some(text(body.get("id"))).filter(|id| !id.is_empty());
     let before = match id {
         Some(id) => Some(find(db, &data_id, id).await?),
@@ -203,7 +203,7 @@ pub async fn switch(
     let Some(is_on) = body.get("enabled").and_then(Value::as_bool) else {
         return Err(refused(WRONG, "api.game_switch_missing"));
     };
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let monster = find(db, &data_id, &monster_id).await?;
     let monster = if monster.guild_id.is_some() {
         let row = ActiveModel {
@@ -250,7 +250,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let monster = find(db, &data_id, &monster_id).await?;
     if monster.guild_id.is_none() {
         let why = "api.monster_shipped_removal";

@@ -18,7 +18,7 @@ use entities_games::{
     rpg_dungeon::{Entity, Model},
     rpg_dungeon_run as run, rpg_title as title,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 128;
@@ -152,7 +152,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let dungeons = search!(Entity =>
         GuildId eq data_id.as_str(), asc LevelRequired, asc Name)

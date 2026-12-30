@@ -18,7 +18,7 @@ use entities_sanctions::{
     sanction_deletion as deletion, sanction_evidence_file as evidence, sanction_report as report,
     sanction_table,
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 /// The row of a sanction, as the bot keeps it in the bin.
 pub(super) fn snapshot(row: &sanction::Model) -> Value {
@@ -106,7 +106,7 @@ fn row_in(snapshot: &Value) -> Option<sanction::ActiveModel> {
 /// through [`super::check_removal`].
 pub async fn restore(engine: &AEngine, member: &InGuild, id: &str) -> Result<String, Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, sanction::Entity).await;
     let refused = |status, why: &str| Failure::refused(status, &t(why));
     let transaction = db.begin().await?;
     // Held until it is marked: asked twice at once, it is only restored once.

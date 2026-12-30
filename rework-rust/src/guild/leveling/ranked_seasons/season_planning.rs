@@ -13,7 +13,7 @@ use crate::{Right, enter_to_change};
 use base_database::{db::now, whole_row::whole_row};
 use base_web::{request::JsonBody, response::Failure};
 use entities_progression::{leveling_season as season, leveling_season::SeasonStatus};
-use guild_core::{access::Own, hold_server, network::data_server};
+use guild_core::{access::Own, hold_server, network::data_server_of};
 
 /// `POST`: answers with the season.
 pub async fn plan(
@@ -35,7 +35,7 @@ pub(super) async fn create(
     input: &SeasonInput,
 ) -> Result<season::Model, Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, season::Entity).await;
     let transaction = db.begin().await?;
     // Held: two seasons planned at once would take the same number.
     hold_server(&transaction, &data_id).await?;
@@ -75,7 +75,7 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     enter_to_change(db, &member, SEASONS, Right::Configure).await?;
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, season::Entity).await;
     let season = search!(season::Entity =>
         Id eq season_id.as_str(), GuildId eq data_id.as_str())
     .first(db)

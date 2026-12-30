@@ -18,7 +18,7 @@ use entities_progression::{
     leveling_season as season, leveling_season::SeasonStatus, member_level as level,
     season_baseline as opening,
 };
-use guild_core::{access::Own, hold_server, network::data_server};
+use guild_core::{access::Own, hold_server, network::data_server_of};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Opening {
@@ -57,7 +57,7 @@ pub(super) async fn open(
     season_id: &str,
 ) -> Result<Opening, Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, season::Entity).await;
     let transaction = db.begin().await?;
     // Held: two seasons opened at once would both run.
     hold_server(&transaction, &data_id).await?;

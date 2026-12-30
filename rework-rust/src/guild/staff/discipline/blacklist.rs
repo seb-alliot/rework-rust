@@ -8,7 +8,10 @@ use crate::{enter, record_write, refused};
 use base_database::db::now;
 use base_web::response::Failure;
 use entities_team::{staff_blacklist as blacklist, staff_member};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{
+    access::InGuild,
+    network::{data_server, data_server_of},
+};
 use guild_members::member_file::member_profile::linked_accounts::of_member_or_alone;
 
 /// The grade of who is only in the staff to be kept out of it.
@@ -32,10 +35,11 @@ pub async fn remove(
     let db = &engine.db;
     enter(db, &member).await?;
     let data_id = data_server(db, &member.guild_id).await;
+    let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
 
     let accounts = of_member_or_alone(db, &data_id, &user_id).await;
     let staff: Vec<StaffLine> = search!(staff_member::Entity =>
-        GuildId eq data_id.as_str(), UserId in (accounts))
+        GuildId eq staff_data_id, UserId in (accounts))
     .into_select()
     .select_only()
     .columns([

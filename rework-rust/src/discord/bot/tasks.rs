@@ -33,7 +33,7 @@ pub async fn run_on_time(engine: AEngine, mut stopped: watch::Receiver<bool>) {
             let tasks = module.tasks.iter();
             tasks.filter_map(move |task| {
                 Some(Planned {
-                    module: module.key?,
+                    module: module.shared_as()?,
                     task,
                     last_run: None,
                 })

@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::{Map, Value, json};
-use runique::prelude::*;
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     Doing,
@@ -78,6 +78,10 @@ pub(super) struct InForce {
 }
 
 impl InForce {
+    pub(crate) fn lang(&self) -> Lang {
+        Lang::from(appearance::language(self.french))
+    }
+
     /// Those of a server that never saved any are the usual ones.
     pub(super) fn shown<'a>(&'a self, guild_id: &'a str) -> ShownSettings<'a> {
         let french = self.french;
@@ -131,16 +135,25 @@ impl InForce {
 /// The settings in force on the server. They are the server's own, even inside
 /// a network.
 pub(super) async fn in_force(engine: &AEngine, guild_id: &str) -> Result<InForce, DbErr> {
-    let (settings, chosen) = tokio::join!(
+    let (settings, french) = tokio::join!(
         search!(Entity => GuildId eq guild_id.to_string()).first(&engine.db),
-        server_language::chosen(engine, guild_id)
+        is_french(engine, guild_id)
     );
     Ok(InForce {
         settings: settings?,
-        // Without a choice the bot writes in English, when no interaction tells
-        // Discord's language.
-        french: chosen.as_deref() == Some("fr"),
+        french,
     })
+}
+
+/// Without a choice the bot writes in English: the announcements are read by everyone,
+/// whatever the language Discord gives one of them.
+async fn is_french(engine: &AEngine, guild_id: &str) -> bool {
+    server_language::chosen(engine, guild_id).await.as_deref() == Some("fr")
+}
+
+/// The language of the announcements, which their buttons answer in.
+pub async fn language(engine: &AEngine, guild_id: &str) -> Lang {
+    Lang::from(appearance::language(is_french(engine, guild_id).await))
 }
 
 #[derive(Serialize)]

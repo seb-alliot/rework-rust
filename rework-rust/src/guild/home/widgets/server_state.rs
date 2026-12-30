@@ -4,7 +4,7 @@ use runique::prelude::*;
 use runique::sea_orm::{Condition, Select};
 
 use super::{Reading, Section, count};
-use base_database::db::read_column;
+use base_database::{data_server::data_server_of, db::read_column};
 use base_discord::{
     DiscordError,
     server_content::server::{self, Server},
@@ -92,9 +92,10 @@ pub(super) async fn quick_guide(reading: &Reading<'_>) -> Section<QuickGuide> {
         ])
         .into_tuple::<(Option<String>, Option<String>, Option<String>)>()
         .one(db);
+    let staff_data_id = data_server_of(db, reading.guild_id, staff_role::Entity).await;
     let staff_roles = counted(
         reading,
-        search!(staff_role::Entity => GuildId eq reading.data_id, Enabled eq true).into_select(),
+        search!(staff_role::Entity => GuildId eq staff_data_id, Enabled eq true).into_select(),
     );
     let (settings, staff_roles, server) =
         tokio::join!(settings, staff_roles, server::server(reading.guild_id));
@@ -127,11 +128,12 @@ pub(super) async fn shield(reading: &Reading<'_>) -> Section<Shield> {
         (raid_protection_config::Column::GuildId, reading.guild_id),
     );
     let lately = Condition::all().add(jail::Column::CreatedAt.gte(reading.since));
+    let jail_data_id = data_server_of(db, reading.guild_id, jail::Entity).await;
     let jailed = jail::Entity::find()
         .select_only()
         .expr_as(count(), "jailed")
         .expr_as(count().filter(lately), "lately")
-        .filter(jail::Column::GuildId.eq(reading.data_id))
+        .filter(jail::Column::GuildId.eq(jail_data_id))
         .into_tuple::<(i64, i64)>()
         .one(db);
     let waves = counted(

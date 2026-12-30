@@ -1,5 +1,6 @@
 //! What somebody does with the bot, whatever it is: who they are, where, and the
 //! answers to it.
+mod address;
 mod command;
 mod component;
 mod form;
@@ -7,7 +8,7 @@ mod options;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use runique::prelude::{AEngine, tracing};
+use runique::prelude::{AEngine, serde_json, tracing};
 use runique::translation::Lang;
 use twilight_model::{
     application::interaction::{Interaction, InteractionData},
@@ -16,8 +17,10 @@ use twilight_model::{
     user::User,
 };
 
+use self::address::InteractionAddress;
 pub use self::{
-    command::CommandCall, component::ComponentCall, form::FormCall, options::ChosenMember,
+    address::Suggestion, command::CommandCall, component::ComponentCall, form::FormCall,
+    options::ChosenMember,
 };
 use super::{
     failures::Failed,
@@ -26,12 +29,12 @@ use super::{
     progression::Place,
     server_settings::ServerSettings,
 };
-use base_discord::requests::{
-    interactions::{InteractionAddress, Suggestion},
-    messages::{
+use base_discord::{
+    requests::messages::{
         Message,
         components::{Button, Component},
     },
+    server_content::server::Member,
 };
 
 const SUPPORT_SERVER: &str = "https://discord.gg/Anh9ed9WRz";
@@ -149,6 +152,13 @@ impl Call {
             parent_id: self.parent_id.as_deref(),
             is_thread: self.is_in_thread,
         })
+    }
+
+    /// The member as Discord describes one everywhere else: as they are at this instant,
+    /// without asking for them again.
+    pub fn described_member(&self) -> Option<Member> {
+        let described = serde_json::to_value(self.member.as_ref()?).ok()?;
+        serde_json::from_value(described).ok()
     }
 
     /// The name the server sees.

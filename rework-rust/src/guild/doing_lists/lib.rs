@@ -37,7 +37,11 @@ use entities_team::{
     doing_list as list, doing_list_column as step, doing_list_event as event,
     doing_list_item as card, staff_member,
 };
-use guild_core::{access::InGuild, journal, network::data_server};
+use guild_core::{
+    access::InGuild,
+    journal,
+    network::{data_server, data_server_of},
+};
 use rights::{Board, Doing, ListRights};
 use shown::{Around, ListedStep, ShownCard, ShownList};
 
@@ -133,7 +137,7 @@ pub async fn read_assignees(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     ListRights::to(db, &member, Doing::Reading).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let members = search!(staff_member::Entity => GuildId eq data_id, asc Username)
         .into_select()
         .select_only()

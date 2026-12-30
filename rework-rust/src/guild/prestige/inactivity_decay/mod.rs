@@ -18,7 +18,7 @@ use entities_progression::{
     ranked_config,
     ranked_member::{Column, Entity},
 };
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 /// The members read at most, those with the most points first.
 const MOST_READ: u64 = 1000;
@@ -184,7 +184,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let settings = ranked_settings::settings(db, &data_id).await?;
     let tiers = ladder::in_force(settings.as_ref());

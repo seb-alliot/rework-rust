@@ -42,7 +42,7 @@ impl Role {
 
 /// A tutoring the member may open.
 pub(super) struct Entered {
-    /// The server whose data this one uses.
+    /// The server whose data this one uses, but for the staff.
     pub data_id: String,
     pub tutoring: period::Model,
     pub role: Role,
@@ -70,7 +70,7 @@ pub(super) async fn enter_tutoring(
 ) -> Result<Entered, Failure> {
     let data_id = enter(db, member, Doing::ReadingOwn).await?;
     let (line, tutoring) = tokio::try_join!(
-        staff_line(db, &data_id, &member.session.user_id),
+        staff_line(db, &member.guild_id, &member.session.user_id),
         of_server(db, &member.guild_id, period_id),
     )?;
     let Some(tutoring) = tutoring else {

@@ -15,7 +15,11 @@ use entities_sanctions::{
     sanction::{self, SanctionType},
     sanction_report::{ActiveModel, Column, Entity, Model},
 };
-use guild_core::{access::InGuild, journal, network::data_server};
+use guild_core::{
+    access::InGuild,
+    journal,
+    network::{data_server, data_server_of},
+};
 
 /// What is added to the reason of a sanction copied on a linked account, lately and
 /// before.
@@ -62,7 +66,7 @@ pub async fn change(
     changes: Changes,
 ) -> Result<(), Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let refused = |status, why: &str| Failure::refused(status, &t(why));
     let report = search!(Entity => Id eq id, GuildId eq data_id.as_str())
         .first(db)
@@ -91,7 +95,7 @@ pub async fn change(
     let mut changed = ActiveModel::from(report);
     set_changed_columns(&mut changed, changes);
     let report = changed.update(db).await?;
-    if let Err(error) = copy_to_linked_accounts(db, &data_id, &report).await {
+    if let Err(error) = copy_to_linked_accounts(db, &member.guild_id, &report).await {
         tracing::error!(%error, report = id, "rapport non recopié sur les comptes liés");
     }
 
@@ -120,12 +124,15 @@ fn set_changed_columns(report: &mut ActiveModel, changes: Changes) {
 /// report: all of them are written, or none.
 pub(super) async fn copy_to_linked_accounts(
     db: &ADb,
-    data_id: &str,
+    guild_id: &str,
     report: &Model,
 ) -> Result<(), DbErr> {
     let Some(sanction_id) = report.sanction_id.as_deref() else {
         return Ok(());
     };
+    let data_id = data_server_of(db, guild_id, Entity).await;
+    let links_data_id = data_server(db, guild_id).await;
+    let data_ids = (data_id.as_str(), links_data_id.as_str());
     let transaction = db.begin().await?;
     let sanction: Option<Given> = sanction::Entity::find_by_id(sanction_id)
         .into_partial_model()
@@ -134,7 +141,7 @@ pub(super) async fn copy_to_linked_accounts(
     let Some(sanction) = sanction else {
         return Ok(());
     };
-    let copies = copies_of(&transaction, data_id, &sanction).await?;
+    let copies = copies_of(&transaction, data_ids, &sanction).await?;
     if copies.is_empty() {
         return Ok(());
     }
@@ -147,7 +154,7 @@ pub(super) async fn copy_to_linked_accounts(
     let found: Vec<(Option<String>, String)> = Entity::find()
         .select_only()
         .columns([Column::SanctionId, Column::Id])
-        .filter(Column::GuildId.eq(data_id))
+        .filter(Column::GuildId.eq(data_id.as_str()))
         .filter(Column::SanctionId.is_in(copies.iter().map(|copy| copy.id.as_str())))
         .into_tuple()
         .all(&transaction)
@@ -210,7 +217,7 @@ pub(super) async fn copy_to_linked_accounts(
 /// The copies of `sanction` on the accounts linked to the sanctioned one.
 async fn copies_of<C: ConnectionTrait>(
     db: &C,
-    data_id: &str,
+    (data_id, links_data_id): (&str, &str),
     sanction: &Given,
 ) -> Result<Vec<Given>, DbErr> {
     // Given together, they carry the same group; those from before are told by what they
@@ -223,7 +230,7 @@ async fn copies_of<C: ConnectionTrait>(
         .all(db)
         .await;
     }
-    let others = linked_to(db, data_id, &sanction.target_user_id).await?;
+    let others = linked_to(db, links_data_id, &sanction.target_user_id).await?;
     if others.is_empty() {
         return Ok(Vec::new());
     }

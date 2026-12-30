@@ -23,7 +23,7 @@ use entities_team::{
     staff_list_panel::{ActiveModel, Entity, Model},
     staff_member, staff_member_hierarchy_grade as pole_grade, staff_role as grade,
 };
-use guild_core::{access::InGuild, language, network::data_server};
+use guild_core::{access::InGuild, language, network::data_server_of};
 use guild_staff_file::stopped;
 
 const LONGEST_TITLE: usize = 100;
@@ -52,7 +52,7 @@ impl Asked {
         let pole_id = sent.get("hierarchyId").and_then(Value::as_str);
         let pole_id = pole_id.filter(|id| !id.is_empty());
         if let Some(pole_id) = pole_id {
-            let data_id = data_server(db, &member.guild_id).await;
+            let data_id = data_server_of(db, &member.guild_id, pole::Entity).await;
             let known = search!(pole::Entity => Id eq pole_id, GuildId eq data_id)
                 .count(db)
                 .await?;
@@ -160,7 +160,7 @@ async fn publish(db: &ADb, panel: Model) -> Result<Model, Failure> {
 /// The staff under each grade, the highest first; without those suspended, nor the
 /// grades nobody holds.
 async fn list_of(db: &ADb, panel: &Model) -> Result<String, DbErr> {
-    let data_id = data_server(db, &panel.guild_id).await;
+    let data_id = data_server_of(db, &panel.guild_id, staff_member::Entity).await;
     let mut grades = search!(grade::Entity =>
         GuildId eq data_id.as_str(), Enabled eq true, desc Level, asc SortOrder);
     if let Some(pole_id) = &panel.hierarchy_id {

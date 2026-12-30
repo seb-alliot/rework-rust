@@ -33,7 +33,11 @@ use crate::{
     activity::activity_heatmap::reading_zone, headcount::live_counts, reading::periods::text_asked,
 };
 use base_web::response::Failure;
-use guild_core::{access::InGuild, network::data_server};
+use entities_sanctions::sanction;
+use guild_core::{
+    access::InGuild,
+    network::{data_server, data_server_of},
+};
 
 const KEPT_SECONDS: u64 = 30;
 
@@ -119,12 +123,13 @@ impl Read {
         zone: Tz,
     ) -> Result<Self, DbErr> {
         let db = &engine.db;
+        let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
         let read = tokio::try_join!(
             days::curve_of_period(db, guild_id, period, zone),
-            sanctions::given(db, data_id, period),
-            sanctions::latest(db, data_id),
-            sanctions::active(db, data_id),
-            team::staff_of_period(db, data_id, period),
+            sanctions::given(db, &sanction_data_id, period),
+            sanctions::latest(db, &sanction_data_id),
+            sanctions::active(db, &sanction_data_id),
+            team::staff_of_period(db, guild_id, data_id, period),
             members::loyalty(db, data_id, period),
             members::movements(db, data_id),
             members::top_inviters(db, guild_id, period),

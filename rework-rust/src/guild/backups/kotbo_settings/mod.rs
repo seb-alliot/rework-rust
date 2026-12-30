@@ -7,9 +7,9 @@ use std::collections::BTreeMap;
 use runique::prelude::serde_json::{Map, Value};
 use runique::prelude::*;
 
-use base_database::{data_server::data_server, db::now};
+use base_database::db::now;
 use entities_servers::guild;
-use tables::{ONCE, SEVERAL, Table, Whose};
+use tables::{ONCE, SEVERAL};
 
 /// The settings, by the name of their table.
 #[derive(Clone, Default, Deserialize, Serialize)]
@@ -51,31 +51,8 @@ fn without_what_stays(row: Value) -> Value {
     Value::Object(kept)
 }
 
-/// The server's own identifier and the one its shared rows are under.
-struct Servers<'a> {
-    own: &'a str,
-    shared: String,
-}
-
-impl<'a> Servers<'a> {
-    async fn of(db: &ADb, guild_id: &'a str) -> Self {
-        Self {
-            own: guild_id,
-            shared: data_server(db, guild_id).await,
-        }
-    }
-
-    fn whose(&self, table: &Table) -> &str {
-        match table.whose {
-            Whose::Own => self.own,
-            Whose::Shared => &self.shared,
-        }
-    }
-}
-
 /// The settings of the server as they are now.
 pub async fn read(db: &ADb, guild_id: &str) -> Result<KotboSettings, DbErr> {
-    let servers = Servers::of(db, guild_id).await;
     let row = guild::Entity::find_by_id(guild_id)
         .into_json()
         .one(db)
@@ -85,13 +62,15 @@ pub async fn read(db: &ADb, guild_id: &str) -> Result<KotboSettings, DbErr> {
         ..KotboSettings::default()
     };
     for table in ONCE {
-        let rows = (table.read)(db, servers.whose(table)).await?;
+        let server = (table.server)(db, guild_id).await;
+        let rows = (table.read)(db, &server).await?;
         if let Some(row) = rows.into_iter().next() {
             settings.singletons.insert(table.name.to_string(), row);
         }
     }
     for table in SEVERAL {
-        let rows = (table.read)(db, servers.whose(table)).await?;
+        let server = (table.server)(db, guild_id).await;
+        let rows = (table.read)(db, &server).await?;
         if !rows.is_empty() {
             settings.lists.insert(table.name.to_string(), rows);
         }
@@ -102,7 +81,6 @@ pub async fn read(db: &ADb, guild_id: &str) -> Result<KotboSettings, DbErr> {
 /// Puts the settings back; what was added since stays. A row that can't be written
 /// doesn't stop the others. Only for a copy made of this same server.
 pub async fn put_back(db: &ADb, guild_id: &str, mut settings: KotboSettings) -> (usize, usize) {
-    let servers = Servers::of(db, guild_id).await;
     let (mut done, mut failed) = (0, 0);
     let mut count = |name: &str, written: Result<(), DbErr>| match written {
         Ok(()) => done += 1,
@@ -116,13 +94,16 @@ pub async fn put_back(db: &ADb, guild_id: &str, mut settings: KotboSettings) -> 
     }
     for table in ONCE {
         if let Some(row) = settings.singletons.remove(table.name) {
-            let written = (table.write)(db, servers.whose(table), row).await;
+            let server = (table.server)(db, guild_id).await;
+            let written = (table.write)(db, &server, row).await;
             count(table.name, written);
         }
     }
     for table in SEVERAL {
-        for row in settings.lists.remove(table.name).unwrap_or_default() {
-            let written = (table.write)(db, servers.whose(table), row).await;
+        let rows = settings.lists.remove(table.name).unwrap_or_default();
+        let server = (table.server)(db, guild_id).await;
+        for row in rows {
+            let written = (table.write)(db, &server, row).await;
             count(table.name, written);
         }
     }

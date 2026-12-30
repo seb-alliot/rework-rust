@@ -16,12 +16,12 @@ use super::{Doing, enter};
 use base_database::db::now;
 use base_web::response::Failure;
 use entities_protection::{
-    invite_approval_request as invite_request, raid_protection_config as settings,
+    invite_approval_request as invite_request, member_report, raid_protection_config as settings,
     scam_image_hash as scam_image,
 };
 use guild_core::{
     access::{InGuild, Own},
-    network::data_server,
+    network::{data_server, data_server_of},
 };
 use shown_settings::{ReportStats, ShownSettings, report_stats};
 
@@ -46,10 +46,11 @@ pub async fn read(
     enter(db, &member, Doing::Reading).await?;
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;
+    let report_data_id = data_server_of(db, guild_id, member_report::Entity).await;
 
     let (settings, report_stats, pending_invites, scam_images) = tokio::try_join!(
         of_server(db, guild_id),
-        report_stats(db, &data_id),
+        report_stats(db, &report_data_id),
         search!(invite_request::Entity => GuildId eq guild_id, Status eq "PENDING").count(db),
         scam_image::Entity::find()
             .filter(

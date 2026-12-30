@@ -15,6 +15,7 @@ use runique::chrono_tz::Tz;
 use runique::prelude::*;
 
 use super::{Servers, to_tenth};
+use base_database::data_server::data_server_of;
 use entities_community_life::{giveaway, suggestion};
 use entities_measures::member_invite as arrival;
 use entities_progression::{reputation_vote as vote, reputation_vote::ReputationVoteKind};
@@ -90,6 +91,8 @@ struct Community {
 
 pub async fn summary_of_member(db: &ADb, servers: Servers<'_>, user_id: &str, zone: Tz) -> Summary {
     let Servers { own, data } = servers;
+    let ticket_data_id = data_server_of(db, own, ticket::Entity).await;
+    let form_data_id = data_server_of(db, own, answer::Entity).await;
     let (
         identity,
         level,
@@ -104,31 +107,35 @@ pub async fn summary_of_member(db: &ADb, servers: Servers<'_>, user_id: &str, zo
         sanction_end,
     ) = tokio::join!(
         tolerated("profil", None, identity(db, data, user_id)),
-        tolerated("niveau", None, ranks::level(db, data, user_id)),
+        tolerated("niveau", None, ranks::level(db, own, user_id)),
         tolerated(
             "réputation",
             Reputation::default(),
             reputation(db, data, user_id)
         ),
-        tolerated("économie", None, ranks::economy(db, data, user_id)),
+        tolerated("économie", None, ranks::economy(db, own, user_id)),
         tolerated("invitations", Vec::new(), invited(db, own, user_id)),
-        tolerated("support", Support::default(), support(db, data, user_id)),
+        tolerated(
+            "support",
+            Support::default(),
+            support(db, &ticket_data_id, user_id)
+        ),
         tolerated(
             "communauté",
             Community::default(),
-            community(db, data, user_id)
+            community(db, data, &form_data_id, user_id)
         ),
         tolerated(
             "modération",
             Moderation::default(),
-            moderation(db, data, user_id)
+            moderation(db, servers, user_id)
         ),
         tolerated("arrivées", 0, joins(db, own, user_id)),
         tolerated("anniversaire", None, key_dates::birthday(db, data, user_id)),
         tolerated(
             "fin de sanction",
             None,
-            key_dates::sanction_end(db, data, user_id)
+            key_dates::sanction_end(db, own, user_id)
         ),
     );
 
@@ -264,10 +271,15 @@ async fn support(db: &ADb, data_id: &str, user_id: &str) -> Result<Support, DbEr
     })
 }
 
-async fn community(db: &ADb, data_id: &str, user_id: &str) -> Result<Community, DbErr> {
+async fn community(
+    db: &ADb,
+    data_id: &str,
+    form_data_id: &str,
+    user_id: &str,
+) -> Result<Community, DbErr> {
     let suggestions =
         search!(suggestion::Entity => GuildId eq data_id, UserId eq user_id).count(db);
-    let forms = search!(answer::Entity => GuildId eq data_id, UserId eq user_id).count(db);
+    let forms = search!(answer::Entity => GuildId eq form_data_id, UserId eq user_id).count(db);
     let wins = search!(giveaway::Entity => GuildId eq data_id)
         .filter(won_by(user_id))
         .count(db);

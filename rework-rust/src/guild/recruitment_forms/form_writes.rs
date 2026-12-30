@@ -37,7 +37,7 @@ pub async fn create(
     })?;
     let description = body.get("description").and_then(Value::as_str);
     let (author, on_free_plan) = tokio::try_join!(
-        api_keys::author(db, &data_id, &member.session.user_id),
+        api_keys::author(db, &member.guild_id, &member.session.user_id),
         free_plan::is_on(db, &member.guild_id),
     )?;
     let author =

@@ -11,7 +11,7 @@ use entities_team::{
     staff_blacklist, staff_hierarchy as pole, staff_member,
     staff_member_hierarchy_grade as pole_grade, staff_warning,
 };
-use guild_core::language;
+use guild_core::{language, network::data_server};
 use guild_members::member_file::member_profile::linked_accounts;
 use member_notifications::{
     kinds::{BLACKLISTED, Severity, WARNING_ISSUED, WARNING_RECEIVED},
@@ -133,7 +133,8 @@ pub async fn blacklist(
     ends_at: Option<NaiveDateTime>,
 ) -> Result<staff_blacklist::Model, Failure> {
     let db = team.db();
-    let mut accounts = linked_accounts::of_member_or_alone(db, &team.data_id, user_id).await;
+    let data_id = data_server(db, &team.guild_id).await;
+    let mut accounts = linked_accounts::of_member_or_alone(db, &data_id, user_id).await;
     // The named one first: it is the one answered.
     accounts.retain(|account| account != user_id);
     accounts.insert(0, user_id.to_string());
@@ -150,7 +151,7 @@ pub async fn blacklist(
         .iter()
         .map(|member| staff_blacklist::ActiveModel {
             id: Set(Uuid::now_v7().to_string()),
-            guild_id: Set(team.data_id.clone()),
+            guild_id: Set(data_id.clone()),
             staff_user_id: Set(member.id.clone()),
             issued_by_user_id: Set(issuer_id.to_string()),
             reason: Set(reason.to_string()),

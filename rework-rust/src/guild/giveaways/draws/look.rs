@@ -14,9 +14,11 @@ use crate::{
     appearance::{self, WrittenByBot},
     settings::{self, InForce},
 };
+use base_discord::server_content::emojis::Emojis;
 use entities_community_life::{clan, giveaway::Model};
 use entities_games::rpg_item as item;
 use entities_servers::guild;
+use guild_core::network::data_server_of;
 
 /// The settings of the server, read once for all the draws to write.
 pub(super) struct Settings {
@@ -46,6 +48,17 @@ pub(super) struct Look {
     pub lists_entrants: bool,
     /// The item given, by its emoji and its name; empty without one, or once gone.
     pub item: String,
+    /// What draws the emojis of the bot in the texts.
+    pub emojis: Emojis,
+    pub thresholds: Thresholds,
+}
+
+/// What the server asks of the members, for its refusals to name it.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Thresholds {
+    pub account_days: i32,
+    pub member_days: i32,
+    pub level: i32,
 }
 
 impl Settings {
@@ -81,21 +94,25 @@ impl Settings {
             }
         }
         let item = match draw.rpg_item_id.as_deref() {
-            Some(item_id) => shown_item(db, &draw.guild_id, item_id).await?,
+            Some(item_id) => shown_item(db, &self.guild_id, item_id).await?,
             None => None,
         };
         let (names_roles, folds_linked) = (shown.show_bonus_roles, shown.block_linked_accounts);
         let blocked = shown.blocked_user_ids.to_vec();
         let counts_entrants = shown.show_participant_count;
         let lists_entrants = shown.show_participants_button;
+        let thresholds = Thresholds {
+            account_days: shown.min_account_age_days,
+            member_days: shown.min_member_age_days,
+            level: shown.min_level,
+        };
         let mut appearance = shown.appearance.into_owned();
         if let Some(changes) = &draw.style_overrides {
             appearance.extend(appearance::usable_appearance(changes));
         }
-        let french = self.in_force.french;
         Ok(Look {
-            lang: Lang::from(appearance::language(french)),
-            french,
+            lang: self.in_force.lang(),
+            french: self.in_force.french,
             appearance,
             extra_chances,
             names_roles,
@@ -104,6 +121,8 @@ impl Settings {
             counts_entrants,
             lists_entrants,
             item: item.unwrap_or_default(),
+            emojis: Emojis::of_discord().await,
+            thresholds,
         })
     }
 }
@@ -164,9 +183,10 @@ async fn winning_roles(db: &ADb, guild_id: &str) -> Vec<String> {
 /// An item of the server, or one the game ships with; `None` for any other.
 pub(super) async fn shown_item(
     db: &ADb,
-    data_id: &str,
+    guild_id: &str,
     item_id: &str,
 ) -> Result<Option<String>, DbErr> {
+    let data_id = data_server_of(db, guild_id, item::Entity).await;
     let found: Option<(String, String)> = item::Entity::find_by_id(item_id)
         .select_only()
         .columns([item::Column::Emoji, item::Column::Name])

@@ -32,6 +32,20 @@ impl Settings {
             .await
     }
 
+    /// [`Settings::read`], as a new server has them for one the database doesn't know.
+    pub async fn read_or_usual(db: &ADb, guild_id: &str) -> Result<Self, DbErr> {
+        const USUAL_WAIT: i32 = 60;
+
+        Ok(Self::read(db, guild_id).await?.unwrap_or(Self {
+            channel_id: None,
+            log_channel_id: None,
+            cooldown_seconds: USUAL_WAIT,
+            reply_cooldown_seconds: USUAL_WAIT,
+            show_author: false,
+            review_enabled: false,
+        }))
+    }
+
     /// The columns they are written in.
     pub fn columns(&self) -> guild::ActiveModel {
         guild::ActiveModel {

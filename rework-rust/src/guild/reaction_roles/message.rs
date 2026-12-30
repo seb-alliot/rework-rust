@@ -7,11 +7,15 @@ use runique::{
 
 use super::sent_menu::{ADD_ONLY, EXCLUSIVE, MOST_BUTTONS, button_mode, menu_mode};
 use base_discord::{
+    DiscordError,
     requests::messages::{
         self, Embed, Message,
         components::{Button, Component, Style},
     },
-    server_content::{emojis::Emojis, server},
+    server_content::{
+        emojis::Emojis,
+        server::{self, Server},
+    },
 };
 use base_redis::role_sizes;
 use base_web::response::Failure;
@@ -68,17 +72,28 @@ async fn written(engine: &AEngine, menu: &Model) -> Result<Option<String>, Failu
 /// How many members have each role of the server. Without an answer, the buttons are
 /// published without numbers.
 async fn members_by_role(engine: &AEngine, guild_id: &str) -> HashMap<String, i64> {
-    let (server, sizes) = tokio::join!(
-        server::server(guild_id),
-        role_sizes::of_server(engine, guild_id)
-    );
-    let (server, sizes) = match (server, sizes) {
-        (Ok(server), Ok(sizes)) => (server, sizes),
-        (Err(error), _) | (_, Err(error)) => {
+    let sizes = role_sizes::of_server(engine, guild_id);
+    match tokio::try_join!(server::server(guild_id), sizes) {
+        Ok((server, sizes)) => with_empty_roles(&server, &sizes),
+        Err(error) => {
             tracing::warn!(%error, guild_id, "membres par rôle illisibles");
-            return HashMap::new();
+            HashMap::new()
         }
-    };
+    }
+}
+
+/// How many members have each role of the server right now: what the dashboard keeps may
+/// be from before the change.
+pub(super) async fn members_by_role_now(
+    guild_id: &str,
+) -> Result<HashMap<String, i64>, DiscordError> {
+    let sizes = server::ask_role_sizes(guild_id);
+    let (server, sizes) = tokio::try_join!(server::server(guild_id), sizes)?;
+    Ok(with_empty_roles(&server, &sizes))
+}
+
+/// Discord may leave out a role nobody has; one that isn't there shows no number.
+fn with_empty_roles(server: &Option<Server>, sizes: &HashMap<String, i64>) -> HashMap<String, i64> {
     let roles = server.iter().flat_map(|server| &server.roles);
     roles
         .map(|role| {
@@ -88,7 +103,30 @@ async fn members_by_role(engine: &AEngine, guild_id: &str) -> HashMap<String, i6
         .collect()
 }
 
-fn message_of(menu: &Model, lang: Lang, emojis: &Emojis, sizes: &HashMap<String, i64>) -> Message {
+/// The menu inside another message: nothing writes that one again, so it shows no number,
+/// and its buttons name their menu for the click to find it.
+pub fn copy_of(menu: &Model, lang: Lang, emojis: &Emojis) -> Message {
+    let ending = format!(":{}", menu.id);
+    built(menu, lang, emojis, &HashMap::new(), &ending)
+}
+
+pub(super) fn message_of(
+    menu: &Model,
+    lang: Lang,
+    emojis: &Emojis,
+    sizes: &HashMap<String, i64>,
+) -> Message {
+    built(menu, lang, emojis, sizes, "")
+}
+
+/// `ending` closes the name of each button.
+fn built(
+    menu: &Model,
+    lang: Lang,
+    emojis: &Emojis,
+    sizes: &HashMap<String, i64>,
+    ending: &str,
+) -> Message {
     let options = menu.options.as_array().map(Vec::as_slice);
     let options = options.unwrap_or_default();
     let mode = menu_mode(Some(&menu.button_mode));
@@ -109,7 +147,7 @@ fn message_of(menu: &Model, lang: Lang, emojis: &Emojis, sizes: &HashMap<String,
         .iter()
         .take(MOST_BUTTONS)
         .enumerate()
-        .map(|(at, option)| button(at, option, sizes))
+        .map(|(at, option)| button(at, option, sizes, ending))
         .collect();
     let rows = buttons
         .chunks(BUTTONS_BY_ROW)
@@ -136,7 +174,7 @@ fn usual_description(options: &[Value], mode: &'static str) -> &'static str {
     }
 }
 
-fn button(at: usize, option: &Value, sizes: &HashMap<String, i64>) -> Button {
+fn button(at: usize, option: &Value, sizes: &HashMap<String, i64>, ending: &str) -> Button {
     let part = |name: &str| option[name].as_str().unwrap_or_default();
     let (label, role_id) = (part("label"), part("roleId"));
     let label = match sizes.get(role_id) {
@@ -154,7 +192,7 @@ fn button(at: usize, option: &Value, sizes: &HashMap<String, i64>) -> Button {
         _ => Style::Secondary,
     };
     // Two buttons may give the same role in two ways, and Discord wants each name once.
-    let button = Button::new(style, format!("role_toggle:{role_id}:{at}"), label);
+    let button = Button::new(style, format!("role_toggle:{role_id}:{at}{ending}"), label);
     match part("emoji") {
         "" => button,
         emoji => button.with_emoji(emoji),

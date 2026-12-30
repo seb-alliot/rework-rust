@@ -1,5 +1,5 @@
-//! `POST /giveaways/{giveaway_id}/reroll`: one more winner, among those who entered and
-//! didn't win yet.
+//! `POST /giveaways/{giveaway_id}/reroll`, `/giveaway reroll` and the button of the staff:
+//! one more winner, among those who entered and didn't win yet.
 use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
@@ -7,7 +7,7 @@ use runique::{
 };
 
 use super::{
-    Doing, DrawInPath, announcement, announcement::Over, draw_of, drawing::winners_among,
+    Doing, DrawInPath, announcement, announcement::Over, draw_of, drawing::winners_among, held_on,
     look::Look, mentions, prizes, refused, say, write_over,
 };
 use base_database::db::now;
@@ -22,35 +22,43 @@ pub async fn draw_again(
     Own(member): Own,
     Path(DrawInPath { giveaway_id }): Path<DrawInPath>,
 ) -> Result<Response, Failure> {
-    let db = &engine.db;
-    let guild_id = member.guild_id.as_str();
-    let nobody = || refused(StatusCode::CONFLICT, "api.giveaway_nobody_to_draw");
-    let draw = draw_of(db, &member, Doing::RunningDraws, &giveaway_id).await?;
+    let draw = draw_of(&engine.db, &member, Doing::RunningDraws, &giveaway_id).await?;
     if !draw.ended {
         return Err(refused(StatusCode::CONFLICT, "api.giveaway_not_ended"));
     }
-    let channel = channels::to_write_in(guild_id, &draw.channel_id).await?;
-    if channel.is_none() {
-        return Err(nobody());
+    if !draw_one_more(&engine, draw).await? {
+        return Err(refused(StatusCode::CONFLICT, "api.giveaway_nobody_to_draw"));
     }
-    let look = Look::read(&engine, guild_id, &draw).await?;
+    Ok(Json(json!({ "success": true })).into_response())
+}
+
+/// Draws one more winner for a draw that is over, pays and names them. `false` when nobody
+/// was drawn: nobody is left, the channel is closed to the bot, or the winners changed
+/// meanwhile.
+pub async fn draw_one_more(engine: &AEngine, draw: Model) -> Result<bool, Failure> {
+    let guild_id = held_on(&draw).await?;
+    let channel = channels::to_write_in(&guild_id, &draw.channel_id).await?;
+    if !draw.ended || channel.is_none() {
+        return Ok(false);
+    }
+    let look = Look::read(engine, &guild_id, &draw).await?;
     let mut left = draw.participants.clone().unwrap_or_default();
     left.retain(|user_id| {
         let mut chosen = draw.winners.iter().chain(&draw.pending_winners).flatten();
         !chosen.any(|winner| winner == user_id)
     });
-    let drawn = winners_among(&engine, guild_id, &draw, &look, left, 1).await?;
+    let drawn = winners_among(engine, &guild_id, &draw, &look, left, 1).await?;
     let Some(winner) = drawn.into_iter().next() else {
         let text = look.lang.get("bot.gvw_reroll_no_candidate");
         say(&draw.channel_id, &text.replace("{prize}", &draw.prize)).await;
-        return Err(nobody());
+        return Ok(false);
     };
-    let Some(winners) = add(db, &draw, &winner).await? else {
-        return Err(nobody());
+    let Some(winners) = add(&engine.db, &draw, &winner).await? else {
+        return Ok(false);
     };
     let drawn_again = DrawnAgain {
         engine: engine.clone(),
-        guild_id: guild_id.to_string(),
+        guild_id,
         draw,
         look,
         winner,
@@ -60,20 +68,28 @@ pub async fn draw_again(
     if let Err(error) = tokio::spawn(drawn_again.follow_up()).await {
         tracing::error!(%error, "suite du nouveau tirage interrompue");
     }
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(true)
 }
 
-/// Adds the winner to those the database holds now, or to those the staff has yet to
-/// accept, and gives them all. `None` when another draw chose the same one meanwhile.
+/// Adds the winner to those the draw has, or to those the staff has yet to accept, and
+/// gives them all. `None` when the winners aren't those `draw` was read with: a second
+/// click would draw one more, and someone accepted meanwhile could win twice.
 async fn add(db: &ADb, draw: &Model, winner: &str) -> Result<Option<Vec<String>>, DbErr> {
     let transaction = db.begin().await?;
     let held = Entity::find_by_id(draw.id.as_str())
         .lock_exclusive()
         .one(&transaction)
         .await?;
-    let Some(held) = held.filter(|held| held.ended) else {
+    let is_as_read = |held: &Model| {
+        held.ended && held.winners == draw.winners && held.pending_winners == draw.pending_winners
+    };
+    let Some(held) = held.filter(is_as_read) else {
         return Ok(None);
     };
+    let entered = held.participants.as_deref().unwrap_or_default();
+    if !entered.iter().any(|user_id| user_id == winner) {
+        return Ok(None);
+    }
     let is_pending = held.need_validation;
     let known = if is_pending {
         held.pending_winners
@@ -81,9 +97,6 @@ async fn add(db: &ADb, draw: &Model, winner: &str) -> Result<Option<Vec<String>>
         held.winners
     };
     let mut winners = known.unwrap_or_default();
-    if winners.iter().any(|known| known == winner) {
-        return Ok(None);
-    }
     winners.push(winner.to_string());
     let mut change = ActiveModel {
         updated_at: Set(now()),
@@ -135,7 +148,7 @@ impl DrawnAgain {
                 color: "embedColorEnded",
                 label: "bot.gvw_label_winners_reroll",
                 winners: &named,
-                buttons: announcement::ended_buttons(draw, look),
+                buttons: announcement::ended_buttons(draw, look, "bot.gvw_btn_ended"),
             };
             (told, "bot.gvw_reroll_announce")
         };

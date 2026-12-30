@@ -15,6 +15,7 @@ use entities_team::{
 use guild_core::{
     access::{InGuild, Own},
     language,
+    network::data_server_of,
 };
 
 const LONGEST_TITLE: usize = 200;
@@ -117,13 +118,14 @@ async fn check_roles(guild_id: &str, role_ids: &[String]) -> Result<(), Failure>
 /// The pole `sent`; none for one of another server, or that is gone.
 pub(super) async fn pole_sent(
     db: &ADb,
-    data_id: &str,
+    guild_id: &str,
     sent: Option<&Value>,
 ) -> Result<Option<String>, DbErr> {
     let wanted = sent.and_then(Value::as_str).filter(|id| !id.is_empty());
     let Some(wanted) = wanted else {
         return Ok(None);
     };
+    let data_id = data_server_of(db, guild_id, pole::Entity).await;
     search!(pole::Entity => Id eq wanted, GuildId eq data_id)
         .into_select()
         .select_only()
@@ -165,7 +167,7 @@ pub async fn save_objective(
         }
     }
     // Without a pole, it stands for all of them.
-    let pole_id = pole_sent(db, &data_id, body.get("hierarchyId")).await?;
+    let pole_id = pole_sent(db, &member.guild_id, body.get("hierarchyId")).await?;
     let role_ids = body.get("grantRoleIds").and_then(Value::as_array);
     let role_ids: Option<Vec<String>> = role_ids.map(|sent| {
         let ids = sent.iter().filter_map(Value::as_str);

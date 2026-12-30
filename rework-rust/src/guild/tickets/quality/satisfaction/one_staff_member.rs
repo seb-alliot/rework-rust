@@ -55,7 +55,7 @@ pub async fn read_of_staff(
         Entity::find().filter(wanted).count(db),
     )?;
     let authors = once_each(reviews.iter().map(|review| review.user_id.as_str()));
-    let people = people(db, &reader.data_id, &authors).await?;
+    let people = people(db, &reader.guild_id, &authors).await?;
     let reviews = reviews
         .iter()
         .map(|review| reader.shown(review, &people))

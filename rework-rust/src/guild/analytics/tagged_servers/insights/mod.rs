@@ -13,9 +13,13 @@ use super::{check_is_worn, described::is_of_bot};
 use crate::{Asked, activity::counters::rows, enter_to_read, kept_or_read, to_keep};
 use base_database::db::now;
 use base_web::response::Failure;
+use entities_sanctions::sanction;
 use entities_servers::member_profile as profile;
 use groups::{ActiveDay, Group, Groups, TopHolder};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{
+    access::InGuild,
+    network::{data_server, data_server_of},
+};
 use moderation::ShownModeration;
 
 const KEPT_SECONDS: u64 = 120;
@@ -102,6 +106,7 @@ pub async fn read(
             left30d: lately(&left),
             left_total: left.len(),
         };
+        let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
         let holders: Vec<String> = present.into_iter().map(|(id, _)| id).collect();
         let mut ever = holders.clone();
         ever.extend(left.into_iter().map(|(id, _)| id));
@@ -122,9 +127,9 @@ pub async fn read(
             })
         };
         let (groups, overlap, moderation) = tokio::try_join!(
-            Groups::of(db, guild_id, &data_id, &holders, total),
+            Groups::of(db, guild_id, &sanction_data_id, &holders, total),
             overlap,
-            moderation::known_of(db, &data_id, &server_id, &ever),
+            moderation::known_of(db, (&data_id, &sanction_data_id), &server_id, &ever),
         )?;
         to_keep(&ShownInsights {
             holders: groups.holders,

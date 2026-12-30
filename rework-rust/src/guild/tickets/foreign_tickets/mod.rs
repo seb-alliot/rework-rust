@@ -83,7 +83,7 @@ pub async fn apply(
         )
         .await;
         forget_server_at_once(&engine, &member.guild_id).await;
-        tell_pages(&data_id, live_updates::TICKETS);
+        tell_pages(&member.guild_id, live_updates::TICKETS);
     }
     Ok(Json(json!({ "imported": imported, "failed": left })).into_response())
 }

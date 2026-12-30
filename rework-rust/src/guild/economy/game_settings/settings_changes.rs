@@ -12,9 +12,9 @@ use crate::{
 };
 use base_database::db::{read_column, set_if_present};
 use base_web::{request::JsonBody, response::Failure};
-use entities_games::economy_config::ActiveModel;
+use entities_games::economy_config::{ActiveModel, Entity};
 use entities_servers::guild;
-use guild_core::{access::InGuild, network::data_server, save};
+use guild_core::{access::InGuild, network::data_server_of, save};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 
@@ -31,7 +31,7 @@ pub async fn change(
         return Err(refused_by_bot(db, &member, WRONG, why, &[]).await);
     }
     let guild_id = member.guild_id.as_str();
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let clans = read_column::<guild::Entity, bool>(
         db,
         guild::Column::ClansEnabled,

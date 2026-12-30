@@ -22,7 +22,8 @@ use entities_questionnaires::{
     custom_form as form,
     recruitment_candidature::{self as candidature, CandidatureStatus},
 };
-use guild_core::{access::Own, language, provisioning::UnderWay};
+use entities_team::staff_member;
+use guild_core::{access::Own, language, network::data_server_of, provisioning::UnderWay};
 use guild_recruitment_forms::{
     Doing, enter,
     open_positions::{count_accepted, follow_candidatures},
@@ -48,6 +49,7 @@ struct Decision<'a> {
     engine: &'a AEngine,
     guild_id: &'a str,
     data_id: &'a str,
+    staff_data_id: &'a str,
     /// Who decides.
     actor_id: &'a str,
     lang: Lang,
@@ -77,10 +79,12 @@ pub async fn decide(
         let why = t("api.candidature_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     };
+    let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let decision = Decision {
         engine: &engine,
         guild_id: &member.guild_id,
         data_id: &data_id,
+        staff_data_id: &staff_data_id,
         actor_id: &member.session.user_id,
         lang: language::chosen(db, &member.guild_id).await,
         candidature,

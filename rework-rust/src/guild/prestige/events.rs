@@ -14,7 +14,7 @@ use base_writing::{
     sent_values::{cut_text, date, is_truthy, number},
 };
 use entities_progression::ranked_event::{ActiveModel, Column, Entity, Model, RankedEventStatus};
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 const KINDS: [&str; 4] = ["MESSAGE_RUSH", "REACTION_STORM", "VOCAL_TIME", "CUSTOM"];
 const MOST_LISTED: u64 = 50;
@@ -60,7 +60,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let events = latest(db, &data_id, MOST_LISTED).await?;
     let events: Vec<_> = events.iter().map(event_as_json).collect();
@@ -83,7 +83,7 @@ pub async fn add(
     enter(db, &member, Doing::Writing).await?;
     let nothing = Map::new();
     let sent = body.as_object().unwrap_or(&nothing);
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let kind = sent.get("type").and_then(Value::as_str);
     let Some(kind) = kind.filter(|kind| KINDS.contains(kind)) else {
@@ -149,7 +149,7 @@ pub async fn cancel(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Removing).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let cancelled = Entity::update_many()
         .set(ActiveModel {

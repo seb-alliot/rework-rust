@@ -8,7 +8,6 @@ use crate::{
     is_running,
     levels::xp::{self, Given},
 };
-use base_database::data_server::data_server;
 
 const ECONOMY: &str = "economy";
 
@@ -60,7 +59,7 @@ pub async fn give_coins(
     if amount <= 0 || !is_running(db, guild_id, ECONOMY).await? {
         return Ok(false);
     }
-    let data_id = data_server(db, guild_id).await;
+    let data_id = coins::server_of(db, guild_id).await;
     coins::give(db, &data_id, user_id, amount).await?;
     let gained = Gained {
         coins: amount,
@@ -79,7 +78,7 @@ pub async fn take_back(engine: &AEngine, guild_id: &str, user_id: &str, given: G
         tracing::warn!(%error, guild_id, user_id, "XP non reprise");
     }
     if given.coins > 0 {
-        let data_id = data_server(&engine.db, guild_id).await;
+        let data_id = coins::server_of(&engine.db, guild_id).await;
         if let Err(error) = coins::take_back(&engine.db, &data_id, user_id, given.coins).await {
             tracing::warn!(%error, guild_id, user_id, "pièces non reprises");
         }

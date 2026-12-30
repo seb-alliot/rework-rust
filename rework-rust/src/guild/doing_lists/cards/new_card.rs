@@ -63,7 +63,7 @@ async fn add_sent(
         None => None,
     };
     let pinned = if body.get("sourceModule").is_some() || body.get("sourceId").is_some() {
-        Some(pinned_in(db, board, body).await?)
+        Some(pinned_in(db, &member.guild_id, board, body).await?)
     } else {
         None
     };

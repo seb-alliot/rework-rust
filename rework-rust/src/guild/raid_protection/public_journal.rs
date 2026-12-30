@@ -3,7 +3,7 @@
 // Bot: modTransparencyService.ts, `publishModlogEntry`; modTransparencyPolicy.ts.
 use runique::{prelude::*, regex::Regex, translation::Lang};
 
-use base_database::db::now;
+use base_database::{data_server::data_server, db::now};
 use base_discord::{
     requests::messages::{Embed, Message, post},
     server_content::channels,
@@ -36,7 +36,8 @@ pub(crate) async fn publish_silence(
     given: &Model,
     lang: Lang,
 ) -> Result<(), Failure> {
-    let settings = search!(Entity => GuildId eq guild_id, ModlogEnabled eq true)
+    let data_id = data_server(db, guild_id).await;
+    let settings = search!(Entity => GuildId eq data_id, ModlogEnabled eq true)
         .first(db)
         .await?;
     let Some(settings) = settings else {

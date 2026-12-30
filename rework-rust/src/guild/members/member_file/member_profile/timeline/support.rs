@@ -6,6 +6,7 @@ use runique::{
 };
 
 use super::{Actor, Event, Page, SUPPORT, shortened, span};
+use base_database::data_server::data_server_of;
 use entities_support::{ticket, ticket_satisfaction as rating};
 
 const RATINGS_PAGE: &str = "/tickets/satisfaction";
@@ -30,8 +31,9 @@ struct Opened {
 }
 
 pub async fn tickets(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
+    let data_id = data_server_of(db, page.servers.own, ticket::Entity).await;
     let tickets = search!(ticket::Entity =>
-        GuildId eq page.servers.data, UserId eq page.user_id, CreatedAt lt page.before,
+        GuildId eq data_id, UserId eq page.user_id, CreatedAt lt page.before,
         desc CreatedAt)
     .into_select()
     .limit(page.size)
@@ -81,9 +83,10 @@ pub async fn tickets(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
 }
 
 pub async fn ratings(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
+    let data_id = data_server_of(db, page.servers.own, rating::Entity).await;
     let ratings = search!(
         rating::Entity =>
-        GuildId eq page.servers.data,
+        GuildId eq data_id,
         UserId eq page.user_id,
         CreatedAt lt page.before,
         desc CreatedAt

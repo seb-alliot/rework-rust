@@ -16,10 +16,11 @@ use base_web::{
     request::JsonBody,
     response::{Failure, refused_by_rule},
 };
+use entities_games::economy_config;
 use entities_team::{
     staff_hierarchy as hierarchy, staff_server_link as link, staff_server_link::StaffServerSyncMode,
 };
-use guild_core::{access::Own, language, network::data_server};
+use guild_core::{access::Own, language, network::data_server_of};
 
 /// `{ staffGuildId, syncMode, hierarchyId?, simpleStaffRoleId?, mainLogChannelId?,
 /// staffLogChannelId? }`.
@@ -46,7 +47,7 @@ pub async fn add(
     check(db, main_id, staff_id, &member.session.user_id, hierarchy_id).await?;
 
     let own = |field: &str| named(field).map(str::to_string);
-    let data_id = data_server(db, staff_id).await;
+    let data_id = data_server_of(db, staff_id, economy_config::Entity).await;
     let transaction = db.begin().await?;
     let tied = link::ActiveModel {
         main_guild_id: Set(main_id.to_string()),
@@ -136,7 +137,7 @@ async fn check(
 
     let mut same = search!(link::Entity => MainGuildId eq main_id, StaffGuildId eq staff_id);
     if let Some(id) = hierarchy_id {
-        let data_id = data_server(db, main_id).await;
+        let data_id = data_server_of(db, main_id, hierarchy::Entity).await;
         let own = search!(hierarchy::Entity => Id eq id, GuildId eq data_id);
         if own.count(db).await? == 0 {
             return Err(because("bot.x9_ss_err_hierarchy"));

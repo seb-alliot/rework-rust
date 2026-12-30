@@ -13,7 +13,7 @@ use entities_team::{
     mentor_report as report, mentor_report::MentorReportType, staff_activity as activity,
     staff_member, staff_warning as warning,
 };
-use guild_core::{access::InGuild, features::sections::Sections, network::data_server};
+use guild_core::{access::InGuild, features::sections::Sections, network::data_server_of};
 
 /// Everyone starts from this score.
 const STARTING_SCORE: i64 = 100;
@@ -71,7 +71,7 @@ async fn answer(db: &ADb, member: &InGuild, open: &Sections) -> Result<Response,
         return Err(section_closed());
     }
 
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let staff: Vec<(String, String)> = search!(staff_member::Entity => GuildId eq data_id)
         .into_select()
         .select_only()

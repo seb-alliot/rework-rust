@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use super::Team;
-use base_database::db::{now, read_column};
+use base_database::db::now;
 use entities_servers::guild;
 use entities_wrapped_recaps::staff_grade_change as change;
 
@@ -36,9 +36,14 @@ pub(crate) async fn record_all<'a>(team: &Team, changed: impl Iterator<Item = Gr
 }
 
 fn row_of(team: &Team, changed: &GradeChange<'_>) -> change::ActiveModel {
+    // The grade of a pole is kept where the pole is, the main one where it was changed.
+    let guild_id = match changed.pole_id {
+        Some(_) => &team.data_id,
+        None => &team.guild_id,
+    };
     change::ActiveModel {
         id: Set(Uuid::now_v7().to_string()),
-        guild_id: Set(team.guild_id.clone()),
+        guild_id: Set(guild_id.clone()),
         user_id: Set(changed.user_id.to_string()),
         hierarchy_id: Set(changed.pole_id.map(str::to_string)),
         from_grade: Set(changed.from.map(str::to_string)),
@@ -48,14 +53,17 @@ fn row_of(team: &Team, changed: &GradeChange<'_>) -> change::ActiveModel {
     }
 }
 
-async fn write(team: &Team, rows: Vec<change::ActiveModel>) -> Result<(), DbErr> {
-    let is_recorded = read_column::<guild::Entity, bool>(
-        team.db(),
-        guild::Column::AnalyticsEnabled,
-        (guild::Column::Id, team.data_id.as_str()),
-    )
-    .await?;
-    if is_recorded == Some(true) {
+async fn write(team: &Team, mut rows: Vec<change::ActiveModel>) -> Result<(), DbErr> {
+    let ids = [team.guild_id.as_str(), team.data_id.as_str()];
+    let recorded: Vec<String> = search!(guild::Entity => Id in (ids), AnalyticsEnabled eq true)
+        .into_select()
+        .select_only()
+        .column(guild::Column::Id)
+        .into_tuple()
+        .all(team.db())
+        .await?;
+    rows.retain(|row| recorded.iter().any(|id| row.guild_id == Set(id.clone())));
+    if !rows.is_empty() {
         change::Entity::insert_many(rows)
             .exec_without_returning(team.db())
             .await?;

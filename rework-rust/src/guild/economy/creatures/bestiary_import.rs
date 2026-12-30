@@ -21,7 +21,7 @@ use entities_games::{
     rpg_item as item,
     rpg_monster::{ActiveModel, Column, Entity},
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 const MOST_MONSTERS: usize = 500;
@@ -106,7 +106,7 @@ pub async fn import_bestiary(
         return Err(refused(WRONG, "api.body_missing"));
     }
     let monsters = read(&body)?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let items = item::Entity::find()
         .select_only()
         .column(item::Column::Name)

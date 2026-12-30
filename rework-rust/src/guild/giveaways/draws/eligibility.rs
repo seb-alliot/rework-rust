@@ -1,22 +1,22 @@
 //! Who still may win when a draw ends: a role lost, a boost withdrawn or a threshold
 //! never reached since the click leaves the draw.
 //!
-//! What can't be read lets the member through: a failure must not close a draw. So do
-//! the banner and the custom status, which only the bot sees, and the vote on Top.gg,
-//! which runs out in twelve hours.
+//! What can't be read lets the member through: a failure must not close a draw. So does
+//! what the click alone checks: the banner, which Discord gives one account at a time, and
+//! the vote on Top.gg, which runs out in twelve hours.
 use runique::chrono::TimeDelta;
 use runique::prelude::*;
 
 use super::counted::counted;
 use crate::entry_conditions::{EntryCondition, usable};
-use base_database::{data_server::data_server, db::now};
+use base_bot::told::custom_statuses::custom_statuses;
+use base_database::db::now;
 use base_discord::{
     DiscordError,
     server_content::server::{self, Member},
 };
-use base_writing::sent_values::date_in;
+use base_writing::{format::created_at_of_id, sent_values::date_in};
 use entities_community_life::giveaway::Model;
-use entities_sanctions::linked_account::{self as linked, LinkedAccountStatus};
 
 /// How many members Discord gives at once.
 const MEMBERS_AT_ONCE: usize = 1000;
@@ -51,62 +51,14 @@ pub(super) async fn present(
     Ok(there)
 }
 
-/// One candidate for each person, the first to have entered, when the server counts the
-/// linked accounts for one: a link may have been made since they entered.
-pub(super) async fn one_by_person(
-    db: &ADb,
-    guild_id: &str,
-    candidates: Vec<String>,
-) -> Vec<String> {
-    if candidates.len() < 2 {
-        return candidates;
-    }
-    let data_id = data_server(db, guild_id).await;
-    let links = search!(linked::Entity =>
-        GuildId eq data_id, Status eq LinkedAccountStatus::Validated)
-    .into_select()
-    .select_only()
-    .columns([linked::Column::User1Id, linked::Column::User2Id])
-    .into_tuple::<(String, String)>()
-    .all(db)
-    .await;
-    let links = match links {
-        Ok(links) => links,
-        Err(error) => {
-            // Better the same person twice than a draw without winner.
-            tracing::error!(%error, guild_id, "comptes liés non lus");
-            return candidates;
-        }
-    };
-    let mut parents: HashMap<&str, &str> = HashMap::new();
-    for (one, other) in &links {
-        let (one, other) = (first_account(&parents, one), first_account(&parents, other));
-        if one != other {
-            parents.insert(Ord::max(one, other), Ord::min(one, other));
-        }
-    }
-    let mut seen = HashSet::new();
-    let kept = candidates
-        .iter()
-        .filter(|user_id| seen.insert(first_account(&parents, user_id.as_str())));
-    kept.cloned().collect()
-}
-
-/// The account all those linked to `user_id` lead to.
-fn first_account<'a>(parents: &HashMap<&'a str, &'a str>, user_id: &'a str) -> &'a str {
-    let mut account = user_id;
-    while let Some(parent) = parents.get(account) {
-        account = parent;
-    }
-    account
-}
-
-/// What a condition asks, with what is known of each candidate.
-enum Asked {
+/// What is known of each candidate about a condition.
+pub(super) enum Known {
     /// Read on the member itself.
     Itself,
     /// This number at least; a candidate without a line has 0.
     AtLeast(i64, HashMap<String, i64>),
+    /// Their custom status; one without a line can't be checked.
+    Status(HashMap<String, String>),
     /// It can't be checked.
     Unknown,
 }
@@ -124,9 +76,9 @@ pub(super) async fn still_allowed(
     if conditions.is_empty() {
         return candidates;
     }
-    let mut asked = Vec::with_capacity(conditions.len());
+    let mut checked = Vec::with_capacity(conditions.len());
     for condition in &conditions {
-        asked.push((
+        checked.push((
             condition,
             known(db, guild_id, draw, condition, &candidates).await,
         ));
@@ -135,48 +87,68 @@ pub(super) async fn still_allowed(
         let Some(member) = there.get(user_id) else {
             return true;
         };
-        let meets = |(condition, asked): &(&EntryCondition, Asked)| match asked {
-            Asked::Itself => is_met(condition, guild_id, member),
-            Asked::AtLeast(least, counted) => counted.get(user_id).unwrap_or(&0) >= least,
-            Asked::Unknown => true,
+        let is_so = |(condition, known): &(&EntryCondition, Known)| {
+            meets(condition, known, guild_id, member)
         };
-        asked.iter().all(|one| match one.0.group {
-            None => meets(one),
+        checked.iter().all(|one| match one.0.group {
+            None => is_so(one),
             // One of its group is enough.
-            Some(group) => asked
+            Some(group) => checked
                 .iter()
-                .any(|other| other.0.group == Some(group) && meets(other)),
+                .any(|other| other.0.group == Some(group) && is_so(other)),
         })
     };
     let allowed = candidates.iter().filter(|user_id| is_allowed(user_id));
     allowed.cloned().collect()
 }
 
-async fn known(
+/// Whether the member meets the condition.
+pub(super) fn meets(
+    condition: &EntryCondition<'_>,
+    known: &Known,
+    guild_id: &str,
+    member: &Member,
+) -> bool {
+    match known {
+        Known::Itself => is_met(condition, guild_id, member),
+        Known::AtLeast(least, counted) => counted.get(member.id()).unwrap_or(&0) >= least,
+        Known::Status(shown) => {
+            let shown = shown.get(member.id());
+            shown.is_none_or(|status| holds(status, condition.text))
+        }
+        Known::Unknown => true,
+    }
+}
+
+pub(super) async fn known(
     db: &ADb,
     guild_id: &str,
     draw: &Model,
     condition: &EntryCondition<'_>,
     candidates: &[String],
-) -> Asked {
+) -> Known {
     if let Some(other_id) = condition.guild_id {
         return match present(other_id, candidates).await {
-            Ok(there) => Asked::AtLeast(1, there.into_keys().map(|id| (id, 1)).collect()),
+            Ok(there) => Known::AtLeast(1, there.into_keys().map(|id| (id, 1)).collect()),
             // The bot isn't there: nobody is held back for it.
-            Err(_) => Asked::Unknown,
+            Err(_) => Known::Unknown,
         };
     }
     let Some(least) = condition.min else {
         return match condition.kind {
-            "banner" | "status_contains" | "topgg_vote" => Asked::Unknown,
-            _ => Asked::Itself,
+            "status_contains" => {
+                let shown = custom_statuses(guild_id, candidates).await;
+                shown.map_or(Known::Unknown, Known::Status)
+            }
+            "banner" | "topgg_vote" => Known::Unknown,
+            _ => Known::Itself,
         };
     };
     match counted(db, guild_id, draw, condition, candidates).await {
-        Ok(counted) => Asked::AtLeast(least, counted.into_iter().collect()),
+        Ok(counted) => Known::AtLeast(least, counted.into_iter().collect()),
         Err(error) => {
             tracing::warn!(%error, guild_id, kind = condition.kind, "condition de giveaway non lue");
-            Asked::Unknown
+            Known::Unknown
         }
     }
 }
@@ -189,6 +161,12 @@ fn is_older(date: Option<NaiveDateTime>, days: Option<i64>) -> bool {
     }
 }
 
+/// Whether `text` has what is `wanted` somewhere, in capitals or not.
+fn holds(text: &str, wanted: Option<&str>) -> bool {
+    let wanted = wanted.unwrap_or_default().to_lowercase();
+    text.to_lowercase().contains(&wanted)
+}
+
 fn is_met(condition: &EntryCondition, guild_id: &str, member: &Member) -> bool {
     let has_role = |role_id: &&str| member.has_role(role_id);
     let mut roles = condition.role_ids.iter().flatten();
@@ -196,7 +174,7 @@ fn is_met(condition: &EntryCondition, guild_id: &str, member: &Member) -> bool {
         "roles_all" => roles.all(has_role),
         "roles_any" => roles.any(has_role),
         "roles_none" => !roles.any(has_role),
-        "account_age" => is_older(account_date(member.id()), condition.days),
+        "account_age" => is_older(created_at_of_id(member.id()), condition.days),
         "member_age" => {
             let joined = member.joined_at.as_deref().and_then(date_in);
             is_older(joined, condition.days)
@@ -208,18 +186,7 @@ fn is_met(condition: &EntryCondition, guild_id: &str, member: &Member) -> bool {
             let shown = member.user.server_tag();
             shown.is_some_and(|(shown, ..)| shown == guild_id)
         }
-        "nickname_contains" => {
-            let wanted = condition.text.unwrap_or_default().to_lowercase();
-            member.shown_name().to_lowercase().contains(&wanted)
-        }
+        "nickname_contains" => holds(member.shown_name(), condition.text),
         _ => true,
     }
-}
-
-/// Discord writes in an identifier when it was given.
-fn account_date(user_id: &str) -> Option<NaiveDateTime> {
-    const DISCORD_STARTED_MS: i64 = 1_420_070_400_000;
-    let id: u64 = user_id.parse().ok()?;
-    let milliseconds = i64::try_from(id >> 22).ok()? + DISCORD_STARTED_MS;
-    DateTime::from_timestamp_millis(milliseconds).map(|date| date.naive_utc())
 }

@@ -11,7 +11,7 @@ use base_discord_people::identities::still_icon_of;
 use base_web::{request::GuildInPath, response::Failure};
 use entities_games::{economy_config, shop_offer as offer, shop_settings};
 use entities_servers::guild;
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 
 const ICON_SIZE: u16 = 128;
 const USUAL_ACCENT: &str = "#818cf8";
@@ -91,7 +91,7 @@ pub async fn read(
     if servers == 0 {
         return Err(refused(StatusCode::NOT_FOUND, "shop.server_not_found"));
     }
-    let data_id = data_server(db, &guild_id).await;
+    let data_id = data_server_of(db, &guild_id, shop_settings::Entity).await;
 
     let settings = search!(shop_settings::Entity => GuildId eq data_id.as_str()).first(db);
     let currency = economy_config::Entity::find_by_id(data_id.as_str())

@@ -15,7 +15,7 @@ use crate::{
 use base_web::response::Failure;
 use base_writing::sent_values::number;
 use entities_games::rpg_adventure_event::{Column, Entity, Model};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 /// A title as two events are compared by.
 pub(crate) fn title_key(title: &str) -> String {
@@ -148,7 +148,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let events = of_server(db, &data_id).await?;
     Ok(Json(EventsAnswer {

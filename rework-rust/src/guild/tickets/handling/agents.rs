@@ -17,7 +17,7 @@ use entities_team::{
     staff_hierarchy as hierarchy, staff_member as staff,
     staff_member_hierarchy_grade as grade_held, staff_role as grade,
 };
-use guild_core::access::InGuild;
+use guild_core::{access::InGuild, network::data_server_of};
 
 const MOST_AGENTS: usize = 200;
 
@@ -141,9 +141,10 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
+    let staff_data_id = data_server_of(db, &member.guild_id, staff::Entity).await;
     let (roles, staff, loads) = tokio::try_join!(
         treating_roles(db, &member.guild_id),
-        staff_ids(db, &data_id),
+        staff_ids(db, &staff_data_id),
         loads(db, &data_id),
     )?;
     let staff: BTreeSet<String> = staff.into_iter().collect();

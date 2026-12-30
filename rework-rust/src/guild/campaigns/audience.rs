@@ -21,7 +21,7 @@ use base_discord::server_content::server::{self, Member};
 use base_web::{request::JsonBody, response::Failure};
 use entities_progression::member_level;
 use entities_servers::member_profile;
-use guild_core::access::InGuild;
+use guild_core::{access::InGuild, network::data_server_of};
 
 /// The members named in the answer.
 const SHOWN: usize = 8;
@@ -115,7 +115,8 @@ pub async fn preview(
     let members = server::all_members(guild_id).await?;
     let mut reached: Vec<&Member> = members.iter().filter(|member| aim.keeps(member)).collect();
     if let Some(level) = aim.least_level {
-        let at_level = at_level(db, &data_id, level).await?;
+        let level_data_id = data_server_of(db, guild_id, member_level::Entity).await;
+        let at_level = at_level(db, &level_data_id, level).await?;
         reached.retain(|member| at_level.contains(member.id()));
     }
     if let Some(days) = aim.days_silent {

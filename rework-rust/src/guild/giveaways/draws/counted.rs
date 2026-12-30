@@ -5,7 +5,7 @@ use runique::prelude::*;
 use sea_query::{Asterisk, Func};
 
 use crate::entry_conditions::EntryCondition;
-use base_database::db::now;
+use base_database::{data_server::data_server_of, db::now};
 use entities_community_life::giveaway::Model;
 use entities_games::rpg_profile;
 use entities_measures::{member_daily_stat as daily, member_invite as invite};
@@ -19,9 +19,9 @@ pub(super) async fn counted(
     condition: &EntryCondition<'_>,
     candidates: &[String],
 ) -> Result<Vec<(String, i64)>, DbErr> {
-    let data_id = draw.guild_id.as_str();
     let candidates = candidates.iter().map(String::as_str);
     match condition.kind {
+        // Counted by server, even in a network.
         "messages" | "voice_minutes" => {
             let column = match condition.kind {
                 "messages" => daily::Column::MessagesCount,
@@ -31,7 +31,7 @@ pub(super) async fn counted(
                 .select_only()
                 .column(daily::Column::UserId)
                 .column_as(column.sum(), "counted")
-                .filter(daily::Column::GuildId.eq(data_id))
+                .filter(daily::Column::GuildId.eq(guild_id))
                 .filter(daily::Column::UserId.is_in(candidates));
             if let Some(from) = first_day(condition.period, draw.created_at) {
                 days = days.filter(daily::Column::DateKey.gte(from));
@@ -56,6 +56,7 @@ pub(super) async fn counted(
                 "level" => member_level::Column::Level,
                 _ => member_level::Column::Xp,
             };
+            let data_id = data_server_of(db, guild_id, member_level::Entity).await;
             let levels = member_level::Entity::find()
                 .select_only()
                 .columns([member_level::Column::UserId, column])
@@ -64,6 +65,7 @@ pub(super) async fn counted(
             Ok(widened(levels.into_tuple().all(db).await?))
         }
         "coins" => {
+            let data_id = data_server_of(db, guild_id, rpg_profile::Entity).await;
             let owned = rpg_profile::Entity::find()
                 .select_only()
                 .columns([rpg_profile::Column::UserId, rpg_profile::Column::Balance])
@@ -76,7 +78,7 @@ pub(super) async fn counted(
                 .select_only()
                 .column(reputation_vote::Column::ReceiverId)
                 .column_as(reputation_vote::Column::Value.sum(), "counted")
-                .filter(reputation_vote::Column::GuildId.eq(data_id))
+                .filter(reputation_vote::Column::GuildId.eq(draw.guild_id.as_str()))
                 .filter(reputation_vote::Column::ReceiverId.is_in(candidates))
                 .group_by(reputation_vote::Column::ReceiverId);
             Ok(received.into_tuple().all(db).await?)

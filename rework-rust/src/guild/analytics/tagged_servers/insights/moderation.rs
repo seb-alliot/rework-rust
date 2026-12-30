@@ -90,17 +90,18 @@ struct SanctionRow {
     created_at: NaiveDateTime,
 }
 
-/// `ever` are those who wear or wore the tag, still here or not.
+/// `sanction_data_id` is the server whose sanctions this one uses, `data_id` the one
+/// whose tag rules, events and waves it uses. `ever` are those who wear or wore the tag, still here or not.
 pub(super) async fn known_of(
     db: &ADb,
-    data_id: &str,
+    (data_id, sanction_data_id): (&str, &str),
     server_id: &str,
     ever: &[String],
 ) -> Result<ShownModeration, DbErr> {
     let of_wearers = || {
         let target = Expr::col(sanction::Column::TargetUserId);
         let targets = Condition::all().add(target.eq(PgFunc::any(Expr::val(ever.to_vec()))));
-        search!(sanction::Entity => GuildId eq data_id)
+        search!(sanction::Entity => GuildId eq sanction_data_id)
             .into_select()
             .filter(targets)
     };

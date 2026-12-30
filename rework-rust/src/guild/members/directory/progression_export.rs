@@ -6,7 +6,10 @@ use base_web::response::Failure;
 use entities_games::{rpg_profile as player, rpg_quest_progress as quest};
 use entities_progression::member_level as level;
 use entities_servers::member_profile as profile;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{
+    access::InGuild,
+    network::{data_server, data_server_of},
+};
 
 #[derive(Default)]
 struct Progress {
@@ -43,8 +46,7 @@ pub async fn read(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
 ) -> Result<Response, Failure> {
-    let data_id = data_server(&engine.db, &member.guild_id).await;
-    let read = Read::of_server(&engine.db, &data_id).await?;
+    let read = Read::of_server(&engine.db, &member.guild_id).await?;
     let members = read.members();
     Ok(Json(MembersAnswer { members }).into_response())
 }
@@ -64,8 +66,12 @@ struct Read {
 }
 
 impl Read {
-    async fn of_server(db: &ADb, data_id: &str) -> Result<Self, DbErr> {
-        let levels = search!(level::Entity => GuildId eq data_id)
+    async fn of_server(db: &ADb, guild_id: &str) -> Result<Self, DbErr> {
+        let data_id = data_server(db, guild_id).await;
+        let level_data_id = data_server_of(db, guild_id, level::Entity).await;
+        let game_data_id = data_server_of(db, guild_id, player::Entity).await;
+        let game_data_id = game_data_id.as_str();
+        let levels = search!(level::Entity => GuildId eq level_data_id)
             .into_select()
             .select_only()
             .columns([
@@ -75,7 +81,7 @@ impl Read {
             ])
             .into_tuple::<(String, i32, i32)>()
             .all(db);
-        let players = search!(player::Entity => GuildId eq data_id)
+        let players = search!(player::Entity => GuildId eq game_data_id)
             .into_select()
             .select_only()
             .columns([
@@ -91,7 +97,7 @@ impl Read {
             .select_only()
             .column(quest::Column::UserId)
             .column_as(quest::Column::Id.count(), "quests")
-            .filter(quest::Column::GuildId.eq(data_id))
+            .filter(quest::Column::GuildId.eq(game_data_id))
             .filter(quest::Column::Status.is_in(["COMPLETED", "CLAIMED"]))
             .group_by(quest::Column::UserId)
             .into_tuple::<(String, i64)>()

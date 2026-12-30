@@ -31,7 +31,7 @@ use form_writes::change;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
-    network::data_server,
+    network::data_server_of,
 };
 
 pub use self::answers::read as read_answers;
@@ -65,7 +65,7 @@ pub async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<String, F
             _ => {}
         }
     }
-    Ok(data_server(db, &member.guild_id).await)
+    Ok(data_server_of(db, &member.guild_id, form::Entity).await)
 }
 
 #[derive(Deserialize)]

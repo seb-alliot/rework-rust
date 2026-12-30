@@ -1,18 +1,19 @@
 //! Answering what a member does with the bot: a command typed, a button pressed, a form
 //! sent. Each has its own address, which holds a secret and closes after fifteen minutes.
-use reqwest::Method;
 use runique::prelude::{
-    Serialize,
-    serde_json::{self, Value, json},
+    Method, Serialize,
+    serde_json::{Value, json, to_value},
 };
 
-use super::{
-    api::{change_by_secret, change_by_secret_with_files},
-    attached_files::{AttachedFile, Form},
-    checked_id,
-    messages::{Message, converted, unwritable},
+use base_discord::{
+    DiscordError, Refusal,
+    requests::{
+        attached_files::AttachedFile,
+        by_secret::{send, written_as_json},
+        checked_id,
+        messages::Message,
+    },
 };
-use crate::{DiscordError, Refusal, server_content::emojis::Emojis};
 
 /// Only the member who asked sees the message.
 const PRIVATE: u64 = 1 << 6;
@@ -82,7 +83,9 @@ impl InteractionAddress {
     }
 
     pub async fn open_form<F: Serialize>(&self, form: &F) -> Result<(), Refusal> {
-        let data = serde_json::to_value(form).map_err(unwritable)?;
+        let data = to_value(form).map_err(|error| {
+            DiscordError::Unavailable(format!("formulaire impossible à écrire : {error}"))
+        })?;
         self.begin(FORM, Some(data), &[]).await
     }
 
@@ -118,25 +121,10 @@ impl InteractionAddress {
 }
 
 async fn written(message: &Message, is_private: bool) -> Result<Value, DiscordError> {
-    let mut written = converted(message.written()?, &Emojis::of_discord().await)?;
+    let mut written = written_as_json(message).await?;
     if is_private && let Value::Object(written) = &mut written {
         let flags = written.get("flags").and_then(Value::as_u64).unwrap_or(0);
         written.insert("flags".to_owned(), Value::from(flags | PRIVATE));
     }
     Ok(written)
-}
-
-async fn send<B: Serialize>(
-    method: Method,
-    path: &str,
-    body: &B,
-    files: &[AttachedFile],
-) -> Result<(), Refusal> {
-    if files.is_empty() {
-        change_by_secret(method, path, body).await?;
-    } else {
-        let body = serde_json::to_vec(body).map_err(unwritable)?;
-        change_by_secret_with_files(method, path, Form::of_message(&body, files)).await?;
-    }
-    Ok(())
 }

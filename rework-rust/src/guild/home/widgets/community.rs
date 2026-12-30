@@ -5,7 +5,7 @@ use runique::sea_orm::Condition;
 use sea_query::Func;
 
 use super::{Reading, Section, count, percent};
-use base_database::db::read_column;
+use base_database::{data_server::data_server_of, db::read_column};
 use entities_games::{economy_config, rpg_profile};
 use entities_measures::{guild_invite, member_invite};
 use entities_progression::{level_config, member_level};
@@ -30,13 +30,14 @@ pub(super) async fn leveling(reading: &Reading<'_>) -> Section<Leveling> {
         use sea_query::ExprTrait;
         Expr::expr(Func::avg(Expr::col(Column::Level))).cast_as("double precision")
     };
+    let data_id = data_server_of(db, reading.guild_id, Entity).await;
     let levels = Entity::find()
         .select_only()
         .expr_as(count(), "ranked")
         .expr_as(average, "average")
         .column_as(Column::Level.max(), "top")
         .expr_as(count().filter(lately), "active")
-        .filter(Column::GuildId.eq(reading.data_id))
+        .filter(Column::GuildId.eq(data_id.as_str()))
         .into_tuple::<(i64, Option<f64>, Option<i32>, i64)>()
         .one(db);
     let enabled = read_column::<level_config::Entity, bool>(
@@ -111,15 +112,16 @@ pub(super) async fn economy(reading: &Reading<'_>) -> Section<Economy> {
     use rpg_profile::{Column, Entity};
     let db = &reading.engine.db;
     let lately = Condition::all().add(Column::UpdatedAt.gte(reading.since));
+    let data_id = data_server_of(db, reading.guild_id, Entity).await;
     let players = Entity::find()
         .select_only()
         .column_as(Column::Balance.sum(), "held")
         .expr_as(count(), "players")
         .expr_as(count().filter(lately), "active")
-        .filter(Column::GuildId.eq(reading.data_id))
+        .filter(Column::GuildId.eq(data_id.as_str()))
         .into_tuple::<(Option<i64>, i64, i64)>()
         .one(db);
-    let config = search!(economy_config::Entity => GuildId eq reading.data_id)
+    let config = search!(economy_config::Entity => GuildId eq data_id.as_str())
         .into_select()
         .select_only()
         .columns([
@@ -158,11 +160,13 @@ pub(super) async fn tickets(reading: &Reading<'_>) -> Section<Tickets> {
     let closed_lately = Condition::all()
         .add(Column::Status.eq(TicketStatus::Closed))
         .add(Column::ClosedAt.gte(reading.since));
+    let db = &reading.engine.db;
+    let data_id = data_server_of(db, reading.guild_id, Entity).await;
     let counts: Vec<(TicketStatus, i64)> = Entity::find()
         .select_only()
         .column(Column::Status)
         .expr_as(count(), "tickets")
-        .filter(Column::GuildId.eq(reading.data_id))
+        .filter(Column::GuildId.eq(data_id.as_str()))
         .filter(
             Condition::any()
                 .add(Column::Status.is_in([TicketStatus::Open, TicketStatus::Claimed]))
@@ -170,7 +174,7 @@ pub(super) async fn tickets(reading: &Reading<'_>) -> Section<Tickets> {
         )
         .group_by(Column::Status)
         .into_tuple()
-        .all(&reading.engine.db)
+        .all(db)
         .await?;
     let of = |wanted: TicketStatus| {
         counts

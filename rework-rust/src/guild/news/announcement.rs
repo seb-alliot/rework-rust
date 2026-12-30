@@ -19,7 +19,10 @@ use base_writing::{
 use entities_channels::{news_article::Model, news_category_config as category_channel};
 use entities_servers::guild;
 use entities_team::staff_member;
-use guild_core::{language, network::data_server};
+use guild_core::{
+    language,
+    network::{data_server, data_server_of},
+};
 use member_notifications::{
     kinds::NEWS_PUBLISHED,
     sending::{self, Notice, Severity, Ways},
@@ -80,7 +83,7 @@ async fn try_to_post(
     let message = Message::embed(shown(article, length, lang))
         .with_components(vec![Component::buttons(vec![read])]);
     messages::post(&channel_id, &message).await?;
-    tell_staff(db, guild_id, &data_id, article, lang).await?;
+    tell_staff(db, guild_id, article, lang).await?;
     Ok(())
 }
 
@@ -154,14 +157,9 @@ fn shortened(text: &str, longest: usize) -> String {
     }
 }
 
-async fn tell_staff(
-    db: &ADb,
-    guild_id: &str,
-    data_id: &str,
-    article: &Model,
-    lang: Lang,
-) -> Result<(), DbErr> {
-    let staff: Vec<String> = search!(staff_member::Entity => GuildId eq data_id)
+async fn tell_staff(db: &ADb, guild_id: &str, article: &Model, lang: Lang) -> Result<(), DbErr> {
+    let staff_data_id = data_server_of(db, guild_id, staff_member::Entity).await;
+    let staff: Vec<String> = search!(staff_member::Entity => GuildId eq staff_data_id)
         .into_select()
         .select_only()
         .column(staff_member::Column::UserId)

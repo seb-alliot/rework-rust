@@ -19,7 +19,7 @@ use base_web::response::Failure;
 use entities_progression::{
     leveling_season as season, leveling_season::SeasonStatus, season_snapshot as archived,
 };
-use guild_core::{access::Own, language, network::data_server};
+use guild_core::{access::Own, language, network::data_server_of};
 use guild_prestige::leaderboard::{self as prestige, ClosedLine, Named, RankedLine, named};
 
 /// The module of the prestige points, which have their own ranking.
@@ -140,7 +140,7 @@ pub async fn read(
     let db = &engine.db;
     let sections = enter_to_read(db, &member, SEASONS).await?;
     let guild_id = member.guild_id.as_str();
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, season::Entity).await;
 
     let seasons = search!(season::Entity => GuildId eq data_id.as_str(), desc Number)
         .all(db)
@@ -227,7 +227,7 @@ pub async fn read_leaderboard(
     let db = &engine.db;
     enter_to_read(db, &member, SEASONS).await?;
     let guild_id = member.guild_id.as_str();
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, season::Entity).await;
 
     let asked: Option<(SeasonStatus, NaiveDateTime)> = search!(season::Entity =>
         Id eq season_id.as_str(), GuildId eq data_id.as_str())

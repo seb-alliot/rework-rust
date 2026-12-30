@@ -25,7 +25,7 @@ use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
     journal,
-    network::data_server,
+    network::{data_server, data_server_of},
 };
 
 /// The module, and its section.
@@ -55,7 +55,7 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<String, Failu
         Doing::Managing if is_admin => return Ok(data_id),
         Doing::Managing => {}
     }
-    let line = staff_line(db, &data_id, &member.session.user_id).await?;
+    let line = staff_line(db, &member.guild_id, &member.session.user_id).await?;
     if line.is_some_and(|(_, is_tutor)| is_tutor) {
         Ok(data_id)
     } else {
@@ -74,9 +74,10 @@ fn is_in_charge(member: &InGuild, is_tutor: bool) -> bool {
 /// the oldest line where an old database kept two.
 async fn staff_line(
     db: &ADb,
-    data_id: &str,
+    guild_id: &str,
     user_id: &str,
 ) -> Result<Option<(String, bool)>, DbErr> {
+    let data_id = data_server_of(db, guild_id, staff_member::Entity).await;
     search!(staff_member::Entity => GuildId eq data_id, UserId eq user_id, asc CreatedAt)
         .into_select()
         .select_only()

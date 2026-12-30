@@ -21,7 +21,10 @@ use entities_games::{
     rpg_clan_tower_event as climb, rpg_tower_run as run,
 };
 use entities_servers::guild;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{
+    access::InGuild,
+    network::{data_server, data_server_of},
+};
 use guild_members::member_file::member_profile::reading_zone;
 
 pub use climb_settings::Settings;
@@ -233,10 +236,11 @@ pub async fn read(
     enter(db, &member).await?;
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;
+    let climb_data_id = data_server_of(db, guild_id, climb::Entity).await;
 
     let climb_that_is = |status: &str| {
         search!(climb::Entity =>
-            GuildId eq data_id.as_str(), Status eq status, desc StartsAt)
+            GuildId eq climb_data_id.as_str(), Status eq status, desc StartsAt)
         .first(db)
     };
     let clans = search!(clan::Entity => GuildId eq data_id.as_str())

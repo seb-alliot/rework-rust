@@ -19,7 +19,7 @@ use base_database::whole_row::whole_row;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_games::rpg_dungeon::{ActiveModel, Column, Entity};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 
@@ -108,7 +108,7 @@ pub async fn save_dungeon(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let bestiary = Bestiary::<Creature>::complete(db, &data_id).await?;
     if body.is_null() {
         return Err(refused(WRONG, "api.body_missing"));
@@ -177,7 +177,7 @@ pub async fn switch(
     let Some(is_open) = body.get("enabled").and_then(Value::as_bool) else {
         return Err(refused(WRONG, "api.game_switch_missing"));
     };
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     find(db, &member, &data_id, &dungeon_id).await?;
     let row = ActiveModel {
         id: Unchanged(dungeon_id),
@@ -204,7 +204,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let name = find(db, &member, &data_id, &dungeon_id).await?;
     let settings = settings::of_server(db, &data_id).await?;
     let transaction = db.begin().await?;

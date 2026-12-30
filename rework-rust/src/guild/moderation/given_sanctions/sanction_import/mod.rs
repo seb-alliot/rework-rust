@@ -13,10 +13,14 @@ use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_measures::guild_daily_stat as stat;
-use entities_sanctions::sanction::SanctionType;
+use entities_sanctions::sanction::{self, SanctionType};
 use entities_servers::member_profile as profile;
 use entities_settings::dashboard_audit_log as log;
-use guild_core::{access::InGuild, journal, language, network::data_server};
+use guild_core::{
+    access::InGuild,
+    journal, language,
+    network::{data_server, data_server_of},
+};
 use imported_row::{Known, Place, Row};
 use sea_query::{ExprTrait, OnConflict};
 
@@ -47,7 +51,7 @@ pub async fn add(
         return Err(refused("api.sanction_import_too_many"));
     }
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, sanction::Entity).await;
     let source = source.trim();
     let lang = language::spoken_on(db, &member.guild_id).await;
 
@@ -91,7 +95,7 @@ pub async fn add(
     imported.added = added.len();
 
     // The sanctions are there, whether what follows them is or not.
-    if let Err(error) = record_import(db, member, &data_id, &added, source).await {
+    if let Err(error) = record_import(db, member, &added, source).await {
         tracing::warn!(%error, "suites d'un import de sanctions non écrites");
     }
     let from = if source.is_empty() {
@@ -122,7 +126,6 @@ pub async fn add(
 async fn record_import(
     db: &ADb,
     member: &InGuild,
-    data_id: &str,
     added: &[Row],
     source: &str,
 ) -> Result<(), DbErr> {
@@ -130,6 +133,7 @@ async fn record_import(
         return Ok(());
     }
     let guild_id = member.guild_id.as_str();
+    let data_id = data_server(db, guild_id).await;
     let lines = added.iter().map(|row| row.log(guild_id, source));
     let transaction = db.begin().await?;
     log::Entity::insert_many(lines)
@@ -147,7 +151,7 @@ async fn record_import(
         let username = tag.split('#').next().filter(|name| !name.is_empty());
         profile::ActiveModel {
             id: Set(Uuid::now_v7().to_string()),
-            guild_id: Set(data_id.to_string()),
+            guild_id: Set(data_id.clone()),
             user_id: Set(user_id.to_string()),
             user_tag: Set(Some(tag.to_string())),
             username: Set(username.map(str::to_string)),

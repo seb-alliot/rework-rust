@@ -3,8 +3,9 @@
 //! message, then compares what became of them. One test runs at a time: two
 //! on the same message would spoil each other.
 //!
-//! The bot gives the versions when members arrive; here the tests are
-//! composed, started, stopped and read.
+//! Here the tests are composed, started, stopped and read, and the version of
+//! a newcomer is drawn.
+mod drawn_version;
 mod experiment_writes;
 pub mod formulaires;
 mod progress;
@@ -37,9 +38,11 @@ use guild_core::{
 };
 
 pub use self::results::read as read_results;
+pub use drawn_version::version_for;
 pub use experiment_writes::{change, create, remove};
 pub use progress::{ship, start, stop};
 pub use routes::routes;
+pub use versions::Version;
 
 /// The module, and its section.
 const WELCOME: &str = "welcome_goodbye";

@@ -5,6 +5,7 @@ use runique::{aliases::ADb, prelude::tracing};
 
 use super::sending::{PrivateMessage, Severity};
 use base_discord::{
+    Refusal,
     requests::messages::{
         Message,
         components::{Button, Component, Style},
@@ -42,6 +43,17 @@ impl Severity {
 
 /// Whether the member got it: one closed to private messages didn't.
 pub(super) async fn write_to_member(db: &ADb, message: &PrivateMessage) -> bool {
+    match write_or_why(db, message).await {
+        Ok(()) => true,
+        Err(refusal) => {
+            tracing::debug!(%refusal, "message privé refusé");
+            false
+        }
+    }
+}
+
+/// Fails with why Discord refused it.
+pub(super) async fn write_or_why(db: &ADb, message: &PrivateMessage) -> Result<(), Refusal> {
     let guild_id = message.guild_id.as_str();
     let lang = language::chosen(db, guild_id).await;
     let server = server::server(guild_id).await.ok();
@@ -67,6 +79,15 @@ pub(super) async fn write_to_member(db: &ADb, message: &PrivateMessage) -> bool 
     if let Some(link) = &message.link {
         buttons.push(Button::link(link.as_str(), lang.get("bot.ntf_open")));
     }
+    buttons.extend(message.buttons.iter().map(|button| {
+        let style = match button.style {
+            "SUCCESS" => Style::Success,
+            "DANGER" => Style::Danger,
+            "PRIMARY" => Style::Primary,
+            _ => Style::Secondary,
+        };
+        Button::new(style, button.custom_id.as_str(), button.label.as_str())
+    }));
     if !message.kind.mandatory {
         let mute = format!("{MUTE}{}", message.kind.category);
         buttons.push(Button::new(
@@ -88,13 +109,8 @@ pub(super) async fn write_to_member(db: &ADb, message: &PrivateMessage) -> bool 
         parts,
     )]);
     let sent_from = lang.get("bot.y3_patch_sent_from").replace("{server}", name);
-    match tell(&message.user_id, written, &sent_from).await {
-        Ok(_) => true,
-        Err(refusal) => {
-            tracing::debug!(%refusal, "message privé refusé");
-            false
-        }
-    }
+    tell(&message.user_id, written, &sent_from).await?;
+    Ok(())
 }
 
 /// Whether the title already opens with a picture of its own.

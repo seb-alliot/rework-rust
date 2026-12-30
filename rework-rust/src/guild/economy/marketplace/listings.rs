@@ -13,7 +13,11 @@ use entities_settings::{
     marketplace_listing::{ListingStatus, ListingType},
     marketplace_transaction as sale,
 };
-use guild_core::{access::InGuild, leaderboards, network::data_server};
+use guild_core::{
+    access::InGuild,
+    leaderboards,
+    network::{data_server, data_server_of},
+};
 
 pub const PAGE_SIZE: u64 = 20;
 const LAST_PAGE: u64 = 10_000;
@@ -60,7 +64,12 @@ struct Matches {
 
 impl Matches {
     /// `None` for no search.
-    async fn of(db: &ADb, data_id: &str, search: &str) -> Result<Option<Self>, DbErr> {
+    async fn of(
+        db: &ADb,
+        guild_id: &str,
+        data_id: &str,
+        search: &str,
+    ) -> Result<Option<Self>, DbErr> {
         if search.is_empty() {
             return Ok(None);
         }
@@ -72,7 +81,8 @@ impl Matches {
             .column(item::Column::Id)
             .into_tuple::<String>()
             .all(db);
-        let members = leaderboards::searched(db, data_id, search);
+        let member_data_id = data_server(db, guild_id).await;
+        let members = leaderboards::searched(db, &member_data_id, search);
         let (item_ids, members) = tokio::try_join!(items, members)?;
         let user_ids = members.map(|found| found.user_ids).unwrap_or_default();
         Ok(Some(Self { item_ids, user_ids }))
@@ -105,10 +115,10 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, listing::Entity).await;
 
     let mut listed = on_sale(&data_id);
-    if let Some(found) = Matches::of(db, &data_id, &asked.searched()).await? {
+    if let Some(found) = Matches::of(db, &member.guild_id, &data_id, &asked.searched()).await? {
         let people = [listing::Column::SellerId, listing::Column::BidderId];
         listed = listed.filter(found.among(listing::Column::ItemId, people));
     }
@@ -157,10 +167,10 @@ pub async fn read_history(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, sale::Entity).await;
 
     let mut sold = search!(sale::Entity => GuildId eq data_id.as_str()).into_select();
-    if let Some(found) = Matches::of(db, &data_id, &asked.searched()).await? {
+    if let Some(found) = Matches::of(db, &member.guild_id, &data_id, &asked.searched()).await? {
         let people = [sale::Column::SellerId, sale::Column::BuyerId];
         sold = sold.filter(found.among(sale::Column::ItemId, people));
     }

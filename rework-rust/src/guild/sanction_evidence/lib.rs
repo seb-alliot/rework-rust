@@ -14,7 +14,7 @@ use runique::{prelude::*, translation::t};
 
 use base_web::response::Failure;
 use entities_sanctions::sanction;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 pub use routes::routes;
 
@@ -25,7 +25,7 @@ pub const MOST_MESSAGES: usize = 200;
 /// some.
 async fn sanction_for(db: &ADb, member: &InGuild, id: &str) -> Result<sanction::Model, Failure> {
     let refused = |status, why: &str| Failure::refused(status, &t(why));
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, sanction::Entity).await;
     let found = search!(sanction::Entity => Id eq id, GuildId eq data_id)
         .first(db)
         .await?

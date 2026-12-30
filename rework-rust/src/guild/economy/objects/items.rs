@@ -6,7 +6,7 @@ use runique::prelude::*;
 use crate::{enter, rewards::reward_checks::items_of};
 use base_web::response::Failure;
 use entities_games::rpg_item::{Column, Entity, Model};
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -77,7 +77,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let items = Entity::find()
         .filter(items_of(&data_id))

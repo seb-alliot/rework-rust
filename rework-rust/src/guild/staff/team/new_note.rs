@@ -17,7 +17,7 @@ use entities_team::{staff_manager_note as note, staff_member, staff_warning as w
 use guild_core::{
     access::InGuild,
     language,
-    network::data_server,
+    network::{data_server, data_server_of},
     staff_server::{self, Alert},
 };
 use guild_staff_file::stopped;
@@ -47,10 +47,10 @@ pub async fn add(
     if content.is_empty() {
         return Err(refused(StatusCode::BAD_REQUEST, "api.staff_note_empty"));
     }
-    let data_id = data_server(db, &member.guild_id).await;
+    let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let author_id = member.session.user_id.as_str();
     let mut people: HashMap<String, staff_member::Model> = search!(staff_member::Entity =>
-        GuildId eq data_id.as_str(), UserId in ([staff_user_id.as_str(), author_id]))
+        GuildId eq staff_data_id.as_str(), UserId in ([staff_user_id.as_str(), author_id]))
     .all(db)
     .await?
     .into_iter()
@@ -69,7 +69,7 @@ pub async fn add(
     let warning_id = sent_text("warningId");
     if let Some(warning_id) = warning_id.filter(|id| !id.is_empty()) {
         let known = search!(warning::Entity =>
-            Id eq warning_id, GuildId eq data_id.as_str(), StaffUserId eq target.id.as_str())
+            Id eq warning_id, GuildId eq staff_data_id.as_str(), StaffUserId eq target.id.as_str())
         .count(db)
         .await?;
         if known == 0 {
@@ -78,7 +78,7 @@ pub async fn add(
     }
     let title = cut_text(text(sent.get("title")), LONGEST_TITLE);
     let written = note::ActiveModel {
-        guild_id: Set(data_id),
+        guild_id: Set(data_server(db, &member.guild_id).await),
         staff_user_id: Set(target.id.clone()),
         author_user_id: Set(author.id.clone()),
         content: Set(content.to_string()),

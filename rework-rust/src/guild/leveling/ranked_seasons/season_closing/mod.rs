@@ -26,7 +26,7 @@ use entities_progression::{
     leveling_season as season, leveling_season::SeasonStatus, season_baseline as opening,
     season_snapshot as archived,
 };
-use guild_core::{access::Own, network::data_server, provisioning::to_the_end};
+use guild_core::{access::Own, network::data_server_of, provisioning::to_the_end};
 use guild_prestige::season_closing as prestige_closing;
 use planned::Outcome;
 
@@ -54,7 +54,7 @@ pub async fn end(
 /// `false` when the season doesn't run, or when another request closed it first.
 async fn close(engine: &AEngine, guild_id: &str, season_id: &str) -> Result<bool, Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, season::Entity).await;
     let season = search!(season::Entity => Id eq season_id, GuildId eq data_id.as_str(),
         Status eq SeasonStatus::Active)
     .first(db)

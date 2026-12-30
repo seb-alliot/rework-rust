@@ -23,7 +23,7 @@ use base_web::response::Failure;
 use base_writing::sent_values::cut_text;
 use entities_servers::guild;
 use entities_support::ticket::{self, TicketStatus};
-use guild_core::network::data_server;
+use guild_core::network::data_server_of;
 
 const LONGEST_NAME: usize = 100;
 const A_WEEK: u32 = 10_080;
@@ -220,7 +220,7 @@ async fn open_ticket(
     let label = said(lang, "x8_verifdelivery_ticket_type", &[]);
     ticket::ActiveModel {
         id: Set(short_id()),
-        guild_id: Set(data_server(db, server.id()).await),
+        guild_id: Set(data_server_of(db, server.id(), ticket::Entity).await),
         origin_guild_id: Set(Some(server.id().to_string())),
         channel_id: Set(Some(channel.id.clone())),
         mode: Set("CHANNEL".to_string()),
@@ -283,7 +283,7 @@ async fn close_ticket(db: &ADb, guild_id: &str, channel_id: &str, lang: Lang) ->
     };
     ticket::Entity::update_many()
         .set(closed)
-        .filter(ticket::Column::GuildId.eq(data_server(db, guild_id).await))
+        .filter(ticket::Column::GuildId.eq(data_server_of(db, guild_id, ticket::Entity).await))
         .filter(ticket::Column::ChannelId.eq(channel_id))
         .filter(ticket::Column::Status.eq(TicketStatus::Open))
         .exec(db)

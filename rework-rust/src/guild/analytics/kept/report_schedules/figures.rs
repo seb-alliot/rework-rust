@@ -18,7 +18,10 @@ use base_web::response::Failure;
 use entities_protection::{aegis_detection as aegis, spam_detection_sample as spam};
 use entities_sanctions::sanction;
 use entities_support::ticket;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{
+    access::InGuild,
+    network::{data_server, data_server_of},
+};
 
 /// The largest analysis read back.
 const LARGEST: usize = 8 * 1024 * 1024;
@@ -166,12 +169,14 @@ pub(super) struct Work {
 pub(super) async fn work_of_bot(db: &ADb, guild_id: &str, range: &Range) -> Result<Work, Failure> {
     let (from, to) = range.instants();
     let data_id = data_server(db, guild_id).await;
+    let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
+    let ticket_data_id = data_server_of(db, guild_id, ticket::Entity).await;
     // Without Discord, the bot isn't known: its sanctions aren't told.
     let bot_id = bot_id().await.ok();
     let sanctions = async {
         match bot_id.as_deref() {
             Some(bot_id) => {
-                search!(sanction::Entity => GuildId eq data_id.as_str(),
+                search!(sanction::Entity => GuildId eq sanction_data_id.as_str(),
                     CreatedAt gte from, CreatedAt lt to, ModeratorUserId eq bot_id)
                 .count(db)
                 .await
@@ -180,14 +185,15 @@ pub(super) async fn work_of_bot(db: &ADb, guild_id: &str, range: &Range) -> Resu
         }
     };
     let (spam, aegis, sanctions, tickets) = tokio::try_join!(
-        search!(spam::Entity => GuildId eq guild_id, CreatedAt gte from, CreatedAt lt to,
+        search!(spam::Entity => GuildId eq data_id, CreatedAt gte from, CreatedAt lt to,
             Shadow eq false, Action ne "NONE")
         .count(db),
         search!(aegis::Entity => GuildId eq guild_id, CreatedAt gte from, CreatedAt lt to,
             Action not_in ["NONE", "REVIEW"], Status ne "DISMISSED")
         .count(db),
         sanctions,
-        search!(ticket::Entity => GuildId eq guild_id, ClosedAt gte from, ClosedAt lt to).count(db),
+        search!(ticket::Entity => GuildId eq ticket_data_id, ClosedAt gte from, ClosedAt lt to)
+            .count(db),
     )?;
     Ok(Work {
         spam,

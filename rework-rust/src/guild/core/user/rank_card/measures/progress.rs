@@ -5,7 +5,7 @@ use sea_query::ExprTrait;
 
 use super::FEWEST_MEMBERS;
 use crate::{
-    network::data_servers,
+    network::data_servers_of,
     user::rank_card::level_curve::{Curve, CurveSettings, USUAL},
 };
 use entities_games::{
@@ -64,7 +64,7 @@ pub(super) async fn first_places(db: &ADb, user_id: &str) -> Result<f64, DbErr> 
         return Ok(0.0);
     }
     let ids: Vec<&str> = levels.iter().map(|(id, _)| id.as_str()).collect();
-    let data_ids = data_servers(db, &ids).await;
+    let data_ids = data_servers_of(db, &ids, member_level::Entity).await;
     // Two servers may share a ranking: the member's best XP decides there.
     let mut best: HashMap<&str, i32> = HashMap::new();
     for (guild_id, xp) in &levels {

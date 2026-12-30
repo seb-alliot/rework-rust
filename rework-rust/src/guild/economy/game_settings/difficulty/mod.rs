@@ -31,7 +31,7 @@ use entities_games::{
     economy_config as config, rpg_item as item,
     rpg_monster::{ActiveModel, Column, Entity, Model},
 };
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 const RESPAWN_HOURS: (f64, f64) = (1.0, 720.0);
 
@@ -144,7 +144,7 @@ pub async fn of_monsters(
         }
     };
     let (to, is_preview) = asked_difficulty(&body)?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let (settings, bestiary, giving_elsewhere) = tokio::try_join!(
         settings::of_server(db, &data_id),
         Bestiary::<Model>::of_server(db, &data_id),
@@ -219,7 +219,7 @@ pub async fn of_prices(
     let db = &engine.db;
     enter(db, &member).await?;
     let (to, is_preview) = asked_difficulty(&body)?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let items = search!(item::Entity =>
         GuildId eq data_id.as_str(), asc Price, asc Name)
     .all(db);

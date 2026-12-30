@@ -22,7 +22,7 @@ use guild_core::{
     access::{InGuild, Own},
     features::sections::{self, Sections},
     journal,
-    network::data_server,
+    network::data_server_of,
 };
 
 /// The module, and its section.
@@ -134,7 +134,7 @@ pub async fn replace(engine: &AEngine, member: &InGuild, sent: &Value) -> Result
         .ok_or_else(|| refused(&t("api.payload_invalid")))?;
     let tables = tables.iter().map(table_in).collect::<Result<Vec<_>, _>>()?;
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, sanction_table::Entity).await;
     let transaction = db.begin().await?;
     save_tables(&transaction, &data_id, tables)
         .await

@@ -21,7 +21,7 @@ use entities_team::staff_member as staff;
 use guild_core::{
     access::InGuild,
     features::sections::{self, Sections},
-    network::data_server,
+    network::{data_server, data_server_of},
 };
 
 /// The width discord.js asks for when none is given.
@@ -29,6 +29,8 @@ const PICTURE: u16 = 128;
 
 /// How the reader sees the reviews.
 pub(super) struct Reader {
+    pub(super) guild_id: String,
+    /// The server whose reviews this one uses.
     pub(super) data_id: String,
     /// The server hides who wrote them in the channel it publishes them in,
     /// and this reader has that channel only.
@@ -66,7 +68,8 @@ pub(super) async fn enter(db: &ADb, member: &InGuild) -> Result<Reader, Failure>
         without_authors = is_anonymous;
     }
     Ok(Reader {
-        data_id: data_server(db, guild_id).await,
+        guild_id: guild_id.to_string(),
+        data_id: data_server_of(db, guild_id, Entity).await,
         without_authors,
     })
 }
@@ -172,7 +175,7 @@ type Written = (
 
 /// Who `user_ids` are: their profile, else their staff file, else Discord for
 /// a few of those neither knows.
-pub(super) async fn people(db: &ADb, data_id: &str, user_ids: &[&str]) -> Result<People, DbErr> {
+pub(super) async fn people(db: &ADb, guild_id: &str, user_ids: &[&str]) -> Result<People, DbErr> {
     let user_ids: Vec<&str> = user_ids
         .iter()
         .copied()
@@ -181,6 +184,8 @@ pub(super) async fn people(db: &ADb, data_id: &str, user_ids: &[&str]) -> Result
     if user_ids.is_empty() {
         return Ok(People::new());
     }
+    let data_id = data_server(db, guild_id).await;
+    let staff_data_id = data_server_of(db, guild_id, staff::Entity).await;
     let profiles = search!(profile::Entity => GuildId eq data_id, UserId in (user_ids))
         .into_select()
         .select_only()
@@ -194,7 +199,7 @@ pub(super) async fn people(db: &ADb, data_id: &str, user_ids: &[&str]) -> Result
         ])
         .into_tuple::<Written>()
         .all(db);
-    let files = search!(staff::Entity => GuildId eq data_id, UserId in (user_ids))
+    let files = search!(staff::Entity => GuildId eq staff_data_id, UserId in (user_ids))
         .into_select()
         .select_only()
         .columns([

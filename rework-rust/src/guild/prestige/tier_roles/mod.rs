@@ -24,7 +24,7 @@ use entities_progression::{
 };
 use guild_core::{
     access::{InGuild, Own},
-    network::data_server,
+    network::data_server_of,
 };
 
 #[derive(Deserialize)]
@@ -47,7 +47,7 @@ pub async fn link(
 ) -> Result<Response, Failure> {
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     enter(db, &member, Doing::Writing).await?;
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, ranked_config::Entity).await;
     let settings = ranked_settings::settings(db, &data_id).await?;
     if ladder::by_key(Some(&tier_key), &ladder::in_force(settings.as_ref())).is_none() {
         let why = t("api.ranked_tier_unknown");

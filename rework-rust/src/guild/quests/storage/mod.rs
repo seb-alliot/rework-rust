@@ -24,7 +24,7 @@ use entities_games::{
     rpg_quest::{ActiveModel, Column, Entity, Model, RpgQuestObjective, RpgQuestScope},
     rpg_quest_progress as progress,
 };
-use guild_core::network::data_server;
+use guild_core::network::{data_server, data_server_of};
 
 #[derive(Serialize)]
 pub struct ListedItem {
@@ -58,13 +58,14 @@ pub struct ListedQuest {
 }
 
 pub async fn all_quests(db: &ADb, guild_id: &str) -> Result<QuestsAnswer, DbErr> {
-    let guild_id = data_server(db, guild_id).await;
-    let guild_id = guild_id.as_str();
-    let quests = search!(Entity => GuildId eq guild_id, asc Scope, asc Name).all(db);
+    let giveaway_data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
+    let data_id = data_id.as_str();
+    let quests = search!(Entity => GuildId eq data_id, asc Scope, asc Name).all(db);
     // A team's quest is paid once for the team: only the others count as claimed.
     let alone = Condition::all().add(progress::Column::TeamKey.eq(""));
     let claimed = Func::sum(Expr::col(progress::Column::Completions)).filter(alone);
-    let followed = search!(progress::Entity => GuildId eq guild_id)
+    let followed = search!(progress::Entity => GuildId eq data_id)
         .into_select()
         .select_only()
         .column(progress::Column::QuestId)
@@ -74,7 +75,7 @@ pub async fn all_quests(db: &ADb, guild_id: &str) -> Result<QuestsAnswer, DbErr>
         .into_tuple::<(String, i64, Option<i64>)>()
         .all(db);
     let giveaways = search!(giveaway::Entity =>
-        GuildId eq guild_id, Ended eq false, EndsAt gt now(), asc EndsAt)
+        GuildId eq giveaway_data_id, Ended eq false, EndsAt gt now(), asc EndsAt)
     .limit(MOST_GIVEAWAYS)
     .into_select()
     .select_only()
@@ -92,7 +93,7 @@ pub async fn all_quests(db: &ADb, guild_id: &str) -> Result<QuestsAnswer, DbErr>
         .filter(
             Condition::any()
                 .add(rpg_item::Column::GuildId.is_null())
-                .add(rpg_item::Column::GuildId.eq(guild_id)),
+                .add(rpg_item::Column::GuildId.eq(data_id)),
         )
         .order_by_asc(rpg_item::Column::Name)
         .into_tuple::<(String, String, String)>()
@@ -185,7 +186,7 @@ pub fn quest_as_json(quest: Model) -> ShownQuest {
 }
 
 pub async fn find(db: &ADb, guild_id: &str, id: &str) -> Result<Model, Failure> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     search!(Entity => Id eq id, GuildId eq data_id)
         .first(db)
         .await?
@@ -199,7 +200,7 @@ pub async fn save(
     quest: Definition,
     id: Option<&str>,
 ) -> Result<Model, Failure> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let name = quest.name.clone();
     let mut twin = search!(Entity => GuildId eq data_id.as_str(), Name eq name.as_str());
     if let Some(id) = id {
@@ -258,7 +259,7 @@ pub async fn save(
 }
 
 pub async fn remove(db: &ADb, guild_id: &str, id: &str) -> Result<(), Failure> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     check_owner(db, &data_id, id).await?;
     let transaction = db.begin().await?;
     Entity::delete_many()

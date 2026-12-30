@@ -9,7 +9,7 @@ fn not_found() -> DiscordError {
 }
 
 /// `id` when it is one of Discord's identifiers.
-pub(crate) fn checked_id(id: &str) -> Result<&str, DiscordError> {
+pub fn checked_id(id: &str) -> Result<&str, DiscordError> {
     if is_discord_id(id) {
         Ok(id)
     } else {

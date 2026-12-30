@@ -132,7 +132,7 @@ async fn write(
 }
 
 /// Whether the list `column` holds the member.
-fn holds(column: Column, user_id: &str) -> Expr {
+pub(super) fn holds(column: Column, user_id: &str) -> Expr {
     use sea_query::ExprTrait;
 
     Expr::val(user_id).eq(PgFunc::any(Expr::col(column.as_column_ref())))

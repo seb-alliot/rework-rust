@@ -26,9 +26,9 @@ use guild_core::{
 };
 
 pub use kinds::{Activity, Amounts, Race, ShownKind, WeighedItem, Window};
-pub(super) use kinds::{highest_amount, items_of, of_each_kind, shown_kind, usual_row};
-pub(super) use server_settings::of_server;
+pub(super) use kinds::{ITEM, highest_amount, items_of, of_each_kind, shown_kind, usual_row};
 pub use server_settings::{ClaimRules, ShownServerSettings};
+pub(super) use server_settings::{of_server, with_drops_on};
 
 /// The days the advice of the page looks back on.
 const DAYS_JUDGED: i64 = 7;

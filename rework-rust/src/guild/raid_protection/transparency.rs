@@ -26,7 +26,10 @@ use base_writing::{
 };
 use entities_protection::mod_transparency_config::{Column, Entity, Model};
 use entities_servers::guild;
-use guild_core::access::{InGuild, Own};
+use guild_core::{
+    access::{InGuild, Own},
+    network::data_server,
+};
 
 /// The sanctions the public journal may show.
 const SANCTIONS: [&str; 7] = [
@@ -95,9 +98,11 @@ pub async fn change(
     sent.retain(|name, _| CHANGEABLE.contains(&name.as_str()));
     correct_sent(&mut sent);
 
+    // The settings are shared by a network, as the bot reads them.
+    let data_id = data_server(db, guild_id).await;
     let current = saved(db, guild_id)
         .await?
-        .unwrap_or_else(|| usual(guild_id));
+        .unwrap_or_else(|| usual(&data_id));
     if TIMING.iter().any(|name| sent.contains_key(*name)) {
         let next = next_recap(db, &current, &sent).await?;
         sent.insert("recapNextRunAt".to_string(), json!(next));
@@ -118,7 +123,8 @@ pub async fn of_server(db: &ADb, member: &InGuild) -> Result<Map<String, Value>,
 }
 
 async fn saved(db: &ADb, guild_id: &str) -> Result<Option<Model>, DbErr> {
-    search!(Entity => GuildId eq guild_id).first(db).await
+    let data_id = data_server(db, guild_id).await;
+    search!(Entity => GuildId eq data_id).first(db).await
 }
 
 fn usual(guild_id: &str) -> Model {

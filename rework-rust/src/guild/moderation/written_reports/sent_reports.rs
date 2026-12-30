@@ -15,7 +15,7 @@ use super::{
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{date, text};
 use entities_sanctions::sanction_report::Entity;
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 /// `POST /sanctions/reports`
 pub async fn send(
@@ -47,7 +47,7 @@ pub async fn send_changes(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     check(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let report = search!(Entity => Id eq report_id.as_str(), GuildId eq data_id)
         .first(db)
         .await?;

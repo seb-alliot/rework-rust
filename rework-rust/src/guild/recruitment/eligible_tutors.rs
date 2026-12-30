@@ -5,7 +5,7 @@ use runique::sea_orm::{Condition, QueryTrait};
 
 use base_web::response::Failure;
 use entities_team::{staff_member, staff_role as grade};
-use guild_core::{access::InGuild, staff_rows::StaffMember};
+use guild_core::{access::InGuild, network::data_server_of, staff_rows::StaffMember};
 use guild_recruitment_forms::{Doing, enter};
 
 /// The lowest level of a grade whose holders may tutor.
@@ -18,7 +18,8 @@ pub async fn read(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = enter(db, &member, Doing::Reading).await?;
+    enter(db, &member, Doing::Reading).await?;
+    let data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let high_enough = grade::Entity::find()
         .select_only()
         .column(grade::Column::Name)

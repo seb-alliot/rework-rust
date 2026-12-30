@@ -7,6 +7,7 @@ pub mod channel_places;
 pub mod channel_rules;
 pub mod channels;
 pub mod choices;
+pub mod commands;
 pub mod emojis;
 pub mod expressions;
 pub mod followed_channels;

@@ -24,8 +24,8 @@ use crate::{
 };
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::number;
-use entities_games::rpg_tower_config as tower;
-use guild_core::{access::InGuild, network::data_server};
+use entities_games::{rpg_monster, rpg_tower_config as tower};
+use guild_core::{access::InGuild, network::data_server_of};
 use guild_rpg::{
     fighters::{
         classes::{Class, Modifiers, Passive, class},
@@ -130,7 +130,7 @@ pub async fn simulate(
 /// A player of the class asked for, with nothing from the game, in front of
 /// the tower as it is saved.
 async fn prepared(db: &ADb, guild_id: &str, body: &Value) -> Result<Simulation, Failure> {
-    let data_id = data_server(db, guild_id).await;
+    let data_id = data_server_of(db, guild_id, rpg_monster::Entity).await;
     let (tower, bestiary) = tokio::try_join!(
         search!(tower::Entity => GuildId eq guild_id).first(db),
         Bestiary::<Creature>::complete(db, &data_id),

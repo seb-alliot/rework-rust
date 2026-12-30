@@ -7,7 +7,7 @@ use crate::{Doing, answer_of, enter};
 use base_web::response::Failure;
 use entities_measures::member_invite as invite;
 use entities_sanctions::sanction::{self, SanctionType};
-use guild_core::{access::Own, network::data_server};
+use guild_core::{access::Own, network::data_server_of};
 
 /// How far up and down the tree is walked: beyond it a link means nothing.
 pub(super) const DEEPEST: usize = 8;
@@ -131,7 +131,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, sanction::Entity).await;
     // The arrivals are counted server by server; the sanctions are shared
     // inside a network.
     let (arrivals, sanctioned) = tokio::join!(

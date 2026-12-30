@@ -23,7 +23,7 @@ use entities_team::{
     staff_member,
 };
 use form_shared::sent_columns::checked;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 #[derive(Deserialize)]
 pub struct LevelInPath {
@@ -49,7 +49,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let levels = search!(Entity => GuildId eq data_id, asc Rank, asc Name)
         .all(db)
@@ -148,7 +148,7 @@ async fn insert(
     mut level: ActiveModel,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     if matches!(level.rank, ActiveValue::NotSet) {
         let highest = Entity::find()
             .select_only()
@@ -214,7 +214,7 @@ async fn update(
     mut changes: ActiveModel,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     if name_of(db, &data_id, level_id).await?.is_none() {
         return Err(not_found());
     }
@@ -240,7 +240,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let Some(name) = name_of(db, &data_id, &level_id).await? else {
         return Err(not_found());
     };

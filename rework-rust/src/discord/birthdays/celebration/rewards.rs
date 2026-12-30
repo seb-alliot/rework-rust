@@ -12,7 +12,7 @@ use base_redis::shared_with_bot::forget_key;
 use discord_shared::{language::said_with, servers};
 use entities_community_life::{birthday_celebration as celebration, birthday_config as config};
 use entities_progression::xp_boost;
-use guild_core::placeholders;
+use guild_core::{network::data_server_of, placeholders};
 use guild_progression::{
     belongings, coins,
     levels::xp::{self, Given, LEVELING},
@@ -99,8 +99,10 @@ async fn give_shared(
     others: &[&config::Model],
     user_id: &str,
 ) {
-    let (engine, guild_id, data_id) = (party.engine, party.guild_id, party.data_id);
+    let (engine, guild_id) = (party.engine, party.guild_id);
     let db = &engine.db;
+    let economy_data_id = coins::server_of(db, guild_id).await;
+    let economy_data_id = economy_data_id.as_str();
     let is_new = |others: &[&config::Model], gives: fn(&config::Model) -> bool| {
         gives(settings) && !others.iter().any(|other| gives(other))
     };
@@ -119,13 +121,14 @@ async fn give_shared(
     if is_on
         && is_new(&with_economy, gives_item)
         && let Some(item_id) = filled_in(settings.gift_item_id.as_ref())
-        && let Err(error) = belongings::give_item(db, data_id, user_id, item_id, 1).await
+        && let Err(error) = belongings::give_item(db, economy_data_id, user_id, item_id, 1).await
     {
         tracing::warn!(%error, guild_id, user_id, "objet d'anniversaire non donné");
     }
     if is_on
         && is_new(&with_economy, |settings| settings.gift_coins > 0)
-        && let Err(error) = coins::give(db, data_id, user_id, i64::from(settings.gift_coins)).await
+        && let Err(error) =
+            coins::give(db, economy_data_id, user_id, i64::from(settings.gift_coins)).await
     {
         tracing::warn!(%error, guild_id, user_id, "pièces d'anniversaire non versées");
     }
@@ -168,11 +171,13 @@ async fn has_economy(engine: &AEngine, guild_id: &str) -> bool {
 
 /// A boost of the member alone, which nothing announces: the party does.
 async fn boost(party: &Party<'_>, user_id: &str, multiplier: f64) -> Result<(), DbErr> {
+    let db = &party.engine.db;
     let starts_at = now();
+    let data_id = data_server_of(db, party.guild_id, xp_boost::Entity).await;
     let given_by = server::bot_id().await;
     let row = xp_boost::ActiveModel {
         id: Set(Uuid::now_v7().to_string()),
-        guild_id: Set(party.data_id.to_string()),
+        guild_id: Set(data_id),
         multiplier: Set(multiplier),
         starts_at: Set(starts_at),
         ends_at: Set(starts_at + TimeDelta::hours(i64::from(HOURS))),
@@ -182,7 +187,7 @@ async fn boost(party: &Party<'_>, user_id: &str, multiplier: f64) -> Result<(), 
         ..Default::default()
     };
     xp_boost::Entity::insert(row)
-        .exec_without_returning(&party.engine.db)
+        .exec_without_returning(db)
         .await?;
     // Each server keeps the boosts it uses for a minute.
     for guild_id in party.servers {

@@ -14,9 +14,9 @@ use base_database::db::now;
 use base_security::crypto::{hex, random_bytes, sha256_hex};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::IsoDate;
-use entities_team::api_key;
+use entities_team::{api_key, staff_member};
 use form_shared::sent_columns::checked;
-use guild_core::{access::InGuild, network::data_server};
+use guild_core::{access::InGuild, network::data_server_of};
 
 #[derive(Serialize)]
 pub struct KeysAnswer<'a> {
@@ -30,7 +30,7 @@ pub async fn read(
     member: InGuild,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let user_id = member.session.user_id.as_str();
     let staff_id = line_named(db, &data_id, user_id).await?;
     let Some(staff_id) = staff_id else {
@@ -126,7 +126,7 @@ async fn make(
     permissions: Vec<String>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     // A key acts in the name of who made it: only the staff makes one.
     let staff_id = line_named(db, &data_id, &member.session.user_id)
         .await?
@@ -203,7 +203,7 @@ pub async fn revoke(
     else {
         return Err(refused(StatusCode::NOT_FOUND, "api.api_key_not_found"));
     };
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let staff_id = line_named(db, &data_id, &member.session.user_id).await?;
     let is_allowed =
         staff_id.is_some_and(|id| id == made_by || member.access.can_manage_settings());
