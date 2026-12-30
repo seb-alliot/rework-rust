@@ -16,7 +16,6 @@ import {
   grantManualAchievement,
   listManualAchievementHolders,
   ManualAchievementError,
-  revokeManualAchievement,
 } from '../../../services/progression/achievementService.js';
 import { invalidateRankCardCustomization } from '../../../services/progression/rankCardService.js';
 import { recordAdminAudit } from '../../../services/system/adminAuditService.js';
@@ -108,38 +107,6 @@ export async function handleAdminAchievementRoutes(
       return reply(c, 201, { holder, profiles: { ...profiles, [userId]: profile } });
     } catch (err) {
       return sendError(c, err, "Erreur lors de l'attribution du succès.");
-    }
-
-  }
-
-  // DELETE /api/admin/achievements/grants/:achievementId/:userId
-  if (parts[3] === 'grants' && parts.length === 6 && method === 'DELETE') {
-    const achievementId = parts[4];
-    const userId = parts[5];
-    if (!DISCORD_ID.test(userId)) {
-      return reply(c, 400, { error: 'Identifiant Discord invalide.' });
-
-    }
-
-    try {
-      await revokeManualAchievement(userId, achievementId);
-      await invalidateRankCardCustomization(userId);
-
-      const label = getRankCardAchievement(achievementId)?.label.fr ?? achievementId;
-      await recordAdminAudit({
-        actorId: user.userId,
-        actorName: user.username,
-        action: 'achievement.revoke',
-        targetType: 'user',
-        targetId: userId,
-        summary: `Succès « ${label} » retiré à ${userId}`,
-        metadata: { achievementId },
-        ip: requestIp(c),
-      });
-
-      return reply(c, 200, { ok: true });
-    } catch (err) {
-      return sendError(c, err, 'Erreur lors du retrait du succès.');
     }
 
   }

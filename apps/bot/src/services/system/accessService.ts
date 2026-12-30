@@ -143,34 +143,6 @@ export function formatDuration(minutes: number, locale: 'fr' | 'en' = 'fr'): str
   return restHours === 0 ? plural(days, units.day) : `${plural(days, units.day)} ${plural(restHours, units.hour)}`;
 }
 
-/** Garde-fou : au-delà, mieux vaut un accès permanent qu'une date absurde. */
-export const MAX_ACCESS_DURATION_MINUTES = 3650 * MINUTES_PER_DAY;
-
-/**
- * Valide une demande d'accès venue de l'extérieur (API admin, futur webhook de
- * paiement) et la ramène à un couple type/durée exploitable.
- */
-export function normalizeAccessGrant(
-  rawType: unknown,
-  rawMinutes: unknown,
-): { accessType: AccessType; durationMinutes: number | null } | { error: string } {
-  const type = typeof rawType === 'string' ? rawType.toUpperCase() : 'PERMANENT';
-
-  if (type === 'PERMANENT') return { accessType: 'PERMANENT', durationMinutes: null };
-  if (type !== 'TRIAL' && type !== 'SUBSCRIPTION') {
-    return { error: "Type d'accès invalide (PERMANENT, TRIAL ou SUBSCRIPTION attendu)." };
-  }
-
-  const minutes = typeof rawMinutes === 'number' ? rawMinutes : Number(rawMinutes);
-  if (!Number.isInteger(minutes) || minutes < 1 || minutes > MAX_ACCESS_DURATION_MINUTES) {
-    return {
-      error: `La durée doit être un nombre entier de minutes entre 1 et ${MAX_ACCESS_DURATION_MINUTES}.`,
-    };
-  }
-
-  return { accessType: type, durationMinutes: minutes };
-}
-
 /**
  * Colonnes à écrire pour accorder un accès. Exposé à part pour pouvoir être
  * injecté dans un `upsert` existant (cf. `redeemActivationCode`) sans écriture en plus.

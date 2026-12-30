@@ -160,3 +160,21 @@ pub fn is_public_id(id: &str) -> bool {
             .bytes()
             .all(|letter| letter.is_ascii_alphanumeric() || letter == b'_' || letter == b'-')
 }
+
+/// `said`, each `{key}` in it replaced by `value`.
+pub fn filled(mut said: String, key: &str, value: &str) -> String {
+    let mut searched = 0;
+    while let Some(found) = said[searched..].find('{') {
+        let start = searched + found;
+        let is_key = said[start + 1..]
+            .strip_prefix(key)
+            .is_some_and(|rest| rest.starts_with('}'));
+        searched = if is_key {
+            said.replace_range(start..start + key.len() + 2, value);
+            start + value.len()
+        } else {
+            start + 1
+        };
+    }
+    said
+}

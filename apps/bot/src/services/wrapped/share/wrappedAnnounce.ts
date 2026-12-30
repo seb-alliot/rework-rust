@@ -209,21 +209,6 @@ export const prismaStore: AnnounceStore = {
   },
 };
 
-/** Efface le journal d'un serveur (beta) sans toucher à son réglage ; renvoie 1 si un journal existait. */
-export async function resetAnnounceLog(guildId: string): Promise<number> {
-  const { count } = await prisma.wrappedAnnouncement.updateMany({
-    where: { guildId, status: { not: 'NONE' } },
-    data: { status: 'NONE', attempts: 0, claimedAt: null, sentAt: null, sentChannelId: null, messageId: null, lastError: null },
-  });
-  return count;
-}
-
-/** Entrées du journal pour la console admin, les plus récentes d'abord. */
-export async function listAnnounceLog(take = 100): Promise<Array<AnnounceRecord & { guildId: string }>> {
-  const rows = await prisma.wrappedAnnouncement.findMany({ where: { status: { not: 'NONE' } }, orderBy: { updatedAt: 'desc' }, take });
-  return rows.map((row) => ({ guildId: row.guildId, ...toRecord(row) }));
-}
-
 // ---------------------------------------------------------------------------
 // Dépendances (remplaçables dans les tests)
 // ---------------------------------------------------------------------------

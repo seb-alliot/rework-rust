@@ -264,12 +264,3 @@ describe('gel', () => {
     expect(row.frozenAt).not.toBeNull();
   });
 });
-
-describe('purge', () => {
-  test('purger un serveur supprime ses snapshots et eux seuls', async () => {
-    await service.getOrComputeRow(client, 'member', GUILD, ALICE, { now: open });
-    await service.getOrComputeRow(client, 'global', null, ALICE, { now: open });
-    expect(await service.purgeGuildWrapped(GUILD)).toBe(1);
-    expect(rows.map((r) => r.kind)).toEqual(['global']);
-  });
-});

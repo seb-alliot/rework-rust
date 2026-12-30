@@ -9,6 +9,7 @@ use runique::{
     translation::{current_lang, t},
 };
 
+pub use base_writing::format::filled;
 use base_writing::format::grouped_number;
 
 const MINUTES_PER_HOUR: i64 = 60;
@@ -30,24 +31,6 @@ pub fn text_with(name: &str, values: &[(&str, &str)]) -> String {
     values
         .iter()
         .fold(text(name), |said, (key, value)| filled(said, key, value))
-}
-
-/// `said`, each `{key}` in it replaced by `value`.
-pub fn filled(mut said: String, key: &str, value: &str) -> String {
-    let mut searched = 0;
-    while let Some(found) = said[searched..].find('{') {
-        let start = searched + found;
-        let is_key = said[start + 1..]
-            .strip_prefix(key)
-            .is_some_and(|rest| rest.starts_with('}'));
-        searched = if is_key {
-            said.replace_range(start..start + key.len() + 2, value);
-            start + value.len()
-        } else {
-            start + 1
-        };
-    }
-    said
 }
 
 /// `label: value`, with the space French puts before the colon.

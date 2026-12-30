@@ -450,23 +450,6 @@ export interface WrappedAdminSnapshotResponse {
   snapshot: unknown;
 }
 
-export interface WrappedAdminStatusResponse {
-  publicFrom: string;
-  publicOpen: boolean;
-  freezeAfter: string;
-  guildOverride: boolean | null;
-  generations: WrappedGenerationState[];
-}
-
-export interface WrappedAdminLockBody {
-  /** `true` ouvre le Wrapped à tous les membres de ce serveur de test, `false` referme, `null` retire l'override. */
-  open: boolean | null;
-}
-
-export interface WrappedAdminPurgeResponse {
-  deleted: number;
-}
-
 // ---------------------------------------------------------------------------
 // Statut léger : GET /api/user/wrapped/guilds/:guildId/status et GET /api/user/wrapped/status
 // Ne calcule rien : lit l'état de publication, l'existence du snapshot et les réglages.

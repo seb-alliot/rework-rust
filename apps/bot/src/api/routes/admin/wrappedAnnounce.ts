@@ -2,11 +2,9 @@
  * Console admin de l'annonce du Wrapped (`/api/admin/wrapped-announce/*`). L'accès administrateur bot est vérifié
  * en amont par `handleAdminRoutes` ; chaque action est journalisée comme les autres actions admin.
  *
- *   GET    /api/admin/wrapped-announce/status            date J, fenêtre, bilan par statut, derniers journaux
  *   POST   /api/admin/wrapped-announce/test              { guildId, channelId } envoie un message de test, sans journal
  *   POST   /api/admin/wrapped-announce/send              { guildId } annonce un serveur maintenant (idempotent)
  *   POST   /api/admin/wrapped-announce/run               passage du cron maintenant (respecte la fenêtre de la date J)
- *   DELETE /api/admin/wrapped-announce/guilds/:guildId   efface le journal d'un serveur pour pouvoir le réannoncer (beta)
  */
 import type { Client } from 'discord.js';
 import type { Context } from 'hono';
@@ -15,7 +13,8 @@ import { fail, readBody, requestIp, send } from '../../hono/dashboard/kit.js';
 import { recordAdminAudit } from '../../../services/system/adminAuditService.js';
 import { WrappedError } from '../../../services/wrapped/wrappedContext.js';
 import {
-  announceAt, announceGuild, isAnnounceWindow, listAnnounceLog, resetAnnounceLog, runWrappedAnnouncements,
+  announceGuild,
+  runWrappedAnnouncements,
 } from '../../../services/wrapped/share/wrappedAnnounce.js';
 
 const DISCORD_ID = /^\d{17,20}$/;
@@ -38,17 +37,6 @@ export async function handleAdminWrappedAnnounceRoutes(
   const method = c.req.method;
   const audit = (action: string, summary: string, targetId: string | null, metadata?: Record<string, string | number | null>) =>
     recordAdminAudit({ actorId: user.userId, actorName: user.username, action, targetType: 'guild', targetId, summary, metadata, ip: requestIp(c) });
-
-  if (parts[3] === 'status' && parts.length === 4 && method === 'GET') {
-    try {
-      const entries = await listAnnounceLog();
-      const counts: Record<string, number> = {};
-      for (const e of entries) counts[e.status] = (counts[e.status] ?? 0) + 1;
-      return send(c, { announceAt: announceAt().toISOString(), windowOpen: isAnnounceWindow(new Date()), counts, entries });
-    } catch (err) {
-      return failure(c, err, "Impossible de lire l'état de l'annonce.");
-    }
-  }
 
   if (parts[3] === 'test' && parts.length === 4 && method === 'POST') {
     try {
@@ -82,17 +70,6 @@ export async function handleAdminWrappedAnnounceRoutes(
       return send(c, { summary });
     } catch (err) {
       return failure(c, err, "Impossible de lancer l'annonce.");
-    }
-  }
-
-  if (parts[3] === 'guilds' && parts.length === 5 && method === 'DELETE') {
-    try {
-      const guildId = idOf(parts[4], 'Identifiant de serveur');
-      const count = await resetAnnounceLog(guildId);
-      await audit('wrapped.announce.reset', 'Journal de l\'annonce du Wrapped effacé', guildId, { deleted: count });
-      return send(c, { deleted: count });
-    } catch (err) {
-      return failure(c, err, 'Impossible d\'effacer le journal.');
     }
   }
 

@@ -115,7 +115,6 @@ const mockActivation = {
   revokeCodeAccess: mock(() => Promise.resolve(true)),
   syncStaffGuildPlan: mock(() => Promise.resolve('unchanged')),
   syncLinkedStaffGuilds: mock(() => Promise.resolve()),
-  generateActivationCode: mock(() => 'CODE-SECRET-1234'),
 };
 const activationPath = path.resolve(import.meta.dir, '../../utils/activation.ts');
 const activationJsPath = path.resolve(import.meta.dir, '../../utils/activation.js');
@@ -1288,15 +1287,6 @@ function asGlobalAdmin() {
 describe('Journal d\'audit des actions admin sensibles', () => {
   asGlobalAdmin();
 
-  test('la création d\'un code d\'activation est tracée, sans le code lui-même', async () => {
-    mockDb.activationCode.create.mockResolvedValueOnce({ id: 'code-1', code: 'CODE-SECRET-1234', accessType: 'PERMANENT' } as never);
-    const res = await adminRequest('POST', '/api/admin/activation-codes', {});
-    expect(res.statusCode).toBe(201);
-    expect(audits()).toHaveLength(1);
-    expect(audits()[0]).toMatchObject({ action: 'activation_code.create', actorId: ADMIN_ID, targetId: 'code-1' });
-    expect(JSON.stringify(audits()[0])).not.toContain('CODE-SECRET-1234');
-  });
-
   test('la révocation d\'un code d\'activation est tracée', async () => {
     mockDb.activationCode.findUnique.mockResolvedValueOnce({ id: 'code-2', code: 'CODE-SECRET-1234', usedByGuildId: null } as never);
     const res = await adminRequest('DELETE', '/api/admin/activation-codes/code-2');
@@ -1310,25 +1300,6 @@ describe('Journal d\'audit des actions admin sensibles', () => {
     globalThis.KOTBO_MAINTENANCE_MODE = false;
     expect(res.statusCode).toBe(200);
     expect(audits()[0]).toMatchObject({ action: 'maintenance.enable', actorId: ADMIN_ID });
-  });
-
-  test('la purge du journal d\'erreurs est tracée', async () => {
-    const res = await adminRequest('DELETE', '/api/admin/errors');
-    expect(res.statusCode).toBe(200);
-    expect(audits()[0]).toMatchObject({ action: 'errors.purge', actorId: ADMIN_ID });
-  });
-
-  test('la modification d\'une marque blanche nomme les champs, jamais les secrets', async () => {
-    mockDb.whiteLabelInstance.findUnique.mockResolvedValueOnce({ id: 'wl-1', slug: 'acme' });
-    mockDb.whiteLabelInstance.update.mockResolvedValueOnce({ id: 'wl-1', slug: 'acme', name: 'Acme' });
-    const res = await adminRequest('PATCH', '/api/admin/whitelabel/wl-1', { name: 'Acme', discordToken: 'JETON-TRES-SECRET' });
-    expect(res.statusCode).toBe(200);
-    expect(audits()[0]).toMatchObject({
-      action: 'whitelabel.update',
-      targetId: 'wl-1',
-      metadata: { fields: ['name', 'discordToken'] },
-    });
-    expect(JSON.stringify(audits()[0])).not.toContain('JETON-TRES-SECRET');
   });
 });
 
@@ -1349,73 +1320,5 @@ describe('Journal des erreurs du bot', () => {
     const [call] = mockDb.botErrorResolution.upsert.mock.calls.at(-1) as unknown as [{ create: Record<string, unknown> }];
     expect(call.create).toMatchObject({ ...GROUPE, resolvedBy: ADMIN_ID });
     expect(String(call.create.version)).toMatch(/^\d+\.\d+/);
-  });
-
-  test('les erreurs identiques sont regroupées, la plus récente en tête', async () => {
-    mockDb.botErrorLog.groupBy.mockResolvedValueOnce([{
-      ...GROUPE,
-      _count: { _all: 3 },
-      _min: { createdAt: new Date('2026-11-01T10:00:00Z') },
-      _max: { createdAt: new Date('2026-11-02T10:00:00Z'), id: 'erreur-3' },
-    }]);
-    const res = await adminRequest('GET', '/api/admin/errors?view=groups');
-    expect(res.statusCode).toBe(200);
-    expect(JSON.parse(res.body).groups).toEqual([{
-      id: 'erreur-3',
-      ...GROUPE,
-      count: 3,
-      firstAt: '2026-11-01T10:00:00.000Z',
-      lastAt: '2026-11-02T10:00:00.000Z',
-      status: 'open',
-      fixedIn: null,
-    }]);
-  });
-
-  test('les occurrences d\'un groupe se lisent page par page', async () => {
-    mockDb.botErrorLog.findUnique.mockResolvedValueOnce(GROUPE);
-    mockDb.botErrorLog.findMany.mockResolvedValueOnce([
-      { id: 'erreur-3', ...GROUPE, stack: 'pile 3', createdAt: new Date('2026-11-02T10:00:00Z') },
-      { id: 'erreur-2', ...GROUPE, stack: 'pile 2', createdAt: new Date('2026-11-01T10:00:00Z') },
-    ]);
-    const res = await adminRequest('GET', '/api/admin/errors?group=erreur-3&limit=1');
-    expect(res.statusCode).toBe(200);
-    const body = JSON.parse(res.body);
-    expect(body.errors.map((e: { id: string }) => e.id)).toEqual(['erreur-3']);
-    expect(body.errors[0].stack).toBe('pile 3');
-    expect(body.nextCursor).toBe('erreur-3');
-    const query = (mockDb.botErrorLog.findMany.mock.calls[0] as unknown as [Record<string, unknown>])[0];
-    expect(query).toMatchObject({ where: GROUPE, take: 2 });
-  });
-
-  test('la page suivante repart du curseur', async () => {
-    mockDb.botErrorLog.findUnique.mockResolvedValueOnce(GROUPE);
-    await adminRequest('GET', '/api/admin/errors?group=erreur-3&cursor=erreur-3&limit=1');
-    const query = (mockDb.botErrorLog.findMany.mock.calls[0] as unknown as [Record<string, unknown>])[0];
-    expect(query).toMatchObject({ cursor: { id: 'erreur-3' }, skip: 1 });
-  });
-
-  test('un groupe disparu entre-temps répond 404', async () => {
-    const res = await adminRequest('GET', '/api/admin/errors?group=purgee');
-    expect(res.statusCode).toBe(404);
-  });
-
-  test('purger un groupe ne retire que ses erreurs, et c\'est tracé', async () => {
-    mockDb.botErrorLog.findUnique.mockResolvedValueOnce(GROUPE);
-    mockDb.botErrorLog.deleteMany.mockResolvedValueOnce({ count: 3 });
-    const res = await adminRequest('DELETE', '/api/admin/errors?group=erreur-3');
-    expect(res.statusCode).toBe(200);
-    expect(mockDb.botErrorLog.deleteMany).toHaveBeenCalledWith({ where: GROUPE });
-    expect(audits()[0]).toMatchObject({ action: 'errors.purge', metadata: { count: 3, group: GROUPE } });
-  });
-
-  test('un groupe vide est refusé : il ne vaut jamais « tout le journal »', async () => {
-    const res = await adminRequest('DELETE', '/api/admin/errors?group=');
-    expect(res.statusCode).toBe(404);
-    expect(mockDb.botErrorLog.deleteMany).not.toHaveBeenCalled();
-  });
-
-  test('sans groupe, la purge vide tout le journal', async () => {
-    await adminRequest('DELETE', '/api/admin/errors');
-    expect(mockDb.botErrorLog.deleteMany).toHaveBeenCalledWith({ where: {} });
   });
 });

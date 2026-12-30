@@ -36,6 +36,12 @@ image = "0.25"
 moxcms = "0.8"
 webp = { version = "0.3", default-features = false }
 getrandom = "0.4"
+# The events Discord sends the bot. What it is asked goes through `base_discord`, hence
+# no `twilight-http`.
+twilight-gateway = { version = "0.18", default-features = false, features = ["rustls-platform-verifier", "zlib"] }
+twilight-model = "0.18"
+# Two providers are in the tree: the one of that connection has to be named.
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 # Server names sorted without their accents.
 unicode-normalization = "0.1"
 
@@ -60,6 +66,9 @@ base_web = { path = "src/base/web" }
 base_writing = { path = "src/base/writing" }
 bot_administrators = { path = "src/administration/administrators" }
 dashboard_frame = { path = "src/pages/dashboard_frame" }
+discord_bot = { path = "src/discord/bot" }
+discord_general_commands = { path = "src/discord/general_commands" }
+discord_shared = { path = "src/discord/shared" }
 entities_automations = { path = "src/entities/automations" }
 entities_channels = { path = "src/entities/channels" }
 entities_community_life = { path = "src/entities/community_life" }
@@ -324,6 +333,7 @@ base_redis.workspace = true
 base_discord_people.workspace = true
 base_settings.workspace = true
 dashboard_frame.workspace = true
+discord_bot.workspace = true
 form_fields.workspace = true
 frontend.workspace = true
 guild_ai_features.workspace = true

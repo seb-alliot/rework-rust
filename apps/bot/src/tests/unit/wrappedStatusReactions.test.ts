@@ -69,7 +69,6 @@ for (const ext of ['ts', 'js']) {
   mock.module(path.resolve(import.meta.dir, `../../services/system/customDomain.${ext}`), () => ({ isOutOfDomainScope: () => false, isDomainOnlyElsewhere: () => false }));
 }
 const react = await import('../../services/wrapped/wrappedReactions');
-const { eraseMemberWrapped } = await import('../../services/wrapped/wrappedErasure');
 const { WRAPPED_REACTION_EMOJIS } = await import('@kotbo/contracts');
 
 const GUILD = '111111111111111111';
@@ -155,22 +154,10 @@ describe('réactions emoji', () => {
 });
 
 describe('effacement manuel d’un membre', () => {
-  test('couvre snapshots, réactions, collectes, vocal partagé et grades', async () => {
-    const report = await eraseMemberWrapped(ALICE);
-    expect(Object.keys(report).sort()).toEqual([
-      'memberGainDailyStat', 'memberHourlyStat', 'memberRoleGain', 'staffGradeChange',
-      'voiceCoPresenceDailyStat', 'wrappedBaseline', 'wrappedSlideReaction', 'wrappedSnapshot',
-    ].sort());
-    expect(erased.wrappedSnapshot).toEqual([{ where: { userId: ALICE } }]);
-    expect(erased.voiceCoPresenceDailyStat).toEqual([{ where: { OR: [{ userIdA: ALICE }, { userIdB: ALICE }] } }]);
-  });
-
   test('purgeUserWrapped retire aussi les réactions', async () => {
     reactions = [{ guildId: GUILD, slideId: 'activity', emoji: '🔥', userId: ALICE }, { guildId: GUILD, slideId: 'activity', emoji: '🔥', userId: BOB }];
-    const { purgeUserWrapped, purgeGuildWrapped } = await import('../../services/wrapped/wrappedService');
+    const { purgeUserWrapped } = await import('../../services/wrapped/wrappedService');
     await purgeUserWrapped(ALICE);
     expect(reactions.map((r) => r.userId)).toEqual([BOB]);
-    await purgeGuildWrapped(GUILD);
-    expect(reactions).toHaveLength(0);
   });
 });

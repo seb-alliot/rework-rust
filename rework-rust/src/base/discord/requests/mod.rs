@@ -4,6 +4,7 @@ pub mod api;
 mod at_once;
 pub mod attached_files;
 pub mod changes;
+pub mod interactions;
 mod kind;
 pub mod messages;
 pub mod oauth;

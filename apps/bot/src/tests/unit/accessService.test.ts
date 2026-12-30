@@ -34,9 +34,7 @@ import {
   expireAccess,
   formatDuration,
   minutesUntil,
-  normalizeAccessGrant,
   reminderMilestones,
-  MAX_ACCESS_DURATION_MINUTES,
   MINUTES_PER_DAY,
   MINUTES_PER_HOUR,
 } from '../../services/system/accessService';
@@ -183,31 +181,6 @@ describe('buildAccessFields', () => {
   test('une durée nulle ou négative retombe sur un accès permanent', () => {
     expect(buildAccessFields('TRIAL', 0, from).accessType).toBe('PERMANENT');
     expect(buildAccessFields('TRIAL', -5, from).accessExpiresAt).toBeNull();
-  });
-});
-
-describe('normalizeAccessGrant', () => {
-  test('sans type explicite, l\'accès est permanent', () => {
-    expect(normalizeAccessGrant(undefined, undefined)).toEqual({ accessType: 'PERMANENT', durationMinutes: null });
-  });
-
-  test('accepte un essai avec une durée entière en minutes', () => {
-    expect(normalizeAccessGrant('trial', 30)).toEqual({ accessType: 'TRIAL', durationMinutes: 30 });
-    expect(normalizeAccessGrant('SUBSCRIPTION', String(30 * DAY))).toEqual({
-      accessType: 'SUBSCRIPTION',
-      durationMinutes: 30 * DAY,
-    });
-  });
-
-  test('refuse une durée absente, non entière ou hors bornes', () => {
-    expect(normalizeAccessGrant('TRIAL', undefined)).toHaveProperty('error');
-    expect(normalizeAccessGrant('TRIAL', 0)).toHaveProperty('error');
-    expect(normalizeAccessGrant('TRIAL', 1.5)).toHaveProperty('error');
-    expect(normalizeAccessGrant('TRIAL', MAX_ACCESS_DURATION_MINUTES + 1)).toHaveProperty('error');
-  });
-
-  test('refuse un type inconnu', () => {
-    expect(normalizeAccessGrant('LIFETIME', 30)).toHaveProperty('error');
   });
 });
 

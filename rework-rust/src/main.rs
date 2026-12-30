@@ -27,9 +27,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let db_config = DatabaseConfig::from_env()?.build();
     let db = db_config.connect().await?;
 
-    if std::env::args().nth(1).as_deref() == Some("seed") {
+    let mut arguments = std::env::args().skip(1);
+    let order = arguments.next().unwrap_or_default();
+    if order == "seed" {
         return seed::run(&db).await;
     }
+    // The bot writes its own journal: two processes turning over one file would lose lines.
+    let journal = if order.is_empty() {
+        "logs/rework-rust.log"
+    } else {
+        "logs/discord-bot.log"
+    };
 
     // Kotbo's own limit: the members whose name Discord is asked for one page,
     // the others showing their identifier. Ten when this line is absent.
@@ -60,7 +68,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_lang("en")
         .with_public_url(&SETTINGS.dashboard_url)
         .with_database(db)
-        .with_log(what_to_log)
+        .with_log(|log| what_to_log(log, journal))
         .statics()
         .middleware(|m| {
             m.csrf_exempt([&CALLED_BY_SERVICES[..], &[COUNTED_CLICKS]].concat())
@@ -110,6 +118,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .await
         .map_err(|e| -> Box<dyn std::error::Error> { Box::new(e) })?;
 
+    // The bot on Discord: the same base, Redis and languages, without the pages.
+    match order.as_str() {
+        "" => {}
+        "bot" => return discord_bot::run(app.engine.clone()).await,
+        "bot-takes" | "bot-leaves" => {
+            let names: Vec<String> = arguments.collect();
+            return discord_bot::share(&app.engine, &names, order == "bot-takes").await;
+        }
+        _ => return Err(format!("{order} : ordre inconnu").into()),
+    }
+
     guild_custom_domains::keep_read(app.engine.db.clone()).await;
     let bot = typescript_bot::start().await;
     let stopped = app.run().await;
@@ -125,11 +144,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 /// What fails while the port is under way: the errors a request ends on, the
 /// queries that break or last more than a second. A template that breaks is
 /// always said. On the console as before, and in
-/// `logs/rework-rust.log`, one file a day. Everything at `WARN`: Runique lets
+/// `journal`, one file a day. Everything at `WARN`: Runique lets
 /// nothing lower through in production.
-fn what_to_log(log: RuniqueLog) -> RuniqueLog {
+fn what_to_log(log: RuniqueLog, journal: &str) -> RuniqueLog {
     log.output(LogOutput::stdout())
-        .output(LogOutput::file("logs/rework-rust.log"))
+        .output(LogOutput::file(journal))
         .errors(|e| e.http(LogLevel::WARN).render(LogLevel::WARN))
         .db(|d| {
             d.connect(LogLevel::WARN)

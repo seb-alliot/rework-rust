@@ -410,22 +410,10 @@ describe('table wrapped_announcements (stockage réel, base simulée)', () => {
     expect((await A.prismaStore.finished()).has(G)).toBe(true);
   });
 
-  test('désactivation et remise à zéro du journal sans perdre le réglage', async () => {
+  test('la désactivation est retenue', async () => {
     reset();
     await A.prismaStore.saveSettings(G, { enabled: false, channelId: null });
     expect((await A.prismaStore.disabled()).has(G)).toBe(true);
-    await A.prismaStore.claim(G, DAY);
-    expect(await A.resetAnnounceLog(G)).toBe(1);
-    expect(await A.resetAnnounceLog(G)).toBe(0);
-    expect(table.get(G)).toMatchObject({ status: 'NONE', attempts: 0, enabled: false });
-    expect(await A.listAnnounceLog()).toEqual([]);
-  });
-
-  test('journal pour la console admin : forme historique', async () => {
-    reset();
-    await A.prismaStore.claim(G, DAY);
-    await A.prismaStore.finish(G, { status: 'FAILED', attempts: 1, reason: 'render', channelId: null, messageId: null, at: DAY.toISOString() });
-    expect(await A.listAnnounceLog()).toEqual([{ guildId: G, status: 'FAILED', attempts: 1, reason: 'render', channelId: null, messageId: null, at: DAY.toISOString() }]);
   });
 });
 

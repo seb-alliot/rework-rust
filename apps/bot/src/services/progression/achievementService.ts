@@ -448,13 +448,3 @@ export async function grantManualAchievement(
   return { userId, unlockedAt: row.unlockedAt.toISOString(), grantedBy, note };
 }
 
-/**
- * Ne touche pas à la personnalisation enregistrée : un badge ou un décor lié au
- * succès retiré est écarté à la lecture, et revient si le succès est rendu.
- */
-export async function revokeManualAchievement(userId: string, achievementId: string): Promise<void> {
-  requireManualAchievement(achievementId);
-  const { count } = await prisma.userAchievement.deleteMany({ where: { userId, achievementId } });
-  if (count === 0) throw new ManualAchievementError((locale) => m.x9_achievement_err_not_held({}, { locale }), 404);
-  await invalidateAchievementCaches(userId);
-}

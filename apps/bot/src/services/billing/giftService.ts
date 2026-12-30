@@ -501,51 +501,6 @@ export async function redeemGiftCode(
 // Geste commercial (administration Kotbo)
 // ─────────────────────────────────────────────────────────────
 
-/**
- * Offre une période à un serveur sans aucun paiement : partenariat,
- * dédommagement, essai prolongé. Passe par le même chemin qu'un cadeau acheté,
- * pour que l'historique d'un serveur ne dépende pas de la façon dont il a
- * obtenu son offre.
- */
-export async function grantAdminGift(options: {
-  guildId: string;
-  plan: PlanKey;
-  months: number;
-  actorId: string;
-  note?: string | null;
-}): Promise<{ application: GiftApplication; gift: GiftView }> {
-  if (!isGiftDuration(options.months)) throw new Error('Durée de cadeau invalide.');
-
-  const plan = normalizePlanKey(options.plan);
-  if (plan === 'FREE') throw new Error("« Gratuit » n'est pas une offre que l'on peut offrir.");
-
-  const application = await applyGiftToGuild(options.guildId, plan, options.months, {
-    reason: `geste commercial de ${options.actorId}`,
-  });
-
-  const now = new Date();
-  const gift = await prisma.billingGift.create({
-    data: {
-      plan,
-      months: options.months,
-      purchasedById: options.actorId,
-      targetGuildId: options.guildId,
-      source: 'ADMIN',
-      // Ni montant ni date de paiement : rien n'a été encaissé. `paidAt` est
-      // renseigné parce que le cadeau est bien honoré, ce qui évite qu'il
-      // apparaisse comme « en attente de paiement » dans les listes.
-      paidAt: now,
-      redeemedByGuildId: options.guildId,
-      redeemedById: options.actorId,
-      redeemedAt: now,
-      expiresAt: application.expiresAt,
-      note: options.note?.trim() || null,
-    },
-  });
-
-  return { application, gift: toGiftView(gift) };
-}
-
 // ─────────────────────────────────────────────────────────────
 // Lectures
 // ─────────────────────────────────────────────────────────────

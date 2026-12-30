@@ -1,0 +1,24 @@
+[package]
+name = "discord_bot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_bot.workspace = true
+base_discord.workspace = true
+base_redis.workspace = true
+base_settings.workspace = true
+discord_general_commands.workspace = true
+discord_shared.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+rustls.workspace = true
+twilight-gateway.workspace = true
+twilight-model.workspace = true

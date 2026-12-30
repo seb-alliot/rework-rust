@@ -1,0 +1,28 @@
+//! The bot on Discord, in a process of its own (`rework-rust bot`): restarting the
+//! dashboard doesn't cut it. It only answers what it took over from the TypeScript bot,
+//! which is connected beside it.
+mod commands;
+mod connection;
+mod kept_sessions;
+
+pub use connection::run;
+use discord_shared::owner;
+use runique::prelude::AEngine;
+
+/// `rework-rust bot-takes /ping`, or `bot-leaves`: changes at once which bot answers.
+pub async fn share(
+    engine: &AEngine,
+    names: &[String],
+    takes: bool,
+) -> Result<(), Box<dyn std::error::Error>> {
+    if let Some(unknown) = names.iter().find(|name| !commands::is_known(name)) {
+        return Err(format!("{unknown} n'est pas encore en Rust").into());
+    }
+    let taken = owner::share(engine, names, takes).await?;
+    if taken.is_empty() {
+        println!("Le bot Rust ne répond à rien : tout reste au bot TypeScript");
+    } else {
+        println!("Le bot Rust répond à : {}", taken.join(", "));
+    }
+    Ok(())
+}

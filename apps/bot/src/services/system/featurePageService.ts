@@ -17,8 +17,6 @@ import { isModulePaused } from '@kotbo/contracts';
 import { Prisma } from '@prisma/client';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
-import { featurePageSeedModules } from './featurePageSeeds.js';
-import { RICH_FEATURE_PAGE_SEEDS } from './featurePageRichSeeds.js';
 
 export type FeaturePageLocale = 'fr' | 'en';
 
@@ -80,7 +78,6 @@ export class FeaturePageError extends Error {
 
 const LOCALES: FeaturePageLocale[] = ['fr', 'en'];
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const KEY = /^[a-z0-9_]+$/;
 
 /** Bornes de longueur : au-delà, le texte est coupé, pas refusé. */
 const LIMITS = {
@@ -225,11 +222,6 @@ function slugConflict(err: unknown): FeaturePageError | null {
 
 // ── Lecture ────────────────────────────────────────────────────────────────
 
-export async function listFeaturePages(): Promise<FeaturePageRecord[]> {
-  const rows = await prisma.featurePage.findMany({ orderBy: [{ position: 'asc' }, { key: 'asc' }] });
-  return rows.map(toRecord);
-}
-
 let publicCache: { pages: PublicFeaturePage[]; at: number } | null = null;
 const PUBLIC_CACHE_MS = 5 * 60 * 1000;
 
@@ -270,35 +262,6 @@ function assertPublishable(content: FeaturePageContent, published: boolean): voi
   }
 }
 
-export async function createFeaturePage(input: FeaturePageInput, actorId: string): Promise<FeaturePageRecord> {
-  const key = typeof input.key === 'string' ? input.key.trim().toLowerCase() : '';
-  if (!KEY.test(key) || key.length > 60) {
-    throw new FeaturePageError(400, 'Clé invalide : minuscules, chiffres et tirets bas seulement.');
-  }
-  const content = normalizeContent(input.content);
-  const published = input.published === true;
-  assertPublishable(content, published);
-
-  try {
-    const row = await prisma.featurePage.create({
-      data: {
-        key,
-        slugFr: normalizeSlug(input.slug?.fr, 'fr'),
-        slugEn: normalizeSlug(input.slug?.en, 'en'),
-        modules: normalizeModules(input.modules),
-        content: content as unknown as Prisma.InputJsonValue,
-        published,
-        position: Number.isInteger(input.position) ? (input.position as number) : 0,
-        updatedBy: actorId,
-      },
-    });
-    afterWrite(published);
-    return toRecord(row);
-  } catch (err) {
-    throw slugConflict(err) ?? err;
-  }
-}
-
 export async function updateFeaturePage(id: string, input: FeaturePageInput, actorId: string): Promise<FeaturePageRecord> {
   const current = await prisma.featurePage.findUnique({ where: { id } });
   if (!current) throw new FeaturePageError(404, 'Page introuvable.');
@@ -329,104 +292,11 @@ export async function updateFeaturePage(id: string, input: FeaturePageInput, act
   }
 }
 
-export async function deleteFeaturePage(id: string): Promise<FeaturePageRecord> {
-  const current = await prisma.featurePage.findUnique({ where: { id } });
-  if (!current) throw new FeaturePageError(404, 'Page introuvable.');
-  await prisma.featurePage.delete({ where: { id } });
-  afterWrite(current.published);
-  return toRecord(current);
-}
-
-/**
- * Crée les pages qui manquent : celles déjà rédigées pour le site (publiées),
- * puis une par module du registre (en brouillon). Ne touche jamais une page
- * existante, repérée par sa clé ou son adresse.
- */
-export async function importFeaturePages(actorId: string): Promise<{ created: number; published: number; skipped: number }> {
-  const existing = await prisma.featurePage.findMany({ select: { key: true, slugFr: true, slugEn: true, position: true } });
-  const keys = new Set(existing.map((row) => row.key));
-  const slugs = new Set(existing.flatMap((row) => [`fr:${row.slugFr}`, `en:${row.slugEn}`]));
-  let position = existing.reduce((max, row) => Math.max(max, row.position), RICH_FEATURE_PAGE_SEEDS.length);
-
-  const seeds: (FeaturePageSeed & { published: boolean })[] = [
-    ...RICH_FEATURE_PAGE_SEEDS.map((seed) => ({ ...seed, published: true })),
-    ...featurePageSeedModules().map((module) => ({
-      key: module.key,
-      slug: module.slug,
-      modules: [module.name.fr, module.name.en],
-      position: ++position,
-      published: false,
-      content: {
-        fr: draftText(module.name.fr, module.description.fr, 'fr'),
-        en: draftText(module.name.en, module.description.en, 'en'),
-      },
-    })),
-  ];
-
-  let created = 0;
-  let published = 0;
-  let skipped = 0;
-  for (const seed of seeds) {
-    if (keys.has(seed.key) || slugs.has(`fr:${seed.slug.fr}`) || slugs.has(`en:${seed.slug.en}`)) {
-      skipped += 1;
-      continue;
-    }
-    await prisma.featurePage.create({
-      data: {
-        key: seed.key,
-        slugFr: seed.slug.fr,
-        slugEn: seed.slug.en,
-        modules: seed.modules,
-        content: seed.content as unknown as Prisma.InputJsonValue,
-        published: seed.published,
-        position: seed.position,
-        updatedBy: actorId,
-      },
-    });
-    keys.add(seed.key);
-    slugs.add(`fr:${seed.slug.fr}`);
-    slugs.add(`en:${seed.slug.en}`);
-    created += 1;
-    if (seed.published) published += 1;
-  }
-
-  if (created > 0) afterWrite(published > 0);
-  return { created, published, skipped };
-}
-
-/** Le squelette d'un brouillon : ce que le registre sait du module. */
-function draftText(name: string, description: string, locale: FeaturePageLocale): FeaturePageText {
-  return locale === 'fr'
-    ? {
-        name,
-        title: `${name} : bot Discord · Kotbo`,
-        description,
-        h1: name,
-        lead: description,
-        sections: [{ h2: 'Ce que fait le module', body: description }],
-        faq: [],
-      }
-    : {
-        name,
-        title: `${name}: Discord bot · Kotbo`,
-        description,
-        h1: name,
-        lead: description,
-        sections: [{ h2: 'What the module does', body: description }],
-        faq: [],
-      };
-}
-
 // ── Reconstruction du site ─────────────────────────────────────────────────
 
 const LANDING_REPO = process.env.LANDING_REPO ?? 'Kotbo-Bot/Landing-Page';
 const REBUILD_DELAY_MS = 60_000;
 let rebuildTimer: ReturnType<typeof setTimeout> | null = null;
-
-/** Le site peut-il être reconstruit automatiquement ? Affiché dans la console. */
-export function isLandingRebuildConfigured(): boolean {
-  return Boolean(process.env.LANDING_DEPLOY_TOKEN);
-}
 
 function afterWrite(affectsSite: boolean): void {
   publicCache = null;
