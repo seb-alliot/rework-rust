@@ -6,10 +6,11 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::TransactionTrait,
     translation::{t, tf},
 };
 
-use super::{PICTURE, REPUTATION, tier_roles};
+use super::{PICTURE, REPUTATION, standings::points_of, thanks::lock_receiver, tier_roles};
 use base_bot::told::live_updates::{self, tell_pages};
 use base_discord_people::identities;
 use base_scheduling::background::run_in_background;
@@ -47,17 +48,6 @@ async fn enter(db: &ADb, member: &InGuild) -> Result<String, Failure> {
 fn member_in(sent: &Value) -> Result<&str, Failure> {
     let user_id = sent["userId"].as_str().filter(|id| is_discord_id(id));
     user_id.ok_or_else(|| bad_request(&t("api.member_identifier_invalid")))
-}
-
-async fn points_of(db: &ADb, data_id: &str, user_id: &str) -> Result<i64, DbErr> {
-    let points: Option<Option<i64>> = search!(Entity => GuildId eq data_id, ReceiverId eq user_id)
-        .into_select()
-        .select_only()
-        .column_as(Column::Value.sum(), "points")
-        .into_tuple()
-        .one(db)
-        .await?;
-    Ok(points.flatten().unwrap_or_default())
 }
 
 /// Each of `user_ids` as the journal names them: « name (identifier) », the identifier
@@ -108,7 +98,10 @@ pub async fn adjust(
         return Err(bad_request(&why));
     }
 
-    let before = points_of(db, &data_id, user_id).await?;
+    // Two withdrawals at once can't go below zero: the second counts the first.
+    let transaction = db.begin().await?;
+    lock_receiver(&transaction, &data_id, user_id).await?;
+    let before = points_of(&transaction, &data_id, user_id).await?;
     let after = before + i64::from(points);
     if after < 0 {
         let why = tf("api.reputation_below_zero", &[before]);
@@ -125,8 +118,9 @@ pub async fn adjust(
         reason: Set(reason.map(str::to_string)),
         ..Default::default()
     }
-    .insert(db)
+    .insert(&transaction)
     .await?;
+    transaction.commit().await?;
     tell_pages(guild_id, live_updates::REPUTATION);
     let tiers = tier_roles::tiers_of(db, &data_id).await?;
     tier_roles::follow(db, guild_id, &tiers, user_id, (before, after)).await;

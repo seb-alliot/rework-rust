@@ -1716,15 +1716,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "discord_birthdays"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_redis",
+ "base_scheduling",
+ "base_writing",
+ "discord_shared",
+ "entities_community_life",
+ "entities_games",
+ "entities_progression",
+ "entities_servers",
+ "guild_birthdays",
+ "guild_core",
+ "guild_progression",
+ "runique",
+ "twilight-model",
+]
+
+[[package]]
 name = "discord_bot"
 version = "0.1.0"
 dependencies = [
  "base_bot",
  "base_discord",
  "base_redis",
+ "base_scheduling",
  "base_settings",
+ "discord_birthdays",
  "discord_general_commands",
+ "discord_reputation",
  "discord_shared",
+ "discord_starboard",
+ "discord_suggestions",
  "runique",
  "rustls",
  "serde",
@@ -1738,6 +1766,19 @@ version = "0.1.0"
 dependencies = [
  "base_discord",
  "discord_shared",
+]
+
+[[package]]
+name = "discord_reputation"
+version = "0.1.0"
+dependencies = [
+ "base_discord",
+ "base_discord_people",
+ "discord_shared",
+ "guild_core",
+ "guild_reputation",
+ "runique",
+ "twilight-model",
 ]
 
 [[package]]
@@ -1759,6 +1800,28 @@ dependencies = [
  "runique",
  "serde",
  "twilight-model",
+]
+
+[[package]]
+name = "discord_starboard"
+version = "0.1.0"
+dependencies = [
+ "base_discord",
+ "base_discord_people",
+ "discord_shared",
+ "guild_starboard",
+ "runique",
+ "twilight-model",
+]
+
+[[package]]
+name = "discord_suggestions"
+version = "0.1.0"
+dependencies = [
+ "base_discord",
+ "discord_shared",
+ "guild_suggestions",
+ "runique",
 ]
 
 [[package]]
@@ -2818,6 +2881,7 @@ dependencies = [
  "base_writing",
  "entities_community_life",
  "entities_games",
+ "entities_support",
  "form_shared",
  "getrandom 0.4.4",
  "guild_core",
@@ -3717,6 +3781,7 @@ dependencies = [
  "base_web",
  "base_writing",
  "entities_progression",
+ "entities_servers",
  "form_shared",
  "guild_core",
  "guild_progression",
@@ -3979,6 +4044,7 @@ dependencies = [
  "base_web",
  "base_writing",
  "entities_community_life",
+ "entities_servers",
  "entities_settings",
  "form_shared",
  "guild_core",

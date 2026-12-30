@@ -152,7 +152,7 @@ mockerModule('../../services/progression/xpBoostService', { createXpBoost });
 mockerModule('../../services/moderation/memberIdentityService', { getMemberIdentities: async () => new Map() });
 mockerModule('../../services/features/birthdayCalendarImage', { renderBirthdayCalendar: async () => Buffer.alloc(0) });
 
-const { celebrateBirthdays } = await import('../../services/features/birthdayService.js');
+const { celebrateBirthdays, refreshBirthdayCalendars } = await import('../../services/features/birthdayService.js');
 
 function client(): Client {
   const calendarChannel = {
@@ -189,6 +189,11 @@ function client(): Client {
 async function sweep(at: Date): Promise<void> {
   clock = at;
   await celebrateBirthdays(client(), at);
+}
+
+async function drawCalendars(at: Date): Promise<void> {
+  clock = at;
+  await refreshBirthdayCalendars(client(), at);
 }
 
 beforeEach(() => {
@@ -445,7 +450,7 @@ describe('rappel de la veille', () => {
 describe('calendrier du mois', () => {
   test('le message en place est réécrit, sans en publier un second', async () => {
     config.calendarChannelId = CALENDAR_CHANNEL_ID;
-    await sweep(NOW);
+    await drawCalendars(NOW);
 
     expect(calendarEdit).toHaveBeenCalledTimes(1);
     expect(calendarSend).not.toHaveBeenCalled();
@@ -454,7 +459,7 @@ describe('calendrier du mois', () => {
   test('message supprimé : un nouveau calendrier est publié', async () => {
     config.calendarChannelId = CALENDAR_CHANNEL_ID;
     calendarFetch = 'deleted';
-    await sweep(NOW);
+    await drawCalendars(NOW);
 
     expect(calendarSend).toHaveBeenCalledTimes(1);
     expect(calendarSave).toHaveBeenCalledTimes(1);
@@ -463,7 +468,7 @@ describe('calendrier du mois', () => {
   test('Discord injoignable : ni doublon, ni jour marqué comme fait', async () => {
     config.calendarChannelId = CALENDAR_CHANNEL_ID;
     calendarFetch = 'outage';
-    await sweep(NOW);
+    await drawCalendars(NOW);
 
     expect(calendarSend).not.toHaveBeenCalled();
     expect(calendarSave).not.toHaveBeenCalled();

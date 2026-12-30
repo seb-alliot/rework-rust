@@ -539,9 +539,9 @@ async function fetchPresentMembers(guild: Guild, userIds: string[]): Promise<Map
 
 /**
  * Balayage périodique : fête les anniversaires du jour à l'heure choisie, dans
- * le fuseau de chaque serveur, prévient le staff la veille et tient le
- * calendrier à jour. Seuls les serveurs de ce processus sont traités, le rôle
- * ne pouvant être posé que par le client qui voit le serveur.
+ * le fuseau de chaque serveur, et prévient le staff la veille. Seuls les
+ * serveurs de ce processus sont traités, le rôle ne pouvant être posé que par
+ * le client qui voit le serveur.
  */
 export async function celebrateBirthdays(client: Client, now = new Date()): Promise<void> {
   const guildIds = [...client.guilds.cache.keys()];
@@ -565,7 +565,6 @@ export async function celebrateBirthdays(client: Client, now = new Date()): Prom
 
   await announcePending(client, guildIds, now).catch((error) => logger.error('Birthdays', 'Annonces impossibles :', error));
   await remindStaff(client, guildIds, now).catch((error) => logger.error('Birthdays', 'Rappel du staff impossible :', error));
-  await refreshCalendars(client, guildIds, now).catch((error) => logger.error('Birthdays', 'Calendrier impossible :', error));
   await prisma.birthdayAnnouncement.deleteMany({
     where: { guildId: { in: guildIds }, createdAt: { lt: new Date(now.getTime() - WISH_WINDOW_MS) } },
   }).catch((error) => logger.warn('Birthdays', 'Purge des annonces impossible :', error));
@@ -812,6 +811,11 @@ async function buildCalendarMessage(
     files: [new AttachmentBuilder(image, { name: CALENDAR_FILE })],
     allowedMentions: { parse: [] },
   };
+}
+
+/** Balayage à part : le bot Rust reprend les fêtes, l'image du calendrier reste dessinée ici. */
+export async function refreshBirthdayCalendars(client: Client, now = new Date()): Promise<void> {
+  await refreshCalendars(client, [...client.guilds.cache.keys()], now);
 }
 
 async function refreshCalendars(client: Client, guildIds: string[], now: Date): Promise<void> {

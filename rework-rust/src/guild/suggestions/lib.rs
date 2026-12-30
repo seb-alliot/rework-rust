@@ -2,22 +2,29 @@
 //!
 //! Every vote and every decision draws the message of a suggestion again on Discord.
 mod author_notice;
+pub mod creation;
 pub mod decisions;
 pub mod formulaires;
 pub mod history;
+mod message_search;
+pub mod module_switch;
 pub mod overview;
 mod public_message;
 mod routes;
 pub mod settings_changes;
 pub mod staff_actions;
 mod status;
+mod submission_rules;
 pub mod voters;
+pub mod votes;
 
+pub use message_search::PublicMessage;
 pub use routes::routes;
 use runique::prelude::Serialize;
 use runique::prelude::*;
 use runique::sea_orm::DerivePartialModel;
 use sea_query::Func;
+pub use status::WAITING_COLOR;
 
 use base_discord_people::identities;
 use base_writing::format::{is_discord_id, iso_date};

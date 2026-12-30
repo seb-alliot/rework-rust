@@ -24,12 +24,13 @@ import { pruneOldMessageLogs } from './messageLogging.js';
 import { pruneOldAuditEvents } from '../services/analytics/auditDiffService.js';
 import { dispatchMemberDaysWorkflows, dispatchScheduledWorkflows, pruneWorkflowExecutions, resumePendingExecutions } from '../services/features/workflow/workflowService.js';
 import { expireTemporaryRoles } from '../services/features/workflow/temporaryRoles.js';
-import { celebrateBirthdays } from '../services/features/birthdayService.js';
+import { celebrateBirthdays, refreshBirthdayCalendars } from '../services/features/birthdayService.js';
 import { pruneOldWordStats } from '../services/analytics/wordStatsService.js';
 import { runBanHygieneScan } from '../services/moderation/banHygieneService.js';
 import { refreshPhishingFeeds } from '../services/moderation/phishingFeedService.js';
 import { runDailyQuestions } from '../services/features/dailyQuestionService.js';
 import { isModuleEnabled } from '../services/core/moduleGate.js';
+import { isJobLeftToRust } from '../services/core/rustOwnership.js';
 import { isInstanceBlocked, isJobAllowedWhileBlocked } from '../services/system/instanceBlock.js';
 
 const runningJobs = new Set<string>();
@@ -98,6 +99,7 @@ async function runCronJob(name: BackgroundJobName, task: () => Promise<void>): P
 
   try {
     await delay(offsetMs);
+    if (await isJobLeftToRust(name)) return;
     await task();
     logger.debug('Cron', `Job terminé: ${name} (${Date.now() - startedAt}ms)`);
   } catch (error) {
@@ -123,6 +125,7 @@ async function runLocalSweep(name: string, task: () => Promise<void>): Promise<v
   runningSweeps.add(name);
   try {
     await delay(startOffsetMs(name));
+    if (await isJobLeftToRust(name)) return;
     await task();
   } catch (error) {
     logger.error('Cron', `Erreur balayage ${name}:`, error);
@@ -997,6 +1000,10 @@ export async function registerCrons(client: Client): Promise<void> {
   // le rôle ne pouvant être posé que par le processus qui voit le serveur.
   cron.schedule('*/5 * * * *', async () => {
     await runLocalSweep('birthdays', () => celebrateBirthdays(client));
+  });
+  // Le dessin du calendrier reste ici, même quand le bot Rust fête les anniversaires.
+  cron.schedule('*/5 * * * *', async () => {
+    await runLocalSweep('birthday-calendars', () => refreshBirthdayCalendars(client));
   });
 
   // 📣 Campagnes : un balayage a la minute plutot qu'une tache cron par

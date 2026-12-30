@@ -65,8 +65,10 @@ pub async fn save(
     if !excluded.is_empty() {
         details.push_str(&format!(" Membres exclus : {}.", excluded.join(", ")));
         let (engine, guild_id) = (engine.clone(), guild_id.to_string());
+        let board_id = saved.channel_id.clone();
         run_in_background("messages à la une des membres exclus", async move {
-            board_messages::take_off_those_of(&engine.db, &guild_id, &excluded).await
+            let board_id = board_id.as_deref();
+            board_messages::take_off_those_of(&engine.db, &guild_id, &excluded, board_id).await
         });
     }
     let entry = journal::Entry {

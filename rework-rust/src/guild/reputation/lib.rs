@@ -1,11 +1,14 @@
 //! `/api/dashboard/guilds/{guild_id}/reputation`: who is thanked, and by whom.
 //! Changing a vote moves roles, experience and coins.
 pub mod formulaires;
+pub mod kept_settings;
 pub mod member_summary;
 pub mod overview;
 mod routes;
 pub mod settings;
 pub mod staff_changes;
+pub mod standings;
+pub mod thanks;
 pub mod tier_roles;
 pub mod votes;
 

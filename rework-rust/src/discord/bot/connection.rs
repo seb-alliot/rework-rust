@@ -6,29 +6,27 @@ use runique::{
     tokio::{select, signal, sync::watch, task::JoinSet, time::timeout},
 };
 use twilight_gateway::{
-    CloseFrame, ConfigBuilder, Event, EventTypeFlags, Intents, Shard, StreamExt, bucket,
+    CloseFrame, ConfigBuilder, Event, EventTypeFlags, Shard, StreamExt, bucket,
     queue::InMemoryQueue,
 };
 use twilight_model::gateway::connection_info::BotConnectionInfo;
 
-use super::{commands, kept_sessions};
+use super::{
+    events::{self, Hearing},
+    interactions, kept_sessions, tasks,
+    under_way::{self, STOP_TIME},
+};
 use base_bot::presence;
 use base_discord::requests::api::as_bot;
 use base_settings::SETTINGS;
-use discord_shared::{counts, flags, latency};
+use discord_shared::{counts, flags, latency, owner, servers};
 
-/// What is read of all that Discord sends; the rest is passed over unread.
+/// What is read of all that Discord sends, with what the modules listen to; the rest is
+/// passed over unread.
 const HEARD: EventTypeFlags = EventTypeFlags::INTERACTION_CREATE
     .union(EventTypeFlags::READY)
     .union(EventTypeFlags::RESUMED)
     .union(EventTypeFlags::GATEWAY_HEARTBEAT_ACK);
-
-/// What is asked of Discord. Interactions come without asking; each module adds what
-/// it listens to.
-const ASKED: Intents = Intents::empty();
-
-/// For the commands under way, then for Discord to close the connection.
-const STOP_TIME: Duration = Duration::from_secs(8);
 
 /// Answers until the process is asked to stop.
 pub async fn run(engine: AEngine) -> Result<(), Box<dyn Error>> {
@@ -46,19 +44,22 @@ pub async fn run(engine: AEngine) -> Result<(), Box<dyn Error>> {
     );
     flags::keep_read(engine.db.clone()).await;
     presence::refresh().await;
+    owner::keep_read(engine.clone()).await;
+    servers::keep_read(engine.db.clone()).await;
     counts::keep_writing(&engine.db);
 
     let (stop, stopped) = watch::channel(false);
     let mut connections = JoinSet::new();
-    let config = ConfigBuilder::new(SETTINGS.discord_token.clone(), ASKED)
+    let config = ConfigBuilder::new(SETTINGS.discord_token.clone(), events::intents())
         .queue(queue)
         .build();
     for id in bucket(0, 1, info.shards) {
         let config = ConfigBuilder::from(config.clone());
-        let config = kept_sessions::resumed(&engine, id, config).await.build();
-        let shard = Shard::with_config(id, config);
+        let config = kept_sessions::resumed(&engine, id, events::intents(), config).await;
+        let shard = Shard::with_config(id, config.build());
         connections.spawn(listen(shard, engine.clone(), stopped.clone()));
     }
+    let on_time = tokio::spawn(tasks::run_on_time(engine.clone(), stopped));
 
     let is_cut = select! {
         () = asked_to_stop() => false,
@@ -66,6 +67,9 @@ pub async fn run(engine: AEngine) -> Result<(), Box<dyn Error>> {
     };
     _ = stop.send(true);
     all_ended(&mut connections).await;
+    if let Err(error) = on_time.await {
+        tracing::error!(%error, "tâches planifiées interrompues");
+    }
     counts::flush(&engine.db).await;
     if is_cut {
         return Err("Discord a fermé toutes les connexions du bot".into());
@@ -111,15 +115,17 @@ async fn listen(
     mut stopped: watch::Receiver<bool>,
 ) {
     let id = shard.id();
+    let heard = HEARD | events::wanted();
     let mut answers = JoinSet::new();
+    let mut hearing = Hearing::new(engine.clone());
     loop {
         let event = select! {
-            event = shard.next_event(HEARD) => event,
+            event = shard.next_event(heard) => event,
             _ = stopped.changed() => break,
         };
         match event {
             Some(Ok(Event::InteractionCreate(created))) => {
-                answers.spawn(commands::answer(engine.clone(), created.0));
+                answers.spawn(interactions::answer(engine.clone(), created.0));
             }
             Some(Ok(Event::GatewayHeartbeatAck)) => {
                 if let Some(last) = shard.latency().recent().first() {
@@ -128,27 +134,26 @@ async fn listen(
             }
             Some(Ok(Event::Ready(_))) => println!("Bot Discord : connexion {id} ouverte"),
             Some(Ok(Event::Resumed)) => println!("Bot Discord : connexion {id} reprise"),
-            Some(Ok(_)) => {}
+            Some(Ok(event)) => hearing.hear(event),
             Some(Err(error)) => {
                 tracing::warn!(shard = id.number(), %error, "message de Discord illisible");
             }
-            // A wrong token, or an event Discord doesn't allow this bot.
             None => {
-                tracing::error!(shard = id.number(), "connexion refusée par Discord");
+                tracing::error!(
+                    shard = id.number(),
+                    "connexion refusée par Discord : jeton erroné, ou événements privilégiés \
+                     non autorisés sur le portail des développeurs"
+                );
                 return;
             }
         }
-        while let Some(ended) = answers.try_join_next() {
-            if let Err(error) = ended {
-                tracing::error!(%error, "réponse interrompue");
-            }
-        }
+        under_way::forget_ended(&mut answers);
     }
 
-    let under_way = async { while answers.join_next().await.is_some() {} };
-    if timeout(STOP_TIME, under_way).await.is_err() {
-        tracing::warn!(shard = id.number(), "commandes coupées par l'arrêt");
-    }
+    tokio::join!(
+        under_way::finish(&mut answers, "réponses"),
+        hearing.finish(),
+    );
     close(shard, &engine).await;
 }
 
@@ -166,6 +171,6 @@ async fn close(mut shard: Shard<InMemoryQueue>, engine: &AEngine) {
         tracing::warn!("Discord n'a pas confirmé la fermeture");
     }
     if let (Some(session), Some(address)) = (shard.session(), shard.resume_url()) {
-        kept_sessions::leave(engine, shard.id(), session, address).await;
+        kept_sessions::leave(engine, shard.id(), events::intents(), session, address).await;
     }
 }

@@ -1,20 +1,20 @@
 //! `POST /starboard/entries/{entry_id}/{deed}`: a message the staff takes off the
 //! starboard for good (`block`), or lets back there (`unblock`).
-use runique::sea_orm::UpdateMany;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
     translation::t,
 };
 
-use super::{STARBOARD, entries_as_json, settings, written};
-use base_bot::told::{
-    after_write::{STARBOARD_ENTRY, tell_bot_about},
-    business_events::{BusinessEvent, announce},
-    live_updates::{self, tell_pages},
+use super::{
+    STARBOARD, entries_as_json, featuring,
+    recount::recount,
+    settings,
+    withdrawal::{detached, remove_copy},
 };
+use base_bot::told::live_updates::{self, tell_pages};
 use base_database::db::now;
-use base_discord::requests::messages;
+use base_scheduling::background::run_in_background;
 use base_web::response::Failure;
 use entities_progression::{
     starboard_config as config,
@@ -34,35 +34,13 @@ fn is_entry_id(id: &str) -> bool {
     (20..=40).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_alphanumeric())
 }
 
-/// Says that a message left the starboard, and removes its copy there. The row already
-/// has it no more.
-async fn remove_copy(guild_id: &str, entry: &Model, reason: &str) {
-    let Some(copy_id) = written(&entry.star_message_id) else {
-        return;
-    };
-    let event = BusinessEvent::StarboardRemoved {
-        entry_id: entry.id.clone(),
-        author_id: entry.author_id.clone(),
-        channel_id: entry.channel_id.clone(),
-        message_id: entry.message_id.clone(),
-        reason: reason.to_string(),
-        score: i64::from(entry.score),
-    };
-    announce(guild_id, &event);
-    let Some(channel_id) = written(&entry.star_channel_id) else {
-        return;
-    };
-    if let Err(error) = messages::remove(channel_id, copy_id, "").await {
-        tracing::warn!(%error, copy_id, "message à la une non supprimé");
-    }
-}
-
 /// The messages shown of members just excluded leave the starboard, one after the other
 /// to stay within what Discord allows.
 pub(super) async fn take_off_those_of(
     db: &ADb,
     guild_id: &str,
     author_ids: &[String],
+    board_id: Option<&str>,
 ) -> Result<(), DbErr> {
     let shown = search!(Entity => GuildId eq guild_id, StarMessageId not_null,
         AuthorId in (author_ids.to_vec()))
@@ -74,20 +52,10 @@ pub(super) async fn take_off_those_of(
     let ids = shown.iter().map(|entry| entry.id.as_str());
     detached().filter(Column::Id.is_in(ids)).exec(db).await?;
     for entry in &shown {
-        remove_copy(guild_id, entry, "GUARD").await;
+        remove_copy(guild_id, entry, board_id, "GUARD").await;
     }
     tell_pages(guild_id, live_updates::STARBOARD);
     Ok(())
-}
-
-/// Forgets the copies posted, before they are removed.
-fn detached() -> UpdateMany<Entity> {
-    let nothing = || Expr::value(None::<String>);
-    Entity::update_many()
-        .col_expr(Column::StarMessageId, nothing())
-        .col_expr(Column::StarChannelId, nothing())
-        .col_expr(Column::PostedAt, Expr::value(None::<NaiveDateTime>))
-        .col_expr(Column::UpdatedAt, Expr::value(now()))
 }
 
 /// Takes the message off, whatever its votes, and what it earned its author.
@@ -98,34 +66,31 @@ async fn block(
     decided_by: &str,
 ) -> Result<(), Failure> {
     let db = &engine.db;
-    detached()
+    let taken_off = detached()
         .col_expr(Column::BlockedAt, Expr::value(now()))
         .col_expr(Column::BlockedById, Expr::value(decided_by))
         .filter(Column::Id.eq(entry.id.as_str()))
+        .filter(Column::BlockedAt.is_null())
         .exec(db)
         .await?;
-    remove_copy(guild_id, entry, "STAFF").await;
-    take_reward_back(engine, guild_id, entry).await?;
-
     let saved = search!(config::Entity => GuildId eq guild_id)
         .first(db)
         .await?;
-    let tiers = saved.as_ref().map(|saved| settings::tiers(&saved.tiers));
-    let tiers: Vec<(i32, String)> = tiers
-        .iter()
-        .flatten()
-        .map(|tier| (tier.threshold as i32, tier.role_id.to_string()))
-        .collect();
+    let board_id = saved.as_ref().and_then(|saved| saved.channel_id.as_deref());
+    // Otherwise somebody else has just taken it off, and told it.
+    if taken_off.rows_affected > 0 {
+        remove_copy(guild_id, entry, board_id, "STAFF").await;
+    }
+    take_reward_back(engine, guild_id, entry).await?;
+
+    let tiers = saved.map_or_else(Vec::new, |saved| settings::tier_roles(&saved.tiers));
     if tiers.is_empty() {
         return Ok(());
     }
     let author = entry.author_id.as_str();
-    let featured = search!(Entity => GuildId eq guild_id, AuthorId eq author, BlockedAt isnull)
-        .count(db)
-        .await?;
+    let featured = featuring::count_of(db, guild_id, author).await?;
     let lang = language::spoken_on(db, guild_id).await;
     let reason = lang.get("bot.starboard_tier_audit_lost");
-    let featured = i64::try_from(featured).unwrap_or(i64::MAX);
     let taken = tier_roles::take_lost(guild_id, &tiers, author, featured, &reason).await;
     if let Err(error) = taken {
         tracing::warn!(%error, author, "paliers des messages à la une non recalculés");
@@ -156,28 +121,23 @@ async fn take_reward_back(engine: &AEngine, guild_id: &str, entry: &Model) -> Re
     Ok(())
 }
 
-/// Lets the message back. The bot, which follows the reactions, counts its votes at once
-/// and posts it again when they are enough.
-async fn unblock(db: &ADb, guild_id: &str, entry: &Model) -> Result<(), DbErr> {
-    #[derive(Serialize)]
-    #[serde(rename_all = "camelCase")]
-    struct Source {
-        channel_id: String,
-        message_id: String,
-    }
-
+/// Lets the message back. Its votes are counted at once, aside, and it is posted again when
+/// they are enough.
+async fn unblock(engine: &AEngine, guild_id: &str, entry: &Model) -> Result<(), DbErr> {
     Entity::update_many()
         .col_expr(Column::BlockedAt, Expr::value(None::<NaiveDateTime>))
         .col_expr(Column::BlockedById, Expr::value(None::<String>))
         .col_expr(Column::UpdatedAt, Expr::value(now()))
         .filter(Column::Id.eq(entry.id.as_str()))
-        .exec(db)
+        .exec(&engine.db)
         .await?;
-    let source = Source {
-        channel_id: entry.channel_id.clone(),
-        message_id: entry.message_id.clone(),
-    };
-    tell_bot_about(guild_id, STARBOARD_ENTRY, source);
+    let (engine, guild_id) = (engine.clone(), guild_id.to_string());
+    let (channel_id, message_id) = (entry.channel_id.clone(), entry.message_id.clone());
+    run_in_background("votes d'un message de nouveau admis à la une", async move {
+        let counted = recount(&engine, &guild_id, &channel_id, &message_id).await;
+        tell_pages(&guild_id, live_updates::STARBOARD);
+        counted
+    });
     Ok(())
 }
 
@@ -213,7 +173,7 @@ pub async fn change(
     if blocks {
         block(&engine, guild_id, &entry, &member.session.user_id).await?;
     } else {
-        unblock(db, guild_id, &entry).await?;
+        unblock(&engine, guild_id, &entry).await?;
     }
     tell_pages(guild_id, live_updates::STARBOARD);
 

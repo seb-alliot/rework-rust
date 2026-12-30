@@ -1,13 +1,24 @@
 //! `/api/dashboard/guilds/{guild_id}/starboard`: the messages the members
-//! voted for. All of it is the server's own, even inside a network.
+//! voted for. All of it is the server's own, even inside a network. `discord_starboard`
+//! calls the rest: counting the votes, showing the messages, who is there the most often.
+mod board_copy;
 pub mod board_messages;
 pub mod changes;
+pub mod emojis;
+mod featuring;
 pub mod formulaires;
 pub mod gallery;
+mod guards;
+pub mod kept_settings;
 pub mod overview;
+mod publishing;
+pub mod recount;
 mod routes;
 mod sent_settings;
 mod settings;
+pub mod standings;
+mod votes;
+pub mod withdrawal;
 
 pub use routes::routes;
 use runique::prelude::Serialize;

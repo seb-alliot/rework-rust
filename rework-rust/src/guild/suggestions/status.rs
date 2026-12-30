@@ -1,5 +1,8 @@
 //! Where a suggestion stands: waiting, or what the staff made of it.
 
+/// The color of a suggestion that waits, and of what invites to make one.
+pub const WAITING_COLOR: u32 = 0xfe75c2;
+
 /// As the database names them.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Status {
@@ -58,7 +61,7 @@ impl Status {
 
     pub(crate) fn color(self) -> u32 {
         match self {
-            Self::Pending => 0xfe75c2,
+            Self::Pending => WAITING_COLOR,
             Self::Approved => 0x57f287,
             Self::InProgress => 0xfee75c,
             Self::Rejected => 0xed4245,

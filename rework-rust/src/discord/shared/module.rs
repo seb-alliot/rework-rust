@@ -1,0 +1,201 @@
+//! What a module of the bot does, declared in one place: `docs/bot-modules.md` shows
+//! how. `discord_bot` reads these tables and does everything common around them.
+use runique::prelude::{AEngine, BoxFuture};
+use twilight_model::{
+    application::command::CommandType,
+    gateway::{
+        Intents,
+        event::{Event, EventType},
+    },
+};
+
+use super::{
+    calls::{CommandCall, ComponentCall, FormCall},
+    failures::Failed,
+};
+
+pub type Answer<'a> = BoxFuture<'a, Result<(), Failed>>;
+
+/// What handles a `C`, written `|call| Box::pin(vote(call))`.
+pub type Run<C> = for<'a> fn(&'a C) -> Answer<'a>;
+
+pub struct Module {
+    /// As in the registry of the modules. Without one, only commands can be declared:
+    /// nothing could say that this bot took over the rest.
+    pub key: Option<&'static str>,
+    pub commands: &'static [Command],
+    /// Exactly the `interactionPrefixes` the registry gives the module: only the
+    /// components named so stop with it and are counted. The others are its own all the
+    /// same, and `UNDECLARED_PREFIXES` of the TypeScript bot must name them.
+    pub registered_prefixes: &'static [&'static str],
+    pub components: &'static [Component],
+    pub forms: &'static [SentForm],
+    pub listeners: &'static [Listener],
+    pub tasks: &'static [Task],
+}
+
+impl Module {
+    /// A module that does nothing yet.
+    pub const fn of(key: Option<&'static str>) -> Self {
+        Self {
+            key,
+            commands: &[],
+            registered_prefixes: &[],
+            components: &[],
+            forms: &[],
+            listeners: &[],
+            tasks: &[],
+        }
+    }
+}
+
+/// Where a command is found.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Place {
+    Typed,
+    /// In the menu of a member.
+    OnMember,
+    /// In the menu of a message.
+    OnMessage,
+}
+
+impl Place {
+    pub fn of(kind: CommandType) -> Option<Self> {
+        match kind {
+            CommandType::ChatInput => Some(Self::Typed),
+            CommandType::User => Some(Self::OnMember),
+            CommandType::Message => Some(Self::OnMessage),
+            _ => None,
+        }
+    }
+}
+
+pub struct Command {
+    pub name: &'static str,
+    pub place: Place,
+    pub run: Run<CommandCall>,
+    /// What completes the option being typed.
+    pub complete: Option<Run<CommandCall>>,
+}
+
+impl Command {
+    pub const fn typed(name: &'static str, run: Run<CommandCall>) -> Self {
+        Self::found(Place::Typed, name, run)
+    }
+
+    pub const fn on_member(name: &'static str, run: Run<CommandCall>) -> Self {
+        Self::found(Place::OnMember, name, run)
+    }
+
+    pub const fn on_message(name: &'static str, run: Run<CommandCall>) -> Self {
+        Self::found(Place::OnMessage, name, run)
+    }
+
+    const fn found(place: Place, name: &'static str, run: Run<CommandCall>) -> Self {
+        Self {
+            name,
+            place,
+            run,
+            complete: None,
+        }
+    }
+
+    pub const fn completed_by(mut self, complete: Run<CommandCall>) -> Self {
+        self.complete = Some(complete);
+        self
+    }
+}
+
+/// The name a component is sent under.
+#[derive(Clone, Copy)]
+pub enum CustomId {
+    Is(&'static str),
+    StartsWith(&'static str),
+}
+
+impl CustomId {
+    pub fn is_of(self, custom_id: &str) -> bool {
+        match self {
+            Self::Is(name) => custom_id == name,
+            Self::StartsWith(prefix) => custom_id.starts_with(prefix),
+        }
+    }
+}
+
+/// A button, or a menu of a message.
+pub struct Component {
+    pub id: CustomId,
+    pub is_menu: bool,
+    pub run: Run<ComponentCall>,
+}
+
+impl Component {
+    pub const fn button(id: CustomId, run: Run<ComponentCall>) -> Self {
+        Self {
+            id,
+            is_menu: false,
+            run,
+        }
+    }
+
+    pub const fn menu(id: CustomId, run: Run<ComponentCall>) -> Self {
+        Self {
+            id,
+            is_menu: true,
+            run,
+        }
+    }
+}
+
+pub struct SentForm {
+    pub id: CustomId,
+    pub run: Run<FormCall>,
+}
+
+impl SentForm {
+    pub const fn new(id: CustomId, run: Run<FormCall>) -> Self {
+        Self { id, run }
+    }
+}
+
+/// Something that happened on Discord.
+pub struct Heard {
+    pub engine: AEngine,
+    /// `None` for what happens outside of the servers.
+    pub guild_id: Option<String>,
+    pub event: Event,
+}
+
+pub struct Listener {
+    pub events: &'static [EventType],
+    /// What to ask of Discord to be sent these events.
+    pub intents: Intents,
+    pub is_heard_when_off: bool,
+    pub run: Run<Heard>,
+}
+
+impl Listener {
+    pub const fn to(events: &'static [EventType], intents: Intents, run: Run<Heard>) -> Self {
+        Self {
+            events,
+            intents,
+            is_heard_when_off: false,
+            run,
+        }
+    }
+
+    /// Runs even on the servers where the module is off: to forget who left, say.
+    pub const fn even_when_off(mut self) -> Self {
+        self.is_heard_when_off = true;
+        self
+    }
+}
+
+/// What a module does at set times, for all the servers at once.
+pub struct Task {
+    /// As in `apps/bot/src/events/crons.ts`: it sets the second the task starts at.
+    pub name: &'static str,
+    /// Five cron fields, read on the clock of the machine as the TypeScript bot does.
+    pub times: &'static str,
+    pub run: Run<AEngine>,
+}

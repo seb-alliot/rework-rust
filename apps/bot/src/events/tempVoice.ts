@@ -52,6 +52,7 @@ import { cache, getCachedGuild } from '../utils/cache.js';
 import { annoncerIntentionVocale } from '../services/moderation/voiceIntentRegistry.js';
 import { containsBannedWord, loadBannedWords } from '../services/moderation/bannedWordsService.js';
 import { recordChannel } from '../services/analytics/channelRegistryService.js';
+import { isOwnedByRust } from '../services/core/rustOwnership.js';
 import {
   buildCreationOverwrites,
   CHANNEL_PATCHES,
@@ -4025,14 +4026,14 @@ export function registerTempVoiceListener(client: Client): void {
   const scheduleSweep = () => {
     // Au démarrage, une fois les salons repris : un changement de catégorie fait
     // pendant l'arrêt n'a été vu par personne.
-    void sweepOrphanChannels(client)
+    if (!isOwnedByRust('auto_thread')) void sweepOrphanChannels(client)
       .catch((err: unknown) => {
         logger.error('TempVoice', 'Erreur lors du balayage des salons temporaires :', err);
       })
       .then(realignerEcriture);
 
     arreterBalayageEcriture();
-    balayageEcriture = setInterval(() => void realignerEcriture(), BALAYAGE_ECRITURE_MS);
+    balayageEcriture = setInterval(() => { if (!isOwnedByRust('auto_thread')) void realignerEcriture(); }, BALAYAGE_ECRITURE_MS);
     balayageEcriture.unref?.();
 
     if (purgeDemandes) clearInterval(purgeDemandes);

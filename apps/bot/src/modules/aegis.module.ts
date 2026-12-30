@@ -20,6 +20,7 @@ import {
   type PartialMessage,
 } from 'discord.js';
 import { logger } from '../utils/logger.js';
+import { isOwnedByRust } from '../services/core/rustOwnership.js';
 import { getOrCreateAutoModConfig } from '../services/moderation/autoModService.js';
 import { isAnalyticsCollectionEnabled } from '../services/analytics/analyticsConsent.js';
 import { getAegisConfig, getAegisSendConfig, type AegisRuntimeConfig } from '../services/moderation/aegis/aegisConfig.js';
@@ -192,7 +193,10 @@ export async function registerAegisModule(client: Client, scoped: Client): Promi
   scoped.on(Events.GuildMemberUpdate, (oldMember: GuildMember | PartialGuildMember, newMember: GuildMember) =>
     guard('GuildMemberUpdate', () => onMemberUpdate(oldMember, newMember)));
 
-  const sweep = () => void restoreDueSlowmodes(client).catch((err) => logger.warn('AegisAI', 'Levée des modes lents :', err));
+  const sweep = () => {
+    if (isOwnedByRust('automod')) return;
+    void restoreDueSlowmodes(client).catch((err) => logger.warn('AegisAI', 'Levée des modes lents :', err));
+  };
   sweep();
   const timer = setInterval(sweep, RESTORE_SWEEP_MS);
   if (typeof timer.unref === 'function') timer.unref();

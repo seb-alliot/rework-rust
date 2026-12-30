@@ -1,0 +1,29 @@
+//! The modules written in Rust. Adding one here is all it takes for the bot to know it.
+use discord_shared::module::Module;
+
+pub static MODULES: [&Module; 5] = [
+    &discord_general_commands::MODULE,
+    &discord_birthdays::MODULE,
+    &discord_reputation::MODULE,
+    &discord_starboard::MODULE,
+    &discord_suggestions::MODULE,
+];
+
+/// Whether `name` can be taken over: a command (`/ping`) or a module.
+pub fn is_known(name: &str) -> bool {
+    match name.strip_prefix('/') {
+        Some(name) => one_of(|module| module.commands, |command| command.name == name).is_some(),
+        None => MODULES.iter().any(|module| module.key == Some(name)),
+    }
+}
+
+/// The first of what the modules declare in `table` that `is_it`, with its module.
+pub fn one_of<T>(
+    table: fn(&Module) -> &'static [T],
+    is_it: impl Fn(&T) -> bool,
+) -> Option<(&'static Module, &'static T)> {
+    MODULES.iter().find_map(|module| {
+        let found = table(module).iter().find(|declared| is_it(declared))?;
+        Some((*module, found))
+    })
+}

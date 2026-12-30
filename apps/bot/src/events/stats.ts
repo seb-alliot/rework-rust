@@ -8,6 +8,7 @@ import { readStatsConfig } from '../services/analytics/statsConfig.js';
 import * as m from '../lib/paraglide/messages.js';
 import { resolveGuildLocale } from '../utils/i18n.js';
 import { isInstanceBlocked } from '../services/system/instanceBlock.js';
+import { isOwnedByRust } from '../services/core/rustOwnership.js';
 
 const updateTimeouts = new Map<string, NodeJS.Timeout>();
 
@@ -21,7 +22,7 @@ let globalPassRunning = false;
 export function registerStatsChannelListener(client: Client): void {
   client.on(Events.ClientReady, () => {
     updateAllGuildsStats(client);
-    setInterval(() => { if (!isInstanceBlocked()) void updateAllGuildsStats(client); }, 10 * 60 * 1000);
+    setInterval(() => { if (!isInstanceBlocked() && !isOwnedByRust('analytics')) void updateAllGuildsStats(client); }, 10 * 60 * 1000);
   });
 
   client.on(Events.GuildMemberAdd, (member) => {

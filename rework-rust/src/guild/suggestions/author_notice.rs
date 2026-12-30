@@ -5,7 +5,7 @@ use runique::{prelude::*, translation::Lang};
 use super::status::Status;
 use base_discord::{
     requests::messages::{self, Embed, Mentions, Message},
-    server_content::{channels, server},
+    server_content::{channels, emojis::Emojis, server},
 };
 use base_writing::sent_values::{cut_text, length};
 use entities_community_life::suggestion::Model;
@@ -24,11 +24,20 @@ fn filled(text: Option<&str>) -> Option<&str> {
     text.map(str::trim).filter(|text| !text.is_empty())
 }
 
-fn notice(guild_id: &str, server_name: &str, suggestion: &Model, lang: Lang) -> Message {
+fn notice(
+    guild_id: &str,
+    server_name: &str,
+    suggestion: &Model,
+    lang: Lang,
+    emojis: &Emojis,
+) -> Message {
     let status = Status::saved(&suggestion.status);
     let word = |key: &str| lang.get(&format!("bot.b5_suggestion_notice_{key}"));
-    let about = filled(suggestion.title.as_deref()).unwrap_or(&suggestion.content);
-    let mut fields = vec![(word("content").into_owned(), shortened(about), false)];
+    let about = filled(suggestion.title.as_deref()).map_or_else(
+        || emojis.draw(&suggestion.content),
+        |title| title.to_string(),
+    );
+    let mut fields = vec![(word("content").into_owned(), shortened(&about), false)];
     if let Some(response) = filled(suggestion.response_text.as_deref()) {
         fields.push((word("response").into_owned(), shortened(response), false));
     }
@@ -66,10 +75,11 @@ pub(crate) async fn tell_author(
     let name = server.map_or("", |server| server.name.as_str());
     let author = suggestion.user_id.as_str();
 
+    let emojis = Emojis::of_discord().await;
     let mut is_told = false;
     if notify_author {
         let sent_from = lang.get("bot.y3_patch_sent_from").replace("{server}", name);
-        let notice = notice(guild_id, name, suggestion, lang);
+        let notice = notice(guild_id, name, suggestion, lang, &emojis);
         is_told = messages::tell(author, notice, &sent_from).await.is_ok();
     }
     let Some(thread_id) = thread_id else {
@@ -79,7 +89,7 @@ pub(crate) async fn tell_author(
     if !thread.is_some_and(|thread| thread.is_thread()) {
         return;
     }
-    let mut message = notice(guild_id, name, suggestion, lang);
+    let mut message = notice(guild_id, name, suggestion, lang, &emojis);
     if notify_author && !is_told {
         message.content = Some(format!("<@{author}>"));
         message.mentions = Mentions::Only {

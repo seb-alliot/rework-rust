@@ -22,7 +22,7 @@ fn whole_number_up_to(value: &Value, largest: i64) -> Option<i64> {
 
 /// The thresholds of the channels that have their own; none when one of them
 /// is wrong.
-fn thresholds(saved: &Value) -> BTreeMap<&str, i64> {
+pub(super) fn thresholds(saved: &Value) -> BTreeMap<&str, i64> {
     let read = || {
         let saved = saved
             .as_object()
@@ -68,6 +68,14 @@ pub fn tiers(saved: &Value) -> Vec<ListedTier<'_>> {
         Some(tiers)
     };
     read().unwrap_or_default()
+}
+
+/// The same as `guild_reputation::tier_roles` takes them.
+pub(super) fn tier_roles(saved: &Value) -> Vec<(i32, String)> {
+    tiers(saved)
+        .into_iter()
+        .map(|tier| (tier.threshold as i32, tier.role_id.to_string()))
+        .collect()
 }
 
 #[derive(Serialize)]

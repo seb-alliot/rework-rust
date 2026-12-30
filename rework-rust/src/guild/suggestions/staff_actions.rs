@@ -3,7 +3,7 @@ use runique::prelude::{serde_json::json, *};
 
 use super::{
     decisions::{reward_of, tell_changed},
-    overview,
+    message_search, overview,
     public_message::{self, Look, MOST_REFRESHED},
     settings_changes::enter,
     voters::{SuggestionInPath, not_found},
@@ -32,9 +32,9 @@ async fn take_away(suggestion: &Model) -> Result<(), DiscordError> {
         suggestion.channel_id.as_deref(),
         suggestion.message_id.as_deref(),
     );
-    let posted = public_message::find(&suggestion.id, channel_id, message_id).await?;
+    let posted = message_search::find(&suggestion.id, channel_id, message_id).await?;
     if let Some(posted) = posted {
-        messages::remove(&posted.channel_id, &posted.id, "").await?;
+        messages::remove(&posted.channel_id, &posted.message_id, "").await?;
     }
     Ok(())
 }

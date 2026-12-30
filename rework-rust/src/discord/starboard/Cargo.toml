@@ -1,0 +1,19 @@
+[package]
+name = "discord_starboard"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_discord.workspace = true
+base_discord_people.workspace = true
+discord_shared.workspace = true
+guild_starboard.workspace = true
+
+runique.workspace = true
+twilight-model.workspace = true

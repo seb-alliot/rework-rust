@@ -44,6 +44,19 @@ pub mod kind {
     pub const STAGE: u8 = 13;
     pub const FORUM: u8 = 15;
     pub const MEDIA: u8 = 16;
+
+    /// Whether messages can be posted in such a channel.
+    pub fn takes_messages(kind: u8) -> bool {
+        matches!(
+            kind,
+            TEXT | VOICE
+                | ANNOUNCEMENT
+                | ANNOUNCEMENT_THREAD
+                | PUBLIC_THREAD
+                | PRIVATE_THREAD
+                | STAGE
+        )
+    }
 }
 
 static SERVERS: LazyLock<Recent<Option<Server>>> =

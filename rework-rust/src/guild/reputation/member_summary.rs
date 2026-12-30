@@ -44,7 +44,7 @@ async fn received(db: &ADb, data_id: &str, user_id: &str) -> Result<(i64, i64, i
 }
 
 /// How many members have more points than `user_id`, plus one: a tie shares its rank.
-async fn rank_of(db: &ADb, data_id: &str, user_id: &str) -> Result<u64, DbErr> {
+pub(super) async fn rank_of(db: &ADb, data_id: &str, user_id: &str) -> Result<u64, DbErr> {
     let points = Entity::find()
         .select_only()
         .column_as(Column::Value.sum(), "points")

@@ -150,6 +150,7 @@ import { getModuleDefinition, getModuleForCustomId } from '@kotbo/contracts';
 import { isModuleEnabled } from './services/core/moduleGate.js';
 import { isProgressionBlocked, PROGRESSION_MODULES } from './services/progression/progressionBlacklist.js';
 import { scopeClientToModule } from './services/core/moduleScope.js';
+import { isLeftToRust, startRustOwnershipSync } from './services/core/rustOwnership.js';
 import { reconcileGuildCommands } from './services/core/commandDeployment.js';
 
 installErrorCapture();
@@ -239,6 +240,7 @@ const PASSTHROUGH_EVENTS = new Set<string | symbol>([
 ]);
 // Avant la connexion : aucun événement ne doit passer avant de savoir qui sert quoi.
 await startGuildOwnershipSync();
+await startRustOwnershipSync();
 
 const originalEmit = client.emit;
 client.emit = function (eventName: string | symbol, ...args: unknown[]) {
@@ -884,6 +886,9 @@ async function announceBotGuildChange(guildId: string, change: 'joined' | 'left'
 }
 
 client.on(Events.InteractionCreate, async (interaction) => {
+  // Avant le moindre effet : le bot Rust compte et journalise ce qu'il a repris.
+  if (await isLeftToRust(interaction, interactionModuleKey(interaction))) return;
+
   logger.info('Interactions', `Interaction reçue: ${interaction.type} - ${interaction.id}`);
   let moduleTracking: ReturnType<typeof startModuleTracking> = null;
   let interactionFailed = false;

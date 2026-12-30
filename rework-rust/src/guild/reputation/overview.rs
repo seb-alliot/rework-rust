@@ -5,7 +5,7 @@ use runique::{prelude::*, translation::Lang};
 use sea_query::{Asterisk, Func};
 use std::borrow::Cow;
 
-use super::{PICTURE, REPUTATION, start_of};
+use super::{PICTURE, REPUTATION, standings::leaders, start_of};
 use base_database::db::now;
 use base_discord::{rights::bot_rights, server_content::server};
 use base_discord_people::identities;
@@ -127,29 +127,6 @@ async fn figures(db: &ADb, data_id: &str, since: Option<NaiveDateTime>) -> Resul
     Ok(counted.unwrap_or_default())
 }
 
-/// The members with the most points over the period.
-async fn leaders(
-    db: &ADb,
-    data_id: &str,
-    since: Option<NaiveDateTime>,
-) -> Result<Vec<(String, Option<i64>)>, DbErr> {
-    let mut received = search!(vote::Entity => GuildId eq data_id)
-        .into_select()
-        .select_only()
-        .column(vote::Column::ReceiverId)
-        .column_as(vote::Column::Value.sum(), "received");
-    if let Some(since) = since {
-        received = received.filter(vote::Column::CreatedAt.gte(since));
-    }
-    received
-        .group_by(vote::Column::ReceiverId)
-        .order_by_desc(vote::Column::Value.sum())
-        .limit(LEADERS)
-        .into_tuple()
-        .all(db)
-        .await
-}
-
 #[derive(Serialize)]
 pub struct ShownAnnouncement<'a> {
     pub locale: &'a str,
@@ -225,7 +202,7 @@ pub async fn read(
         search!(config::Entity => GuildId eq data_id.clone()).first(db),
         tiers,
         figures(db, &data_id, since),
-        leaders(db, &data_id, since),
+        leaders(db, &data_id, since, LEADERS),
     )?;
     let user_ids: Vec<&str> = leaders.iter().map(|(id, _)| id.as_str()).collect();
     let lang = async {

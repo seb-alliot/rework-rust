@@ -16,12 +16,13 @@ pub async fn react(channel_id: &str, message_id: &str, emoji: &str) -> Result<()
     change_at(Method::PUT, &format!("{reaction}/@me"), "").await
 }
 
-/// Up to a hundred accounts who reacted with `emoji`, those after `after` when
-/// there are more.
+/// Up to `most` accounts who reacted with `emoji`, a hundred at the most, those after
+/// `after` when there are more.
 pub async fn who_reacted(
     channel_id: &str,
     message_id: &str,
     emoji: &str,
+    most: u8,
     after: Option<&str>,
 ) -> Result<Vec<User>, DiscordError> {
     let reaction = reaction_of(channel_id, message_id, emoji)?;
@@ -29,7 +30,8 @@ pub async fn who_reacted(
         Some(id) => format!("&after={}", checked_id(id)?),
         None => String::new(),
     };
-    as_bot(&format!("{reaction}?limit=100{start}")).await
+    let most = most.clamp(1, 100);
+    as_bot(&format!("{reaction}?limit={most}{start}")).await
 }
 
 fn reaction_of(channel_id: &str, message_id: &str, emoji: &str) -> Result<String, DiscordError> {

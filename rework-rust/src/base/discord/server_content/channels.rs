@@ -65,16 +65,7 @@ impl Found {
 
     /// Whether messages can be posted there.
     pub fn takes_messages(&self) -> bool {
-        matches!(
-            self.kind,
-            kind::TEXT
-                | kind::VOICE
-                | kind::ANNOUNCEMENT
-                | kind::ANNOUNCEMENT_THREAD
-                | kind::PUBLIC_THREAD
-                | kind::PRIVATE_THREAD
-                | kind::STAGE
-        )
+        kind::takes_messages(self.kind)
     }
 }
 

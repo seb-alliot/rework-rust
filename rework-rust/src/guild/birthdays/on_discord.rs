@@ -12,11 +12,14 @@ use runique::{
 };
 
 use super::{BIRTHDAYS, role_manageable, settings as shown};
-use crate::settings_changes::{ChangedSettings, changes_in};
+use crate::{
+    announcement::{Look, text_for_one},
+    settings_changes::{ChangedSettings, changes_in},
+};
 use base_database::db::create_or_change;
 use base_discord::{
     requests::messages::{
-        self, Embed, Mentions, Message,
+        self, Message,
         components::{Button, Component, Style},
     },
     rights::{bot_rights, permissions::MANAGE_ROLES, reach::BotReach},
@@ -33,15 +36,13 @@ use entities_community_life::birthday_config as config;
 use guild_core::{
     access::InGuild,
     features::sections::Sections,
-    journal, language, placeholders,
+    journal, language,
     provisioning::{Pause, UnderWay},
 };
 
 /// The button under the message where the members write their date: the bot answers it.
 const PANEL_BUTTON: &str = "bday:panel";
 const LONGEST_PANEL: usize = 1000;
-/// Of an announcement without a color of its own, as the bot draws it.
-const USUAL_COLOR: u32 = 0x5865f2;
 const ROLE_COLOR: u32 = 0xf47fff;
 
 /// None of them may flood a channel.
@@ -105,8 +106,9 @@ pub async fn try_announcement(
     };
 
     let lang = language::spoken_on(db, guild_id).await;
-    let announcement = written.announcement(server, celebrated, lang);
-    messages::post(&channel.id, &announcement).await?;
+    for message in written.announcement(server, celebrated, lang) {
+        messages::post(&channel.id, &message).await?;
+    }
     Ok(Json(json!({ "ok": true })).into_response())
 }
 
@@ -147,53 +149,17 @@ impl<'a> Written<'a> {
     }
 
     /// The announcement for `celebrated` alone, without its buttons: nobody answers a try.
-    fn announcement(&self, server: &Server, celebrated: &Member, lang: Lang) -> Message {
-        let mention = format!("<@{}>", celebrated.id());
-        let text = match drawn(&self.messages) {
-            Some(template) => placeholders::filled(template, server, Some(celebrated)),
-            None => lang
-                .get("bot.bday_announce_default")
-                .replace("{user}", &mention),
-        };
+    fn announcement(&self, server: &Server, celebrated: &Member, lang: Lang) -> Vec<Message> {
+        let text = text_for_one(&self.messages, server, celebrated, lang);
         let text = format!("{text}\n-# {}", lang.get("bot.bday_test_notice"));
-
-        let mut message = Message::default().notifying(Mentions::of_member(celebrated.id()));
-        let image = self.image_url.map(str::to_string);
-        if self.has_embed {
-            // A name in an embed notifies nobody: it stays in the text of the message.
-            message.content = Some(mention);
-            message.embeds = vec![Embed {
-                description: Some(text),
-                color: self.color.map_or(USUAL_COLOR, color_in),
-                image,
-                ..Embed::default()
-            }];
-        } else {
-            message.content = Some(text);
-            message.embeds.extend(image.map(|image| Embed {
-                color: USUAL_COLOR,
-                image: Some(image),
-                ..Embed::default()
-            }));
-        }
-        message
+        let look = Look {
+            has_embed: self.has_embed,
+            color: self.color,
+            image_url: self.image_url,
+        };
+        let mention = format!("<@{}>", celebrated.id());
+        look.messages(&text, &mention, &[celebrated.id()])
     }
-}
-
-/// `#RRGGBB` as Discord takes it.
-fn color_in(written: &str) -> u32 {
-    let digits = written.strip_prefix('#').unwrap_or(written);
-    u32::from_str_radix(digits, 16).unwrap_or(USUAL_COLOR)
-}
-
-/// One of `texts` at random, the first one when the system can't draw.
-fn drawn<'a>(texts: &[&'a str]) -> Option<&'a str> {
-    let mut number = [0u8; 4];
-    if getrandom::fill(&mut number).is_err() {
-        return texts.first().copied();
-    }
-    let at = (u32::from_le_bytes(number) as usize).checked_rem(texts.len())?;
-    texts.get(at).copied()
 }
 
 /// `POST /birthdays/panel`: `{ channelId, text }`, the usual text without one.

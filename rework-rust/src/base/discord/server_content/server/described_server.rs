@@ -142,6 +142,11 @@ impl Channel {
         self.flags & REQUIRE_TAG != 0
     }
 
+    /// Whether messages can be posted there.
+    pub fn takes_messages(&self) -> bool {
+        kind::takes_messages(self.kind)
+    }
+
     pub fn is_thread(&self) -> bool {
         matches!(
             self.kind,

@@ -12,6 +12,7 @@ import { resolveTicketRoles, roleMentions } from '../services/features/ticketRol
 import type { Client, TextChannel } from 'discord.js';
 import { Events, type Message, ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
 import { subscribeForModule } from '../services/core/moduleScope.js';
+import { isOwnedByRust } from '../services/core/rustOwnership.js';
 import prisma from '../utils/db.js';
 import { COLORS } from '../utils/embeds.js';
 import { autoClaimTicketOnStaffMessage, markTicketOrphaned, recordTicketFirstResponse, recordTicketTurn, relayDmToThread, relayThreadToDm } from '../services/features/ticketService.js';
@@ -87,7 +88,7 @@ export function registerTicketsBusSubscribers(client: Client): void {
   });
 
   setInterval(() => {
-    if (isInstanceBlocked()) return;
+    if (isInstanceBlocked() || isOwnedByRust('tickets')) return;
     drainAllTicketQueues(client).catch((err) => logger.error('TicketQueue', 'Erreur balayage de la file :', err));
   }, TICKET_QUEUE_SWEEP_MS).unref?.();
 

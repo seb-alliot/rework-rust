@@ -10,6 +10,7 @@
 import type { Client } from 'discord.js';
 import { logger } from '../../utils/logger.js';
 import { isModuleEnabled } from '../core/moduleGate.js';
+import { isOwnedByRust } from '../core/rustOwnership.js';
 import { isInstanceBlocked } from '../system/instanceBlock.js';
 import { trackVoiceTogether } from './analyticsService.js';
 
@@ -36,7 +37,7 @@ let timer: ReturnType<typeof setInterval> | null = null;
 export function startVoiceCoPresenceSampling(client: Client): void {
   if (timer) clearInterval(timer);
   timer = setInterval(() => {
-    if (isInstanceBlocked()) return;
+    if (isInstanceBlocked() || isOwnedByRust('analytics')) return;
     void sampleVoiceCoPresence(client).catch((err) => logger.error('VoiceCoPresence', 'Relevé vocal impossible :', err));
   }, SAMPLE_INTERVAL_MS);
 }

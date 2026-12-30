@@ -13,9 +13,14 @@ doctest = false
 base_bot.workspace = true
 base_discord.workspace = true
 base_redis.workspace = true
+base_scheduling.workspace = true
 base_settings.workspace = true
+discord_birthdays.workspace = true
 discord_general_commands.workspace = true
+discord_reputation.workspace = true
 discord_shared.workspace = true
+discord_starboard.workspace = true
+discord_suggestions.workspace = true
 
 runique.workspace = true
 serde.workspace = true

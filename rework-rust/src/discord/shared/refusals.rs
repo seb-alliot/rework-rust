@@ -1,29 +1,26 @@
-//! What keeps a command from running, in the order the TypeScript bot checks it.
+//! What keeps the bot from answering, in the order the TypeScript bot checks it.
 use runique::prelude::*;
 use runique::translation::Lang;
 
 use super::{
-    command_call::CommandCall,
+    calls::{Call, CommandCall},
     failures::Failed,
     flags,
     language::{said, said_with},
+    progression, servers,
 };
 use base_bot::presence;
 use base_database::db::read_column;
 use base_redis::shared_with_bot::kept_as;
 use entities_settings::dashboard_settings;
-use guild_core::{
-    features,
-    modules::{self, states},
-    user::access::is_bot_admin,
-};
+use guild_core::{modules, user::access::is_bot_admin};
 use runique::prelude::serde_json::Value;
 
 /// A longer list of mentions would be cut by Discord.
 const MOST_CHANNELS: usize = 10;
 
 /// Why nobody, or not this member, may use the bot; `None` when it is open.
-pub async fn of_the_bot(call: &CommandCall) -> Result<Option<String>, Failed> {
+pub async fn of_the_bot(call: &Call) -> Result<Option<String>, Failed> {
     if flags::is_banned(&call.user_id) {
         return Ok(Some(said(call.lang, "y3_index_global_ban")));
     }
@@ -38,15 +35,12 @@ pub async fn of_the_bot(call: &CommandCall) -> Result<Option<String>, Failed> {
         .then(|| format!("❌ {}", said(call.lang, "x10_instance_blocked_message"))))
 }
 
-/// Why the server doesn't run the command's `module`.
-pub async fn of_the_module(
-    call: &CommandCall,
-    module: Option<&str>,
-) -> Result<Option<String>, Failed> {
+/// Why the server doesn't run the `module` asked for.
+pub async fn of_the_module(call: &Call, module: Option<&str>) -> Result<Option<String>, Failed> {
     let (Some(guild_id), Some(key)) = (&call.guild_id, module) else {
         return Ok(None);
     };
-    if runs(&call.engine, guild_id, key).await? {
+    if servers::runs(&call.engine, guild_id, key).await? {
         return Ok(None);
     }
     let name = modules::find(key).map_or(key, |module| module.name.as_str());
@@ -54,21 +48,16 @@ pub async fn of_the_module(
     Ok(Some(refusal))
 }
 
-/// What the TypeScript bot keeps in Redis with the time it read it.
-#[derive(Deserialize)]
-struct Kept<T> {
-    v: T,
-}
-
-async fn runs(engine: &AEngine, guild_id: &str, module: &str) -> Result<bool, DbErr> {
-    let key = format!("guild:{guild_id}:module_states");
-    if let Some(kept) = kept_as::<Kept<HashMap<String, bool>>>(engine, &key).await {
-        return Ok(kept.v.get(module) == Some(&true));
+/// Why the server keeps this member, or this channel, out of what gives levels and coins.
+/// Who administers it always gets through, to put a balance right from anywhere.
+pub async fn of_progression(call: &Call, module: Option<&str>) -> Option<String> {
+    let settings = call.settings.as_ref()?;
+    if !module.is_some_and(progression::is_about) || call.member.is_none() || call.is_privileged {
+        return None;
     }
-    let states: Option<states::States> = features::of_server_named(&engine.db, guild_id)
-        .await?
-        .map(|(_, _, states)| states);
-    Ok(states.is_some_and(|states| states.get(module) == Some(&true)))
+    progression::is_kept_out(settings, &call.user_id, &call.role_ids, call.place())
+        .await
+        .then(|| said(call.lang, "y3_index_progression_blocked"))
 }
 
 /// Why the server keeps the command from this member or this channel.
@@ -94,8 +83,14 @@ async fn rules_of(engine: &AEngine, guild_id: &str) -> Result<Value, DbErr> {
         command_restrictions: Value,
     }
 
+    /// What the TypeScript bot keeps, beside the time it read it.
+    #[derive(Deserialize)]
+    struct Kept {
+        v: Settings,
+    }
+
     let key = format!("guild:{guild_id}:dashboard_settings");
-    if let Some(kept) = kept_as::<Kept<Settings>>(engine, &key).await {
+    if let Some(kept) = kept_as::<Kept>(engine, &key).await {
         return Ok(kept.v.command_restrictions);
     }
     let rules = read_column::<dashboard_settings::Entity, Option<Value>>(
@@ -139,7 +134,7 @@ impl Rule {
         }
     }
 
-    fn refusal(&self, call: &CommandCall) -> Option<String> {
+    fn refusal(&self, call: &Call) -> Option<String> {
         let because = |name: &str| Some(said(call.lang, name));
         // Turned off, it is for everyone: the dashboard turns it on again.
         if !self.is_on {

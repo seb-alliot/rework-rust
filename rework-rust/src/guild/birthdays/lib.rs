@@ -1,11 +1,14 @@
 //! `GET /birthdays`: how the birthdays are celebrated, and whose come soon.
 //! Drawing the calendar stays with the bot.
+pub mod announcement;
 mod answers;
+pub mod dates;
 pub mod formulaires;
 mod gifts;
 pub mod on_discord;
 mod routes;
 pub mod settings_changes;
+pub mod sharing;
 
 pub use answers::{
     BirthdaysAnswer, BirthdaysStats, ListedBirthday, ListedGift, ShownSettings, ShownSignup,

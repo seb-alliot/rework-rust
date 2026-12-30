@@ -1,25 +1,22 @@
 //! The message of a suggestion on Discord, which every vote and every decision draws
 //! again from the database.
 use runique::sea_orm::DerivePartialModel;
-use runique::{
-    aliases::ADb,
-    prelude::{
-        serde_json::{self, Value},
-        *,
-    },
-    translation::Lang,
-};
+use runique::{aliases::ADb, prelude::*, translation::Lang};
 
-use super::{how_many, status::Status};
+use super::{
+    how_many,
+    message_search::{PublicMessage, find},
+    status::Status,
+};
 use base_discord::{
-    DiscordError,
     requests::messages::{
-        self, Author, Embed, Message, Page, Posted,
+        self, Author, Embed, Message,
         components::{Button, Component, Style},
     },
-    server_content::{channels, server},
+    server_content::{emojis::Emojis, server},
 };
-use entities_community_life::suggestion::{Column, Entity};
+use base_web::response::Failure;
+use entities_community_life::suggestion::{Column, Entity, Model};
 use guild_core::language;
 
 /// How many are drawn again at once: the recent ones, without filling what Discord allows.
@@ -43,6 +40,30 @@ pub(crate) struct Published {
     upvotes: Option<i32>,
     #[sea_orm(from_expr = "how_many(Column::Downvoters)")]
     downvotes: Option<i32>,
+}
+
+/// For who just wrote the suggestion, and holds it whole.
+impl From<&Model> for Published {
+    fn from(suggestion: &Model) -> Self {
+        let count = |voters: &Option<Vec<String>>| {
+            let voters = voters.as_ref().map_or(0, Vec::len);
+            i32::try_from(voters).ok()
+        };
+        Self {
+            id: suggestion.id.clone(),
+            user_id: suggestion.user_id.clone(),
+            username: suggestion.username.clone(),
+            title: suggestion.title.clone(),
+            category: suggestion.category.clone(),
+            content: suggestion.content.clone(),
+            status: suggestion.status.clone(),
+            response_text: suggestion.response_text.clone(),
+            channel_id: suggestion.channel_id.clone(),
+            message_id: suggestion.message_id.clone(),
+            upvotes: count(&suggestion.upvoters),
+            downvotes: count(&suggestion.downvoters),
+        }
+    }
 }
 
 /// How the messages of a server are written.
@@ -71,7 +92,18 @@ impl Look<'_> {
             .into_owned()
     }
 
-    fn message(&self, suggestion: &Published, author: &str) -> Message {
+    /// The message of the suggestion, under the present name of its author.
+    pub(crate) async fn message_of(&self, suggestion: &Published) -> Message {
+        let member = server::member(self.guild_id, &suggestion.user_id)
+            .await
+            .ok();
+        let member = member.as_deref().and_then(Option::as_ref);
+        let author = member.map_or(&*suggestion.username, |member| member.shown_name());
+        let content = Emojis::of_discord().await.draw(&suggestion.content);
+        self.message(suggestion, author, content)
+    }
+
+    fn message(&self, suggestion: &Published, author: &str, content: String) -> Message {
         let status = Status::saved(&suggestion.status);
         let is_open = status.takes_votes(self.votes_while_approved);
         let count = |votes: Option<i32>| votes.unwrap_or_default().to_string();
@@ -118,7 +150,7 @@ impl Look<'_> {
                 name: author.to_string(),
                 url: None,
             }),
-            description: Some(suggestion.content.clone()),
+            description: Some(content),
             color: status.color(),
             fields,
             // Finds the message again, whatever the language of the server.
@@ -129,80 +161,41 @@ impl Look<'_> {
     }
 }
 
-/// Whether `message` is the one of the suggestion `id`: its identifier is at the foot of
-/// the embed, or in the components it became.
-fn shows(message: &Posted, id: &str) -> bool {
-    let in_footer = |embed: &Value| {
-        let footer = embed["footer"]["text"].as_str();
-        footer.is_some_and(|footer| footer.contains(id))
-    };
-    message.embeds.iter().any(in_footer)
-        || serde_json::to_string(&message.components).is_ok_and(|parts| parts.contains(id))
-}
-
-/// The message of the suggestion, looked for where it was posted.
-pub(crate) async fn find(
-    id: &str,
-    channel_id: Option<&str>,
-    message_id: Option<&str>,
-) -> Result<Option<Posted>, DiscordError> {
-    let Some(channel_id) = channel_id else {
-        return Ok(None);
-    };
-    let Some(channel) = channels::read(channel_id).await? else {
-        return Ok(None);
-    };
-    // A thread has the identifier of the message it starts from.
-    if channel.is_thread()
-        && let Some(parent_id) = channel.parent_id.as_deref()
-        && let Some(start) = messages::read(parent_id, channel_id).await?
-        && shows(&start, id)
-    {
-        return Ok(Some(start));
-    }
-    if let Some(message_id) = message_id
-        && let Some(posted) = messages::read(channel_id, message_id).await?
-        && shows(&posted, id)
-    {
-        return Ok(Some(posted));
-    }
-    let latest = match messages::history(channel_id, 100, Page::Latest).await {
-        Err(DiscordError::Refused(_)) => Vec::new(),
-        latest => latest?,
-    };
-    Ok(latest.into_iter().find(|message| shows(message, id)))
-}
-
 /// Draws the message of the suggestion again; one that is gone is left so.
-pub(crate) async fn refresh(
-    db: &ADb,
-    look: &Look<'_>,
-    suggestion: &Published,
-) -> Result<(), base_web::response::Failure> {
-    let known = (
+async fn refresh(db: &ADb, look: &Look<'_>, suggestion: &Published) -> Result<(), Failure> {
+    let (channel_id, message_id) = (
         suggestion.channel_id.as_deref(),
         suggestion.message_id.as_deref(),
     );
-    let Some(posted) = find(&suggestion.id, known.0, known.1).await? else {
-        return Ok(());
-    };
-    let author = server::member(look.guild_id, &suggestion.user_id).await?;
-    let author = (*author)
-        .as_ref()
-        .map_or(&*suggestion.username, |author| author.shown_name());
-    let message = look.message(suggestion, author);
-    messages::edit(&posted.channel_id, &posted.id, &message).await?;
+    match find(&suggestion.id, channel_id, message_id).await? {
+        Some(posted) => redraw(db, look, suggestion, &posted).await,
+        None => Ok(()),
+    }
+}
+
+/// Draws the suggestion again over the message `posted`.
+pub(crate) async fn redraw(
+    db: &ADb,
+    look: &Look<'_>,
+    suggestion: &Published,
+    posted: &PublicMessage,
+) -> Result<(), Failure> {
+    let (channel_id, message_id) = (posted.channel_id.as_str(), posted.message_id.as_str());
+    let message = look.message_of(suggestion).await;
+    messages::edit(channel_id, message_id, &message).await?;
     // Pinned once enough members voted: the decision frees the place.
-    if posted.pinned
+    if posted.is_pinned
         && Status::saved(&suggestion.status) != Status::Pending
-        && let Err(error) = messages::unpin(&posted.channel_id, &posted.id, "").await
+        && let Err(error) = messages::unpin(channel_id, message_id, "").await
     {
         tracing::warn!(%error, suggestion = suggestion.id, "suggestion non désépinglée");
     }
-    if known != (Some(&posted.channel_id), Some(&posted.id)) {
+    if suggestion.channel_id.as_deref() != Some(channel_id)
+        || suggestion.message_id.as_deref() != Some(message_id)
+    {
         Entity::update_many()
-            .col_expr(Column::ChannelId, Expr::value(posted.channel_id.as_str()))
-            .col_expr(Column::MessageId, Expr::value(posted.id.as_str()))
+            .col_expr(Column::ChannelId, Expr::value(channel_id))
+            .col_expr(Column::MessageId, Expr::value(message_id))
             .filter(Column::Id.eq(suggestion.id.as_str()))
             .exec(db)
             .await?;

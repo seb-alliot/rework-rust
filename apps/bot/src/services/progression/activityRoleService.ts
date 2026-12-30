@@ -10,6 +10,7 @@ import { dangerousIn } from '../moderation/dangerousPermissions.js';
 import { isAnalyticsCollectionEnabled } from '../analytics/analyticsConsent.js';
 import { shiftDateKey } from '../analytics/dateKeys.js';
 import { isModuleEnabled } from '../core/moduleGate.js';
+import { isOwnedByRust } from '../core/rustOwnership.js';
 import { isInstanceBlocked } from '../system/instanceBlock.js';
 
 export type ActivityMetric = 'messages' | 'voice';
@@ -92,7 +93,7 @@ export async function runActivityRoles(guild: Guild): Promise<void> {
 export function registerActivityRoleScheduler(client: Client): void {
   let running = false;
   const pass = async () => {
-    if (running || isInstanceBlocked()) return;
+    if (running || isInstanceBlocked() || isOwnedByRust('reaction_roles')) return;
     running = true;
     try {
       const rows = await prisma.activityRole.findMany({ distinct: ['guildId'], select: { guildId: true } });

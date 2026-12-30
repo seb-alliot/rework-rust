@@ -8,11 +8,33 @@ use super::{
     unwritable,
 };
 use crate::{DiscordError, server_content::emojis::Emojis};
+use base_writing::sent_values::{cut_text, length};
 
 /// The flag of a message made of components alone.
 pub(in crate::requests) const IS_CONTAINERS: u64 = 1 << 15;
 
 const USUAL_COLOR: u32 = 0x5865f2;
+
+/// The text Discord takes in a message made of components, where embeds hold 6000.
+const LONGEST_TEXT: usize = 4000;
+
+/// The room left for the texts of a message, which its embeds share.
+struct Room(usize);
+
+impl Room {
+    /// `text`, cut to what still fits; `None` once there is nothing left to show.
+    fn take(&mut self, text: String) -> Option<String> {
+        let asked = length(&text);
+        if asked <= self.0 {
+            self.0 -= asked;
+            return Some(text).filter(|text| !text.is_empty());
+        }
+        let longest = self.0.checked_sub(1).filter(|longest| *longest > 0)?;
+        let cut = format!("{}…", cut_text(&text, longest));
+        self.0 -= length(&cut);
+        Some(cut)
+    }
+}
 
 /// `message` with its embeds made containers. It notifies nobody unless it says
 /// so.
@@ -33,9 +55,14 @@ pub(in crate::requests) fn converted(
         return Ok(Value::Object(message));
     }
     message.remove("embeds");
+    let said = message.get("content").and_then(Value::as_str);
+    let mut room = Room(LONGEST_TEXT.saturating_sub(said.map_or(0, length)));
     let mut parts = Vec::with_capacity(embeds.len() + 1);
     parts.extend(text_of(&mut message));
-    parts.extend(embeds.iter().map(|embed| container(embed, emojis)));
+    parts.extend(embeds.iter().map(|embed| {
+        let (color, parts) = color_and_parts(embed, emojis, &mut room);
+        Component::container(Some(color), parts)
+    }));
     put_first(&mut message, &parts)?;
     Ok(Value::Object(message))
 }
@@ -87,47 +114,50 @@ fn text_at<'a>(embed: &'a Value, path: &[&str]) -> Option<&'a str> {
 /// `embed` as a container which holds `rows` too, as a panel shows its buttons: under
 /// an embed posted as it is, they stay outside.
 pub async fn container_with(embed: &Embed, rows: Vec<Component>) -> Component {
-    let (color, mut parts) = color_and_parts(&embed.written(), &Emojis::of_discord().await);
+    let emojis = Emojis::of_discord().await;
+    let (color, mut parts) = color_and_parts(&embed.written(), &emojis, &mut Room(LONGEST_TEXT));
     parts.extend(rows);
     Component::container(Some(color), parts)
 }
 
-fn container(embed: &Value, emojis: &Emojis) -> Component {
-    let (color, parts) = color_and_parts(embed, emojis);
-    Component::container(Some(color), parts)
-}
-
-fn color_and_parts(embed: &Value, emojis: &Emojis) -> (u32, Vec<Component>) {
+fn color_and_parts(embed: &Value, emojis: &Emojis, room: &mut Room) -> (u32, Vec<Component>) {
     let color = embed
         .get("color")
         .and_then(Value::as_u64)
         .and_then(|color| u32::try_from(color).ok())
         .unwrap_or(USUAL_COLOR);
 
-    let mut parts = head(embed, emojis);
+    // The title and the footer take their place first: the description, then the fields,
+    // are what is cut.
+    let title = title(embed, emojis).and_then(|title| room.take(title));
+    let footer = text_at(embed, &["footer", "text"]);
+    let footer = footer.and_then(|footer| room.take(format!("-# {footer}")));
+    let description = text_at(embed, &["description"]);
+    let description = description.and_then(|text| room.take(text.to_owned()));
+
+    let mut parts = head(embed, title, description);
     if let Some(fields) = embed.get("fields").and_then(Value::as_array)
         && !fields.is_empty()
     {
         parts.push(Component::separator(true));
         parts.extend(fields.iter().filter_map(|field| {
             let (name, value) = (text_at(field, &["name"])?, text_at(field, &["value"])?);
-            Some(Component::text(format!("**{name}**\n{value}")))
+            let text = room.take(format!("**{name}**\n{value}"))?;
+            Some(Component::text(text))
         }));
     }
     if let Some(url) = text_at(embed, &["image", "url"]) {
         parts.push(Component::gallery([url.to_owned()]));
     }
-    if let Some(footer) = text_at(embed, &["footer", "text"]) {
+    if let Some(footer) = footer {
         parts.push(Component::separator(false));
-        parts.push(Component::text(format!("-# {footer}")));
+        parts.push(Component::text(footer));
     }
     (color, parts)
 }
 
 /// The title and the description, with the small picture beside the first.
-fn head(embed: &Value, emojis: &Emojis) -> Vec<Component> {
-    let title = title(embed, emojis);
-    let description = text_at(embed, &["description"]).map(str::to_owned);
+fn head(embed: &Value, title: Option<String>, description: Option<String>) -> Vec<Component> {
     let mut texts = title.into_iter().chain(description);
     let mut parts = Vec::new();
     if let Some(url) = text_at(embed, &["thumbnail", "url"]) {

@@ -11,13 +11,14 @@
  * Deux enveloppes couvrent les deux façons dont un module s'abonne :
  * `scopeClientToModule` pour `client.on(...)`, `subscribeForModule` pour le bus
  * interne. Dans les deux cas, l'écouteur n'est jamais appelé si son module est
- * éteint sur le serveur d'où vient l'événement.
+ * éteint sur le serveur d'où vient l'événement, ou si le bot Rust l'a repris.
  */
 import type { Client } from 'discord.js';
 import { kotboEventBus, type KotboEventMap, type KotboEventName } from '@kotbo/core';
 import { logger } from '../../utils/logger.js';
 import { resolveEventGuildId } from '../../utils/eventGuild.js';
 import { isModuleEnabled } from './moduleGate.js';
+import { isOwnedByRust } from './rustOwnership.js';
 
 type Listener = (...args: unknown[]) => unknown;
 
@@ -33,6 +34,7 @@ type Listener = (...args: unknown[]) => unknown;
 export function scopeClientToModule(client: Client, moduleKey: string): Client {
   const gate = (listener: Listener): Listener => {
     return (...args: unknown[]) => {
+      if (isOwnedByRust(moduleKey)) return undefined;
       const guildId = resolveEventGuildId(args);
       if (!guildId) return listener(...args);
 
@@ -83,6 +85,7 @@ export function subscribeForModule<E extends KotboEventName>(
   busModuleName?: string,
 ): void {
   kotboEventBus.subscribe(event, async (payload) => {
+    if (isOwnedByRust(moduleKey)) return;
     const guildId = (payload as { guildId?: string | null }).guildId;
     if (guildId && !(await isModuleEnabled(guildId, moduleKey))) return;
     await handler(payload);

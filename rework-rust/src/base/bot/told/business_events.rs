@@ -300,6 +300,46 @@ pub enum BusinessEvent {
         reason: String,
         score: i64,
     },
+    #[serde(rename = "suggestion:created")]
+    SuggestionCreated {
+        suggestion_id: String,
+        user_id: String,
+        username: String,
+        title: Option<String>,
+        category: Option<String>,
+        content: String,
+        channel_id: String,
+        /// `None` when the suggestion couldn't be posted.
+        message_id: Option<String>,
+    },
+    #[serde(rename = "suggestion:threshold-reached")]
+    SuggestionThresholdReached {
+        suggestion_id: String,
+        user_id: String,
+        username: String,
+        title: Option<String>,
+        category: Option<String>,
+        content: String,
+        upvotes: i64,
+        downvotes: i64,
+        threshold: i64,
+        channel_id: Option<String>,
+        message_id: Option<String>,
+    },
+    #[serde(rename = "member:birthday")]
+    MemberBirthday { user_id: String },
+    #[serde(rename = "reputation:given")]
+    ReputationGiven {
+        vote_id: String,
+        giver_id: String,
+        receiver_id: String,
+        reason: Option<String>,
+        channel_id: Option<String>,
+        message_id: Option<String>,
+        total: i64,
+        before: i64,
+        after: i64,
+    },
     #[serde(rename = "suggestion:resolved")]
     SuggestionResolved {
         suggestion_id: String,

@@ -11,7 +11,7 @@ use runique::sea_orm::Condition;
 use runique::{prelude::*, translation::Lang};
 use sea_query::{Asterisk, Func};
 
-use super::{PICTURE, STARBOARD, entries_as_json, settings};
+use super::{PICTURE, STARBOARD, entries_as_json, settings, standings::top_authors};
 use base_database::db::now;
 use base_discord::{
     rights::{
@@ -33,7 +33,6 @@ use guild_core::{access::InGuild, features::sections::Sections, language};
 const RECENT_DAYS: i64 = 30;
 const TOP_MESSAGES: u64 = 5;
 const TOP_CHANNELS: u64 = 5;
-const TOP_AUTHORS: u64 = 10;
 
 /// What the bot needs to publish a message.
 const NEEDED: [(&str, u128); 3] = [
@@ -42,7 +41,7 @@ const NEEDED: [(&str, u128); 3] = [
     ("EmbedLinks", EMBED_LINKS),
 ];
 /// The same when it starts the votes itself.
-const NEEDED_TO_VOTE: [(&str, u128); 4] = [
+pub(super) const NEEDED_TO_VOTE: [(&str, u128); 4] = [
     ("ViewChannel", VIEW_CHANNEL),
     ("SendMessages", SEND_MESSAGES),
     ("EmbedLinks", EMBED_LINKS),
@@ -101,25 +100,6 @@ async fn channels(db: &ADb, guild_id: &str) -> Result<Vec<(String, i64)>, DbErr>
         .group_by(Column::ChannelId)
         .order_by_desc(Column::Id.count())
         .limit(TOP_CHANNELS)
-        .into_tuple()
-        .all(db)
-        .await
-}
-
-/// The authors the most often on the board: who, how many messages, and their
-/// best score, which decides between equals.
-async fn authors(db: &ADb, guild_id: &str) -> Result<Vec<(String, i64, i32)>, DbErr> {
-    Entity::find()
-        .select_only()
-        .column(Column::AuthorId)
-        .column_as(Column::Id.count(), "messages")
-        .column_as(Column::PeakScore.max(), "best")
-        .filter(Column::GuildId.eq(guild_id))
-        .filter(recent())
-        .group_by(Column::AuthorId)
-        .order_by_desc(Column::Id.count())
-        .order_by_desc(Column::PeakScore.max())
-        .limit(TOP_AUTHORS)
         .into_tuple()
         .all(db)
         .await
@@ -212,7 +192,7 @@ pub async fn read(
         figures(db, guild_id),
         best_messages(db, guild_id),
         channels(db, guild_id),
-        authors(db, guild_id),
+        top_authors(db, guild_id, Some(RECENT_DAYS)),
     )?;
     let saved = saved.as_ref();
     let tiers = saved.map_or_else(Vec::new, |saved| settings::tiers(&saved.tiers));

@@ -1,6 +1,6 @@
-//! The roles the points bring, once the staff changed the points of a member: given or
-//! taken, without a word in the channel of the announcements.
-use runique::prelude::*;
+//! The roles a number of points brings, given when a tier is reached and taken when it is
+//! lost. Nothing is said here in the channel of the announcements.
+use runique::{prelude::*, translation::Lang};
 
 use base_discord::{
     DiscordError,
@@ -47,55 +47,69 @@ async fn try_to_follow(
     (before, after): (i64, i64),
 ) -> Result<(), DiscordError> {
     let gains = after > before;
-    let is_concerned = |(threshold, _): &&(i32, String)| (i64::from(*threshold) <= after) == gains;
-    let concerned: Vec<&str> = tiers
+    let mut tiers_concerned = tiers
         .iter()
-        .filter(is_concerned)
-        .map(|(_, role_id)| role_id.as_str())
-        .collect();
-    if concerned.is_empty() {
+        .map(|(threshold, _)| i64::from(*threshold) <= after);
+    if !tiers_concerned.any(|is_reached| is_reached == gains) {
         return Ok(());
     }
-    let Some(member) = server::ask_member(guild_id, user_id).await? else {
-        return Ok(());
-    };
-    let reason = reason_on(db, guild_id).await;
+    let reason = reason_in(language::spoken_on(db, guild_id).await);
     if gains {
-        give(guild_id, &member, &concerned, &reason).await
+        give_reached(guild_id, tiers, user_id, after, &reason).await?;
+        Ok(())
     } else {
-        take(guild_id, &member, &concerned, &reason).await
+        take_lost(guild_id, tiers, user_id, after, &reason).await
     }
 }
 
-async fn reason_on(db: &ADb, guild_id: &str) -> String {
-    let lang = language::spoken_on(db, guild_id).await;
+/// What the journal of Discord says of a role given or taken.
+pub(super) fn reason_in(lang: Lang) -> String {
     lang.get("bot.b2_rep_tier_audit_reason").into_owned()
 }
 
-/// One role at a time: one that Discord refuses doesn't keep the others back. A role
-/// that makes an administrator is never given by itself.
-async fn give(
+/// Gives the member the roles of all the tiers `total` reaches, whatever counts it; the
+/// tiers whose role they didn't have and got, from the lowest when `tiers` are.
+///
+/// One role at a time: one that Discord refuses doesn't keep the others back. A role that
+/// makes an administrator is never given by itself.
+pub async fn give_reached<'a>(
     guild_id: &str,
-    member: &Member,
-    role_ids: &[&str],
+    tiers: &'a [(i32, String)],
+    user_id: &str,
+    total: i64,
     reason: &str,
-) -> Result<(), DiscordError> {
+) -> Result<Vec<&'a (i32, String)>, DiscordError> {
+    let reached = tiers
+        .iter()
+        .filter(|(threshold, _)| i64::from(*threshold) <= total);
+    let reached: Vec<_> = reached.collect();
+    if reached.is_empty() {
+        return Ok(Vec::new());
+    }
+    let Some(member) = server::ask_member(guild_id, user_id).await? else {
+        return Ok(Vec::new());
+    };
     let reach = BotReach::on(guild_id).await?;
     let known = server::server(guild_id).await?;
     let makes_admin = |role_id: &str| {
         let mut roles = known.iter().flat_map(|server| &server.roles);
         roles.any(|role| role.id == role_id && role.grants(ADMINISTRATOR))
     };
-    for role_id in role_ids {
+    let mut given = Vec::new();
+    for tier in reached {
+        let role_id = tier.1.as_str();
         if !reach.may_give(role_id) || makes_admin(role_id) {
             tracing::warn!(guild_id, role_id, "rôle de palier impossible à donner");
-        } else if !member.has_role(role_id)
-            && let Err(error) = roles::give(guild_id, member.id(), role_id, reason).await
-        {
-            tracing::warn!(%error, guild_id, role_id, "rôle de palier non donné");
+        } else if !member.has_role(role_id) {
+            match roles::give(guild_id, member.id(), role_id, reason).await {
+                Ok(()) => given.push(tier),
+                Err(error) => {
+                    tracing::warn!(%error, guild_id, role_id, "rôle de palier non donné");
+                }
+            }
         }
     }
-    Ok(())
+    Ok(given)
 }
 
 async fn take(
@@ -152,7 +166,7 @@ pub(super) async fn take_all(
         return Ok(());
     }
     let role_ids: Vec<&str> = tiers.iter().map(|(_, role_id)| role_id.as_str()).collect();
-    let reason = reason_on(db, guild_id).await;
+    let reason = reason_in(language::spoken_on(db, guild_id).await);
     let members = server::ask_members(guild_id).await?;
     for member in members
         .iter()

@@ -14,6 +14,13 @@ pub struct ServerSettings {
     pub instance_id: Option<String>,
     /// Whether what its members do may be counted.
     pub analytics_enabled: bool,
+    /// Who and where the modules of progression give nothing and answer nothing.
+    #[serde(default)]
+    pub progression_blacklist_user_ids: Option<Vec<String>>,
+    #[serde(default)]
+    pub progression_blacklist_role_ids: Option<Vec<String>>,
+    #[serde(default)]
+    pub progression_blacklist_channel_ids: Option<Vec<String>>,
 }
 
 impl ServerSettings {

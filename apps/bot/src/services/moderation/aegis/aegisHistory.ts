@@ -14,6 +14,7 @@ import prisma from '../../../utils/db.js';
 import { logger } from '../../../utils/logger.js';
 import { buildMessageJob, isHumanGuildMessage } from '../../../modules/aegis.module.js';
 import { isAnalyticsCollectionEnabled } from '../../analytics/analyticsConsent.js';
+import { isOwnedByRust } from '../../core/rustOwnership.js';
 import { getAegisClient } from './aegisClient.js';
 import { getAegisConfig } from './aegisConfig.js';
 import { aegisQueueDepth, enqueueAegisJob } from './aegisQueue.js';
@@ -181,6 +182,9 @@ async function drain(client: Client, guildIds: string[]): Promise<void> {
 }
 
 export function startAegisHistory(client: Client): void {
-  const run = () => void tick(client).catch((error) => logger.warn('AegisHistory', 'Planification impossible :', error));
+  const run = () => {
+    if (isOwnedByRust('automod')) return;
+    void tick(client).catch((error) => logger.warn('AegisHistory', 'Planification impossible :', error));
+  };
   setInterval(run, TICK_MS).unref?.();
 }

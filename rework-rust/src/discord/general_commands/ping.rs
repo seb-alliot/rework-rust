@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use base_discord::requests::messages::Message;
 use discord_shared::{
-    command_call::CommandCall,
+    calls::CommandCall,
     embeds,
     failures::Failed,
     language::{said, said_with},

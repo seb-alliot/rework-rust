@@ -9,6 +9,7 @@ use super::{IS_CONTAINERS, checked_id, messages_of, path_of};
 use crate::{
     DiscordError,
     requests::api::{as_bot, change_at, remove as remove_at},
+    server_content::expressions::Sticker,
 };
 
 #[derive(Deserialize)]
@@ -35,6 +36,17 @@ pub struct Posted {
     pub components: Vec<Value>,
     #[serde(default)]
     pub reactions: Vec<Value>,
+    /// Set when a webhook wrote it.
+    #[serde(default)]
+    pub webhook_id: Option<String>,
+    /// Discord's number for what the message is: 19 for an answer to another.
+    #[serde(default, rename = "type")]
+    pub kind: u8,
+    /// The message answered to; `None` too once it is gone.
+    #[serde(default)]
+    pub referenced_message: Option<Box<Posted>>,
+    #[serde(default)]
+    pub sticker_items: Vec<Sticker>,
 }
 
 impl Posted {

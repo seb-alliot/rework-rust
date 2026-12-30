@@ -66,9 +66,13 @@ base_web = { path = "src/base/web" }
 base_writing = { path = "src/base/writing" }
 bot_administrators = { path = "src/administration/administrators" }
 dashboard_frame = { path = "src/pages/dashboard_frame" }
+discord_birthdays = { path = "src/discord/birthdays" }
 discord_bot = { path = "src/discord/bot" }
 discord_general_commands = { path = "src/discord/general_commands" }
+discord_reputation = { path = "src/discord/reputation" }
 discord_shared = { path = "src/discord/shared" }
+discord_starboard = { path = "src/discord/starboard" }
+discord_suggestions = { path = "src/discord/suggestions" }
 entities_automations = { path = "src/entities/automations" }
 entities_channels = { path = "src/entities/channels" }
 entities_community_life = { path = "src/entities/community_life" }
