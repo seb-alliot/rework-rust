@@ -12,7 +12,10 @@ use crate::{
     admin_lock::notices::{field, red},
     failed,
 };
-use base_discord::{requests::messages::Message, server_content::channels};
+use base_discord::{
+    requests::messages::{Mentions, Message},
+    server_content::channels,
+};
 use discord_shared::failures::Failed;
 use guild_core::staff_server::{self, Alert};
 use guild_discord_logs::event_channel::publish;
@@ -53,6 +56,7 @@ pub async fn give(
             ("reason", short_reason.as_str()),
         ];
         let notice = Message::text(said(lang, "y2_am_removed_notice", &values));
+        let notice = notice.notifying(Mentions::of_member(posted.author.id()));
         posted.say_for_a_moment(notice).await;
     }
 

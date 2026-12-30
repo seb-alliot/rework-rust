@@ -45,7 +45,7 @@ pub async fn lift_after(engine: &AEngine, slowed: Slowed, lasts: Duration) {
         tokio::time::sleep(lasts).await;
         // Another start of the bot may have lifted it.
         if !is_kept || take(&engine, &slowed.name()).await {
-            lift(&slowed).await;
+            lift(&engine, &slowed).await;
         }
     });
 }
@@ -89,16 +89,22 @@ pub async fn lift_overdue(engine: &AEngine) -> Result<(), Failed> {
         if take(engine, &name).await
             && let Some(slowed) = slowed
         {
-            lift(&slowed).await;
+            lift(engine, &slowed).await;
         }
     }
     Ok(())
 }
 
-async fn lift(slowed: &Slowed) {
-    if let Err(error) = put_back(slowed).await {
-        let channel_id = slowed.channel_id.as_str();
-        tracing::warn!(%error, channel_id, "mode lent d'AutoMod non levé");
+async fn lift(engine: &AEngine, slowed: &Slowed) {
+    let Err(error) = put_back(slowed).await else {
+        return;
+    };
+    let channel_id = slowed.channel_id.as_str();
+    tracing::warn!(%error, channel_id, "mode lent d'AutoMod non levé");
+    // Discord didn't answer: [`lift_overdue`] tries again. What it refuses, it would
+    // refuse again.
+    if matches!(error, DiscordError::Unavailable(_)) {
+        keep(engine, slowed).await;
     }
 }
 
