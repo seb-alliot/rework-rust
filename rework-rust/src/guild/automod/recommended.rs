@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use base_bot::told::after_write::{NATIVE_AUTOMOD, tell_bot};
 use base_database::db::create_or_change;
-use base_redis::shared_with_bot::forget_server_at_once;
+use base_redis::{native_rules, shared_with_bot::forget_server_at_once};
 use entities_protection::{auto_mod_config as filters, raid_protection_config as raid};
 use guild_raid_protection::settings;
 
@@ -20,6 +20,7 @@ pub async fn arm(engine: &AEngine, guild_id: &str) -> Result<Option<String>, DbE
     }
     forget_server_at_once(engine, guild_id).await;
     tell_bot(guild_id, NATIVE_AUTOMOD);
+    native_rules::copy_filters(engine, guild_id);
     Ok(why_not_on_discord(guild_id).await)
 }
 

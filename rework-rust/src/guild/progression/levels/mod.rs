@@ -2,6 +2,7 @@
 //! for their clan and a message.
 pub mod climbing;
 pub mod curve;
+mod daily_cap;
 mod level_message;
 pub mod reward_roles;
 pub mod settings;

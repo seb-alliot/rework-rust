@@ -18,10 +18,7 @@ use base_web::response::Failure;
 use entities_protection::{aegis_detection as aegis, spam_detection_sample as spam};
 use entities_sanctions::sanction;
 use entities_support::ticket;
-use guild_core::{
-    access::InGuild,
-    network::{data_server, data_server_of},
-};
+use guild_core::network::{data_server, data_server_of};
 
 /// The largest analysis read back.
 const LARGEST: usize = 8 * 1024 * 1024;
@@ -100,15 +97,15 @@ pub(super) struct Waits {
     pub(super) unanswered_rate: Option<f64>,
 }
 
-/// Reads the analyses of `range` for the member who asks for the report.
+/// Reads the analyses of `range` on the server.
 pub(super) struct Reader<'a> {
     pub(super) engine: &'a AEngine,
-    pub(super) member: &'a InGuild,
+    pub(super) guild_id: &'a str,
     pub(super) range: &'a Range,
 }
 
 impl Reader<'_> {
-    fn asked(&self, more: &[(&str, &str)]) -> Query<Asked> {
+    fn asked(&self, more: &[(&str, &str)]) -> Asked {
         let mut asked = Asked::from([
             ("startDate".to_string(), key(self.range.start)),
             ("endDate".to_string(), key(self.range.end)),
@@ -116,16 +113,12 @@ impl Reader<'_> {
         for (name, value) in more {
             asked.insert((*name).to_string(), (*value).to_string());
         }
-        Query(asked)
-    }
-
-    fn engine(&self) -> Extension<AEngine> {
-        Extension(self.engine.clone())
+        asked
     }
 
     pub(super) async fn activity(&self) -> Result<Activity, Failure> {
         let asked = self.asked(&[]);
-        read_back(activity_by_day::read(self.engine(), self.member.clone(), asked).await?).await
+        read_back(activity_by_day::read_for(self.engine, self.guild_id, &asked).await?).await
     }
 
     /// The five first `members` or `channels` by messages.
@@ -135,18 +128,18 @@ impl Reader<'_> {
             ("dimension", dimension),
             ("limit", TOP),
         ]);
-        let answer = activity_rankings::read(self.engine(), self.member.clone(), asked).await?;
+        let answer = activity_rankings::read_for(self.engine, self.guild_id, &asked).await?;
         Ok(read_back::<Ranking>(answer).await?.items)
     }
 
     pub(super) async fn sanctions(&self) -> Result<Sanctions, Failure> {
         let asked = self.asked(&[]);
-        read_back(moderation_trends::read(self.engine(), self.member.clone(), asked).await?).await
+        read_back(moderation_trends::read_for(self.engine, self.guild_id, &asked).await?).await
     }
 
     pub(super) async fn waits(&self) -> Result<Waits, Failure> {
         let asked = self.asked(&[]);
-        let answer = response_times::read(self.engine(), self.member.clone(), asked).await?;
+        let answer = response_times::read_for(self.engine, self.guild_id, &asked).await?;
         Ok(read_back::<Responses>(answer).await?.total)
     }
 }

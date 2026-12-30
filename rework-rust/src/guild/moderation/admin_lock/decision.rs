@@ -11,25 +11,20 @@ use runique::{
     translation::{Lang, current_lang, t},
 };
 
-use super::{RequestInPath, enter, find_request, request_as_json};
-use crate::bot_texts::said;
+use super::{RequestInPath, enter, find_request, request_as_json, request_message::refresh};
+use crate::{applied_sanctions::Person, bot_texts::said};
 use base_bot::told::after_write::{ADMIN_LOCK, tell_bot_about};
 use base_database::db::{now, read_column};
 use base_discord::{
     members::roles,
-    requests::messages::{
-        Embed, Message,
-        components::{Button, Component, Style},
-        edit, is_there,
-    },
-    rights::permissions::{names, parse},
+    rights::permissions::parse,
     server_content::{
         role_changes::{self, RoleSettings},
         server::{self, Server},
     },
 };
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::{format::iso_date, sent_values::text};
+use base_writing::sent_values::text;
 use entities_kotbo_admin::admin_permission_request::{
     ActiveModel, AdminPermissionRequestStatus as Status, AdminPermissionRequestType as Kind,
     Column, Entity, Model,
@@ -39,8 +34,6 @@ use guild_core::{
     access::{InGuild, Own},
     language,
 };
-
-const MOST_PERMISSIONS: usize = 15;
 
 fn refused(status: StatusCode, why: &str) -> Failure {
     Failure::refused(status, &t(why))
@@ -84,12 +77,45 @@ pub async fn decide(
         }
     };
 
-    // Two people deciding at once: only the first one is written.
+    let by = Person::from(member);
     let is_approved = status == Status::Approved;
+    let settled = settle(db, &server, request_id, &by, is_approved, reason).await?;
+    let Some(settled) = settled else {
+        let why = said(current_lang(), "y1_adminlock_already_handled", &[]);
+        return Err(Failure::refused(StatusCode::CONFLICT, &why));
+    };
+    Ok(settled.request)
+}
+
+/// A request once decided.
+pub struct Settled {
+    pub request: Model,
+    /// Whether Discord did what was approved.
+    pub is_applied: bool,
+}
+
+/// Writes the decision, does it on Discord and updates the messages about it; `None` when
+/// it was taken already. Whether `by` may decide is checked by the caller, with
+/// [`is_trusted`].
+pub async fn settle(
+    db: &ADb,
+    server: &Server,
+    request_id: &str,
+    by: &Person,
+    is_approved: bool,
+    reason: &str,
+) -> Result<Option<Settled>, Failure> {
+    let guild_id = server.id();
+    let status = if is_approved {
+        Status::Approved
+    } else {
+        Status::Rejected
+    };
+    // Two people deciding at once: only the first one is written.
     let changes = ActiveModel {
         status: Set(status),
-        decided_by_user_id: Set(Some(member.session.user_id.clone())),
-        decided_by_tag: Set(Some(member.session.username.clone())),
+        decided_by_user_id: Set(Some(by.id.clone())),
+        decided_by_tag: Set(Some(by.tag.clone())),
         decision_reason: Set((!reason.is_empty()).then(|| reason.to_string())),
         decided_at: Set(Some(now())),
         updated_at: Set(now()),
@@ -104,22 +130,30 @@ pub async fn decide(
         .await?;
     let request = find_request(db, guild_id, request_id).await?;
     let Some(request) = request.filter(|_| decided.rows_affected > 0) else {
-        let why = said(current_lang(), "y1_adminlock_already_handled", &[]);
-        return Err(Failure::refused(StatusCode::CONFLICT, &why));
+        return Ok(None);
     };
 
     let lang = language::spoken_on(db, guild_id).await;
-    if is_approved && let Err(error) = give(&request, lang).await {
-        tracing::error!(?error, request_id, "demande approuvée mais non appliquée");
+    let mut is_applied = false;
+    if is_approved {
+        match give(&request, lang).await {
+            Ok(()) => is_applied = true,
+            Err(error) => {
+                tracing::error!(?error, request_id, "demande approuvée mais non appliquée");
+            }
+        }
     }
-    refresh(&server, &request, lang).await;
+    refresh(server, &request, lang).await;
     // The bot alone knows which private messages carry the buttons.
     tell_bot_about(guild_id, ADMIN_LOCK, json!({ "requestId": request.id }));
-    Ok(request)
+    Ok(Some(Settled {
+        request,
+        is_applied,
+    }))
 }
 
 /// Whether `user_id` owns the server or has one of the roles the lock trusts.
-async fn is_trusted(db: &ADb, server: &Server, user_id: &str) -> Result<bool, Failure> {
+pub async fn is_trusted(db: &ADb, server: &Server, user_id: &str) -> Result<bool, Failure> {
     if server.belongs_to(user_id) {
         return Ok(true);
     }
@@ -181,116 +215,4 @@ fn color(sent: &Value) -> Option<u32> {
         Value::String(text) => u32::from_str_radix(text.trim_start_matches('#'), 16).ok(),
         sent => sent.as_u64().and_then(|color| color.try_into().ok()),
     }
-}
-
-async fn refresh(server: &Server, request: &Model, lang: Lang) {
-    let (Some(channel_id), Some(message_id)) = (
-        request.staff_channel_id.as_deref(),
-        request.staff_message_id.as_deref(),
-    ) else {
-        return;
-    };
-    let refreshed = async {
-        if is_there(channel_id, message_id).await? {
-            edit(channel_id, message_id, &written(server, request, lang)).await?;
-        }
-        Ok::<_, Failure>(())
-    };
-    if let Err(error) = refreshed.await {
-        let request_id = &request.id;
-        tracing::warn!(?error, request_id, "message d'une demande non mis à jour");
-    }
-}
-
-fn written(server: &Server, request: &Model, lang: Lang) -> Message {
-    let embed = Embed {
-        title: said(lang, "y1_adminlock_request_title", &[]),
-        description: Some(lines(request, lang).join("\n")),
-        color: match request.status {
-            Status::Pending => 0xf5_9e_0b,
-            Status::Approved => 0x22_c5_5e,
-            Status::Rejected => 0xef_44_44,
-            Status::Expired => 0x7f_1d_1d,
-        },
-        footer: Some(said(
-            lang,
-            "y1_adminlock_request_footer",
-            &[("id", &request.id), ("guild", &server.name)],
-        )),
-        timestamp: iso_date(&request.created_at),
-        ..Embed::default()
-    };
-    let is_decided = request.status != Status::Pending;
-    let button = |step: &str, label: &str, emoji: &str, style: Style| {
-        let id = format!("adminlock:{step}:{}", request.id);
-        Button::new(style, id, said(lang, label, &[]))
-            .with_emoji(emoji)
-            .disabled(is_decided)
-    };
-    let buttons = vec![
-        button(
-            "approve",
-            "y1_adminlock_button_approve",
-            "✅",
-            Style::Success,
-        ),
-        button("reject", "y1_adminlock_button_reject", "❌", Style::Danger),
-    ];
-    Message::embed(embed).with_components(vec![Component::buttons(buttons)])
-}
-
-fn lines(request: &Model, lang: Lang) -> Vec<String> {
-    let line = |key: &str, name: &str, value: &str| said(lang, key, &[(name, value)]);
-    let filled = |value: &Option<String>| value.clone().filter(|value| !value.is_empty());
-    let kind = match request.kind {
-        Kind::RoleCreate => "y1_adminlock_type_role_create",
-        Kind::RolePermissionEdit => "y1_adminlock_type_permission_edit",
-        Kind::MemberRoleGrant => "y1_adminlock_type_member_grant",
-    };
-    let mut lines = vec![line(
-        "y1_adminlock_line_type",
-        "type",
-        &said(lang, kind, &[]),
-    )];
-    if let Some(mut role) = filled(&request.target_role_name) {
-        if let Some(id) = filled(&request.target_role_id) {
-            role = format!("{role} (`{id}`)");
-        }
-        lines.push(line("y1_adminlock_line_role", "role", &role));
-    }
-    if let Some(user_id) = filled(&request.target_member_id) {
-        lines.push(line("y1_adminlock_line_target", "userId", &user_id));
-    }
-    let who = match request.requested_by_user_id.as_str() {
-        "mcp" => said(lang, "y1_adminlock_mcp_agent", &[]),
-        user_id => match filled(&request.requested_by_tag) {
-            Some(tag) => format!("<@{user_id}> ({tag})"),
-            None => format!("<@{user_id}>"),
-        },
-    };
-    lines.push(line("y1_adminlock_line_requested_by", "who", &who));
-    lines.push(line("y1_adminlock_line_via", "via", &request.requested_via));
-    if let Some(reason) = filled(&request.request_reason) {
-        lines.push(line("y1_adminlock_line_reason", "reason", &reason));
-    }
-    let mut permissions = names(parse(&request.requested_permission_bits));
-    permissions.truncate(MOST_PERMISSIONS);
-    let permissions = permissions.join(", ");
-    lines.push(line(
-        "y1_adminlock_line_permissions",
-        "permissions",
-        &permissions,
-    ));
-    if request.status != Status::Pending
-        && let Some(user_id) = filled(&request.decided_by_user_id)
-    {
-        let status = request.status.db_value();
-        let decision = [("status", status), ("userId", user_id.as_str())];
-        let decision = said(lang, "y1_adminlock_line_decision", &decision);
-        lines.push(match filled(&request.decision_reason) {
-            Some(why) => format!("{decision} - {why}"),
-            None => decision,
-        });
-    }
-    lines
 }

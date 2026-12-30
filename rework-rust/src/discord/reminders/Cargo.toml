@@ -12,7 +12,6 @@ doctest = false
 [dependencies]
 base_database.workspace = true
 base_discord.workspace = true
-base_scheduling.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 discord_shared.workspace = true

@@ -9,7 +9,7 @@ pub use self::{
     memory::{change, forget, ids_of, is_open, keep, read},
     table::{
         add, of_servers, remove, reserved_role, save_owner, save_panel_state, save_reserved_role,
-        save_write_exceptions, save_write_mode,
+        save_write_exceptions, save_write_mode, server_of,
     },
 };
 use crate::{

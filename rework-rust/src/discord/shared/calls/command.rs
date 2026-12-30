@@ -1,11 +1,13 @@
 //! A command typed, or picked in the menu of a member or of a message.
-use std::ops::Deref;
+use std::{ops::Deref, sync::atomic::Ordering};
 
+use runique::translation::Lang;
 use twilight_model::application::interaction::application_command::{
     CommandData, CommandDataOption, CommandOptionValue,
 };
 
-use super::Call;
+use super::{Call, SuggestedNumber};
+use crate::{failures::Failed, language::closest};
 
 const LONGEST_LABEL: usize = 100;
 
@@ -25,6 +27,18 @@ impl Deref for CommandCall {
 impl CommandCall {
     pub fn new(call: Call, command: CommandData) -> Self {
         Self { call, command }
+    }
+
+    /// [`Call::suggest`] for an option that takes a whole number.
+    pub async fn suggest_numbers(&self, suggestions: &[SuggestedNumber]) -> Result<(), Failed> {
+        self.address.suggest_numbers(suggestions).await?;
+        self.is_answered.store(true, Ordering::Relaxed);
+        Ok(())
+    }
+
+    /// The language of who types, whatever the server speaks: completions are for them.
+    pub fn own_lang(&self) -> Lang {
+        closest(self.user_locale.as_deref())
     }
 
     /// The group and the subcommand typed, whichever there are, and their options.

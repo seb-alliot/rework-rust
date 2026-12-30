@@ -7,10 +7,17 @@
  * produirait une erreur « Unknown Message » et un second journal. Et si Discord
  * a déjà averti ou mis en timeout le membre, un filtre Kotbo ne sanctionne que
  * s'il va plus loin.
+ *
+ * Les passages sont aussi notés dans Redis : l'AutoMod et la protection contre
+ * les raids peuvent être tenus chacun par un bot différent. L'autre moitié est
+ * dans `rework-rust/src/discord/automod/discord_filters/marks.rs` : même clé,
+ * mêmes champs.
  */
 
 import type { Message } from 'discord.js';
 import type { AutoSanction } from './autoSanction.js';
+import { getRedis } from '../../infra/redis.js';
+import { logger } from '../../utils/logger.js';
 
 /** Lourdeur croissante : DELETE < WARN < TIMEOUT < KICK < SOFTBAN < JAIL < BAN. */
 export const SANCTION_ORDER: readonly AutoSanction[] = ['DELETE', 'WARN', 'TIMEOUT', 'KICK', 'SOFTBAN', 'JAIL', 'BAN'];
@@ -52,6 +59,39 @@ export function markDiscordAutoMod(params: { guildId: string; userId: string; ac
     messageId: params.messageId ?? keep?.messageId ?? null,
     at: now,
   });
+  void shareMark(params);
+}
+
+const sharedKeyOf = (guildId: string, userId: string) => `automod:discord-mark:${guildId}:${userId}`;
+
+/** Un champ par fait : deux écritures simultanées ne s'effacent jamais. */
+async function shareMark(params: Parameters<typeof markDiscordAutoMod>[0]): Promise<void> {
+  const redis = getRedis();
+  if (!redis) return;
+  const key = sharedKeyOf(params.guildId, params.userId);
+  const fields: Record<string, string> = { [`did:${params.action}`]: '1' };
+  if (params.blocked) fields.blocked = '1';
+  if (params.channelId) fields.channel = params.channelId;
+  if (params.messageId) fields.message = params.messageId;
+  try {
+    await redis.multi().hset(key, fields).expire(key, MARK_TTL_MS / 1000).exec();
+  } catch (err) {
+    logger.warn('DiscordAutoMod', 'Passage non partagé :', err);
+  }
+}
+
+async function sharedMark(guildId: string, userId: string): Promise<Mark | null> {
+  const redis = getRedis();
+  if (!redis) return null;
+  try {
+    const fields = await redis.hgetall(sharedKeyOf(guildId, userId));
+    const action = SANCTION_ORDER.filter((a) => fields[`did:${a}`]).at(-1);
+    if (!action) return null;
+    return { action, blocked: fields.blocked === '1', channelId: fields.channel ?? null, messageId: fields.message ?? null, at: Date.now() };
+  } catch (err) {
+    logger.warn('DiscordAutoMod', 'Passages partagés illisibles :', err);
+    return null;
+  }
 }
 
 function live(guildId: string, userId: string, now: number): Mark | null {
@@ -70,10 +110,22 @@ export function shouldApplyAfterDiscord(guildId: string, userId: string, action:
   return existing === null || isHeavier(action, existing);
 }
 
+/** La même question, en comptant ce que l'autre bot a noté. */
+export async function shouldApplyAfterAnyDiscordMark(guildId: string, userId: string, action: AutoSanction): Promise<boolean> {
+  if (!shouldApplyAfterDiscord(guildId, userId, action)) return false;
+  const shared = await sharedMark(guildId, userId);
+  return shared === null || isHeavier(action, shared.action);
+}
+
+type Judged = Pick<Message, 'id' | 'channelId' | 'guildId' | 'author'>;
+
 /** Discord a-t-il déjà bloqué (donc supprimé) ce message ? Sans id de message connu, on compare le salon. */
-export function isBlockedByDiscord(message: Pick<Message, 'id' | 'channelId' | 'guildId' | 'author'>, now = Date.now()): boolean {
+export function isBlockedByDiscord(message: Judged, now = Date.now()): boolean {
   if (!message.guildId) return false;
-  const m = live(message.guildId, message.author.id, now);
+  return isBlockedBy(live(message.guildId, message.author.id, now), message);
+}
+
+function isBlockedBy(m: Mark | null, message: Judged): boolean {
   if (!m?.blocked) return false;
   if (m.messageId) return m.messageId === message.id;
   return !m.channelId || m.channelId === message.channelId;
@@ -82,6 +134,7 @@ export function isBlockedByDiscord(message: Pick<Message, 'id' | 'channelId' | '
 /** Supprime le message d'un filtre sauf si Discord l'a déjà bloqué. Ne lève jamais. */
 export async function deleteFilteredMessage(message: Message): Promise<void> {
   if (isBlockedByDiscord(message)) return;
+  if (message.guildId && isBlockedBy(await sharedMark(message.guildId, message.author.id), message)) return;
   await message.delete().catch(() => null);
 }
 

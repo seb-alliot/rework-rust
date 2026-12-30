@@ -24,6 +24,7 @@ import { DiscordAPIError, StickerType, type Client } from 'discord.js';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
 import { getClient } from '../../utils/client.js';
+import { isOwnedByRust } from '../core/rustOwnership.js';
 
 export interface AssetSighting {
   kind: 'emoji' | 'sticker';
@@ -270,6 +271,7 @@ export function startAssetSourceResolver(client: Client): void {
   if (resolverTimer) return;
   void refreshStandardStickers(client);
   resolverTimer = setInterval(() => {
+    if (isOwnedByRust('analytics')) return;
     void refreshStandardStickers(client);
     if (resolving) return;
     resolving = true;

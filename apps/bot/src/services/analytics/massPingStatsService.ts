@@ -11,6 +11,7 @@
 
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
+import { isOwnedByRust } from '../core/rustOwnership.js';
 
 const HOUR_MS = 3600 * 1000;
 const MINUTE_MS = 60 * 1000;
@@ -58,7 +59,14 @@ export class MassPingTracker {
   private minutes = new Map<string, Map<number, Minute>>();
   private pending: PendingPing[] = [];
 
-  constructor(private readonly startedAt = Date.now()) {}
+  constructor(private startedAt = Date.now()) {}
+
+  /** Le bot Rust suit à sa place : ce qui est en mémoire ne vaut plus rien. */
+  reset(): void {
+    this.minutes.clear();
+    this.pending = [];
+    this.startedAt = Date.now();
+  }
 
   private minute(guildId: string, at: number): Minute {
     let guild = this.minutes.get(guildId);
@@ -146,6 +154,7 @@ let timer: ReturnType<typeof setInterval> | null = null;
 export function startMassPingFlusher(): void {
   if (timer) return;
   timer = setInterval(() => {
+    if (isOwnedByRust('analytics')) return massPingTracker.reset();
     const data = massPingTracker.sweep(Date.now());
     if (data.length === 0) return;
     prisma.massPingStat.createMany({ data }).catch((err) => logger.error('MassPingStats', 'Écriture impossible :', err));

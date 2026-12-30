@@ -15,7 +15,7 @@ fn rounded(count: i64, size: i64) -> i64 {
     (count + size / 2).div_euclid(size)
 }
 
-fn in_words(milliseconds: i64, lang: Lang) -> String {
+pub fn in_words(milliseconds: i64, lang: Lang) -> String {
     let words = |unit: &str, count: i64| {
         let key = format!("panel_tempvoice_duration_{unit}");
         said_with(lang, &key, &[("count", &count.to_string())])

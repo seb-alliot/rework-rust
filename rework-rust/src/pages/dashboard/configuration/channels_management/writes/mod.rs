@@ -2,6 +2,7 @@
 //! on Discord, and checks it; the rest is written here.
 mod configurations;
 mod features;
+mod open_channels;
 mod rules_and_panels;
 
 use runique::{
@@ -25,7 +26,8 @@ use tools::{
 };
 
 pub use configurations::save_settings;
-pub use features::{change_channel, change_open_channel, change_pinned, scan_history};
+pub use features::{change_channel, change_pinned, scan_history};
+pub use open_channels::change_open_channel;
 pub use rules_and_panels::{change_panel, change_rules, save_panel, save_rules};
 
 type Settings = Map<String, Value>;

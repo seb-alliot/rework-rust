@@ -48,13 +48,12 @@ export function createGeneralRouter(client: Client) {
     }
   });
 
-  // GET|PATCH /api/dashboard/guilds/:guildId/language
+  // PATCH /api/dashboard/guilds/:guildId/language
   //
   // Expose la carte « Langue du bot » de l'accueil. `language: null` cote base
   // signifie « detection automatique » : la cascade retombe alors sur la langue
   // declaree du serveur Discord, puis sur l'anglais.
-  router.on(['GET', 'PATCH'], `${base}/language`, ...gate, async (c) => {
-    const method = c.req.method;
+  router.patch(`${base}/language`, ...gate, async (c) => {
     const user = c.var.dashboardUser;
     const guildId = c.req.param('guildId')!;
     try {
@@ -66,58 +65,47 @@ export function createGeneralRouter(client: Client) {
       const discordGuild = client.guilds.cache.get(guildId) ?? null;
       const detected = normalizeLocale(discordGuild?.preferredLocale ?? null);
 
-      if (method === 'PATCH') {
-        if (!access.canManageSettings) {
-          return send(c, { error: 'Accès refusé' }, 403);
-        }
-
-        const body = await readBody<{ mode?: 'auto' | 'manual'; language?: string | null }>(c);
-        const wantsAuto = body?.mode === 'auto' || body?.language === null;
-        const requested = wantsAuto ? null : normalizeLocale(body?.language);
-
-        if (!wantsAuto && !requested) {
-          return send(c, { error: "Langue invalide : utilisez 'fr', 'en', ou mode 'auto'" }, 400);
-        }
-
-        const before = await getGuildLanguageState(guildId, discordGuild?.preferredLocale ?? null);
-
-        await prisma.guild.upsert({
-          where: { id: guildId },
-          update: { language: requested },
-          create: { id: guildId, language: requested },
-        });
-        await cache.invalidateGuild(guildId);
-
-        const after = await getGuildLanguageState(guildId, discordGuild?.preferredLocale ?? null);
-
-        // Ecrire la langue ne reecrit pas les messages deja publies : sans ce
-        // re-rendu, les panneaux persistants restent dans l'ancienne langue et le
-        // reglage passe pour inoperant. C'est ce que fait `/languages rerender`,
-        // qui reste utile apres une modification de gabarit.
-        const rerender = after.locale === before.locale
-          ? null
-          : await rerenderPersistentPanels(client, guildId);
-
-        return send(c, {
-          mode: after.mode,
-          locale: after.locale,
-          detected,
-          available: ['fr', 'en'],
-          rerender: rerender && {
-            updated: rerender.updated,
-            skipped: rerender.skipped,
-            failed: rerender.failed,
-          },
-        });
+      if (!access.canManageSettings) {
+        return send(c, { error: 'Accès refusé' }, 403);
       }
 
-      const state = await getGuildLanguageState(guildId, discordGuild?.preferredLocale ?? null);
+      const body = await readBody<{ mode?: 'auto' | 'manual'; language?: string | null }>(c);
+      const wantsAuto = body?.mode === 'auto' || body?.language === null;
+      const requested = wantsAuto ? null : normalizeLocale(body?.language);
+
+      if (!wantsAuto && !requested) {
+        return send(c, { error: "Langue invalide : utilisez 'fr', 'en', ou mode 'auto'" }, 400);
+      }
+
+      const before = await getGuildLanguageState(guildId, discordGuild?.preferredLocale ?? null);
+
+      await prisma.guild.upsert({
+        where: { id: guildId },
+        update: { language: requested },
+        create: { id: guildId, language: requested },
+      });
+      await cache.invalidateGuild(guildId);
+
+      const after = await getGuildLanguageState(guildId, discordGuild?.preferredLocale ?? null);
+
+      // Ecrire la langue ne reecrit pas les messages deja publies : sans ce
+      // re-rendu, les panneaux persistants restent dans l'ancienne langue et le
+      // reglage passe pour inoperant. C'est ce que fait `/languages rerender`,
+      // qui reste utile apres une modification de gabarit.
+      const rerender = after.locale === before.locale
+        ? null
+        : await rerenderPersistentPanels(client, guildId);
+
       return send(c, {
-        mode: state.mode,
-        locale: state.locale,
+        mode: after.mode,
+        locale: after.locale,
         detected,
         available: ['fr', 'en'],
-        rerender: null,
+        rerender: rerender && {
+          updated: rerender.updated,
+          skipped: rerender.skipped,
+          failed: rerender.failed,
+        },
       });
     } catch (err) {
       logger.error('GeneralAPI', `Error handling language for guild ${guildId}:`, err);

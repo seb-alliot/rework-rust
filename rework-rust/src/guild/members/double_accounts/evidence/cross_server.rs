@@ -84,10 +84,7 @@ fn weight(link: &Elsewhere) -> f64 {
 }
 
 /// The servers that share what they decide with `guild_id`; `None` when it doesn't share.
-pub(crate) async fn sharing_servers(
-    db: &ADb,
-    guild_id: &str,
-) -> Result<Option<Vec<String>>, DbErr> {
+pub async fn sharing_servers(db: &ADb, guild_id: &str) -> Result<Option<Vec<String>>, DbErr> {
     let own: Option<(Option<String>, bool)> = guild::Entity::find()
         .filter(guild::Column::Id.eq(guild_id))
         .select_only()

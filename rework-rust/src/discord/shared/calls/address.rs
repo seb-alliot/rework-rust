@@ -9,7 +9,7 @@ use base_discord::{
     DiscordError, Refusal,
     requests::{
         attached_files::AttachedFile,
-        by_secret::{send, written_as_json},
+        by_secret::{remove, send, send_and_locate, send_new, written_as_json},
         checked_id,
         messages::Message,
     },
@@ -29,6 +29,7 @@ const FORM: u8 = 9;
 const MOST_SUGGESTIONS: usize = 25;
 
 /// Where an interaction is answered.
+#[derive(Clone)]
 pub struct InteractionAddress {
     first_answer: String,
     messages: String,
@@ -40,6 +41,13 @@ pub struct Suggestion {
     /// What is shown, a hundred characters at the most like the value.
     pub name: String,
     pub value: String,
+}
+
+/// The same for an option that takes a whole number: Discord refuses it as a text.
+#[derive(Clone, Serialize)]
+pub struct SuggestedNumber {
+    pub name: String,
+    pub value: i64,
 }
 
 #[derive(Serialize)]
@@ -91,6 +99,15 @@ impl InteractionAddress {
 
     /// Completes the option being typed; what is past the twenty-fifth is left out.
     pub async fn suggest(&self, suggestions: &[Suggestion]) -> Result<(), Refusal> {
+        self.complete_with(suggestions).await
+    }
+
+    /// [`Self::suggest`] for an option that takes a whole number.
+    pub async fn suggest_numbers(&self, suggestions: &[SuggestedNumber]) -> Result<(), Refusal> {
+        self.complete_with(suggestions).await
+    }
+
+    async fn complete_with<S: Serialize>(&self, suggestions: &[S]) -> Result<(), Refusal> {
         let shown = &suggestions[..suggestions.len().min(MOST_SUGGESTIONS)];
         let data = json!({ "choices": shown });
         self.begin(SUGGESTIONS, Some(data), &[]).await
@@ -113,10 +130,27 @@ impl InteractionAddress {
         send(Method::PATCH, &path, &written, &message.files).await
     }
 
-    /// Another message, after the answer.
-    pub async fn follow_up(&self, message: &Message, is_private: bool) -> Result<(), Refusal> {
+    /// [`Self::edit_answer`]; gives the identifier of the answer.
+    pub async fn edit_answer_and_locate(&self, message: &Message) -> Result<String, Refusal> {
+        let path = format!("{}/messages/@original", self.messages);
+        let written = written(message, false).await?;
+        send_and_locate(Method::PATCH, &path, &written, &message.files).await
+    }
+
+    /// Another message, after the answer; gives its identifier.
+    pub async fn follow_up(&self, message: &Message, is_private: bool) -> Result<String, Refusal> {
         let written = written(message, is_private).await?;
-        send(Method::POST, &self.messages, &written, &message.files).await
+        send_new(&self.messages, &written, &message.files).await
+    }
+
+    /// Removes one of its messages, a private one too; `@original` is the one answered.
+    pub async fn remove(&self, message_id: &str) -> Result<(), DiscordError> {
+        const ANSWERED: &str = "@original";
+
+        if message_id != ANSWERED {
+            checked_id(message_id)?;
+        }
+        remove(&format!("{}/messages/{message_id}", self.messages)).await
     }
 }
 

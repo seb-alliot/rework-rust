@@ -155,6 +155,15 @@ pub async fn live(engine: &AEngine, guild_id: &str) -> Live {
     }
 }
 
+/// Whether the bot holds every member of the server, and so every bot. `false` while it
+/// is stopped.
+pub async fn knows_everyone(engine: &AEngine, guild_id: &str) -> bool {
+    const COMPLETE: &str = "complete";
+
+    let written = fields(engine, format!("discord-directory:{guild_id}"), &[COMPLETE]).await;
+    written.get(COMPLETE).is_some_and(|written| written == "1")
+}
+
 /// How many members are in each voice channel at this moment, by channel; nothing
 /// while the bot is stopped.
 pub async fn sizes_of_voice_channels(engine: &AEngine, guild_id: &str) -> HashMap<String, usize> {

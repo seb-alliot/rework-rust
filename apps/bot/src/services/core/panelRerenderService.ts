@@ -5,6 +5,8 @@ import { publishOrUpdateRegulationMessage } from '../staff/regulationService.js'
 import { sendTicketSetupEmbed } from '../features/ticketService.js';
 import { sendOrUpdateMenuMessage } from '../features/reactionRoleService.js';
 import { planifierRafraichissementPanneau, tempChannels } from '../../events/tempVoice.js';
+import { tellRustBot } from './askRustBot.js';
+import { isOwnedByRust } from './rustOwnership.js';
 
 /**
  * Re-publication des panneaux persistants apres un changement de langue.
@@ -112,9 +114,14 @@ async function rerenderReactionRoles(client: Client, guildId: string): Promise<P
  * Réécrit sur place le panneau de chaque salon vocal temporaire du serveur : il
  * relit la langue à chaque rendu, il suffit donc de le redessiner. Passe par
  * l'anti-rebond du panneau (une réécriture par seconde et par salon). Rend le
- * nombre de panneaux planifiés.
+ * nombre de panneaux planifiés ici : aucun quand le bot Rust a les vocaux, à qui
+ * la demande est alors transmise sans attendre.
  */
 export function rafraichirPanneauxVocaux(client: Client, guildId: string): number {
+  if (isOwnedByRust('auto_thread')) {
+    tellRustBot('auto_thread', 'temp_voice_redraw', guildId);
+    return 0;
+  }
   const salons = client.guilds.cache.get(guildId)?.channels.cache;
   let planifies = 0;
   for (const id of tempChannels.keys()) {
@@ -124,6 +131,15 @@ export function rafraichirPanneauxVocaux(client: Client, guildId: string): numbe
     planifies += 1;
   }
   return planifies;
+}
+
+async function rerenderTempVoice(client: Client, guildId: string): Promise<PanelRerenderOutcome> {
+  const planifies = rafraichirPanneauxVocaux(client, guildId);
+  // Le bot Rust ne répond pas : les salons ouverts se comptent en base.
+  const count = isOwnedByRust('auto_thread')
+    ? await prisma.tempVoiceChannel.count({ where: { guildId } }).catch(() => 0)
+    : planifies;
+  return { panel: 'tempVoice', status: count ? 'updated' : 'skipped', count };
 }
 
 /**
@@ -137,10 +153,7 @@ export async function rerenderPersistentPanels(client: Client, guildId: string):
     await rerenderRegulation(client, guildId),
     await rerenderTickets(client, guildId),
     await rerenderReactionRoles(client, guildId),
-    (() => {
-      const count = rafraichirPanneauxVocaux(client, guildId);
-      return { panel: 'tempVoice', status: count ? 'updated' : 'skipped', count } as PanelRerenderOutcome;
-    })(),
+    await rerenderTempVoice(client, guildId),
   ];
 
   return {

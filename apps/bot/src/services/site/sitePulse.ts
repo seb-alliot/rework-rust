@@ -18,7 +18,7 @@ import { siteIconSvg } from '@kotbo/shared';
 import prisma from '../../utils/db.js';
 import { cache } from '../../utils/cache.js';
 import * as m from '../../lib/paraglide/messages.js';
-import { peekLiveSummary } from '../analytics/analyticsLiveService.js';
+import { readLiveSummary } from '../analytics/analyticsLiveService.js';
 import { attrs, esc } from './siteHtml.js';
 import { avatar, formatDateTime, formatNumber, type BlockContext, type SiteLocale } from './blocks/blockContext.js';
 import { getGuildCounts } from './blocks/vitrineBlocks.js';
@@ -141,12 +141,12 @@ export async function getSitePulse(ctx: BlockContext): Promise<PulseData> {
   return cache.wrap(`guild:${ctx.site.guildId}:site-pulse`, PULSE_TTL_SECONDS, async () => {
     const now = new Date();
     const guild = ctx.guild;
-    const [counts, hourly, events] = await Promise.all([
+    const [counts, hourly, events, summary] = await Promise.all([
       guild ? getGuildCounts(ctx).catch(() => null) : Promise.resolve(null),
       loadHourly(ctx.site.guildId, now).catch(() => [] as HourStat[]),
       ctx.moduleStates.events === false ? Promise.resolve([]) : loadEvents(ctx, 6).catch(() => []),
+      readLiveSummary(ctx.site.guildId, now.getTime()),
     ]);
-    const summary = peekLiveSummary(ctx.site.guildId, now.getTime());
     const { day, joins24h, baseline } = summarizeHourly(hourly, now);
 
     const hot = summary && guild

@@ -8,6 +8,7 @@ import { readStatsConfig } from '../services/analytics/statsConfig.js';
 import * as m from '../lib/paraglide/messages.js';
 import { resolveGuildLocale } from '../utils/i18n.js';
 import { isInstanceBlocked } from '../services/system/instanceBlock.js';
+import { tellRustBot } from '../services/core/askRustBot.js';
 import { isOwnedByRust } from '../services/core/rustOwnership.js';
 
 const updateTimeouts = new Map<string, NodeJS.Timeout>();
@@ -72,6 +73,8 @@ async function updateAllGuildsStats(client: Client): Promise<void> {
 }
 
 export async function updateGuildStats(client: Client, guildId: string): Promise<void> {
+  // Appelé aussi par le dashboard, hors des écouteurs : un seul bot renomme.
+  if (isOwnedByRust('analytics')) return tellRustBot('analytics', 'stat_channels_rename', guildId);
   const guildConfig = await prisma.guild.findUnique({
     where: { id: guildId },
     select: {

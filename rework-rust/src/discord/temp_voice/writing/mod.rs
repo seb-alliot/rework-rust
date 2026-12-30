@@ -5,7 +5,10 @@ pub mod roles;
 
 use runique::prelude::{HashSet, tracing};
 
-use base_discord::{DiscordError, requests::changes::Target, rights::permissions::SEND_MESSAGES};
+use base_discord::{
+    DiscordError, requests::changes::Target, rights::permissions::SEND_MESSAGES,
+    server_content::server::Member,
+};
 use discord_shared::voice;
 use guild_temp_voice::{
     open::{self, TempChannel},
@@ -18,7 +21,12 @@ use guild_temp_voice::{
 
 use crate::{
     around::Around,
-    channel::{OnDiscord, bot::let_bot_write, held::may_everyone_write, roles_let_in},
+    channel::{
+        OnDiscord,
+        bot::let_bot_write,
+        held::{held, may_everyone_write},
+        roles_let_in,
+    },
 };
 
 fn rules_for(
@@ -50,6 +58,26 @@ pub async fn give_back_to(
     // The owner first: refused in between, they would be silent at home.
     channel.write(Target::Member(owner), rules.owner).await?;
     channel.write(Target::Role(everyone), rules.everyone).await
+}
+
+/// What `mode` gives a member in voice who has no exception. Unknown on the server, they are
+/// taken for someone who writes.
+pub fn lets_write(
+    around: &Around,
+    channel: &OnDiscord,
+    mode: Option<WriteMode>,
+    member: Option<&Member>,
+) -> bool {
+    match mode {
+        Some(WriteMode::Everyone | WriteMode::InVoice) => true,
+        Some(WriteMode::OwnerOnly | WriteMode::Nobody) => false,
+        None => member.is_none_or(|member| {
+            let category = channel.category.as_ref();
+            let rules = category.map(|category| category.rules.as_slice());
+            let rules = rules.unwrap_or_default();
+            held(around.server(), member, rules) & SEND_MESSAGES != 0
+        }),
+    }
 }
 
 /// Changes who writes, `None` for what the category says, and remembers it. `present` are

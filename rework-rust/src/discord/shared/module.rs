@@ -1,6 +1,6 @@
 //! What a module of the bot does, declared in one place: `docs/bot-modules.md` shows
 //! how. `discord_bot` reads these tables and does everything common around them.
-use runique::prelude::{AEngine, BoxFuture};
+use runique::prelude::{AEngine, BoxFuture, serde_json::Value};
 use twilight_model::{
     application::command::CommandType,
     gateway::{
@@ -34,6 +34,11 @@ pub struct Module {
     pub forms: &'static [SentForm],
     pub listeners: &'static [Listener],
     pub tasks: &'static [Task],
+    /// What the dashboard asks, which only the memory of the bot can answer.
+    pub requests: &'static [Requested],
+    /// Writes what the module still holds in memory, when the bot stops: once nothing
+    /// comes in any more.
+    pub before_stop: Option<for<'a> fn(&'a AEngine) -> BoxFuture<'a, ()>>,
 }
 
 impl Module {
@@ -48,6 +53,8 @@ impl Module {
             forms: &[],
             listeners: &[],
             tasks: &[],
+            requests: &[],
+            before_stop: None,
         }
     }
 
@@ -180,6 +187,10 @@ pub struct Heard {
     pub engine: AEngine,
     /// `None` for what happens outside of the servers.
     pub guild_id: Option<String>,
+    /// The voice channel its member was in until this event.
+    pub voice_before: Option<String>,
+    /// Grows with each event of the server: two of them may be handled the other way round.
+    pub turn: u64,
     pub event: Event,
 }
 
@@ -215,4 +226,19 @@ pub struct Task {
     /// Five cron fields, read on the clock of the machine as the TypeScript bot does.
     pub times: &'static str,
     pub run: Run<AEngine>,
+}
+
+/// Sent by the dashboard with `base_redis::asked_of_bot::ask`.
+pub struct Request {
+    pub engine: AEngine,
+    pub guild_id: String,
+    pub body: Value,
+}
+
+pub struct Requested {
+    /// Unlike any other, whatever its module.
+    pub name: &'static str,
+    /// Gives what is answered to the dashboard, refusals included; a failure is only told
+    /// as such.
+    pub run: for<'a> fn(&'a Request) -> BoxFuture<'a, Result<Value, Failed>>,
 }

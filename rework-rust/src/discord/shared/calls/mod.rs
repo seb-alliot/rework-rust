@@ -17,9 +17,11 @@ use twilight_model::{
     user::User,
 };
 
-use self::address::InteractionAddress;
 pub use self::{
-    address::Suggestion, command::CommandCall, component::ComponentCall, form::FormCall,
+    address::{InteractionAddress, SuggestedNumber, Suggestion},
+    command::CommandCall,
+    component::ComponentCall,
+    form::FormCall,
     options::ChosenMember,
 };
 use super::{
@@ -172,10 +174,7 @@ impl Call {
 
     /// The account's name, with the number the old ones still have.
     pub fn user_tag(&self) -> String {
-        match self.user.discriminator {
-            0 => self.user.name.clone(),
-            number => format!("{}#{number:04}", self.user.name),
-        }
+        tag_of(&self.user)
     }
 
     /// Answers for the whole channel to see.
@@ -199,6 +198,18 @@ impl Call {
         Ok(())
     }
 
+    /// Another private message after what was begun; gives its identifier.
+    pub async fn follow_up_privately(&self, message: &Message) -> Result<String, Failed> {
+        let message_id = self.address.follow_up(message, true).await?;
+        self.is_answered.store(true, Ordering::Relaxed);
+        Ok(message_id)
+    }
+
+    /// Where it is answered, to come back to one of its messages later.
+    pub fn address(&self) -> &InteractionAddress {
+        &self.address
+    }
+
     /// Shows that the bot is thinking.
     pub async fn answer_later(&self) -> Result<(), Failed> {
         self.think(false).await
@@ -220,6 +231,13 @@ impl Call {
         self.address.edit_answer(message).await?;
         self.is_answered.store(true, Ordering::Relaxed);
         Ok(())
+    }
+
+    /// [`Self::edit_answer`]; gives the identifier of the answer.
+    pub async fn edit_answer_and_locate(&self, message: &Message) -> Result<String, Failed> {
+        let message_id = self.address.edit_answer_and_locate(message).await?;
+        self.is_answered.store(true, Ordering::Relaxed);
+        Ok(message_id)
     }
 
     /// Writes over the message whose button or menu was used.
@@ -281,6 +299,14 @@ impl Call {
 }
 
 /// The name a server sees: the nickname, else the name chosen for the account.
-fn shown_name<'a>(nick: Option<&'a str>, user: &'a User) -> &'a str {
+pub fn shown_name<'a>(nick: Option<&'a str>, user: &'a User) -> &'a str {
     nick.or(user.global_name.as_deref()).unwrap_or(&user.name)
+}
+
+/// The name of an account, with the number the old ones still have.
+pub fn tag_of(user: &User) -> String {
+    match user.discriminator {
+        0 => user.name.clone(),
+        number => format!("{}#{number:04}", user.name),
+    }
 }

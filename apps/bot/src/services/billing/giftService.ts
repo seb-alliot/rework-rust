@@ -504,23 +504,3 @@ export async function redeemGiftCode(
 // ─────────────────────────────────────────────────────────────
 // Lectures
 // ─────────────────────────────────────────────────────────────
-
-/** Cadeaux offerts par un compte, les plus récents d'abord. */
-export async function listGiftsPurchasedBy(userId: string, limit = 25): Promise<GiftView[]> {
-  const rows = await prisma.billingGift.findMany({
-    where: { purchasedById: userId },
-    orderBy: { createdAt: 'desc' },
-    take: limit,
-  });
-  return rows.map(toGiftView);
-}
-
-/** Cadeaux reçus par un serveur, les plus récents d'abord. */
-export async function listGiftsForGuild(guildId: string, limit = 25): Promise<GiftView[]> {
-  const rows = await prisma.billingGift.findMany({
-    where: { redeemedByGuildId: guildId },
-    orderBy: { redeemedAt: 'desc' },
-    take: limit,
-  });
-  return rows.map(toGiftView);
-}

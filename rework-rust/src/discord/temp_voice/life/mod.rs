@@ -1,8 +1,8 @@
 //! The life of a channel, from what happens on Discord: opened from a generator, entered,
 //! left, closed once empty, and found again when the bot starts.
-mod closing;
+pub mod closing;
 mod opening;
-mod taking_up;
+pub mod taking_up;
 
 use runique::prelude::{AEngine, DbErr, EntityTrait, QuerySelect, tracing};
 use twilight_model::{
@@ -19,11 +19,14 @@ use guild_temp_voice::{generators, open, settings::ServerSettings};
 
 use crate::{
     around::{Around, now_in_ms},
+    ownership,
+    panel::refresh,
+    sub_panels::kept,
     turns,
     writing::{category, presence},
 };
 
-fn of_discord(error: DiscordError) -> Failed {
+pub fn of_discord(error: DiscordError) -> Failed {
     Refusal::from(error).into()
 }
 
@@ -45,6 +48,7 @@ pub async fn on_server_left(heard: &Heard) -> Result<(), Failed> {
         taking_up::forget(guild_id);
         for channel_id in open::ids_of(guild_id) {
             open::forget(&channel_id);
+            closing::forget_panels(&channel_id);
         }
     }
     Ok(())
@@ -52,9 +56,6 @@ pub async fn on_server_left(heard: &Heard) -> Result<(), Failed> {
 
 pub async fn on_voice(heard: &Heard) -> Result<(), Failed> {
     let (Some(guild_id), Event::VoiceStateUpdate(state)) = (&heard.guild_id, &heard.event) else {
-        return Ok(());
-    };
-    let Some(member) = &state.member else {
         return Ok(());
     };
     let engine = &heard.engine;
@@ -69,18 +70,20 @@ pub async fn on_voice(heard: &Heard) -> Result<(), Failed> {
     let member_id = state.user_id.to_string();
     let entered = state.channel_id.map(|id| id.to_string());
     let has_moved = entered != heard.voice_before;
-    let is_bot = member.user.bot;
+    // Not told of someone who left the server: the channel they were in may be empty.
+    let member = state.member.as_ref();
+    let is_bot = member.is_some_and(|member| member.user.bot);
     if let Some(channel_id) = entered.as_deref().filter(|_| !is_bot) {
         let generators = generators::of_server(&settings, guild_id);
         let generator = generators.iter().find(|one| one.channel_id == channel_id);
         // Without a channel of their own, they still left the one they come from.
-        if let Some(generator) = generator
+        if let (Some(generator), Some(member)) = (generator, member)
             && let Err(failure) = opening::enter(engine, guild_id, member, generator).await
         {
             tracing::error!(%failure, guild_id, member_id, "salon vocal temporaire non ouvert");
         }
         if has_moved && open::is_open(channel_id) {
-            on_entrance(guild_id, channel_id, &member_id).await;
+            on_entrance(engine, guild_id, channel_id, &member_id).await;
         }
     }
     // Someone who comes from a temporary channel may leave it empty, even for a generator.
@@ -89,7 +92,7 @@ pub async fn on_voice(heard: &Heard) -> Result<(), Failed> {
         && !closing::close_if_empty(engine, guild_id, channel_id).await?
         && !is_bot
     {
-        on_exit(guild_id, channel_id, &member_id).await;
+        on_exit(engine, guild_id, channel_id, &member_id).await;
     }
     Ok(())
 }
@@ -98,26 +101,41 @@ fn is_in(guild_id: &str, channel_id: &str, member_id: &str) -> bool {
     voice::place_of(guild_id, member_id).as_deref() == Some(channel_id)
 }
 
-async fn on_entrance(guild_id: &str, channel_id: &str, member_id: &str) {
+async fn on_entrance(engine: &AEngine, guild_id: &str, channel_id: &str, member_id: &str) {
     if is_in(guild_id, channel_id, member_id) {
-        open::change(channel_id, |open| {
-            if open.owner_id == member_id {
+        let is_owner = open::change(channel_id, |open| {
+            let is_owner = open.owner_id == member_id;
+            if is_owner {
                 open.owner_left_at = None;
             }
+            is_owner
         });
+        if is_owner == Some(true) {
+            ownership::owner_is_back(engine, guild_id, channel_id, member_id).await;
+        }
     }
     presence::settle(guild_id, channel_id, member_id).await;
+    refresh::soon(engine, guild_id, channel_id);
 }
 
-async fn on_exit(guild_id: &str, channel_id: &str, member_id: &str) {
+async fn on_exit(engine: &AEngine, guild_id: &str, channel_id: &str, member_id: &str) {
+    let mut has_owner_left = false;
     if !is_in(guild_id, channel_id, member_id) {
-        open::change(channel_id, |open| {
-            if open.owner_id == member_id {
+        let is_owner = open::change(channel_id, |open| {
+            let is_owner = open.owner_id == member_id;
+            if is_owner {
                 open.owner_left_at = Some(now_in_ms());
             }
+            is_owner
         });
+        has_owner_left = is_owner == Some(true);
+        kept::forget(channel_id, member_id);
     }
     presence::settle(guild_id, channel_id, member_id).await;
+    if has_owner_left {
+        ownership::owner_left(engine, guild_id, channel_id, member_id).await;
+    }
+    refresh::soon(engine, guild_id, channel_id);
 }
 
 /// A category changed: the channels without a mode of their own follow it.
@@ -153,10 +171,11 @@ pub async fn on_channel_removed(heard: &Heard) -> Result<(), Failed> {
     let Some(open) = open::read(&channel_id) else {
         return Ok(());
     };
+    let category_id = removed.parent_id.map(|id| id.to_string());
+    ownership::channel_is_gone(engine, guild_id, &channel_id, category_id.as_deref());
     closing::forget(engine, &channel_id).await;
     let around = Around::read(engine, guild_id).await;
     if let Some(around) = around.map_err(of_discord)? {
-        let category_id = removed.parent_id.map(|id| id.to_string());
         let gone = closing::Gone {
             channel_id: &channel_id,
             category_id: category_id.as_deref(),

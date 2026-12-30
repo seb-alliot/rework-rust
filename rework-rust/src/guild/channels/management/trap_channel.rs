@@ -3,26 +3,28 @@
 use runique::sea_orm::DerivePartialModel;
 use runique::{prelude::*, translation::Lang};
 
+use base_database::db::now;
 use base_discord::{
     DiscordError,
     requests::{
         changes::Target,
-        messages::{self, Embed, Message},
+        messages::{self, Embed, Message, Page},
     },
     rights::permissions::{SEND_MESSAGES, VIEW_CHANNEL},
     server_content::{
         channel_changes::{self, ChannelSettings},
         channel_rules::NewRule,
-        channels::Found,
-        server::kind,
+        channels::{self, Found},
+        server::{self, kind},
     },
 };
+use base_web::response::Failure;
 use base_writing::{
     format::grouped_number,
     sent_values::{cut_text, length},
 };
 use entities_servers::guild::{self, SanctionType};
-use guild_core::save;
+use guild_core::{language, save};
 
 const RED: u32 = 0x00EE_5555;
 /// Discord keeps nobody silent longer than 28 days.
@@ -41,6 +43,15 @@ struct Notice {
     honeypot_catch_count: i32,
     honeypot_notice_title: Option<String>,
     honeypot_notice_desc: Option<String>,
+}
+
+/// Where that message is.
+#[derive(DerivePartialModel)]
+#[sea_orm(entity = "guild::Entity")]
+struct Posted {
+    honeypot_enabled: bool,
+    honeypot_channel_id: Option<String>,
+    honeypot_notice_message_id: Option<String>,
 }
 
 /// Makes it out of any category and first of all, where a spam bot arrives. Everyone may
@@ -96,6 +107,82 @@ async fn warn_members(
     };
     let saved = save(db, guild_id, changes).await;
     saved.map(|_| ()).map_err(|error| error.to_string())
+}
+
+/// One more member caught: the message says how many there were, when the server shows it.
+// Bot: honeypotProvisioning.ts, `recordHoneypotCatch`.
+pub async fn count_catch(db: &ADb, guild_id: &str) -> Result<(), Failure> {
+    use runique::sea_orm::ExprTrait;
+
+    let one_more = Expr::col(guild::Column::HoneypotCatchCount).add(1);
+    guild::Entity::update_many()
+        .col_expr(guild::Column::HoneypotCatchCount, one_more)
+        .col_expr(guild::Column::UpdatedAt, Expr::value(now()))
+        .filter(guild::Column::Id.eq(guild_id))
+        .exec(db)
+        .await?;
+    let notice: Option<Notice> = guild::Entity::find_by_id(guild_id)
+        .into_partial_model()
+        .one(db)
+        .await?;
+    match notice {
+        Some(notice) if notice.honeypot_show_count => refresh(db, guild_id, &notice).await,
+        _ => Ok(()),
+    }
+}
+
+/// Writes the message again as the server set it. One that is gone isn't posted again: a
+/// channel the staff chose may have a text of its own.
+// Bot: honeypotProvisioning.ts, `refreshHoneypotNotice`.
+async fn refresh(db: &ADb, guild_id: &str, notice: &Notice) -> Result<(), Failure> {
+    let posted: Option<Posted> = guild::Entity::find_by_id(guild_id)
+        .into_partial_model()
+        .one(db)
+        .await?;
+    let Some(posted) = posted.filter(|posted| posted.honeypot_enabled) else {
+        return Ok(());
+    };
+    let Some(channel_id) = posted.honeypot_channel_id.as_deref() else {
+        return Ok(());
+    };
+    let channel = channels::read(channel_id).await?;
+    if !channel.is_some_and(|channel| channel.is_text()) {
+        return Ok(());
+    }
+    let known = posted.honeypot_notice_message_id.as_deref();
+    let Some(message_id) = find_notice(channel_id, known).await? else {
+        return Ok(());
+    };
+    let lang = language::spoken_on(db, guild_id).await;
+    let message = Message::embed(notice.embed(lang));
+    messages::edit(channel_id, &message_id, &message).await?;
+    if known != Some(message_id.as_str()) {
+        let changes = guild::ActiveModel {
+            honeypot_notice_message_id: Set(Some(message_id)),
+            ..Default::default()
+        };
+        save(db, guild_id, changes).await?;
+    }
+    Ok(())
+}
+
+/// The message as it is known, else the last the bot wrote there without a button.
+async fn find_notice(
+    channel_id: &str,
+    known: Option<&str>,
+) -> Result<Option<String>, DiscordError> {
+    if let Some(message_id) = known
+        && messages::is_there(channel_id, message_id).await?
+    {
+        return Ok(Some(message_id.to_string()));
+    }
+    let bot_id = server::bot_id().await?;
+    let recent = messages::history(channel_id, 50, Page::Latest).await?;
+    let notice = recent.into_iter().find(|message| {
+        let is_bare = !message.embeds.is_empty() && message.components.is_empty();
+        is_bare && message.author.id == bot_id
+    });
+    Ok(notice.map(|message| message.id))
 }
 
 impl Notice {

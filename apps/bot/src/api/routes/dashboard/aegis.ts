@@ -5,7 +5,7 @@ import { logger } from '../../../utils/logger.js';
 import { type DashboardAccess } from '../../shared.js';
 import { fail, guildRoute, readBody, send } from '../../hono/dashboard/kit.js';
 import { getAegisClient, AegisRequestError, AegisUnavailableError } from '../../../services/moderation/aegis/aegisClient.js';
-import { getAegisQueueStats } from '../../../services/moderation/aegis/aegisQueue.js';
+import { getAegisState } from '../../../services/moderation/aegis/aegisState.js';
 import { prepareText } from '../../../services/moderation/aegis/aegisText.js';
 import { classifyTopics, scanText } from '../../../services/moderation/aegis/aegisProcessor.js';
 import { decideToxicity } from '../../../services/moderation/aegis/aegisSignals.js';
@@ -93,16 +93,16 @@ export function createAegisRouter(client: Client) {
   router.get(`${base}/aegis`, ...gate, async (c) => {
     const guildId = c.req.param('guildId');
     const access = c.var.effectiveAccess;
-    const [config, pendingCount, queue] = await Promise.all([
+    const [config, pendingCount, status] = await Promise.all([
       prisma.aegisConfig.findUnique({ where: { guildId } }),
       prisma.aegisDetection.count({ where: { guildId, status: 'PENDING' } }),
-      getAegisQueueStats(),
+      getAegisState(guildId),
     ]);
     return send(c, {
       config: config ?? defaultConfig(guildId),
       saved: Boolean(config),
       pendingCount,
-      status: { api: getAegisClient().status(), queue },
+      status,
       canEdit: access.canManageSettings,
       canReview: canReview(access),
     });

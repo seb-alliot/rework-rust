@@ -71,6 +71,9 @@ pub const WELLBEING_DISSOLUTION: &str = "wellbeing_dissolution";
 /// A request held by the lock on administrator permissions was decided: the bot turns
 /// off the buttons of the private messages it sent about it. Told with `requestId`.
 pub const ADMIN_LOCK: &str = "admin_lock";
+/// The lock on administrator permissions turned itself off: the bot keeps its settings in
+/// memory.
+pub const ADMIN_LOCK_SETTINGS: &str = "admin_lock_settings";
 /// What Discord's own AutoMod does changed: the bot writes its rules there again.
 pub const NATIVE_AUTOMOD: &str = "native_automod";
 /// Which changes of the server are kept: the bot holds these settings in memory.

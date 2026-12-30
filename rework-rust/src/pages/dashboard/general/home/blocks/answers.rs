@@ -17,7 +17,7 @@ use crate::{
 use base_web::response::Failure;
 use entities_settings::notification;
 use guild_absences as absences;
-use guild_analytics::period_summary;
+use guild_analytics::{activity::activity_by_day, period_summary};
 use guild_core::access::Own;
 use guild_home::widgets;
 use guild_staff::agenda::meetings;
@@ -88,7 +88,9 @@ impl Sources<'_> {
             ),
             answer_if_shown(
                 shows("analytics"),
-                visit.ask_bot::<Activity>(&activity_path)
+                read_answer::<Activity>(async {
+                    activity_by_day::read(visit.engine(), member(), query_in(&activity_path)?).await
+                })
             ),
             ranking("channels", Ranked::Channels),
             ranking("members", Ranked::Members),

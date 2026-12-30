@@ -23,11 +23,12 @@ use guild_core::{
     access::{InGuild, Own},
     network::{data_server, data_server_of},
 };
-use shown_settings::{ReportStats, ShownSettings, report_stats};
+use shown_settings::ShownSettings;
 
 pub(crate) use settings_changes::tell_changed;
 pub use settings_changes::{change, check_write, configure, tell_settings_changed};
 pub(crate) use shown_settings::shown_settings;
+pub use shown_settings::{ReportStats, report_stats};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

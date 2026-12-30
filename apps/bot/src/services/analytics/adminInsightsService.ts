@@ -8,7 +8,7 @@
  */
 import type { Client } from 'discord.js';
 import prisma from '../../utils/db.js';
-import { getAegisQueueStats } from '../moderation/aegis/aegisQueue.js';
+import { getAegisState } from '../moderation/aegis/aegisState.js';
 import { getKnownGuildNames, resolveExternalGuild } from '../core/serverTagService.js';
 import { loadGuildTimeline } from './guildTimeline.js';
 
@@ -557,7 +557,7 @@ export async function getAiSupervision(client: Client, days: number) {
     hashSources, globalHashes, domainCount, globalDomains, topDomains, textSamples,
     reviewStatus, visionLists, visionGuilds, newHashes, guildLabels,
   ] = await Promise.all([
-    getAegisQueueStats(),
+    getAegisState().then((state) => state.queue),
     prisma.aegisConfig.count({ where: { enabled: true } }),
     prisma.aegisConfig.count({ where: { trainingConsent: true } }),
     prisma.aegisHourlyStat.groupBy({ by: ['dateKey'], where: { dateKey: range }, _sum: { analyzed: true, toxic: true, severe: true, toxicityMilli: true } }),

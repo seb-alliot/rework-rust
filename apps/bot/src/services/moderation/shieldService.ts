@@ -318,26 +318,6 @@ export async function createShieldPanelChannel(guild: Guild): Promise<string> {
   return channel.id;
 }
 
-/** Salon vocal de statut, à côté du panneau, avec ses permissions. Personne ne peut s'y connecter. */
-export async function createShieldStatusChannel(guild: Guild): Promise<string> {
-  const config = await getRaidProtectionConfig(guild.id);
-  const panel = config?.shieldPanelChannelId ? guild.channels.cache.get(config.shieldPanelChannelId) : null;
-  const level = (isShieldLevel(config?.shieldLevel) ? config!.shieldLevel : 5) as ShieldLevel;
-  const overwrites = panel && 'permissionOverwrites' in panel ? [...panel.permissionOverwrites.cache.values()].map((o) => ({ id: o.id, allow: o.allow, deny: o.deny, type: o.type })) : [];
-  const channel = await guild.channels.create({
-    name: statusName(level),
-    type: ChannelType.GuildVoice,
-    parent: panel && 'parentId' in panel ? panel.parentId : undefined,
-    permissionOverwrites: [
-      ...overwrites.filter((o) => o.id !== guild.roles.everyone.id),
-      { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.Connect, ...(overwrites.some((o) => o.id === guild.roles.everyone.id) ? [PermissionFlagsBits.ViewChannel] : [])] },
-    ],
-    reason: m.x8_shield_status_channel_reason({}, { locale: await resolveGuildLocale(guild.id, guild.preferredLocale) }),
-  });
-  await upsertRaidProtectionConfig(guild.id, { shieldStatusChannelId: channel.id });
-  return channel.id;
-}
-
 function statusName(level: ShieldLevel): string {
   return `${shieldLevelMeta(level, 'fr').emoji} Shield ${level}`;
 }

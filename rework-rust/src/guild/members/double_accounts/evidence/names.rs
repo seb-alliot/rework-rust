@@ -1,7 +1,7 @@
 //! How close two usernames are.
 
 /// The username without the digits and the signs it ends with.
-pub(super) fn base_of(username: &str) -> String {
+pub fn base_of(username: &str) -> String {
     username
         .to_lowercase()
         .trim_end_matches(|c: char| c.is_ascii_digit() || matches!(c, '_' | '.' | '-'))
@@ -9,7 +9,7 @@ pub(super) fn base_of(username: &str) -> String {
 }
 
 /// From 0 to 1, by the letters to change to go from one to the other.
-pub(super) fn likeness(first: &str, second: &str) -> f64 {
+pub fn likeness(first: &str, second: &str) -> f64 {
     let first: Vec<char> = first.to_lowercase().chars().collect();
     let second: Vec<char> = second.to_lowercase().chars().collect();
     let longest = first.len().max(second.len());

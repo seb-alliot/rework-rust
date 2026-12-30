@@ -30,18 +30,7 @@ pub async fn channel_or(
     of_module: Option<&str>,
     last_resort: Option<&str>,
 ) -> Result<Option<String>, Failure> {
-    let setting: Option<(bool, Option<String>)> =
-        search!(event_setting::Entity => GuildId eq guild_id, EventType eq kind)
-            .into_select()
-            .select_only()
-            .columns([
-                event_setting::Column::Enabled,
-                event_setting::Column::ChannelId,
-            ])
-            .into_tuple()
-            .one(db)
-            .await?;
-    let (is_published, own) = setting.unwrap_or_else(|| (is_usually_published(kind), None));
+    let (is_published, own) = setting_of(db, guild_id, kind).await?;
     if !is_published {
         return Ok(None);
     }
@@ -87,8 +76,28 @@ pub async fn publish(
     }
 }
 
+/// Whether the server publishes the event `kind`, and the channel it chose for it alone.
+pub(crate) async fn setting_of(
+    db: &ADb,
+    guild_id: &str,
+    kind: &str,
+) -> Result<(bool, Option<String>), DbErr> {
+    let setting: Option<(bool, Option<String>)> =
+        search!(event_setting::Entity => GuildId eq guild_id, EventType eq kind)
+            .into_select()
+            .select_only()
+            .columns([
+                event_setting::Column::Enabled,
+                event_setting::Column::ChannelId,
+            ])
+            .into_tuple()
+            .one(db)
+            .await?;
+    Ok(setting.unwrap_or_else(|| (is_usually_published(kind), None)))
+}
+
 /// The family of an event, which may have a channel of its own.
-fn family_of(kind: &str) -> &'static str {
+pub(crate) fn family_of(kind: &str) -> &'static str {
     match kind {
         "channel_lifecycle" | "webhook_update" => "channels",
         "role_lifecycle" | "role_reorder" => "roles",

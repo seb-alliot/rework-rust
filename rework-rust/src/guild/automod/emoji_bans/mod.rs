@@ -35,7 +35,7 @@ use guild_core::{
 };
 use guild_raid_protection::jail;
 
-const MOST_RULES: u64 = 200;
+pub const MOST_RULES: u64 = 200;
 
 #[derive(Deserialize)]
 pub struct RuleInPath {
@@ -191,8 +191,34 @@ pub async fn save_ban(
     member: &InGuild,
     rule: NewEmojiBan,
 ) -> Result<Model, Failure> {
+    let user_id = &member.session.user_id;
+    let Some(rule) = put(engine, &member.guild_id, user_id, rule).await? else {
+        let most = MOST_RULES.to_string();
+        let why = tf("api.emoji_ban_too_many", &[most.as_str()]);
+        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    };
+    let name = rule.name.as_deref().unwrap_or(&rule.key);
+    let entry = journal::Entry {
+        module: "AutoMod",
+        action: "Emoji ou sticker interdit",
+        details: &format!("{} {name} → {}", rule.kind, rule.action),
+        kind: "Manuel",
+        channel_id: None,
+    };
+    journal::note(&engine.db, member, entry).await;
+    Ok(rule)
+}
+
+/// [`save_ban`] for a member who was let in already, without the journal of the dashboard.
+/// `None` when the server has as many rules as it may.
+pub async fn put(
+    engine: &AEngine,
+    guild_id: &str,
+    user_id: &str,
+    rule: NewEmojiBan,
+) -> Result<Option<Model>, DbErr> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server(db, guild_id).await;
     let of_same_key = Condition::all()
         .add(Column::Kind.eq(rule.kind.as_str()))
         .add(Column::Key.eq(rule.key.as_str()));
@@ -208,9 +234,7 @@ pub async fn save_ban(
         .await?;
     let (rules, known) = found.unwrap_or_default();
     if known.is_none() && rules >= MOST_RULES as i64 {
-        let most = MOST_RULES.to_string();
-        let why = tf("api.emoji_ban_too_many", &[most.as_str()]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Ok(None);
     }
 
     let row = ActiveModel {
@@ -228,25 +252,16 @@ pub async fn save_ban(
             guild_id: Set(data_id.clone()),
             kind: Set(rule.kind),
             key: Set(rule.key),
-            created_by: Set(Some(member.session.user_id.clone())),
+            created_by: Set(Some(user_id.to_string())),
             ..row
         };
         create_or_change(db, row, &[Column::GuildId, Column::Kind, Column::Key]).await?
     };
 
-    forget_server_at_once(engine, &member.guild_id).await;
+    forget_server_at_once(engine, guild_id).await;
     // The bot keeps the rules in memory, and tells the pages open.
-    tell_bot(&member.guild_id, after_write::EMOJI_BANS);
-    let name = rule.name.as_deref().unwrap_or(&rule.key);
-    let entry = journal::Entry {
-        module: "AutoMod",
-        action: "Emoji ou sticker interdit",
-        details: &format!("{} {name} → {}", rule.kind, rule.action),
-        kind: "Manuel",
-        channel_id: None,
-    };
-    journal::note(db, member, entry).await;
-    Ok(rule)
+    tell_bot(guild_id, after_write::EMOJI_BANS);
+    Ok(Some(rule))
 }
 
 pub async fn remove(

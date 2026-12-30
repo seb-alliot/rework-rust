@@ -1,5 +1,5 @@
 //! `/api/dashboard/guilds/{guild_id}/pulse`: the health of a server, scored
-//! each night by the bot on the day just over. The last full day is scored
+//! each night by `discord_analytics` on the day just over. The last full day is scored
 //! again at each reading, to tell why the score is what it is, and the day
 //! under way is shown apart: it compares to no other.
 mod alerts;
@@ -19,7 +19,7 @@ use runique::{
     translation::t,
 };
 
-use self::scoring::MODEL_VERSION;
+pub use self::scoring::MODEL_VERSION;
 use super::ANALYTICS;
 use crate::reading::periods::{moved, today};
 use base_redis::shared_with_bot::forget_server_at_once;
@@ -91,24 +91,11 @@ pub async fn refresh(
     }
 
     let today = today();
-    let period = (moved(today, -SCORED_AGAIN_DAYS), moved(today, -1));
-    let mut scored = 0_u32;
-    match shared_by(db, guild_id, period).await {
-        Ok(shared) => {
-            for days_ago in (1..=SCORED_AGAIN_DAYS).rev() {
-                let date = moved(today, -days_ago);
-                match score_again(db, guild_id, date, &shared).await {
-                    Ok(()) => scored += 1,
-                    Err(error) => {
-                        tracing::error!(%error, guild_id, %date, "journée impossible à recalculer");
-                    }
-                }
-            }
-        }
-        Err(error) => {
-            tracing::error!(%error, guild_id, "journées impossibles à recalculer");
-        }
-    }
+    let days: Vec<NaiveDate> = (1..=SCORED_AGAIN_DAYS)
+        .rev()
+        .map(|days_ago| moved(today, -days_ago))
+        .collect();
+    let scored = score_days(db, guild_id, &days).await;
     forget_server_at_once(&engine, guild_id).await;
 
     let mut pulse = pulse_of(db, guild_id).await.inspect_err(|_| {
@@ -117,6 +104,31 @@ pub async fn refresh(
     })?;
     pulse.recomputed_days = Some(scored);
     Ok(Json(pulse).into_response())
+}
+
+/// Scores the `days` of the server again, the oldest first since each compares to those
+/// before; how many could be.
+pub async fn score_days(db: &ADb, guild_id: &str, days: &[NaiveDate]) -> u32 {
+    let (Some(first), Some(last)) = (days.iter().min(), days.iter().max()) else {
+        return 0;
+    };
+    let shared = match shared_by(db, guild_id, (*first, *last)).await {
+        Ok(shared) => shared,
+        Err(error) => {
+            tracing::error!(%error, guild_id, "journées impossibles à recalculer");
+            return 0;
+        }
+    };
+    let mut scored = 0;
+    for date in days {
+        match score_again(db, guild_id, *date, &shared).await {
+            Ok(()) => scored += 1,
+            Err(error) => {
+                tracing::error!(%error, guild_id, %date, "journée impossible à recalculer");
+            }
+        }
+    }
+    scored
 }
 
 /// The statistics must run, and the home section be open.

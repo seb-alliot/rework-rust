@@ -7,6 +7,7 @@ use super::signals::{Family, Signal, family_of};
 use entities_protection::dc_signal_weight::{Column, Entity};
 
 /// What the decisions of the staff taught each signal to weigh, 1 for the others.
+#[derive(Default)]
 pub(super) struct Weights(HashMap<String, f64>);
 
 impl Weights {
@@ -32,6 +33,8 @@ pub(super) struct Score {
     pub total: i64,
     /// How many families of signals agree.
     pub families: usize,
+    /// What their agreement multiplies the score by.
+    pub agreement: f64,
 }
 
 /// In a family, the strongest signal counts whole and the others for little: they say the
@@ -66,5 +69,6 @@ pub(super) fn score(signals: &[Signal], weights: &Weights) -> Score {
     Score {
         total: (base * agreement).round().clamp(0.0, 100.0) as i64,
         families: by_family.len(),
+        agreement,
     }
 }

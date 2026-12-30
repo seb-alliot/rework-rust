@@ -2,7 +2,7 @@
 use runique::prelude::{Set, tracing};
 
 use base_bot::told::business_events::{BusinessEvent, announce};
-use base_database::db::create_or_change;
+use base_database::{data_server::data_server, db::create_or_change};
 use base_discord::server_content::server::kind;
 use discord_shared::language::{said, said_with};
 use entities_measures::guild_channel_record::{ActiveModel, Column};
@@ -21,7 +21,8 @@ pub async fn opened(around: &Around, channel: &OnDiscord, owner: &Newcomer) {
     let category_id = category_id_of(channel);
     let listed = category_id.and_then(|id| around.server().channel(id));
     let row = ActiveModel {
-        guild_id: Set(guild_id.clone()),
+        // In a network, the registry is the one of its main server.
+        guild_id: Set(data_server(around.db(), guild_id).await),
         channel_id: Set(channel_id.clone()),
         name: Set(channel.name.clone()),
         kind: Set(i32::from(kind::VOICE)),

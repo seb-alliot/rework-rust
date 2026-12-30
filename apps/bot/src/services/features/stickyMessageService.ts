@@ -31,6 +31,7 @@ import { cache } from '../../utils/cache.js';
 import { logger } from '../../utils/logger.js';
 import { resolvePlaceholders } from '../../utils/placeholders.js';
 import { openSecret, sealSecret } from '../../utils/secretBox.js';
+import { isOwnedByRust } from '../core/rustOwnership.js';
 
 /** TTL du cache de configuration. Invalidé explicitement par le dashboard. */
 const CONFIG_TTL_SECONDS = 300;
@@ -415,6 +416,8 @@ export async function handleStickyMessage(
  * l'armement. Le délai espace déjà les renvois, d'où le `force`.
  */
 async function repostAfterIdle(client: Client, guildId: string, channelId: string): Promise<void> {
+  // Minuteur armé avant la reprise par le bot Rust, qui a le sien.
+  if (isOwnedByRust('auto_thread')) return;
   try {
     const sticky = (await getGuildStickies(guildId)).find((s) => s.channelId === channelId);
     if (!sticky?.enabled || isStickyExpired(sticky) || sticky.idleRepostMinutes <= 0) return;

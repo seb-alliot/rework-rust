@@ -3,6 +3,8 @@
  *
  * Extraits de modules.ts, ou ils precedaient une fonction de ~5900 lignes.
  */
+import { tellRustBot } from '../../../../services/core/askRustBot.js';
+import { isOwnedByRust } from '../../../../services/core/rustOwnership.js';
 import prisma from '../../../../utils/db.js';
 import { logger } from '../../../../utils/logger.js';
 import { type CommandAccessLevel, type DashboardPresetKey, type SeverityLevel } from '../../../shared.js';
@@ -50,6 +52,7 @@ export function startWordStatsBackfillIfTurnedOn(
   source: string,
 ): void {
   if (wasEnabled !== false || isEnabled !== true) return;
+  if (isOwnedByRust('analytics')) return tellRustBot('analytics', 'word_stats_turned_on', guildId);
   void (async () => {
     const { startWordStatsBackfill, backfillMessageMentions } = await import('../../../../services/analytics/wordStatsBackfillService.js');
     await backfillMessageMentions(guildId).catch((err) =>

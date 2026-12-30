@@ -33,7 +33,7 @@ mockerModule('../../services/analytics/analyticsLiveService', {
   addLiveSubscriber,
   removeLiveSubscriber,
   liveTopic: (guildId: string) => `live:${guildId}`,
-  liveSnapshot: () => ({}),
+  readLiveSnapshot: async () => ({}),
   startLivePublisher: rien,
 });
 

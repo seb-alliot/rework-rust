@@ -15,6 +15,7 @@ struct Saved {
     curve_linear_xp: i32,
     curve_exponent: f64,
     max_level: i32,
+    daily_xp_cap: i32,
 }
 
 /// Those of a server that never opened its levels are the usual ones.
@@ -27,6 +28,8 @@ pub struct LevelSettings {
     pub message: String,
     /// Whether the roles of the levels below are kept.
     pub stacks_roles: bool,
+    /// The most XP being active gives a member in a day; 0 for no limit.
+    pub daily_cap: i64,
 }
 
 impl LevelSettings {
@@ -47,6 +50,7 @@ impl LevelSettings {
                 .filter(|channel_id| !channel_id.is_empty()),
             message: saved.level_up_message,
             stacks_roles: saved.stack_rewards,
+            daily_cap: i64::from(saved.daily_xp_cap),
         }))
     }
 }

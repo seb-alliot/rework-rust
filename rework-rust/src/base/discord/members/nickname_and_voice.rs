@@ -4,7 +4,7 @@ use runique::prelude::Serialize;
 
 use super::{allowed, path_of, present};
 use crate::{
-    DiscordError,
+    DiscordError, Refusal,
     requests::{
         api::{change, change_or_why},
         checked_id,
@@ -37,11 +37,37 @@ pub async fn rename(
     Ok(())
 }
 
+/// What Discord answers of someone who is in no voice channel.
+pub const NOT_IN_VOICE: u32 = 40032;
+
+/// Moves the member to another voice channel; fails for one who is in none.
+pub async fn move_to(
+    guild_id: &str,
+    user_id: &str,
+    channel_id: &str,
+    reason: &str,
+) -> Result<(), DiscordError> {
+    #[derive(Serialize)]
+    struct There<'a> {
+        channel_id: &'a str,
+    }
+
+    let path = path_of(guild_id, user_id)?;
+    change(Method::PATCH, &path, &There { channel_id }, reason).await?;
+    Ok(())
+}
+
 /// Takes the member out of their voice channel; one who is in none is no
 /// failure.
 pub async fn disconnect(guild_id: &str, user_id: &str, reason: &str) -> Result<(), DiscordError> {
-    const NOT_IN_VOICE: u32 = 40032;
+    match disconnect_or_why(guild_id, user_id, reason).await {
+        Err(refusal) if refusal.code != Some(NOT_IN_VOICE) => Err(refusal.into()),
+        _ => Ok(()),
+    }
+}
 
+/// [`disconnect`], with the reason Discord gives for a refusal: [`NOT_IN_VOICE`] is one.
+pub async fn disconnect_or_why(guild_id: &str, user_id: &str, reason: &str) -> Result<(), Refusal> {
     #[derive(Serialize)]
     struct Nowhere {
         channel_id: Option<String>,
@@ -50,8 +76,6 @@ pub async fn disconnect(guild_id: &str, user_id: &str, reason: &str) -> Result<(
     let path = path_of(guild_id, user_id)?;
     allowed(BotReach::on(guild_id).await?.has(MOVE_MEMBERS))?;
     let nowhere = Nowhere { channel_id: None };
-    match change_or_why(Method::PATCH, &path, &nowhere, reason).await {
-        Err(refusal) if refusal.code != Some(NOT_IN_VOICE) => Err(refusal.into()),
-        _ => Ok(()),
-    }
+    change_or_why(Method::PATCH, &path, &nowhere, reason).await?;
+    Ok(())
 }

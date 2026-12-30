@@ -13,7 +13,6 @@
  * complètes : une page à moitié vide ferait plus de mal au référencement que
  * pas de page du tout.
  */
-import { isModulePaused } from '@kotbo/contracts';
 import { Prisma } from '@prisma/client';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
@@ -60,14 +59,6 @@ export interface FeaturePageRecord {
   updatedBy: string | null;
   createdAt: string;
   updatedAt: string;
-}
-
-/** La forme que lit le site vitrine (`Feature` dans `src/lib/data/features.ts`). */
-export interface PublicFeaturePage {
-  key: string;
-  slug: Record<FeaturePageLocale, string>;
-  modules: string[];
-  text: FeaturePageContent;
 }
 
 export class FeaturePageError extends Error {
@@ -220,29 +211,6 @@ function slugConflict(err: unknown): FeaturePageError | null {
   return null;
 }
 
-// ── Lecture ────────────────────────────────────────────────────────────────
-
-let publicCache: { pages: PublicFeaturePage[]; at: number } | null = null;
-const PUBLIC_CACHE_MS = 5 * 60 * 1000;
-
-/** Les pages publiées, telles que le site vitrine les lit à son build. */
-export async function listPublishedFeaturePages(): Promise<PublicFeaturePage[]> {
-  if (publicCache && Date.now() - publicCache.at < PUBLIC_CACHE_MS) return publicCache.pages;
-  const rows = await prisma.featurePage.findMany({
-    where: { published: true },
-    orderBy: [{ position: 'asc' }, { key: 'asc' }],
-  });
-  const pages = rows
-    .map(toRecord)
-    // Une page publiée avant une règle plus stricte ne doit pas casser le site.
-    .filter((page) => missingForPublication(page.content).length === 0)
-    // La page d'un module en pause ne présente plus une fonctionnalité offerte.
-    .filter((page) => !isModulePaused(page.key))
-    .map((page) => ({ key: page.key, slug: page.slug, modules: page.modules, text: page.content }));
-  publicCache = { pages, at: Date.now() };
-  return pages;
-}
-
 // ── Écriture ───────────────────────────────────────────────────────────────
 
 export interface FeaturePageInput {
@@ -299,7 +267,6 @@ const REBUILD_DELAY_MS = 60_000;
 let rebuildTimer: ReturnType<typeof setTimeout> | null = null;
 
 function afterWrite(affectsSite: boolean): void {
-  publicCache = null;
   if (affectsSite) requestLandingRebuild();
 }
 

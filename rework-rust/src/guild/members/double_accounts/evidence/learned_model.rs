@@ -51,6 +51,25 @@ pub(super) struct Learned {
     of_all: Option<Arc<Model>>,
 }
 
+/// What was learned says of a detection.
+pub struct Opinion {
+    /// How likely it is to be right, from 0 to 1.
+    pub likely: f64,
+    /// What this counts for in the score, from 0 to 1.
+    pub share: f64,
+    /// The decisions it was learned from: on the server, and on them all.
+    pub here: usize,
+    pub everywhere: usize,
+}
+
+impl Opinion {
+    /// `score` mixed with it.
+    pub fn mixed_with(&self, score: i64) -> i64 {
+        let mixed = (1.0 - self.share) * score as f64 + self.share * 100.0 * self.likely;
+        mixed.round().clamp(0.0, 100.0) as i64
+    }
+}
+
 /// The staff of the server decided: its model, and that of every server, are out of date.
 pub(in crate::double_accounts) async fn forget(data_id: &str) {
     let mut models = MODELS.lock().await;
@@ -84,6 +103,12 @@ impl Learned {
 
     /// `score` mixed with what was learned, the more so as there were more decisions.
     pub fn mixed(&self, score: i64, signals: &[Signal], families: usize) -> i64 {
+        let opinion = self.opinion(signals, families);
+        opinion.map_or(score, |opinion| opinion.mixed_with(score))
+    }
+
+    /// `None` while too few decisions were made.
+    pub fn opinion(&self, signals: &[Signal], families: usize) -> Option<Opinion> {
         /// The most the model may count for.
         const LARGEST_SHARE: f64 = 0.6;
         /// The decisions that give it half of that.
@@ -91,21 +116,22 @@ impl Learned {
         /// What a decision made on another server counts for.
         const ELSEWHERE: f64 = 0.25;
 
-        let Some(model) = self.of_server.as_ref().or(self.of_all.as_ref()) else {
-            return score;
-        };
-        let decisions =
-            |model: &Option<Arc<Model>>| model.as_ref().map_or(0.0, |m| m.decisions as f64);
-        let decided = decisions(&self.of_server) + ELSEWHERE * decisions(&self.of_all);
+        let model = self.of_server.as_ref().or(self.of_all.as_ref())?;
+        let decisions = |model: &Option<Arc<Model>>| model.as_ref().map_or(0, |m| m.decisions);
+        let (here, everywhere) = (decisions(&self.of_server), decisions(&self.of_all));
+        let decided = here as f64 + ELSEWHERE * everywhere as f64;
         let share = LARGEST_SHARE * decided / (decided + HALF_SURE);
 
         let strongest = |kind: &str| {
             let of_kind = signals.iter().filter(|signal| signal.kind == kind);
             of_kind.map(|signal| signal.score).max().unwrap_or(0) as f64
         };
-        let likely = model.probability(&features(strongest, families as f64));
-        let mixed = (1.0 - share) * score as f64 + share * 100.0 * likely;
-        mixed.round().clamp(0.0, 100.0) as i64
+        Some(Opinion {
+            likely: model.probability(&features(strongest, families as f64)),
+            share,
+            here,
+            everywhere,
+        })
     }
 }
 

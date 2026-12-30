@@ -54,6 +54,8 @@ pub enum Severity {
     Success,
     Warning,
     Error,
+    /// The safety of the server is at stake.
+    Critical,
 }
 
 impl Severity {
@@ -63,6 +65,7 @@ impl Severity {
             Self::Success => "SUCCESS",
             Self::Warning => "WARNING",
             Self::Error => "ERROR",
+            Self::Critical => "CRITICAL",
         }
     }
 }

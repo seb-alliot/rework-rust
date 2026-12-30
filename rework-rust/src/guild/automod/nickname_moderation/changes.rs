@@ -13,7 +13,7 @@ use runique::{
 use super::check_write;
 use base_bot::told::after_write::{NICKNAME_MODERATION, tell_bot};
 use base_database::db::set_if_present;
-use base_redis::shared_with_bot::forget_server_at_once;
+use base_redis::{native_rules, shared_with_bot::forget_server_at_once};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::is_discord_id;
 use entities_protection::banned_word;
@@ -105,6 +105,7 @@ pub async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<()
     // It keeps these settings in memory, copies them to Discord's AutoMod and tells the
     // pages open.
     tell_bot(guild_id, NICKNAME_MODERATION);
+    native_rules::copy_nicknames(engine, guild_id);
     let changed = COLUMNS.iter().filter(|(name, _)| sent.contains_key(*name));
     let changed: Vec<&str> = changed.map(|(_, column)| *column).collect();
     let details = format!("Modifications appliquées: {}", changed.join(", "));

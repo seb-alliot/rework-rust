@@ -1,9 +1,10 @@
 //! Who does what on a type of ticket. Read again each time: a role added later
 //! counts for the tickets already open.
 // Bot: ticketRoles.ts.
-use runique::prelude::serde_json::Value;
+use runique::prelude::{serde_json::Value, *};
 
 use crate::setup::settings::TicketSettings;
+use entities_support::ticket;
 
 pub struct TicketRoles {
     /// Who handles the type: its roles, else the ones of the server.
@@ -92,6 +93,30 @@ pub(crate) fn access_roles(
     add(&mut roles, supervisors.iter().map(String::as_str));
     add(&mut roles, settings.moderator_role_id.as_deref());
     roles
+}
+
+/// Whether a member with these roles handles the ticket of the channel, or any ticket of the
+/// server where the channel is none's.
+pub async fn is_ticket_staff(
+    db: &ADb,
+    guild_id: &str,
+    channel_id: &str,
+    role_ids: &[String],
+) -> Result<bool, DbErr> {
+    let Some(settings) = TicketSettings::of(db, guild_id).await? else {
+        return Ok(false);
+    };
+    let ticket = search!(ticket::Entity => GuildId eq guild_id, ChannelId eq channel_id)
+        .first(db)
+        .await?;
+    let type_id = ticket
+        .as_ref()
+        .and_then(|ticket| ticket.ticket_type_id.as_deref());
+    let kept = ticket
+        .as_ref()
+        .and_then(|ticket| ticket.staff_role_id.as_deref());
+    let roles = access_roles(&settings, type_id, kept);
+    Ok(roles.iter().any(|role| role_ids.contains(role)))
 }
 
 /// The mentions of these roles, `None` without any.

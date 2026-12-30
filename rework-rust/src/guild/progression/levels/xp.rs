@@ -9,6 +9,7 @@ use sea_query::{ExprTrait, OnConflict};
 use super::{
     LevelSettings,
     climbing::{self, Climb, CoinReward},
+    daily_cap,
     reward_roles::follow_level_or_log,
 };
 use crate::{
@@ -36,6 +37,11 @@ pub struct Given<'a> {
     pub by_quest: bool,
     /// Corrected by the staff: it isn't counted among what the member gained.
     pub by_staff: bool,
+    /// Earned by writing or by being in voice: the server may limit it by day.
+    pub by_activity: bool,
+    /// The roles they have, when they are known: Discord is only asked for the member if
+    /// these aren't the ones of their level.
+    pub role_ids: Option<&'a [String]>,
 }
 
 /// What a member holds after a change.
@@ -43,6 +49,9 @@ pub struct Given<'a> {
 pub struct Reached {
     pub xp: i64,
     pub level: i64,
+    /// The XP really given, once the bonus and the limit of the day applied; 0 for what
+    /// isn't a gain.
+    pub gained: i64,
 }
 
 /// Gives `amount` XP, more for who is in the winning clan of a server that
@@ -74,6 +83,15 @@ pub async fn give(
     let coins = climbing::coins_of_server(db, guild_id, &coin_data_id).await;
 
     let transaction = db.begin().await?;
+    let amount = if given.by_activity {
+        let cap = settings.daily_cap;
+        daily_cap::allowed(&transaction, &data_id, user_id, amount, cap).await?
+    } else {
+        amount
+    };
+    if amount <= 0 {
+        return Ok(None);
+    }
     let row = ActiveModel {
         xp: Set(as_column(amount)),
         last_xp_gain: Set(now()),
@@ -117,17 +135,11 @@ pub async fn give(
             action,
         );
     }
-    follow(
-        engine,
-        guild_id,
-        user_id,
-        change,
-        &settings,
-        given.channel_id,
-        true,
-    )
-    .await;
-    Ok(Some(change_reached(xp, &settings)))
+    follow(engine, guild_id, user_id, change, &settings, given, true).await;
+    Ok(Some(Reached {
+        gained: amount,
+        ..change_reached(xp, &settings)
+    }))
 }
 
 /// Sets the whole XP of the member. The staff decides it: it gives no points
@@ -162,10 +174,11 @@ pub async fn set(
     let change = write(&transaction, &coin_data_id, &line, xp, &settings, coins).await?;
     transaction.commit().await?;
 
-    follow(
-        engine, guild_id, user_id, change, &settings, channel_id, false,
-    )
-    .await;
+    let how = Given {
+        channel_id,
+        ..Given::default()
+    };
+    follow(engine, guild_id, user_id, change, &settings, how, false).await;
     Ok(change_reached(xp, &settings))
 }
 
@@ -198,12 +211,16 @@ pub async fn take(
     transaction.commit().await?;
 
     if level < i64::from(line.level) {
-        follow_level_or_log(db, guild_id, user_id, &settings, level).await;
+        follow_level_or_log(db, guild_id, (user_id, None), &settings, level).await;
     }
-    Ok(Some(Reached { xp, level }))
+    Ok(Some(Reached {
+        xp,
+        level,
+        gained: 0,
+    }))
 }
 
-fn new_line(data_id: &str, user_id: &str) -> ActiveModel {
+pub(super) fn new_line(data_id: &str, user_id: &str) -> ActiveModel {
     ActiveModel {
         id: Set(Uuid::now_v7().to_string()),
         guild_id: Set(data_id.to_string()),
@@ -217,6 +234,7 @@ fn change_reached(xp: i64, settings: &LevelSettings) -> Reached {
     Reached {
         xp,
         level: settings.curve.level_of(xp),
+        gained: 0,
     }
 }
 
@@ -278,19 +296,20 @@ async fn follow(
     user_id: &str,
     change: Change,
     settings: &LevelSettings,
-    channel_id: Option<&str>,
+    given: Given<'_>,
     feeds_clan: bool,
 ) {
     if change.to <= change.from {
         // The curve may have changed since their last gain: their roles follow.
-        follow_level_or_log(&engine.db, guild_id, user_id, settings, change.to).await;
+        let member = (user_id, given.role_ids);
+        follow_level_or_log(&engine.db, guild_id, member, settings, change.to).await;
         return;
     }
     let climb = Climb {
         from: change.from,
         to: change.to,
         coins: change.coins,
-        channel_id,
+        channel_id: given.channel_id,
         feeds_clan,
     };
     climbing::follow(engine, guild_id, user_id, climb, settings).await;

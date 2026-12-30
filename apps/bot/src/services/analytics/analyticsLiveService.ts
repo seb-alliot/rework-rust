@@ -13,10 +13,14 @@
 
 import type { Client } from 'discord.js';
 import { logger } from '../../utils/logger.js';
+import { askRustBot } from '../core/askRustBot.js';
+import { isOwnedByRust } from '../core/rustOwnership.js';
 
 export const LIVE_WINDOW_MINUTES = 30;
 const PUBLISH_INTERVAL_MS = 5_000;
 const MINUTE_MS = 60_000;
+/** Au-delà, l'instantané suivant est déjà proche. */
+const RUST_ANSWER_MS = 3_000;
 
 interface MinuteBucket {
   messages: number;
@@ -202,7 +206,58 @@ export function liveSnapshot(client: Client, guildId: string, now = Date.now()) 
   };
 }
 
+export type LiveSnapshot = ReturnType<typeof liveSnapshot>;
+
+/** `null` quand le bot Rust ne répond pas ; `undefined` quand le module est à ce bot. */
+async function askRustSnapshot(guildId: string): Promise<LiveSnapshot | null | undefined> {
+  if (!isOwnedByRust('analytics')) return undefined;
+  const asked = await askRustBot('analytics', 'analytics_live', guildId, {}, RUST_ANSWER_MS);
+  if (asked.state === 'notTakenOver') return undefined;
+  if (asked.state === 'answered') return asked.answer as LiveSnapshot;
+  logger.warn('AnalyticsLive', `Instantané non rendu pour ${guildId} : ${asked.reason}`);
+  return null;
+}
+
+/** L'instantané du bot qui compte les messages du serveur, `null` s'il ne répond pas. */
+export async function readLiveSnapshot(client: Client, guildId: string): Promise<LiveSnapshot | null> {
+  const asked = await askRustSnapshot(guildId);
+  return asked === undefined ? liveSnapshot(client, guildId) : asked;
+}
+
+/** Comme `peekLiveSummary`, auprès du bot qui compte. */
+export async function readLiveSummary(
+  guildId: string,
+  now = Date.now(),
+): Promise<Pick<ReturnType<LiveWindow['summary']>, 'messages' | 'authors' | 'perMinute' | 'channels'> | null> {
+  const asked = await askRustSnapshot(guildId);
+  if (asked === undefined) return peekLiveSummary(guildId, now);
+  if (!asked || asked.messages + asked.joins + asked.leaves === 0) return null;
+  const { messages, authors, perMinute } = asked;
+  return { messages, authors, perMinute, channels: asked.channels.map((c): [string, number] => [c.channelId, c.messages]) };
+}
+
 let timer: ReturnType<typeof setInterval> | null = null;
+/** Serveurs dont l'instantané est en cours de lecture : un seul à la fois. */
+const reading = new Set<string>();
+
+async function publishLive(client: Client, guildId: string, publish: (topic: string, payload: string) => void): Promise<void> {
+  if (reading.has(guildId)) return;
+  reading.add(guildId);
+  try {
+    const snapshot = await readLiveSnapshot(client, guildId);
+    if (!snapshot || !subscribers.has(guildId)) return;
+    // L'horodatage change à chaque tour : on compare sans lui.
+    const { at: _at, ...comparable } = snapshot;
+    const key = JSON.stringify(comparable);
+    if (lastPayload.get(guildId) === key) return;
+    lastPayload.set(guildId, key);
+    publish(liveTopic(guildId), JSON.stringify(snapshot));
+  } catch (err) {
+    logger.warn('AnalyticsLive', `Instantané impossible pour ${guildId} :`, err);
+  } finally {
+    reading.delete(guildId);
+  }
+}
 
 /** Lance la diffusion. `publish` est le `server.publish` du WebSocket du dashboard. */
 export function startLivePublisher(client: Client, publish: (topic: string, payload: string) => void): void {
@@ -212,19 +267,7 @@ export function startLivePublisher(client: Client, publish: (topic: string, payl
     for (const [guildId, w] of windows) {
       if (w.prune(now) && !subscribers.has(guildId)) windows.delete(guildId);
     }
-    for (const guildId of subscribers.keys()) {
-      try {
-        const snapshot = liveSnapshot(client, guildId, now);
-        // L'horodatage change à chaque tour : on compare sans lui.
-        const { at: _at, ...comparable } = snapshot;
-        const key = JSON.stringify(comparable);
-        if (lastPayload.get(guildId) === key) continue;
-        lastPayload.set(guildId, key);
-        publish(liveTopic(guildId), JSON.stringify(snapshot));
-      } catch (err) {
-        logger.warn('AnalyticsLive', `Instantané impossible pour ${guildId} :`, err);
-      }
-    }
+    for (const guildId of subscribers.keys()) void publishLive(client, guildId, publish);
   }, PUBLISH_INTERVAL_MS);
   if (typeof timer.unref === 'function') timer.unref();
 }

@@ -13,6 +13,7 @@ import type { Client, Guild, GuildBasedChannel } from 'discord.js';
 import { Events } from 'discord.js';
 import { prisma, prismaRead } from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
+import { isOwnedByRust } from '../core/rustOwnership.js';
 
 export interface ChannelIdentity {
   name: string;
@@ -121,6 +122,7 @@ export async function fillForgottenNames<T extends { channelId: string; name: st
 
 export function registerChannelRegistry(client: Client): void {
   const sync = () => {
+    if (isOwnedByRust('analytics')) return;
     for (const guild of client.guilds.cache.values()) {
       void syncGuildChannels(guild).catch((err: unknown) => logger.warn('ChannelRegistry', `Synchro de ${guild.id} impossible :`, err));
     }

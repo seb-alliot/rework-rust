@@ -94,12 +94,19 @@ async fn run_unless_stopped(
         _ = stopped.changed() => return,
     }
     // Asked again at the last moment, as the TypeScript bot does.
-    if presence::is_blocked() || !owner::is_ours(&engine, None, Some(module)).await {
+    let may_run = !presence::is_blocked() || runs_while_blocked(task.name);
+    if !may_run || !owner::is_ours(&engine, None, Some(module)).await {
         return;
     }
     if let Err(failure) = (task.run)(&engine).await {
         tracing::error!(task = task.name, %failure, "tâche planifiée en échec");
     }
+}
+
+/// What is too old is erased whether the bot is let to serve or not
+/// (`isJobAllowedWhileBlocked`).
+fn runs_while_blocked(name: &str) -> bool {
+    name.ends_with("-prune")
 }
 
 /// The same second for the same name, as in the TypeScript bot (`startOffsetMs`).

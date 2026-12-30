@@ -5,7 +5,9 @@ import { updateGuildStats } from '../../../events/stats.js';
 import { forgetAuditConfig } from '../../../services/analytics/auditDiffService.js';
 import { backfillMessageMentions, startWordStatsBackfill } from '../../../services/analytics/wordStatsBackfillService.js';
 import { syncMemberClanFromDcLink } from '../../../services/community/clanService.js';
+import { tellRustBot } from '../../../services/core/askRustBot.js';
 import { scheduleGuildCommandSync } from '../../../services/core/commandDeployment.js';
+import { isOwnedByRust } from '../../../services/core/rustOwnership.js';
 import { handleFormTrigger, invalidateAutoResponseCacheAcrossShards } from '../../../services/features/autoResponseService.js';
 import { addWheelToResults } from '../../../services/features/lotteryService.js';
 import { startMessageLoggingBackfill } from '../../../services/features/messageLoggingScraperService.js';
@@ -152,10 +154,15 @@ export const AFTER_WRITE: Record<string, (client: Client, guildId: string, about
   admin_lock: async (client, guildId, about) => refreshDecidedAdminLockRequest(client, guildId, text(about, 'requestId')),
   nickname_moderation: async (client, guildId) => {
     invalidateNicknameModerationCache(guildId);
+    if (isOwnedByRust('automod')) return;
     inBackground('Synchronisation AutoMod Pseudos', guildId, syncDiscordAutoModProfileRule(client, guildId));
   },
+  // Coupe-circuit du verrou d'administration : ce processus tient ses réglages en mémoire.
+  admin_lock_settings: async (_client, guildId) => invalidateAutoModCache(guildId),
   native_automod: async (client, guildId) => {
     invalidateAutoModCache(guildId);
+    // Le module repris, le serveur Rust demande la copie au bot Rust.
+    if (isOwnedByRust('automod')) return;
     inBackground('Synchronisation AutoMod', guildId, writeNativeAutoMod(client, guildId));
   },
   // Quels changements du serveur sont gardés : ce processus tient ces réglages en mémoire.
@@ -198,6 +205,7 @@ async function writeNativeAutoMod(client: Client, guildId: string): Promise<void
 
 /** Les messages déjà gardés entrent dans les statistiques, mentions comprises. */
 async function readKeptWords(guildId: string): Promise<void> {
+  if (isOwnedByRust('analytics')) return tellRustBot('analytics', 'word_stats_turned_on', guildId);
   await backfillMessageMentions(guildId).catch((err) => logger.error(LOG, `Mentions des messages de ${guildId} non relues :`, err));
   await startWordStatsBackfill(guildId);
 }
@@ -219,6 +227,7 @@ async function afterAccountsLinked(_client: Client, guildId: string, about: Abou
 async function afterBannedWordsWrite(client: Client, guildId: string): Promise<void> {
   invalidateBannedWordsCache(guildId);
   broadcastDashboardStateChange(guildId, 'banned_words_updated');
+  if (isOwnedByRust('automod')) return;
   const guild = await prisma.guild.findUnique({
     where: { id: guildId },
     select: { nickModDiscordAutoModSync: true },

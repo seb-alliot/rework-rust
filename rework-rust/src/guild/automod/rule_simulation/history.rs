@@ -166,7 +166,7 @@ impl From<Kept> for Past {
 }
 
 /// Whether the channel, the one it is under or their category is among `free`.
-fn is_covered(server: &Server, channel_id: &str, free: &[String]) -> bool {
+pub fn is_covered(server: &Server, channel_id: &str, free: &[String]) -> bool {
     let is_free = |id: &str| free.iter().any(|known| known == id);
     let parent_of = |id: &str| server.channel(id).and_then(|channel| channel.parent_id());
     let parent = parent_of(channel_id);

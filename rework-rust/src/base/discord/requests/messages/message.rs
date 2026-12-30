@@ -27,6 +27,9 @@ pub struct Message {
     /// The files a message written over keeps, by identifier; all when `None`.
     pub kept_files: Option<Vec<String>>,
     pub reply_to: Option<Reply>,
+    /// Posted with its embeds as they are, instead of containers. Over a message made of
+    /// containers, Discord refuses it.
+    pub keeps_embeds: bool,
 }
 
 /// The message answered to.

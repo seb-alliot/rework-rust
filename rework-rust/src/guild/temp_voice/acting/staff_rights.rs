@@ -26,6 +26,11 @@ impl StaffRight {
         said(lang, &format!("panel_tempvoice_subject_{}", self.name()))
     }
 
+    /// The same with a capital, as a menu lists it.
+    pub fn title(self, lang: Lang) -> String {
+        capitalised(&self.subject(lang))
+    }
+
     /// The whole sentence is written in each language: how it agrees isn't the same.
     pub(super) fn for_admins_only(self, lang: Lang) -> String {
         said(

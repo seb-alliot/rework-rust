@@ -67,7 +67,8 @@ pub struct RuleChange {
 }
 
 impl RuleChange {
-    fn over(self, (allowed, denied): (u128, u128)) -> (u128, u128) {
+    /// What a rule that allows and denies this says once changed.
+    pub fn over(self, (allowed, denied): (u128, u128)) -> (u128, u128) {
         let named = self.allow | self.deny | self.unset;
         (
             (allowed & !named) | self.allow,

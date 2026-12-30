@@ -3,12 +3,18 @@
 //! else writes an `/api/internal/` address. A module empties as the bot is
 //! ported.
 pub mod after_write;
+pub mod analytics;
 pub mod business_events;
 pub mod custom_statuses;
+pub mod leveling;
 pub mod live_updates;
+pub mod logs;
 pub mod memory;
 pub mod notifications;
+pub mod scam_dataset;
 pub mod tag_automod;
+pub mod temp_voice;
+pub mod voice_intents;
 pub mod welcome;
 pub mod workflows;
 

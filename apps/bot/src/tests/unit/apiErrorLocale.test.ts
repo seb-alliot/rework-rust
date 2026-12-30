@@ -156,7 +156,7 @@ describe('catalogue anglais des erreurs de l\'API', () => {
   }
 
   /** Back-office, et réponses lues par le serveur Rust, une sonde ou un robot plutôt que par quelqu'un. */
-  const NOT_PUBLIC = new Set(['health.ts', 'internal.ts', 'afterRustWrite.ts', 'welcomeForRust.ts', 'stats.ts', 'og.ts', 'ogWrapped.ts']);
+  const NOT_PUBLIC = new Set(['health.ts', 'internal.ts', 'afterRustWrite.ts', 'welcomeForRust.ts', 'tempVoiceForRust.ts', 'analyticsForRust.ts', 'automodForRust.ts', 'levelingForRust.ts', 'logsForRust.ts', 'stats.ts', 'og.ts', 'ogWrapped.ts']);
 
   const routes = [
     ...files(path.join(API, 'routes/dashboard')),
@@ -200,7 +200,7 @@ describe('catalogue anglais des erreurs de l\'API', () => {
     // Table de symboles Discord.
     'emojis.ts',
     // Pannes techniques : la route répond par son texte de secours.
-    'redis.ts', 'db.ts', 'wellbeingAlerts.ts', 'twitchService.ts', 'instanceContext.ts',
+    'redis.ts', 'askRustBot.ts', 'db.ts', 'wellbeingAlerts.ts', 'twitchService.ts', 'instanceContext.ts',
     'aegisClient.ts', 'translationService.ts', 'cloudflareHostnames.ts', 'siteVoteVerifier.ts', 'devutils.ts',
   ]);
 

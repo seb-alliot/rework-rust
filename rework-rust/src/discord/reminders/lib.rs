@@ -7,7 +7,6 @@ mod planning;
 mod sending;
 mod snooze;
 mod starting_calls;
-mod written_time;
 
 use base_discord::requests::messages::Message;
 use discord_shared::{

@@ -92,6 +92,27 @@ pub enum BusinessEvent {
         absence_type: String,
         reason: String,
     },
+    #[serde(rename = "aegis:alert")]
+    AegisAlert {
+        detection_id: String,
+        user_id: String,
+        channel_id: String,
+        /// `TOXIC`, `HARASSMENT`, `CONFLICT`, `DISTRESS`.
+        category: String,
+        /// Out of a hundred: how toxic, or how strong for a distress.
+        score: Option<i64>,
+        /// `PENDING`, `AUTO`.
+        status: String,
+    },
+    #[serde(rename = "automod:triggered")]
+    AutomodTriggered {
+        user_id: String,
+        channel_id: String,
+        rule: String,
+        matched_content: Option<String>,
+        /// `DELETE`, `WARN`, `TIMEOUT`, `LOG`, `CENSOR`.
+        action: &'static str,
+    },
     #[serde(rename = "ban-appeal:decided")]
     BanAppealDecided {
         appeal_id: String,
@@ -352,6 +373,27 @@ pub enum BusinessEvent {
     },
     #[serde(rename = "member:birthday")]
     MemberBirthday { user_id: String },
+    #[serde(rename = "member:join:invite")]
+    MemberJoinInvite {
+        user_id: String,
+        user_tag: String,
+        is_bot: bool,
+        invite_code: String,
+        inviter_id: Option<String>,
+    },
+    #[serde(rename = "member:messages-counted")]
+    MemberMessagesCounted {
+        user_id: String,
+        before: i64,
+        after: i64,
+    },
+    /// In hours.
+    #[serde(rename = "member:voice-counted")]
+    MemberVoiceCounted {
+        user_id: String,
+        before: f64,
+        after: f64,
+    },
     #[serde(rename = "reputation:given")]
     ReputationGiven {
         vote_id: String,
@@ -381,6 +423,8 @@ pub enum BusinessEvent {
         upvotes: i64,
         downvotes: i64,
     },
+    #[serde(rename = "tempvoice:created")]
+    TempVoiceCreated { channel_id: String, user_id: String },
     #[serde(rename = "ticket:archived")]
     TicketArchived(TicketStep),
     #[serde(rename = "ticket:claimed")]

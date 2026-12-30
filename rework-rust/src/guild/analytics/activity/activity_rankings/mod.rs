@@ -44,19 +44,27 @@ pub async fn read(
     member: InGuild,
     Query(mut asked): Query<Asked>,
 ) -> Result<Response, Failure> {
+    enter_to_read(&engine.db, &member, &mut asked).await?;
+    read_for(&engine, &member.guild_id, &asked).await
+}
+
+/// The same, once who asks may read it: a report has no member behind it.
+pub(crate) async fn read_for(
+    engine: &AEngine,
+    guild_id: &str,
+    asked: &Asked,
+) -> Result<Response, Failure> {
     let db = &engine.db;
-    enter_to_read(db, &member, &mut asked).await?;
-    let guild_id = member.guild_id.as_str();
-    let range = Range::asked(&asked);
-    let scope = Scope::asked(db, guild_id, &asked).await?;
-    let metric = Metric::asked(&asked);
-    let of_channels = text_asked(&asked, "dimension") == Some("channels");
+    let range = Range::asked(asked);
+    let scope = Scope::asked(db, guild_id, asked).await?;
+    let metric = Metric::asked(asked);
+    let of_channels = text_asked(asked, "dimension") == Some("channels");
     let dimension = if of_channels { "channels" } else { "members" };
-    let limit = text_asked(&asked, "limit")
+    let limit = text_asked(asked, "limit")
         .and_then(leading_whole_number)
         .filter(|limit| *limit != 0)
         .unwrap_or(USUAL_LISTED);
-    let with_bots = text_asked(&asked, "includeBots") == Some("1");
+    let with_bots = text_asked(asked, "includeBots") == Some("1");
 
     let cache_key = format!(
         "guild:{guild_id}:analytics:rankings:{}:{}:{dimension}:{limit}:{}",
@@ -64,7 +72,7 @@ pub async fn read(
         metric.name(),
         if with_bots { "b" } else { "" }
     );
-    kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
+    kept_or_read(engine, &cache_key, KEPT_SECONDS, async {
         let counter = if of_channels {
             Counter::of_channels(metric, &scope)
         } else {

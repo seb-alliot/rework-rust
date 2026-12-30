@@ -15,7 +15,8 @@ use runique::{
     translation::{Lang, current_lang, t, with_lang},
 };
 
-use self::levels::{Level, has_captcha};
+pub use self::levels::Level;
+use self::levels::has_captcha;
 use crate::{
     Doing,
     emergency::raid_log,
@@ -125,25 +126,35 @@ pub async fn set_level(engine: &AEngine, member: &InGuild, level: i32) -> Result
         let why = t("api.raid_shield_level_invalid");
         return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
     };
-    let Some(turn) = Turn::taken(&member.guild_id) else {
-        let why = t("api.raid_shield_under_way");
-        return Err(Failure::refused(StatusCode::CONFLICT, &why));
-    };
-    let server = known_server(&member.guild_id).await?;
-
-    // To the end, even when the page is closed meanwhile: a server isn't left half locked.
-    let user_id = member.session.user_id.clone();
-    let work = bring_to(engine.clone(), turn, server, level, user_id);
-    let work = tokio::spawn(with_lang(current_lang(), work)).await;
-    let changed = work.unwrap_or_else(|error| {
-        tracing::error!(%error, "changement de niveau Shield interrompu");
-        let why = t("api.raid_work_broken");
-        Err(Failure::refused(StatusCode::INTERNAL_SERVER_ERROR, &why))
-    })?;
+    let user_id = &member.session.user_id;
+    let changed = change_level(engine, &member.guild_id, level, user_id).await?;
     let action = format!("Shield {} → {}", changed.previous, changed.level);
     let details = changed.warnings.join(" | ");
     journal::note_by_hand(db, member, "RaidProtection", &action, &details).await;
     Ok(changed)
+}
+
+/// [`set_level`] for who the bot already let do it.
+pub async fn change_level(
+    engine: &AEngine,
+    guild_id: &str,
+    level: Level,
+    user_id: &str,
+) -> Result<Changed, Failure> {
+    let Some(turn) = Turn::taken(guild_id) else {
+        let why = t("api.raid_shield_under_way");
+        return Err(Failure::refused(StatusCode::CONFLICT, &why));
+    };
+    let server = known_server(guild_id).await?;
+
+    // To the end, even when the page is closed meanwhile: a server isn't left half locked.
+    let work = bring_to(engine.clone(), turn, server, level, user_id.to_string());
+    let work = tokio::spawn(with_lang(current_lang(), work)).await;
+    work.unwrap_or_else(|error| {
+        tracing::error!(%error, "changement de niveau Shield interrompu");
+        let why = t("api.raid_work_broken");
+        Err(Failure::refused(StatusCode::INTERNAL_SERVER_ERROR, &why))
+    })
 }
 
 /// The server as it is now, not as it was a few seconds ago.
@@ -239,9 +250,20 @@ pub async fn publish_panel(
         Some(chosen) => chosen.to_string(),
         None => displays::create_panel_channel(db, guild_id).await?,
     };
-    let saved = displays::post_panel(db, guild_id, &channel_id).await?;
-    forget_server_at_once(engine, guild_id).await;
+    let saved = post_panel(engine, guild_id, &channel_id).await?;
     Ok((channel_id, saved))
+}
+
+/// Posts the panel in the channel, for who the bot already let do it. A refusal is in the
+/// language of the server.
+pub async fn post_panel(
+    engine: &AEngine,
+    guild_id: &str,
+    channel_id: &str,
+) -> Result<Model, Failure> {
+    let saved = displays::post_panel(&engine.db, guild_id, channel_id).await?;
+    forget_server_at_once(engine, guild_id).await;
+    Ok(saved)
 }
 
 /// Makes the channel whose name says the level.

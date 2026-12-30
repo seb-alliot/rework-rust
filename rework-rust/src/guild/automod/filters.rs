@@ -45,7 +45,7 @@ pub async fn read(
 /// The filters of the server, its own even inside a network. They are written
 /// all off the first time the page opens, and Discord's AutoMod is always on:
 /// the bot does both when it reads them.
-pub(crate) async fn of_server(db: &ADb, guild_id: &str) -> Result<Model, DbErr> {
+pub async fn of_server(db: &ADb, guild_id: &str) -> Result<Model, DbErr> {
     if let Some(mut saved) = search!(Entity => GuildId eq guild_id).first(db).await? {
         if !saved.discord_auto_mod_enabled {
             Entity::update_many()

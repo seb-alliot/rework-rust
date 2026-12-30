@@ -1,6 +1,7 @@
 //! The bot on Discord, in a process of its own (`rework-rust bot`): restarting the
 //! dashboard doesn't cut it. It only answers what it took over from the TypeScript bot,
 //! which is connected beside it.
+mod asked;
 mod connection;
 mod events;
 mod interactions;

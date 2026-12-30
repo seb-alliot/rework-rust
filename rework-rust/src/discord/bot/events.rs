@@ -1,4 +1,6 @@
 //! From something that happened on Discord to the modules that listen to it.
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use runique::{
     prelude::*,
     tokio::{sync::Semaphore, task::JoinSet},
@@ -9,7 +11,7 @@ use super::{modules::MODULES, under_way};
 use base_bot::presence;
 use discord_shared::{
     module::{Heard, Listener},
-    owner, servers,
+    owner, servers, voice,
 };
 
 /// Handled at the same time, by connection: more would take every connection to the
@@ -18,6 +20,9 @@ const MOST_AT_ONCE: usize = 32;
 /// Waiting or handled, by connection. Past it, events are dropped rather than kept
 /// without end in memory.
 const MOST_KEPT: usize = 2_000;
+
+/// How many events were heard, by all the connections: a server may change of connection.
+static HEARD: AtomicU64 = AtomicU64::new(0);
 
 /// Each listener, with the module it belongs to.
 fn listeners() -> impl Iterator<Item = (&'static str, &'static Listener)> {
@@ -63,6 +68,8 @@ impl Hearing {
 
     /// Hands the event to the modules this bot took over, without waiting for them.
     pub fn hear(&mut self, event: Event) {
+        // Before anything is sorted out: the next events are read from it.
+        let voice_before = voice::note(&event);
         let kind = event.kind();
         let listening: Vec<(&str, &Listener)> = listeners()
             .filter(|(module, listener)| listener.events.contains(&kind) && owner::has(module))
@@ -83,6 +90,8 @@ impl Hearing {
         let heard = Arc::new(Heard {
             engine: self.engine.clone(),
             guild_id,
+            voice_before,
+            turn: HEARD.fetch_add(1, Ordering::Relaxed),
             event,
         });
         for (module, listener) in listening {

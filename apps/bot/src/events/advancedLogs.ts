@@ -26,6 +26,8 @@ import { buildLogEntityRow, logRows } from '../services/moderation/logEntityCard
 import { queueAuditLog } from '../utils/auditLogger.js';
 import { prendreIntentionVocale } from '../services/moderation/voiceIntentRegistry.js';
 import { recordStaffActivity, syncStaffHierarchyMembership } from '../services/staff/staffManagementService.js';
+import { tellRustBot } from '../services/core/askRustBot.js';
+import { isOwnedByRust, onTakenBackFromRust } from '../services/core/rustOwnership.js';
 import { resolveOnlineMembersCount } from '../services/core/presenceDetectionService.js';
 import { syncGuildInvites, syncInvite, markInviteAsDeleted, recordInvitedMemberLeave } from '../services/analytics/inviteService.js';
 import { applyInviteRulesOnJoin } from '../services/moderation/inviteControlService.js';
@@ -1063,6 +1065,16 @@ export function registerAdvancedLogsListener(client: Client): void {
   }
   advancedLogsRegisteredClients.add(client);
 
+  // Rendu par le bot Rust : ce qui était retenu ici date d'avant.
+  onTakenBackFromRust('logs', () => {
+    messageSnapshotStore.clear();
+    attributedDeleteCounts.clear();
+    voiceSessionStore.clear();
+    relevesAuditVocal.clear();
+    memberInviteUsageCache.clear();
+    for (const guild of client.guilds.cache.values()) void refreshGuildInviteCache(guild);
+  });
+
   client.on(Events.MessageCreate, (message) => {
     if (shouldIgnoreMessage(message)) return;
 
@@ -1902,6 +1914,21 @@ export function registerAdvancedLogsListener(client: Client): void {
 
     const idsToResolve = [payload.oldGuildId, payload.newGuildId].filter((id): id is string => Boolean(id));
     const serverNames = idsToResolve.length > 0 ? await getKnownGuildNames(client, idsToResolve) : new Map<string, string>();
+    // Le tag est suivi ici pour les automatisations aussi ; le bot Rust n'en écrit que le journal.
+    if (isOwnedByRust('logs')) {
+      const shown = (tag: string | null, id: string | null) =>
+        tag && id ? { tag, server: serverNames.get(id) ?? id } : null;
+      tellRustBot('logs', 'server_tag_changed', payload.guildId, {
+        userId: payload.userId,
+        userTag: payload.userTag,
+        old: shown(payload.oldTag, payload.oldGuildId),
+        new: shown(payload.newTag, payload.newGuildId),
+        badgeUrl: guildTagBadgeUrl(payload.newGuildId, payload.newBadge)
+          ?? guildTagBadgeUrl(payload.oldGuildId, payload.oldBadge),
+        isOwnGuild: payload.isOwnGuild,
+      });
+      return;
+    }
     const o = { locale: await resolveGuildLocale(guild.id, guild.preferredLocale) };
     const formatTag = (tag: string | null, gId: string | null) => {
       if (!tag) return m.y5_advancedLogs_none_m({}, o);

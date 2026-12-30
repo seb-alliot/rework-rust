@@ -25,7 +25,7 @@ use base_discord::{
         server_settings::{self, ServerSettings},
     },
 };
-use base_redis::shared_with_bot::forget_server_at_once;
+use base_redis::{native_rules, shared_with_bot::forget_server_at_once};
 use base_web::response::Failure;
 use entities_protection::auto_mod_config as auto_mod;
 use entities_servers::guild;
@@ -98,6 +98,7 @@ async fn turn_on(
     forget_server_at_once(engine, guild_id).await;
     if action == AUTO_MOD {
         tell_bot(guild_id, NATIVE_AUTOMOD);
+        native_rules::copy_filters(engine, guild_id);
     }
     Ok(())
 }

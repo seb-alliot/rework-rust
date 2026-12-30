@@ -56,6 +56,7 @@ import {
   type ThreadActionContext,
   type ThreadActionResult,
 } from '../services/features/threadPanelService.js';
+import { isLeftToRust } from '../services/core/rustOwnership.js';
 import { getEffectiveLocale, type BotLocale } from '../utils/i18n.js';
 import { logger } from '../utils/logger.js';
 
@@ -403,6 +404,7 @@ export function registerThreadPanelListener(client: Client): void {
   client.on(Events.InteractionCreate, async (interaction: Interaction) => {
     if (!interaction.isButton() && !interaction.isModalSubmit() && !interaction.isStringSelectMenu() && !interaction.isUserSelectMenu()) return;
     if (!interaction.customId.startsWith(`${THREAD_PANEL_PREFIX}:`) || !interaction.inCachedGuild()) return;
+    if (await isLeftToRust(interaction, 'auto_thread')) return;
     const locale = await getEffectiveLocale(interaction);
     try {
       await route(interaction as PanelInteraction, locale);

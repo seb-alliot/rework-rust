@@ -141,13 +141,14 @@ export function createHealthRouter(client: Client): OpenAPIHono {
     );
   });
 
-  // --- Checks granulaires : /health/discord, /health/db, /health/redis ---
-  // Une URL par composant pour un affichage séparé sur la status page.
-  const componentRoute = (path: string, summary: string) =>
+  // --- Check de la gateway : /health/discord -----------------------------
+  // Une URL à part pour un affichage séparé sur la status page. Le site répond
+  // lui-même pour la base et Redis.
+  router.openapi(
     createRoute({
       method: 'get',
-      path,
-      summary,
+      path: '/health/discord',
+      summary: 'Health check gateway Discord',
       tags: ['System'],
       responses: {
         200: {
@@ -159,34 +160,10 @@ export function createHealthRouter(client: Client): OpenAPIHono {
           content: { 'application/json': { schema: ComponentResponse } },
         },
       },
-    });
-
-  const componentBody = (component: string, result: ComponentResult) => ({
-    ok: result.status === 'up',
-    component,
-    ...result,
-  });
-
-  router.openapi(
-    componentRoute('/health/discord', 'Health check gateway Discord'),
+    }),
     (c) => {
-      const body = componentBody('discord', checkDiscord(client));
-      return c.json(body, body.ok ? 200 : 503);
-    },
-  );
-
-  router.openapi(
-    componentRoute('/health/db', 'Health check base de données'),
-    async (c) => {
-      const body = componentBody('database', await checkDatabase());
-      return c.json(body, body.ok ? 200 : 503);
-    },
-  );
-
-  router.openapi(
-    componentRoute('/health/redis', 'Health check Redis'),
-    async (c) => {
-      const body = componentBody('redis', await checkRedis());
+      const discord = checkDiscord(client);
+      const body = { ok: discord.status === 'up', component: 'discord', ...discord };
       return c.json(body, body.ok ? 200 : 503);
     },
   );

@@ -1,7 +1,7 @@
 //! `POST /ranked/members/{user_id}/adjust`: gives points to a member, or takes some.
 //! The tier, its role and the announcement follow, as when they are earned.
 use runique::prelude::serde_json::Value;
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
+use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait};
 use runique::{prelude::*, translation::t};
 
 use super::{
@@ -17,7 +17,7 @@ use base_writing::{format::is_discord_id, sent_values::number};
 use entities_progression::{
     ranked_config,
     ranked_member::{ActiveModel, Column, Entity},
-    ranked_rp_log as movement,
+    ranked_rp_log as log,
 };
 use guild_core::{access::Own, network::data_server_of};
 
@@ -67,7 +67,16 @@ pub async fn adjust(
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let settings = ranked_settings::settings(db, &data_id).await?;
     let tiers = ladder::in_force(settings.as_ref());
-    let result = move_points(db, &data_id, &user_id, delta, detail, &tiers).await?;
+    let movement = Movement {
+        delta,
+        source: "manual",
+        detail,
+    };
+    let transaction = db.begin().await?;
+    let result = move_points(&transaction, &data_id, &user_id, movement, &tiers).await?;
+    if result.is_some() {
+        transaction.commit().await?;
+    }
     if let (Some(moved), Some(settings)) = (result.clone(), settings) {
         let (engine, guild_id) = (engine.clone(), member.guild_id.clone());
         tokio::spawn(async move {
@@ -77,17 +86,29 @@ pub async fn adjust(
     Ok(Json(AdjustAnswer { result }).into_response())
 }
 
-/// Adds `delta` to the points of a member, never under 0; `None` when that changes
-/// nothing.
-async fn move_points(
-    db: &ADb,
+/// Points to add to those of a member, or to take when under 0.
+#[derive(Clone, Copy)]
+pub(super) struct Movement<'a> {
+    pub delta: i64,
+    /// What moved them, as the log names it.
+    pub source: &'a str,
+    pub detail: Option<&'a str>,
+}
+
+/// Moves the points of a member, never under 0; `None` when that changes nothing. In the
+/// transaction of what moves them.
+pub(super) async fn move_points(
+    transaction: &DatabaseTransaction,
     data_id: &str,
     user_id: &str,
-    delta: i64,
-    detail: Option<&str>,
+    movement: Movement<'_>,
     tiers: &[Tier],
 ) -> Result<Option<Moved>, DbErr> {
-    let transaction = db.begin().await?;
+    let Movement {
+        delta,
+        source,
+        detail,
+    } = movement;
     let line = ActiveModel {
         id: Set(Uuid::now_v7().to_string()),
         guild_id: Set(data_id.to_string()),
@@ -97,13 +118,13 @@ async fn move_points(
     };
     Entity::insert(line)
         .on_conflict_do_nothing_on([Column::GuildId, Column::UserId])
-        .exec_without_returning(&transaction)
+        .exec_without_returning(transaction)
         .await?;
     // Held: two movements at once follow each other.
     let before = search!(Entity => GuildId eq data_id, UserId eq user_id)
         .into_select()
         .lock_exclusive()
-        .one(&transaction)
+        .one(transaction)
         .await?;
     let Some(before) = before else {
         return Ok(None);
@@ -144,18 +165,17 @@ async fn move_points(
         total_rp_earned: Set(before.total_rp_earned.saturating_add(Ord::max(0, granted))),
         ..Default::default()
     };
-    changes.update(&transaction).await?;
-    let written = movement::ActiveModel {
+    changes.update(transaction).await?;
+    let written = log::ActiveModel {
         guild_id: Set(data_id.to_string()),
         user_id: Set(user_id.to_string()),
         delta: Set(granted),
         rp_after: Set(rp_after),
-        source: Set("manual".to_string()),
+        source: Set(source.to_string()),
         detail: Set(detail.map(str::to_string)),
         ..Default::default()
     };
-    written.insert(&transaction).await?;
-    transaction.commit().await?;
+    written.insert(transaction).await?;
     Ok(Some(Moved {
         rp_before,
         rp_after,
@@ -169,7 +189,7 @@ async fn move_points(
 
 /// Gives the role of the tier and tells of it. At each movement, not only when the tier
 /// changes: nobody ever climbs to the first one, nor gets a role made after they climbed.
-async fn follow(
+pub(super) async fn follow(
     db: &ADb,
     guild_id: &str,
     user_id: &str,

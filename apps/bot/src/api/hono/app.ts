@@ -9,13 +9,10 @@ import { configRouter } from './routes/config.js';
 import { eventBusRouter } from './routes/eventBus.js';
 import { createInternalRouter } from './routes/internal.js';
 import { authRouter } from './routes/auth.js';
-import { createPublicProfileRouter } from './routes/public/profile.js';
 import { createPublicInviteRouter } from './routes/public/invite.js';
 import { createPublicStatsRouter } from './routes/public/stats.js';
 import { createPublicWidgetDataRouter } from './routes/public/widgetData.js';
-import { createVerificationRouter } from './routes/verification.js';
 import { createChangelogRouter } from './routes/public/changelog.js';
-import { createPublicFeaturePagesRouter } from './routes/public/featurePages.js';
 import { createOgRouter } from './routes/public/og.js';
 import { createOgWrappedRouter } from './routes/public/ogWrapped.js';
 import { createBillingRouter } from './routes/billing.js';
@@ -84,13 +81,10 @@ export function createHonoApp(client: Client): OpenAPIHono {
   app.route('/', eventBusRouter);
   app.route('/', createInternalRouter(client));
   app.route('/', authRouter);
-  app.route('/', createPublicProfileRouter(client));
   app.route('/', createPublicInviteRouter());
   app.route('/', createPublicStatsRouter(client));
   app.route('/', createPublicWidgetDataRouter(client));
-  app.route('/', createVerificationRouter(client));
   app.route('/', createChangelogRouter());
-  app.route('/', createPublicFeaturePagesRouter());
   // Avant le routeur OG : il prend les chemins /w/... que le proxy envoie sur /api/og/preview.
   app.route('/', createOgWrappedRouter(client));
   app.route('/', createOgRouter(client));

@@ -32,13 +32,21 @@ pub async fn read(
     member: InGuild,
     Query(asked): Query<Asked>,
 ) -> Result<Response, Failure> {
+    enter_paid_analysis(&engine.db, &member).await?;
+    read_for(&engine, &member.guild_id, &asked).await
+}
+
+/// The same, once who asks may read it: a report has no member behind it.
+pub(crate) async fn read_for(
+    engine: &AEngine,
+    guild_id: &str,
+    asked: &Asked,
+) -> Result<Response, Failure> {
     let db = &engine.db;
-    enter_paid_analysis(db, &member).await?;
-    let guild_id = member.guild_id.as_str();
-    let range = Range::asked(&asked);
+    let range = Range::asked(asked);
     let (start, end) = range.keys();
     let cache_key = format!("guild:{guild_id}:analytics:insights:moderation:{start}:{end}");
-    kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
+    kept_or_read(engine, &cache_key, KEPT_SECONDS, async {
         let data_id = data_server_of(db, guild_id, sanction::Entity).await;
         let (sanctions, by_moderator, by_member, reports) = read_rows(db, &data_id, &range).await?;
 

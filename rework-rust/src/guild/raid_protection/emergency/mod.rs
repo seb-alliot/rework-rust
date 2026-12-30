@@ -1,6 +1,7 @@
 //! The switches of an emergency: the raid mode, the locks on arrivals and on private
 //! messages, and the invitations suspended.
 // Bot: raidProtectionService.ts, inviteGuardService.ts.
+pub mod on_server;
 mod raid_alert;
 pub(crate) mod raid_log;
 
@@ -11,27 +12,22 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
-    translation::{current_lang, t, with_lang},
+    translation::t,
 };
 
 use crate::{
     Doing, answer_of, enter,
-    settings::{of_server, shown_settings, tell_changed},
+    settings::{shown_settings, tell_changed},
 };
 use base_bot::told::after_write::{RAID_MODE, tell_bot};
 use base_database::db::now;
 use base_discord::{
-    requests::a_few_at_once,
-    server_content::{invitations, server, server_settings::close_for_incident},
+    DiscordError,
+    server_content::{server, server_settings::close_for_incident},
 };
-use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_protection::raid_protection_config::{ActiveModel, Model};
-use guild_core::{
-    access::{InGuild, Own},
-    language,
-};
-use guild_moderation::bot_texts::said;
+use guild_core::access::{InGuild, Own};
 
 /// Discord closes a server for a day at the most: the bot asks again while it lasts.
 const LONGEST_CLOSED: TimeDelta = TimeDelta::hours(24);
@@ -115,23 +111,9 @@ pub async fn switch_raid_mode(
     member: &InGuild,
     is_on: bool,
 ) -> Result<Model, Failure> {
-    let db = &engine.db;
-    let guild_id = member.guild_id.as_str();
-    check(db, member).await?;
-    let before = of_server(db, guild_id).await?;
-    let mut changes: ActiveModel = before.into();
-    set_raid_mode(&mut changes, is_on);
-    let saved = changes.update(db).await?;
-    raid_log::follow(db, &saved).await;
-    forget_server_at_once(engine, guild_id).await;
-
-    // Discord is asked last: the bot asks again within the hour what it refuses now.
-    if saved.anti_raid_action == LOCK
-        && let Err(error) = close_as_set(&saved).await
-    {
-        tracing::error!(%error, guild_id, "arrivées non fermées ou non rouvertes");
-    }
-    tell_raid_mode(db, &saved, &member.session.user_id).await;
+    check(&engine.db, member).await?;
+    let user_id = &member.session.user_id;
+    let saved = on_server::turn_raid_mode(engine, &member.guild_id, is_on, user_id).await?;
     let action = if is_on {
         "Mode raid activé manuellement"
     } else {
@@ -166,24 +148,8 @@ pub async fn switch_lock(
     is_on: bool,
     until: Option<NaiveDateTime>,
 ) -> Result<Model, Failure> {
-    let db = &engine.db;
-    check(db, member).await?;
-    let before = of_server(db, &member.guild_id).await?;
-    let until = until.filter(|_| is_on);
-    let mut changes: ActiveModel = before.into();
-    match lock {
-        Lock::Arrivals => {
-            changes.join_lock_enabled = Set(is_on);
-            changes.join_lock_until = Set(until);
-        }
-        Lock::PrivateMessages => {
-            changes.dm_lock_enabled = Set(is_on);
-            changes.dm_lock_until = Set(until);
-        }
-    }
-    let saved = changes.update(db).await?;
-    forget_server_at_once(engine, &member.guild_id).await;
-    close_as_set(&saved).await?;
+    check(&engine.db, member).await?;
+    let saved = on_server::turn_lock(engine, &member.guild_id, lock, is_on, until).await?;
 
     let name = match lock {
         Lock::Arrivals => "Join lock",
@@ -194,47 +160,31 @@ pub async fn switch_lock(
     Ok(saved)
 }
 
+/// Whether nobody may join: the lock is on, or a raid mode that locks.
+pub fn are_arrivals_closed(settings: &Model) -> bool {
+    settings.join_lock_enabled || (settings.raid_mode_active && settings.anti_raid_action == LOCK)
+}
+
 /// Has Discord close what the settings close, and open the rest.
-pub(crate) async fn close_as_set(saved: &Model) -> Result<(), base_discord::DiscordError> {
-    let in_raid = saved.raid_mode_active && saved.anti_raid_action == LOCK;
+pub async fn close_as_set(saved: &Model) -> Result<(), DiscordError> {
     let end = now() + LONGEST_CLOSED;
     close_for_incident(
         &saved.guild_id,
-        (saved.join_lock_enabled || in_raid).then_some(end),
+        are_arrivals_closed(saved).then_some(end),
         saved.dm_lock_enabled.then_some(end),
     )
     .await
 }
 
-/// Suspends the invitations: those of the server are removed, but the bot's own, and the
-/// bot removes each new one. Returns how many went.
+/// Suspends the invitations, or lets them be made again. Returns how many went.
 pub async fn switch_invite_emergency(
     engine: &AEngine,
     member: &InGuild,
     is_on: bool,
 ) -> Result<(Model, usize), Failure> {
-    let db = &engine.db;
-    check(db, member).await?;
-    let before = of_server(db, &member.guild_id).await?;
-    let mut changes: ActiveModel = before.into();
-    changes.invite_emergency_enabled = Set(is_on);
-    if is_on {
-        changes.invite_guard_enabled = Set(true);
-    }
-    let saved = changes.update(db).await?;
-    forget_server_at_once(engine, &member.guild_id).await;
-
-    let removed = if is_on {
-        // To the end, even when the page is closed meanwhile.
-        let work = remove_invitations(db.clone(), member.guild_id.clone());
-        let work = tokio::spawn(with_lang(current_lang(), work)).await;
-        work.unwrap_or_else(|error| {
-            tracing::error!(%error, "suppression des invitations interrompue");
-            0
-        })
-    } else {
-        0
-    };
+    check(&engine.db, member).await?;
+    let (saved, removed) =
+        on_server::turn_invite_emergency(engine, &member.guild_id, is_on).await?;
     let action = if is_on {
         format!("Mode urgence invitations activé ({removed} supprimées)")
     } else {
@@ -242,35 +192,4 @@ pub async fn switch_invite_emergency(
     };
     tell_changed(engine, member, &action).await;
     Ok((saved, removed))
-}
-
-async fn remove_invitations(db: ADb, guild_id: String) -> usize {
-    const AT_ONCE: usize = 4;
-
-    let (all, bot_id) = match tokio::try_join!(invitations::of_server(&guild_id), server::bot_id())
-    {
-        Ok(read) => read,
-        Err(error) => {
-            tracing::warn!(%error, guild_id, "invitations non lues, aucune supprimée");
-            return 0;
-        }
-    };
-    let lang = language::spoken_on(&db, &guild_id).await;
-    let reason = said(lang, "x7_inviteguard_emergency_enabled_reason", &[]);
-    let work = all.into_iter().filter(|invitation| {
-        let inviter = invitation.inviter.as_ref();
-        inviter.is_none_or(|inviter| inviter.id != bot_id)
-    });
-    let work = work.map(|invitation| {
-        let reason = reason.clone();
-        async move {
-            let code = invitation.code;
-            let removed = invitations::remove(&code, &reason).await;
-            removed
-                .inspect_err(|error| tracing::warn!(%error, code, "invitation non supprimée"))
-                .is_ok()
-        }
-    });
-    let done = a_few_at_once(AT_ONCE, work.collect()).await;
-    done.into_iter().filter(|is_gone| *is_gone).count()
 }

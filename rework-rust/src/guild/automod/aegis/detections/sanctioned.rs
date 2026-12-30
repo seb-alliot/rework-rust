@@ -1,5 +1,5 @@
-//! What a toxic message, or a toxic nickname, costs its author once the staff confirmed
-//! it, as the settings of AegisAI say.
+//! What a toxic message, or a toxic nickname, costs its author, as the settings of AegisAI
+//! say: once the staff confirmed it, or at once when the bot acts alone.
 // Bot: aegisActions.ts, `sanctionAuthor`, `moderateNickname`.
 use runique::chrono::TimeDelta;
 use runique::{prelude::*, translation::Lang};
@@ -19,12 +19,12 @@ use guild_moderation::{
 const LONGEST_NICKNAME: usize = 32;
 
 /// What was done, as a detection keeps it.
-pub(super) struct Done {
+pub struct Done {
     pub action: String,
     pub sanction_id: Option<String>,
 }
 
-pub(super) struct Judged<'a> {
+pub struct Judged<'a> {
     pub db: &'a ADb,
     pub guild_id: &'a str,
     pub author_id: &'a str,
@@ -33,7 +33,7 @@ pub(super) struct Judged<'a> {
 }
 
 /// What the settings give to the author, beside the message removed.
-pub(super) fn deed_of(config: &aegis_config::Model) -> Option<Deed> {
+pub fn deed_of(config: &aegis_config::Model) -> Option<Deed> {
     match config.auto_action.as_str() {
         "DELETE_AND_WARN" => Some(Deed::Warn {
             weight: Some(config.warn_weight),

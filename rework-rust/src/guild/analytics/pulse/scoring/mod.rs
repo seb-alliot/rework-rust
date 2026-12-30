@@ -18,7 +18,7 @@ pub(super) use factors::Factor;
 pub(super) use measured_day::{Day, Habit, Measures, Week};
 pub(super) use parts::{FEWEST_QUESTIONS, TOXICITY};
 
-pub(super) const MODEL_VERSION: i32 = 2;
+pub const MODEL_VERSION: i32 = 2;
 
 /// From 0 to 100.
 #[derive(Clone, Copy, Default, Serialize)]

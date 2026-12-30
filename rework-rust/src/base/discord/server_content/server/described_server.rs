@@ -1,4 +1,6 @@
 //! A server, its channels and its roles, as Discord describes them.
+use std::collections::BTreeSet;
+
 use runique::{
     prelude::{Deserialize, Deserializer},
     serde::de::IgnoredAny,
@@ -165,6 +167,16 @@ impl Channel {
             .map(|rule| rule.id.as_str())
     }
 
+    /// The roles and the members its rules name for `needed`, and whether they let them in:
+    /// two channels with the same ones, closed to everybody, have the same readers.
+    pub fn named_for(&self, needed: u128) -> BTreeSet<(&str, bool)> {
+        let rules = self.permission_overwrites.iter();
+        rules
+            .filter(|rule| (rule.allow | rule.deny) & needed != 0)
+            .map(|rule| (rule.id.as_str(), rule.allow & needed != 0))
+            .collect()
+    }
+
     /// What the channel allows and denies to a role or a member.
     pub fn rule_of(&self, id: &str) -> (u128, u128) {
         self.permission_overwrites
@@ -196,6 +208,15 @@ pub struct Protection {
     /// Where Discord itself writes: arrivals and boosts.
     #[serde(default)]
     pub system_channel_id: Option<String>,
+}
+
+/// Until when a server is closed, in ISO 8601.
+#[derive(Deserialize)]
+pub struct Closed {
+    #[serde(default)]
+    pub invites_disabled_until: Option<String>,
+    #[serde(default)]
+    pub dms_disabled_until: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -232,6 +253,9 @@ pub struct Server {
     /// How Discord itself protects the server.
     #[serde(flatten)]
     pub protection: Protection,
+    /// What `server_settings::close_for_incident` closed, when anything ever was.
+    #[serde(default, rename = "incidents_data")]
+    pub closed: Option<Closed>,
     pub roles: Vec<Role>,
     /// With the threads still open.
     #[serde(skip)]
@@ -331,7 +355,7 @@ impl Server {
         let Some(category) = channel.parent_id().and_then(|id| self.channel(id)) else {
             return false;
         };
-        let said = |channel: &Channel| -> std::collections::BTreeSet<(String, u128, u128)> {
+        let said = |channel: &Channel| -> BTreeSet<(String, u128, u128)> {
             let rules = channel.permission_overwrites.iter();
             rules
                 .map(|rule| (rule.id.clone(), rule.allow, rule.deny))

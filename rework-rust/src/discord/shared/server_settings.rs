@@ -14,6 +14,9 @@ pub struct ServerSettings {
     pub instance_id: Option<String>,
     /// Whether what its members do may be counted.
     pub analytics_enabled: bool,
+    /// Whether the words of their messages may be too.
+    #[serde(default)]
+    pub word_stats_enabled: bool,
     /// Who and where the modules of progression give nothing and answer nothing.
     #[serde(default)]
     pub progression_blacklist_user_ids: Option<Vec<String>>,

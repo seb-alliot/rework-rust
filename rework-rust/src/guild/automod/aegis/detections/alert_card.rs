@@ -50,17 +50,21 @@ async fn write(
     let Some(card) = messages::read(channel_id, message_id).await? else {
         return Ok(());
     };
-    let (rows, mut parts): (Vec<Value>, Vec<Value>) = card
-        .components
-        .into_iter()
-        .partition(|part| part["type"].as_u64() == Some(BUTTON_ROW));
+    let (mut rows, mut parts): (Vec<Value>, Vec<Value>) =
+        card.components.into_iter().partition(is_row);
     let mut embeds = card.embeds;
     let holder = parts
         .iter_mut()
         .find(|part| part["type"].as_u64() == Some(CONTAINER))
         .and_then(|part| part["components"].as_array_mut());
     if let Some(texts) = holder {
-        texts.push(json!({ "type": TEXT, "content": format!("**{name}**\n{decision}") }));
+        // The buttons are in the frame, under the quiet line the decision goes above.
+        rows.extend(texts.extract_if(.., |part| is_row(part)));
+        let decided = json!({ "type": TEXT, "content": format!("**{name}**\n{decision}") });
+        texts.insert(texts.len().saturating_sub(1), decided);
+        if buttons == Buttons::WithoutSlowMode {
+            texts.extend(rows.drain(..).filter_map(without_slow_mode));
+        }
     } else if let Some(embed) = embeds.first_mut() {
         // A card from before the bot wrote containers.
         let field = json!({ "name": name, "value": decision, "inline": false });
@@ -77,6 +81,10 @@ async fn write(
         message["embeds"] = json!(embeds);
     }
     messages::edit_written(channel_id, message_id, message).await
+}
+
+fn is_row(part: &Value) -> bool {
+    part["type"].as_u64() == Some(BUTTON_ROW)
 }
 
 /// The row without the button that lifts the slow mode, `None` once empty.

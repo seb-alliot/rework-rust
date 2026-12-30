@@ -12,7 +12,10 @@ use runique::{
 use super::security_verification::{DOUBLE_ACCOUNTS, SECURITY_VERIFICATION};
 use base_bot::told::after_write::{WORD_STATISTICS, tell_bot};
 use base_database::db::{read_column, set_if_present};
-use base_redis::shared_with_bot::forget_server_at_once;
+use base_redis::{
+    asked_of_bot::{Unanswered, ask},
+    shared_with_bot::forget_server_at_once,
+};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
 use entities_servers::guild;
@@ -25,6 +28,8 @@ use guild_core::{
 const LONGEST_TITLE: usize = 256;
 const LONGEST_DESCRIPTION: usize = 2048;
 const LONGEST_REASON: usize = 512;
+/// The bot only takes note of it, and works afterwards.
+const LONGEST_ANSWER: Duration = Duration::from_secs(10);
 /// What a warn given by a filter weighs at most.
 const HEAVIEST_WARN: i64 = 3;
 
@@ -132,7 +137,7 @@ pub async fn change(
     guild_core::save(db, &member.guild_id, changes).await?;
     forget_server_at_once(engine, &member.guild_id).await;
     if starts_word_statistics {
-        tell_bot(&member.guild_id, WORD_STATISTICS);
+        index_kept_words(engine, &member.guild_id);
     }
     let entry = journal::Entry {
         module: "Vérification de sécurité",
@@ -143,6 +148,26 @@ pub async fn change(
     };
     journal::note(db, member, entry).await;
     Ok(())
+}
+
+/// The messages already kept join the statistics of words. Nobody waits for it.
+fn index_kept_words(engine: &AEngine, guild_id: &str) {
+    let (engine, guild_id) = (engine.clone(), guild_id.to_string());
+    tokio::spawn(async move {
+        let asked = ask(
+            &engine,
+            "analytics",
+            "word_stats_turned_on",
+            &guild_id,
+            Value::Null,
+            LONGEST_ANSWER,
+        );
+        match asked.await {
+            Ok(_) => {}
+            Err(Unanswered::NotTakenOver) => tell_bot(&guild_id, WORD_STATISTICS),
+            Err(error) => tracing::warn!(?error, guild_id, "indexation des mots non lancée"),
+        }
+    });
 }
 
 /// A number of days or of warns: 0 and `null` are none. `None` when it isn't one.

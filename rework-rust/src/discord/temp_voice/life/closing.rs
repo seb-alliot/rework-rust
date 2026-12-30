@@ -6,7 +6,10 @@ use discord_shared::{failures::Failed, language::said, voice};
 use guild_temp_voice::{open, settings::ModuleSettings};
 
 use super::of_discord;
-use crate::{around::Around, journal, turns};
+use crate::{
+    actions::write_questions, around::Around, journal, ownership, panel::posting, sub_panels::kept,
+    turns,
+};
 
 /// What the journal says of a channel that is no longer there.
 pub struct Gone<'a> {
@@ -31,7 +34,8 @@ pub async fn close_if_empty(
     guild_id: &str,
     channel_id: &str,
 ) -> Result<bool, Failed> {
-    let is_empty = || voice::present_in(guild_id, channel_id).is_empty();
+    let is_empty =
+        || voice::is_known(guild_id) && voice::present_in(guild_id, channel_id).is_empty();
     if !is_empty() {
         return Ok(false);
     }
@@ -65,18 +69,13 @@ pub async fn close(around: &Around, channel_id: &str, why: String) -> bool {
         return false;
     }
     let open = open::read(channel_id);
-    forget(&around.engine, channel_id).await;
-    let listed = around.server().channel(channel_id);
     let opened_by = open.as_ref().and_then(|open| open.generator_id.as_deref());
-    let mut generators = around.generators.iter();
-    // One that was made a moment ago may not be listed yet.
-    let usual = generators.find(|one| Some(one.channel_id.as_str()) == opened_by);
+    let category_id = around.category_of(channel_id, opened_by);
+    ownership::channel_is_gone(&around.engine, &around.guild_id, channel_id, category_id);
+    forget(&around.engine, channel_id).await;
     let gone = Gone {
         channel_id,
-        category_id: match listed {
-            Some(channel) => channel.parent_id(),
-            None => usual.and_then(|generator| generator.category_id.as_deref()),
-        },
+        category_id,
         owner_id: open.as_ref().map(|open| open.owner_id.as_str()),
     };
     note(around, gone, why).await;
@@ -97,7 +96,17 @@ pub async fn is_removed(channel_id: &str, why: &str) -> bool {
 /// All that is remembered of it, in memory and in the database.
 pub async fn forget(engine: &AEngine, channel_id: &str) {
     open::forget(channel_id);
+    forget_panels(channel_id);
     if let Err(error) = open::remove(&engine.db, channel_id).await {
         tracing::error!(%error, channel_id, "ligne du salon vocal temporaire non supprimée");
     }
+}
+
+/// What is remembered of its panels, of the questions sent to its owner, and of who comes
+/// after them.
+pub fn forget_panels(channel_id: &str) {
+    posting::forget(channel_id);
+    kept::forget_channel(channel_id);
+    write_questions::forget_channel(channel_id);
+    ownership::forget(channel_id);
 }

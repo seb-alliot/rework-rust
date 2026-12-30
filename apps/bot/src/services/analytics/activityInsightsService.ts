@@ -26,7 +26,6 @@ import {
   type DateRange,
 } from './contentAnalyticsService.js';
 import { getChannelIdentities } from './channelRegistryService.js';
-import { BucketZoner, ZONE_MARGIN_DAYS, shiftKey } from './zonedBuckets.js';
 
 export type ActivityMetric = 'messages' | 'voice';
 
@@ -36,12 +35,6 @@ export type ActivityMetric = 'messages' | 'voice';
 function channelParent(guild: Guild | null, id: string): string {
   const channel = guild?.channels.cache.get(id);
   return channel?.isThread() && channel.parentId ? channel.parentId : id;
-}
-
-/** Catégorie d'un salon (ou du salon parent d'un fil) ; null = sans catégorie. */
-function channelCategory(guild: Guild | null, id: string): string | null {
-  const base = guild?.channels.cache.get(channelParent(guild, id));
-  return base && 'parentId' in base ? (base.parentId ?? null) : null;
 }
 
 /** Ramène une série longue à `max` points en sommant des paquets de jours. */
@@ -223,54 +216,6 @@ export async function getActivityInsights(client: Client, guildId: string, range
   const anomalies = await anomalyDrivers(guild, guildId, scope, raw);
 
   return { ...base, series, anomalies };
-}
-
-// ── Pas horaire ────────────────────────────────────────────────────────────
-
-/** Au-delà, une courbe heure par heure devient illisible. */
-export const HOURLY_MAX_DAYS = 14;
-
-interface HourPoint { key: string; messages: number; voiceMinutes: number; activeMembers: number }
-
-/**
- * Série heure par heure, dans le fuseau du lecteur. Les créneaux horaires ne
- * sont tenus que pour le serveur entier : sous un filtre de salon ou de rôle,
- * la réponse est marquée indisponible et la page reste au pas du jour.
- */
-export async function getActivityHourly(guildId: string, range: DateRange, scope: AnalyticsScope, timezone: string) {
-  if (range.days > HOURLY_MAX_DAYS || scope.channelIds || hasUserScope(scope)) {
-    return { available: false as const, timezone, points: [] as HourPoint[], prev: [] as HourPoint[] };
-  }
-  const zoner = new BucketZoner(timezone);
-  const rows = await prismaRead.guildHourlyStat.findMany({
-    where: {
-      guildId,
-      dateKey: { gte: shiftKey(range.prevStart, -ZONE_MARGIN_DAYS), lte: shiftKey(range.end, ZONE_MARGIN_DAYS) },
-    },
-    select: { dateKey: true, hour: true, messagesCount: true, voiceMinutes: true, activeMembers: true },
-  });
-
-  const byKey = new Map<string, HourPoint>();
-  for (const r of rows) {
-    const local = zoner.fromKeyHour(r.dateKey, r.hour);
-    const key = `${local.dateKey} ${String(local.hour).padStart(2, '0')}`;
-    const point = byKey.get(key) ?? { key, messages: 0, voiceMinutes: 0, activeMembers: 0 };
-    point.messages += r.messagesCount;
-    point.voiceMinutes += r.voiceMinutes;
-    point.activeMembers = Math.max(point.activeMembers, r.activeMembers);
-    byKey.set(key, point);
-  }
-
-  const now = zoner.fromDate(new Date());
-  const nowKey = `${now.dateKey} ${String(now.hour).padStart(2, '0')}`;
-  const hoursOf = (start: string, end: string) =>
-    dayKeys(start, end).flatMap((d) => Array.from({ length: 24 }, (_, h) => `${d} ${String(h).padStart(2, '0')}`));
-  const pick = (key: string): HourPoint => byKey.get(key) ?? { key, messages: 0, voiceMinutes: 0, activeMembers: 0 };
-
-  // Les heures à venir de la journée en cours ne sont pas des zéros.
-  const currentKeys = hoursOf(range.start, range.end).filter((k) => k <= nowKey);
-  const prevKeys = hoursOf(range.prevStart, range.prevEnd).slice(0, currentKeys.length);
-  return { available: true as const, timezone, points: currentKeys.map(pick), prev: prevKeys.map(pick) };
 }
 
 // ── Classements ────────────────────────────────────────────────────────────
@@ -494,69 +439,6 @@ export async function getActivityRankings(
     ? await memberRankings(client, guildId, range, src, capped, includeBots)
     : await channelRankings(client, guildId, range, src, capped);
   return { available: true as const, metric, dimension, ...result };
-}
-
-// ── Ventilation par salon ou catégorie ─────────────────────────────────────
-
-export const BREAKDOWN_GROUPS = 5;
-
-/**
- * Mesure jour par jour découpée entre les cinq salons (ou catégories) qui
- * pèsent le plus, le reste regroupé dans « Autres ». Sert l'aire empilée.
- */
-export async function getActivityBreakdown(
-  client: Client,
-  guildId: string,
-  range: DateRange,
-  scope: AnalyticsScope,
-  metric: ActivityMetric,
-  dimension: 'channel' | 'category',
-) {
-  const guild = client.guilds.cache.get(guildId) ?? null;
-  const days = dayKeys(range.start, range.end);
-  const src = channelSource(metric, scope);
-  if (!src) return { available: false as const, dates: days, groups: [], other: [] as number[] };
-
-  const rows = await prismaRead.$queryRaw<Array<{ dateKey: string; channelId: string; v: number }>>`
-    SELECT "dateKey", "channelId", SUM(${src.column})::int AS v FROM ${src.table}
-    WHERE "guildId" = ${guildId} AND "dateKey" >= ${range.start} AND "dateKey" <= ${range.end}${src.scope}
-    GROUP BY "dateKey", "channelId"
-  `;
-
-  const NONE = '__none__';
-  const groupOf = (channelId: string) =>
-    dimension === 'channel' ? channelParent(guild, channelId) : (channelCategory(guild, channelId) ?? NONE);
-  const dayIndex = new Map(days.map((d, i) => [d, i]));
-  const byGroup = new Map<string, number[]>();
-  const totals = new Map<string, number>();
-  for (const r of rows) {
-    const id = groupOf(r.channelId);
-    const arr = byGroup.get(id) ?? new Array<number>(days.length).fill(0);
-    const i = dayIndex.get(r.dateKey);
-    if (i !== undefined) arr[i] = (arr[i] ?? 0) + r.v;
-    byGroup.set(id, arr);
-    totals.set(id, (totals.get(id) ?? 0) + r.v);
-  }
-
-  const ordered = [...totals.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-  const kept = ordered.slice(0, BREAKDOWN_GROUPS);
-  const other = new Array<number>(days.length).fill(0);
-  for (const [id] of ordered.slice(BREAKDOWN_GROUPS)) {
-    byGroup.get(id)!.forEach((v, i) => { other[i] = (other[i] ?? 0) + v; });
-  }
-
-  const known = await getChannelIdentities(guildId, kept.map(([id]) => id).filter((id) => id !== NONE));
-  return {
-    available: true as const,
-    dates: days,
-    groups: kept.map(([id, total]) => ({
-      id: id === NONE ? null : id,
-      name: id === NONE ? null : (guild?.channels.cache.get(id)?.name ?? known.get(id)?.name ?? null),
-      total,
-      values: byGroup.get(id)!,
-    })),
-    other,
-  };
 }
 
 // ── Annotations ────────────────────────────────────────────────────────────

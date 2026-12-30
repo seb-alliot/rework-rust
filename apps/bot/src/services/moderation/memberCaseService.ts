@@ -841,29 +841,6 @@ export async function touchMemberProfileFromMember(member: GuildMember): Promise
   });
 }
 
-export async function touchMemberProfileFromUser(guildId: string, user: User, extra?: Partial<MemberProfileSnapshot>): Promise<void> {
-  await upsertMemberProfile({
-    guildId,
-    userId: user.id,
-    userTag: user.tag,
-    username: user.username,
-    globalName: user.globalName,
-    displayName: extra?.displayName ?? user.globalName ?? user.username,
-    avatarUrl: resolveUserAvatarUrl(user, 256),
-    bannerUrl: null,
-    accentColor: user.accentColor,
-    locale: extra?.locale ?? null,
-    isBot: user.bot,
-    accountCreatedAt: user.createdAt,
-    guildJoinedAt: extra?.guildJoinedAt ?? null,
-    guildLeftAt: extra?.guildLeftAt ?? null,
-    lastSeenAt: extra?.lastSeenAt ?? new Date(),
-    lastMessageAt: extra?.lastMessageAt ?? null,
-    lastMessageChannelId: extra?.lastMessageChannelId ?? null,
-    rolesSnapshot: extra?.rolesSnapshot ?? [],
-  });
-}
-
 /**
  * Publie l'avant et l'après des cumuls qu'une écriture de la fiche vient de
  * faire avancer : les déclencheurs « N messages » et « N heures de vocal »

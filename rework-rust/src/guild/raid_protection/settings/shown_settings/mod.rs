@@ -19,7 +19,7 @@ pub struct ReportStats {
 }
 
 /// How many reports wait, were handled or were dismissed.
-pub(super) async fn report_stats(db: &ADb, data_id: &str) -> Result<ReportStats, DbErr> {
+pub async fn report_stats(db: &ADb, data_id: &str) -> Result<ReportStats, DbErr> {
     let counts: Vec<(String, i64)> = report::Entity::find()
         .select_only()
         .column(report::Column::Status)

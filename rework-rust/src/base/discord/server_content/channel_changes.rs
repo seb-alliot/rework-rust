@@ -82,6 +82,18 @@ pub async fn edit(
     Ok(())
 }
 
+/// Sets the line shown under the name of a voice channel; an empty one takes it off.
+pub async fn set_voice_status(channel_id: &str, status: &str) -> Result<(), Refusal> {
+    #[derive(Serialize)]
+    struct Shown<'a> {
+        status: &'a str,
+    }
+
+    let path = format!("{}/voice-status", path_of(channel_id)?);
+    change_or_why(Method::PUT, &path, &Shown { status }, "").await?;
+    Ok(())
+}
+
 /// Removes a channel or a thread.
 pub async fn remove(channel_id: &str, reason: &str) -> Result<(), DiscordError> {
     remove_at(&path_of(channel_id)?, reason).await

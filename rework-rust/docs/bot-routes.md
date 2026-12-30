@@ -5,8 +5,8 @@ Written by a script that reads `apps/bot/src/api`; the MCP tools and the branche
 found by following the functions it calls, four calls deep: a first idea to check when
 a route is ported.
 
-- **reads Discord** (36): also names, roles or channels the bot holds in memory.
-- **acts on Discord** (32): sends, changes or deletes something there.
+- **reads Discord** (30): also names, roles or channels the bot holds in memory.
+- **acts on Discord** (30): sends, changes or deletes something there.
 - **bot memory** (8): asks Discord nothing, but reads or must empty what only the bot's
   process holds: the queue of AegisAI, the images Kotbo Vision compares, the role passes under way,
   the MCP connections, the automatic refusal of applications.
@@ -17,8 +17,15 @@ a route is ported.
   YouTube, Twitch and GitHub, with the bot's keys, for what `social-follows` adds;
   `backups/import` waits for a decision; `/api/admin` is the catch-all of `routes/admin.ts`, whose
   branches aren't listed.
-- **in Rust** (5): answered by Rust, and still in the bot, because Rust hands it some cases (an AVIF image sent to a website) or a page of Rust asks the bot for it.
-- **in Rust only** (1000): the bot no longer has the route: it was removed on 2026-12-28 or 2026-12-29, with the services nothing else read.
+- **in Rust** (4): answered by Rust, and still in the bot, because Rust hands it some cases (an AVIF image sent to a website) or a page of Rust asks the bot for it.
+- **in Rust only** (1017): the bot no longer has the route: it was removed between 2026-12-28 and 2026-12-30, with the services nothing else read.
+
+Also removed from the bot on 2026-12-30, answered in Rust only, and missing from the tables because
+the script didn't see how they were declared: `/api/branding`, `/health/db`, `/health/redis`,
+`GET /api/public/feature-pages`, `GET` and `PATCH /api/public/profile/:userId`,
+`POST /api/verify/:guildId/deploy`; in a server's dashboard, `economy/titles/:titleId/owners`,
+`invitations/:code` and what is under it, `raid-protection/shield` and what is under it,
+`GET language`, and of the billing its status, `alert`, `portal` and `staff-access`.
 
 Answered in Rust only, the bot has no such route, and not counted above:
 `GET /api/dashboard/guilds/{guild_id}/members/live-counts`, how many members are online, idle,
@@ -411,9 +418,9 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | ALL | `…/analytics/:kind{alerts/reports}` | in Rust only |
 | ALL | `…/analytics/:kind{alerts/reports}/:id` | in Rust only |
 | ALL | `…/analytics/:kind{alerts/reports}/:id/:tail` | in Rust only |
-| GET | `…/analytics/activity/:view{hourly/rankings/breakdown}` | in Rust (filtered by role, tag or tenure: the bot) |
-| GET | `…/analytics/audience/:view{engagement/cohorts/funnel/lifecycle}` | reads Discord (`engagement` and `cohorts` in Rust) |
-| GET | `…/analytics/conversation/:view{responses/concentration/channel-health/network}` | reads Discord (`network`; the others in Rust) |
+| GET | `…/analytics/activity/:view{hourly/rankings/breakdown}` | in Rust only |
+| GET | `…/analytics/audience/:view{engagement/cohorts/funnel/lifecycle}` | in Rust only |
+| GET | `…/analytics/conversation/:view{responses/concentration/channel-health/network}` | in Rust only |
 | GET | `…/analytics/conversation/mentions` | in Rust only |
 | GET | `…/analytics/commands/stats` | in Rust only |
 | GET | `…/analytics/reaction-roles/stats` | in Rust only |
@@ -424,7 +431,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/analytics/servers/:targetGuildId` | in Rust only |
 | GET | `…/analytics/members/overview` | in Rust only |
 | GET | `…/analytics/insights/:view{growth/moderation/staff/words}` | in Rust only |
-| GET | `…/analytics/:section{content/activity/channel-tree/filters}` | reads Discord (`channel-tree` and `filters` in Rust) |
+| GET | `…/analytics/:section{content/activity/channel-tree/filters}` | in Rust only |
 | GET | `…/analytics/:section{categories}/:categoryId` | in Rust only |
 | GET | `…/analytics/advanced` | in Rust only |
 | GET | `…/analytics/channels/:channelId` | in Rust only |
@@ -1424,7 +1431,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 | | Route | Needs |
 |---|---|---|
-| GET | `…/modules/stats` | reads Discord |
+| GET | `…/modules/stats` | in Rust only |
 | PUT | `…/modules/:moduleId` | in Rust only |
 
 ## `routes/dashboard/modules/news.ts`
@@ -1569,7 +1576,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/tickets/stats` | in Rust only |
 | GET | `…/tickets/agents` | in Rust only |
 | PATCH | `…/tickets/:ticketId/properties` | in Rust only |
-| POST | `…/tickets/:ticketId/:decision{approve/reject}` | acts on Discord |
+| POST | `…/tickets/:ticketId/:decision{approve/reject}` | in Rust only |
 | POST | `…/tickets/:ticketId/assign` | in Rust only |
 
 ## `routes/dashboard/modules/tickets.ts`
@@ -1595,7 +1602,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/tickets/blacklist` | in Rust only |
 | POST | `…/tickets/blacklist` | in Rust only |
 | DELETE | `…/tickets/blacklist/:userId` | in Rust only |
-| POST | `…/tickets/import/:step{scan/apply}` | reads Discord |
+| POST | `…/tickets/import/:step{scan/apply}` | in Rust only |
 | GET | `…/tickets` | in Rust only |
 | GET | `…/tickets/:ticketId` | in Rust only |
 | POST | `…/tickets/:ticketId/message` | in Rust only |
@@ -1604,7 +1611,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | POST | `…/tickets/:ticketId/reopen` | in Rust only |
 | POST | `…/tickets/:ticketId/rename` | in Rust only |
 | POST | `…/tickets/:ticketId/restore` | in Rust only |
-| POST | `…/tickets/:ticketId/:archiveAction{archive/unarchive}` | acts on Discord (`unarchive` in Rust) |
+| POST | `…/tickets/:ticketId/:archiveAction{archive/unarchive}` | in Rust only |
 | POST | `…/tickets/:ticketId/:lockAction{lock/unlock}` | in Rust only |
 | POST | `…/tickets/:ticketId/delete` | in Rust only |
 
@@ -1697,7 +1704,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | DELETE | `…/raid-protection/file-rules/:ruleId` | in Rust only |
 | PATCH | `…/raid-protection` | in Rust only |
 | POST | `…/raid-protection/raidmode` | in Rust only |
-| POST | `…/raid-protection/:sub{joinlock/dmlock}` | reads Discord |
+| POST | `…/raid-protection/:sub{joinlock/dmlock}` | in Rust only |
 | POST | `…/raid-protection/invite-emergency` | in Rust only |
 | GET | `…/raid-protection/reports` | in Rust only |
 | POST | `…/raid-protection/reports/:id/decision` | in Rust only |

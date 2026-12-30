@@ -1,5 +1,5 @@
-//! `POST /analytics/reports/{id}/test`: a report written and sent at once, as
-//! the bot sends it when its day comes.
+//! A report written and sent: when its day comes, by `discord_analytics`, or at once by
+//! `POST /analytics/reports/{id}/test`.
 use runique::chrono::{Datelike, TimeZone, Utc};
 use runique::{
     prelude::{serde_json::json, *},
@@ -25,10 +25,7 @@ use base_settings::SETTINGS;
 use base_web::response::Failure;
 use base_writing::format::{grouped_number, iso_date};
 use entities_measures::analytics_report_schedule::Model;
-use guild_core::{
-    access::{InGuild, Own},
-    language::spoken_on,
-};
+use guild_core::{access::Own, language::spoken_on};
 use guild_members::member_file::member_profile::reading_zone;
 
 const COLOR: u32 = 0x63_66_F1;
@@ -220,13 +217,12 @@ fn covered(is_monthly: bool, today: NaiveDate) -> Range {
 /// The report of `schedule`, up to today.
 async fn written(
     engine: &AEngine,
-    member: &InGuild,
     server: &Server,
     schedule: &Model,
     words: &Words,
 ) -> Result<Embed, Failure> {
     let db = &engine.db;
-    let guild_id = member.guild_id.as_str();
+    let guild_id = server.id();
     let zone = reading_zone(db, guild_id, "").await?;
     let today = zone.from_utc_datetime(&Utc::now().naive_utc()).date_naive();
     let is_monthly = schedule.frequency == MONTHLY;
@@ -236,13 +232,19 @@ async fn written(
     let wants = |name: &str| sections.iter().any(|section| section == name);
     let read = Reader {
         engine,
-        member,
+        guild_id,
         range: &range,
     };
 
     let mut fields: Vec<Field> = Vec::new();
     if wants("kotbo_work") {
-        fields.extend(words.work(&work_of_bot(db, guild_id, &range).await?));
+        // The rest of the report is worth sending without it.
+        match work_of_bot(db, guild_id, &range).await {
+            Ok(work) => fields.extend(words.work(&work)),
+            Err(error) => {
+                tracing::warn!(?error, guild_id, "travail de Kotbo absent du rapport");
+            }
+        }
     }
     let activity = if wants("overview") || wants("anomalies") {
         Some(read.activity().await?)
@@ -336,6 +338,18 @@ async fn sent(server: &Server, schedule: &Model, report: &Embed, words: &Words) 
     is_sent
 }
 
+/// Writes the report of `schedule` and sends it; whether anyone got it.
+pub async fn deliver(engine: &AEngine, schedule: &Model) -> Result<bool, Failure> {
+    let guild_id = schedule.guild_id.as_str();
+    let server = server::server(guild_id).await?;
+    let Some(server) = (*server).as_ref() else {
+        return Ok(false);
+    };
+    let words = Words(spoken_on(&engine.db, guild_id).await);
+    let report = written(engine, server, schedule, &words).await?;
+    Ok(sent(server, schedule, &report, &words).await)
+}
+
 /// `POST /analytics/reports/{id}/test`
 pub async fn send(
     Extension(engine): Extension<AEngine>,
@@ -351,16 +365,9 @@ pub async fn send(
         .one(db)
         .await?
         .ok_or_else(not_found)?;
-    let not_sent = || {
+    if !deliver(&engine, &schedule).await? {
         let why = t("api.analytics_report_not_sent");
-        Failure::refused(StatusCode::UNPROCESSABLE_ENTITY, &why)
-    };
-    let server = server::server(guild_id).await?;
-    let server = (*server).as_ref().ok_or_else(not_sent)?;
-    let words = Words(spoken_on(db, guild_id).await);
-    let report = written(&engine, &member, server, &schedule, &words).await?;
-    if !sent(server, &schedule, &report, &words).await {
-        return Err(not_sent());
+        return Err(Failure::refused(StatusCode::UNPROCESSABLE_ENTITY, &why));
     }
     Ok(Json(json!({ "ok": true })).into_response())
 }

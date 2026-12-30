@@ -62,7 +62,7 @@ pub(super) fn family_of(kind: &str) -> Option<Family> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct Signal {
+pub struct Signal {
     #[serde(rename = "type")]
     pub kind: &'static str,
     pub label: String,
@@ -77,7 +77,7 @@ pub(super) struct Signal {
 
 /// The signals raised about a member, and the accounts they name, each once.
 #[derive(Default)]
-pub(super) struct Raised {
+pub struct Raised {
     pub signals: Vec<Signal>,
     pub alts: Vec<String>,
 }

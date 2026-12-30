@@ -19,6 +19,7 @@
 import type { Guild } from 'discord.js';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
+import { isOwnedByRust } from '../core/rustOwnership.js';
 import { getClient } from '../../utils/client.js';
 import { flushConversationStats, queueInteraction, queueTurnEvents, ResponseTracker } from './conversationStatsService.js';
 import { publicErrorMessage } from '../../utils/publicError.js';
@@ -67,6 +68,8 @@ async function runGuildBackfill(guild: Guild, initial: ConversationBackfillStatu
   logger.info('ConversationBackfill', `Rattrapage de ${totalMessages} message(s) pour ${guildId}${cursorAt ? ' (reprise)' : ''}.`);
 
   for (;;) {
+    // Le bot Rust reprend au même curseur.
+    if (isOwnedByRust('analytics')) return;
     const after = cursorAt && cursorId
       ? { OR: [{ createdAt: { gt: cursorAt } }, { createdAt: cursorAt, id: { gt: cursorId } }] }
       : {};
@@ -131,6 +134,7 @@ export async function runPendingConversationBackfills(): Promise<void> {
 
   const client = getClient();
   for (const row of guilds) {
+    if (isOwnedByRust('analytics')) return;
     const status = row.conversationStatsBackfillStatus as ConversationBackfillStatus | null;
     if (!status?.cutoff) continue;
     if (!row.analyticsEnabled || !row.messageLoggingEnabled) {

@@ -1,6 +1,7 @@
 //! What the journals of the server keep of its temporary channels: a message in the channel
 //! chosen for them, and a line on the dashboard.
-mod lifetime;
+pub mod clicks;
+pub(crate) mod lifetime;
 mod sending;
 
 use runique::prelude::Utc;

@@ -7,7 +7,7 @@ use runique::{
 
 use crate::texts::said_with;
 
-const MOST_RENAMES: usize = 2;
+pub const MOST_RENAMES: usize = 2;
 const WINDOW_MS: i64 = 10 * 60 * 1000;
 const MINUTE_MS: i64 = 60_000;
 

@@ -13,14 +13,22 @@ import {
   PermissionFlagsBits,
   type ButtonInteraction,
   type Guild,
+  type User,
 } from 'discord.js';
 
-import { getEffectiveLocale } from '../../utils/i18n.js';
+import { getEffectiveLocale, type BotLocale } from '../../utils/i18n.js';
 import { publicErrorMessage } from '../../utils/publicError.js';
 
 export const LOG_CARD_PREFIX = 'logcard:';
 
-type EntityKind = 'role' | 'channel' | 'emoji';
+export type EntityKind = 'role' | 'channel' | 'emoji';
+
+/** Qui demande la fiche : elle le nomme, et en montre plus à qui gère les rôles. */
+export interface LogCardReader {
+  user: User;
+  locale: BotLocale;
+  isMod: boolean;
+}
 
 export interface LogEntityRefs {
   roleId?: string | null;
@@ -52,25 +60,23 @@ export function logRows<T>(...rows: Array<T | null | undefined>): T[] {
  * `/role info`, `/channel info` et `/emojis info` : importées à l'appel pour ne
  * pas lier les journaux au chargement des commandes.
  */
-export async function renderLogEntityCard(interaction: ButtonInteraction, guild: Guild, kind: EntityKind, id: string): Promise<EmbedBuilder | null> {
-  const locale = await getEffectiveLocale(interaction);
+export async function renderLogEntityCard({ user, locale, isMod }: LogCardReader, guild: Guild, kind: EntityKind, id: string): Promise<EmbedBuilder | null> {
   if (kind === 'role') {
     const role = guild.roles.cache.get(id);
     if (!role) return null;
     const { buildRoleInfoEmbed } = await import('./roleInfoCard.js');
-    const isMod = !!interaction.memberPermissions?.has(PermissionFlagsBits.ManageRoles);
-    return buildRoleInfoEmbed(guild, role, interaction.user, locale, isMod);
+    return buildRoleInfoEmbed(guild, role, user, locale, isMod);
   }
   if (kind === 'channel') {
     const channel = guild.channels.cache.get(id);
     if (!channel || channel.isThread()) return null;
     const { buildChannelInfoEmbed } = await import('./channelInfoCard.js');
-    return buildChannelInfoEmbed(guild, channel, interaction.user, locale);
+    return buildChannelInfoEmbed(guild, channel, user, locale);
   }
   const emoji = guild.emojis.cache.get(id);
   if (!emoji) return null;
   const { buildEmojiInfoEmbed } = await import('../../commands/moderation/emojis.js');
-  return buildEmojiInfoEmbed(guild, emoji, interaction.user, locale);
+  return buildEmojiInfoEmbed(guild, emoji, user, locale);
 }
 
 export async function handleLogEntityButton(interaction: ButtonInteraction): Promise<void> {
@@ -81,7 +87,12 @@ export async function handleLogEntityButton(interaction: ButtonInteraction): Pro
   }
   await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
   try {
-    const card = await renderLogEntityCard(interaction, interaction.guild, kind, id);
+    const reader = {
+      user: interaction.user,
+      locale: await getEffectiveLocale(interaction),
+      isMod: !!interaction.memberPermissions?.has(PermissionFlagsBits.ManageRoles),
+    };
+    const card = await renderLogEntityCard(reader, interaction.guild, kind, id);
     await interaction.editReply(card
       ? { embeds: [card], allowedMentions: { parse: [] } }
       : { content: 'Cet élément n’existe plus sur le serveur.' });

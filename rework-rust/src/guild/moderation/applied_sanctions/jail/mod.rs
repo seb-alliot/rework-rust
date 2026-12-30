@@ -26,6 +26,8 @@ pub enum Source {
     Vision,
     TagAutomod,
     LinkedAccount,
+    /// The channel that traps spam bots.
+    Honeypot,
 }
 
 impl Source {
@@ -36,6 +38,7 @@ impl Source {
             Self::Vision => "VISION",
             Self::TagAutomod => "TAG_AUTOMOD",
             Self::LinkedAccount => "LINKED_ACCOUNT",
+            Self::Honeypot => "HONEYPOT",
         }
     }
 }

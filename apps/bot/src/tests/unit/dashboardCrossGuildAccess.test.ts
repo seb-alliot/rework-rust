@@ -1,23 +1,11 @@
 /**
  * Un élément d'un autre serveur ne se manipule pas depuis le dashboard du sien.
  *
- * Tickets, événements, liens de serveur staff et invitations étaient pris par leur seul
- * identifiant : le staff d'un serveur pouvait fermer un ticket, publier un événement,
- * décider des rôles synchronisés ou marquer une invitation d'un autre serveur. Chaque
- * route vérifie désormais l'appartenance et répond « introuvable » sinon.
+ * Alertes de santé, tâches, notes, clés API et sondages du staff ne se lisent et ne
+ * s'écrivent qu'avec le serveur dans le filtre.
  */
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
 import path from 'node:path';
-import { readFileSync } from 'node:fs';
-import type { Client } from 'discord.js';
-import { completeModuleMock } from '../helpers/moduleMock.js';
-
-/**
- * Source d'une route du dashboard, fins de ligne ramenées à LF : les motifs
- * cherchés ci-dessous portent des `\n`, qu'un checkout Windows (CRLF) cassait.
- */
-const readRouteSource = (file: string) =>
-  readFileSync(path.resolve(import.meta.dir, '../../api/routes/dashboard', file), 'utf8').replace(/\r\n/g, '\n');
 
 const HERE = 'guild-here';
 const ELSEWHERE = 'guild-elsewhere';
@@ -31,15 +19,9 @@ type QueryArgs = { where: { guildId?: string; id?: string; code?: string } };
 
 const rows: Record<string, (args: QueryArgs) => unknown> = {
   // Chaque élément appartient à l'autre serveur : un filtre sur `guildId: HERE` ne le trouve pas.
-  'ticket.findFirst': ({ where }) => (where.guildId === ELSEWHERE ? { id: where.id, guildId: ELSEWHERE, channelId: 'c1' } : null),
-  'ticket.findUnique': ({ where }) => ({ id: where.id, guildId: ELSEWHERE, channelId: 'c1' }),
-  'event.findFirst': ({ where }) => (where.guildId === ELSEWHERE ? { id: where.id } : null),
-  'event.findUnique': ({ where }) => ({ id: where.id, guildId: ELSEWHERE }),
-  'staffServerLink.findUnique': () => ({ id: 'link-1', mainGuildId: ELSEWHERE, staffGuildId: 'guild-staff-elsewhere' }),
   'staffPoll.findFirst': ({ where }) => (where.guildId === ELSEWHERE
     ? { status: 'OPEN', closesAt: null, options: [{ id: 'opt-1' }] }
     : null),
-  'guildInvite.findFirst': ({ where }) => (where.guildId === ELSEWHERE ? { code: where.code } : null),
 };
 
 const WRITE_METHODS = new Set(['create', 'update', 'updateMany', 'delete', 'deleteMany', 'upsert']);
@@ -74,63 +56,9 @@ for (const file of ['../../utils/db.ts', '../../utils/db.js']) {
   mock.module(path.resolve(import.meta.dir, file), () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb, upsertRetryingRace: (upsert: () => Promise<unknown>) => upsert() }));
 }
 
-// Routes servies par Hono : session et garde serveur simulées, on vérifie la route elle-même.
-const allowAll = { level: 'admin', canViewDashboard: true, canManageSettings: true, canModerateContent: true };
-for (const ext of ['ts', 'js']) {
-  mock.module(path.resolve(import.meta.dir, `../../api/routes/dashboard/guildGate.${ext}`), () =>
-    completeModuleMock(path.resolve(import.meta.dir, '../../api/routes/dashboard/guildGate.ts'), {
-      auditGlobalAdminWrite: async () => {},
-      evaluateGuildGate: async () => ({ denied: null, access: allowAll, effectiveAccess: allowAll }),
-    }));
-  mock.module(path.resolve(import.meta.dir, `../../api/auth/sessionStore.${ext}`), () =>
-    completeModuleMock(path.resolve(import.meta.dir, '../../api/auth/sessionStore.ts'), {
-      sessionIdFromCookieHeader: () => 'sid',
-      getDashboardSession: async () => ({ userId: 'staff-1', username: 'staff' }),
-    }));
-  mock.module(path.resolve(import.meta.dir, `../../utils/cache.${ext}`), () =>
-    completeModuleMock(path.resolve(import.meta.dir, '../../utils/cache.ts'), {
-      cache: { invalidateGuild: async () => {} },
-    }));
-}
-
-// La carte des droits par section interroge Discord : ouverte ici, la route seule est testée.
-for (const ext of ['ts', 'js']) {
-  mock.module(path.resolve(import.meta.dir, `../../api/routes/dashboard/featureGate.${ext}`), () =>
-    completeModuleMock(path.resolve(import.meta.dir, '../../api/routes/dashboard/featureGate.ts'), {
-      getCachedFeatureAccess: async () => ({}),
-    }));
-}
-
-const { createMembersRouter } = await import('../../api/routes/dashboard/members.js');
-
-const client = { guilds: { cache: new Map(), fetch: async () => null }, channels: { cache: new Map() } } as unknown as Client;
-
 beforeEach(() => { writes = []; writeWheres = []; });
 
 describe('accès entre serveurs', () => {
-
-  test('une invitation d\'un autre serveur ne se suspend ni ne se supprime', async () => {
-    const router = createMembersRouter(client);
-    const headers = { cookie: 'kotbo_session=x', 'content-type': 'application/json' };
-    const suspend = await router.request(`/api/dashboard/guilds/${HERE}/invitations/abc123/suspend`, {
-      method: 'PUT', headers, body: JSON.stringify({ suspended: true }),
-    });
-    expect(suspend.status).toBe(404);
-
-    const remove = await router.request(`/api/dashboard/guilds/${HERE}/invitations/abc123`, { method: 'DELETE', headers });
-    expect(remove.status).toBe(404);
-    expect(writes).toEqual([]);
-  });
-
-  // Les routes des tickets passent d'abord par la carte des droits du membre, qui interroge
-  // Discord : le harnais serait plus gros que ce qu'il garde. La garde est lue sur la source,
-  // comme `ticketOrphelinCablage`.
-  test('chaque action sur un ticket le cherche aussi par son serveur', () => {
-    const source = readRouteSource('modules/tickets.ts');
-    expect(source).not.toContain('prisma.ticket.findUnique({ where: { id: ticketId } })');
-    expect(source.split('prisma.ticket.findFirst({ where: { id: ticketId, guildId } })').length - 1).toBe(1);
-  });
-
   test('une alerte de santé d\'un autre serveur ne se résout pas', async () => {
     const { resolveHealthAlert } = await import('../../services/analytics/channelHealthService.js');
     // Le mock ne trouve rien pour ce serveur : l'écriture filtrée ne touche aucune ligne.

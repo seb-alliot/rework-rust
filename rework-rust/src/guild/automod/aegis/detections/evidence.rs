@@ -12,16 +12,17 @@ use base_writing::sent_values::cut_text;
 use guild_tickets::cycle::transcript_writing::{MESSAGES, address_of, write_these};
 
 /// A few messages from before are kept: an insult is judged with what led to it.
-const BEFORE: usize = 10;
+pub const USUAL_CONTEXT: usize = 10;
 const LONGEST_EXCERPT: usize = 200;
 
 /// The address of the transcript, `None` when nothing could be read: the staff decides
-/// without it.
-pub(super) async fn capture(
+/// without it. It holds `context` messages, beside the one it is about.
+pub async fn capture(
     db: &ADb,
     guild_id: &str,
     channel_id: &str,
     message_id: Option<&str>,
+    context: usize,
 ) -> Option<String> {
     let captured = async {
         let Some(channel) = channels::read(channel_id).await? else {
@@ -33,7 +34,7 @@ pub(super) async fn capture(
         }
         // The message itself with those before it: Discord gives the newest first.
         let around = message_id.map_or_else(String::new, |id| format!("&before={}", after(id)));
-        let most = BEFORE + usize::from(message_id.is_some());
+        let most = context + usize::from(message_id.is_some());
         let path = format!("/channels/{}/messages?limit={most}{around}", channel.id);
         let mut messages: Vec<Value> = as_bot(&path).await?;
         if messages.is_empty() {
@@ -62,7 +63,7 @@ fn after(id: &str) -> String {
 }
 
 /// The reason of a sanction with what was written: the proof is read in the record.
-pub(super) fn with_excerpt(reason: &str, excerpt: Option<&str>) -> String {
+pub fn with_excerpt(reason: &str, excerpt: Option<&str>) -> String {
     let words: Vec<&str> = excerpt.unwrap_or_default().split_whitespace().collect();
     let flat = words.join(" ");
     if flat.is_empty() {

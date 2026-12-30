@@ -266,8 +266,8 @@ fn alert(found: &Found, lang: Lang) -> Message {
     Message::embed(embed).with_components(vec![Component::buttons(vec![link, dismiss])])
 }
 
-/// The days, hours and minutes of `age`; its seconds when it has none of them.
-fn said_age(age: TimeDelta) -> String {
+/// The days, hours and minutes of `age`, in French; its seconds when it has none of them.
+pub fn said_age(age: TimeDelta) -> String {
     let seconds = age.num_seconds().max(1);
     let parts = [
         (seconds / 86_400, "jour"),

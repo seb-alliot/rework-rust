@@ -44,6 +44,15 @@ pub fn roles_at(rewards: &[RewardRole], stacks: bool, level: i64) -> Vec<&str> {
     reached
 }
 
+/// Whether who has the roles `known` has those of `level`, and no other the levels give.
+fn suit(known: &[String], rewards: &[RewardRole], stacks: bool, level: i64) -> bool {
+    let kept = roles_at(rewards, stacks, level);
+    rewards.iter().all(|reward| {
+        let role_id = reward.role_id.as_str();
+        known.iter().any(|id| id == role_id) == kept.contains(&role_id)
+    })
+}
+
 /// A role the bot gives by itself: never the one everybody has, nor one that
 /// makes an administrator.
 pub fn is_given_by_itself(server: &Server, role_id: &str) -> bool {
@@ -112,16 +121,17 @@ pub async fn set(guild_id: &str, member: &Member, kept: &[&str], managed: &[&str
 }
 
 /// [`set_for_level`] for a member known by their identifier; nothing for who
-/// left the server.
-pub async fn follow_level(
+/// left the server. With the roles they are known to have, Discord is only asked when
+/// these don't suit the level.
+async fn follow_level(
     db: &ADb,
     guild_id: &str,
-    user_id: &str,
+    (user_id, known): (&str, Option<&[String]>),
     stacks: bool,
     level: i64,
 ) -> Result<(), DbErr> {
     let rewards = of_server(db, guild_id).await?;
-    if rewards.is_empty() {
+    if rewards.is_empty() || known.is_some_and(|known| suit(known, &rewards, stacks, level)) {
         return Ok(());
     }
     match server::member(guild_id, user_id).await {
@@ -141,11 +151,11 @@ pub async fn follow_level(
 pub(super) async fn follow_level_or_log(
     db: &ADb,
     guild_id: &str,
-    user_id: &str,
+    (user_id, known): (&str, Option<&[String]>),
     settings: &LevelSettings,
     level: i64,
 ) {
-    let followed = follow_level(db, guild_id, user_id, settings.stacks_roles, level).await;
+    let followed = follow_level(db, guild_id, (user_id, known), settings.stacks_roles, level).await;
     if let Err(error) = followed {
         tracing::warn!(%error, guild_id, user_id, "rôles de niveau non mis à jour");
     }

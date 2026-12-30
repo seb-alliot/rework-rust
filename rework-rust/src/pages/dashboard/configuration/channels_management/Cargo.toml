@@ -11,6 +11,7 @@ doctest = false
 
 [dependencies]
 base_bot.workspace = true
+base_redis.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 dashboard_frame.workspace = true

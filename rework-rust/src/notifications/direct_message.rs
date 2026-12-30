@@ -27,7 +27,7 @@ impl Severity {
             Self::Info => 0x5865f2,
             Self::Success => 0x57f287,
             Self::Warning => 0xfee75c,
-            Self::Error => 0xed4245,
+            Self::Error | Self::Critical => 0xed4245,
         }
     }
 
@@ -37,6 +37,7 @@ impl Severity {
             Self::Success => "✅",
             Self::Warning => "⚠️",
             Self::Error => "❌",
+            Self::Critical => "🚨",
         }
     }
 }

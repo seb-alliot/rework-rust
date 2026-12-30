@@ -10,10 +10,17 @@ pub const ALL: [Level; 5] = [Level(5), Level(4), Level(3), Level(2), Level(1)];
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Level(i32);
 
+/// All is well.
+impl Default for Level {
+    fn default() -> Self {
+        Self(5)
+    }
+}
+
 impl Level {
     /// The one of the server; all is well when what is saved makes no sense.
     pub fn of(settings: &Model) -> Self {
-        Self::numbered(settings.shield_level).unwrap_or(Self(5))
+        Self::numbered(settings.shield_level).unwrap_or_default()
     }
 
     pub fn numbered(number: i32) -> Option<Self> {

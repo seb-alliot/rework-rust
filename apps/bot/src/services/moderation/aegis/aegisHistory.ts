@@ -62,6 +62,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** Attend une API qui répond et de la place. Faux si le module a été éteint. */
 async function waitForRoom(guildId: string): Promise<boolean> {
   for (;;) {
+    // Repris par le bot Rust, qui continue à partir des curseurs.
+    if (isOwnedByRust('automod')) return false;
     if (!(await getAegisConfig(guildId)) || !(await isAnalyticsCollectionEnabled(guildId))) return false;
     const api = getAegisClient();
     if (!api.healthy) {

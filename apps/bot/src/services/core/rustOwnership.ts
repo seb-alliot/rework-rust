@@ -23,19 +23,29 @@ const CLAIM_SECONDS = 900;
 let owned: ReadonlySet<string> = new Set();
 let timer: ReturnType<typeof setInterval> | null = null;
 
+/** Ce qu'un module relit quand le Rust le rend : sa mémoire date d'avant. */
+const takenBackListeners = new Map<string, () => void>();
+
+/** Un seul écouteur par module : le dernier enregistré remplace le précédent. */
+export function onTakenBackFromRust(moduleKey: string, listener: () => void): void {
+  takenBackListeners.set(moduleKey, listener);
+}
+
 function remember(names: string[]): void {
   const changed = names.length !== owned.size || names.some((name) => !owned.has(name));
   if (!changed) return;
+  const before = owned;
   owned = new Set(names);
   logger.info('RustOwnership', `Laissé au bot Rust : ${names.join(', ') || 'rien'}`);
+  for (const name of before) if (!owned.has(name)) takenBackListeners.get(name)?.();
 }
 
 async function refresh(): Promise<void> {
   const redis = getRedis();
-  const application = getCurrentInstance().discordClientId;
-  if (!redis || !application) return remember([]);
+  if (!redis) return remember([]);
   try {
-    remember(await redis.smembers(`discord-owner:${application}`));
+    const application = getCurrentInstance().discordClientId;
+    remember(application ? await redis.smembers(`discord-owner:${application}`) : []);
   } catch (err) {
     if (owned.size > 0) logger.warn('RustOwnership', 'Partage avec le bot Rust illisible, tout est repris ici :', err);
     remember([]);
@@ -78,7 +88,15 @@ const UNDECLARED_PREFIXES: Array<[prefix: string, moduleKey: string]> = [
   ['rappel_snooze:', '/reminder'],
   ['wpage_select', 'welcome_goodbye'],
   ['tpanel:', 'auto_thread'],
+  ['tempvoice:', 'auto_thread'],
+  ['hp:', 'automod'],
+  ['emojiban:', 'automod'],
+  ['aegis:', 'automod'],
+  ['shield:', 'raid_protection'],
+  ['logcard:', 'logs'],
 ];
+
+const verdicts = new WeakMap<Interaction, Promise<boolean>>();
 
 function isInteractionOwned(interaction: Interaction, moduleKey: string | undefined): boolean {
   if (isOwnedByRust(moduleKey)) return true;
@@ -94,8 +112,19 @@ function isInteractionOwned(interaction: Interaction, moduleKey: string | undefi
  * L'ensemble est relu à chaque fois : avec la seule copie, le premier module
  * repris recevrait deux réponses jusqu'au rafraîchissement, car une copie encore
  * vide ne fait rien réserver. La réservation couvre l'instant de la bascule.
+ *
+ * Un seul verdict par interaction : les écouteurs qui la reçoivent aussi
+ * (`tpanel:`, `tempvoice:`) le partagent, une seconde réservation échouerait.
  */
-export async function isLeftToRust(interaction: Interaction, moduleKey: string | undefined): Promise<boolean> {
+export function isLeftToRust(interaction: Interaction, moduleKey: string | undefined): Promise<boolean> {
+  const known = verdicts.get(interaction);
+  if (known) return known;
+  const verdict = decide(interaction, moduleKey);
+  verdicts.set(interaction, verdict);
+  return verdict;
+}
+
+async function decide(interaction: Interaction, moduleKey: string | undefined): Promise<boolean> {
   await refresh();
   if (owned.size === 0) return false;
   if (isInteractionOwned(interaction, moduleKey)) return true;

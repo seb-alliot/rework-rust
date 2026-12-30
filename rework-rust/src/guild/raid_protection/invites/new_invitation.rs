@@ -1,5 +1,5 @@
-//! `POST /raid-protection/invites`: an invitation made from the dashboard, which can give
-//! roles and be kept for some accounts. The bot applies both on arrival.
+//! `POST /raid-protection/invites`: an invitation that can give roles and be kept for some
+//! accounts. The bot applies both on arrival, and makes the same with `/invites create`.
 // Bot: inviteControlService.ts, `createAdvancedInvite`, `validateJoinRoles`.
 use runique::{
     aliases::ADb,
@@ -38,7 +38,7 @@ const MOST_USES: f64 = 100.0;
 const MOST_ACCOUNTS: usize = 1000;
 
 /// What an invitation never gives: a role with one of these is given by somebody.
-const SENSITIVE: u128 = ADMINISTRATOR
+pub const SENSITIVE: u128 = ADMINISTRATOR
     | MANAGE_GUILD
     | MANAGE_ROLES
     | MANAGE_CHANNELS
@@ -53,13 +53,14 @@ const SENSITIVE: u128 = ADMINISTRATOR
     | MODERATE_MEMBERS
     | MENTION_EVERYONE;
 
-/// The invitation wanted, brought back within what Discord takes.
-struct Wanted {
+/// The invitation wanted, within what Discord takes.
+pub struct Wanted {
     channel_id: Option<String>,
-    invitation: NewInvitation,
-    role_ids: Vec<String>,
+    pub invitation: NewInvitation,
+    /// Each once.
+    pub role_ids: Vec<String>,
     /// The only ones let in; anybody when there is none.
-    allowed_ids: Vec<String>,
+    pub allowed_ids: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -87,13 +88,29 @@ pub async fn send(
 pub async fn create(db: &ADb, member: &InGuild, sent: &Value) -> Result<Made, Failure> {
     enter(db, member, Doing::Writing).await?;
     let wanted = Wanted::read(sent)?;
-    let guild_id = member.guild_id.as_str();
     let session = &member.session;
+    let reason = format!("[Kotbo] Dashboard par {}", session.username);
+    let made = make(db, &member.guild_id, &session.user_id, &wanted, &reason).await;
+    made.map_err(|failure| match failure {
+        Failure::Discord(DiscordError::Refused(_)) => refused("create", &[]),
+        failure => failure,
+    })
+}
+
+/// Makes the invitation for `actor_id`, who gives no role above their own. The refusals
+/// are in the language being used.
+pub async fn make(
+    db: &ADb,
+    guild_id: &str,
+    actor_id: &str,
+    wanted: &Wanted,
+    reason: &str,
+) -> Result<Made, Failure> {
     // The roles as they are now: one may just have become sensitive.
     let (server, bot_id, actor) = tokio::try_join!(
         server::ask_server(guild_id),
         server::bot_id(),
-        server::ask_member(guild_id, &session.user_id),
+        server::ask_member(guild_id, actor_id),
     )?;
     let bot = server::ask_member(guild_id, &bot_id).await?;
     let (Some(server), Some(bot)) = (server, bot) else {
@@ -105,13 +122,8 @@ pub async fn create(db: &ADb, member: &InGuild, sent: &Value) -> Result<Made, Fa
     let channel_id = place(&server, &bot, wanted.channel_id.as_deref());
     let channel_id = channel_id.ok_or_else(|| refused("channel", &[]))?;
 
-    let reason = format!("[Kotbo] Dashboard par {}", session.username);
-    let made = invitations::create(channel_id, wanted.invitation, &reason).await;
-    let made = made.map_err(|error| match error {
-        DiscordError::Refused(_) => refused("create", &[]),
-        error => error.into(),
-    })?;
-    keep(db, guild_id, &made, &wanted).await?;
+    let made = invitations::create(channel_id, wanted.invitation, reason).await?;
+    keep(db, guild_id, &made, wanted).await?;
     Ok(Made {
         url: made.url(),
         expires_at: made
@@ -125,6 +137,31 @@ pub async fn create(db: &ADb, member: &InGuild, sent: &Value) -> Result<Made, Fa
 }
 
 impl Wanted {
+    /// Refuses a list too long, and roles for a temporary member.
+    pub fn new(
+        channel_id: Option<String>,
+        invitation: NewInvitation,
+        mut role_ids: Vec<String>,
+        allowed_ids: Vec<String>,
+    ) -> Result<Self, Failure> {
+        let mut known = HashSet::new();
+        role_ids.retain(|id| known.insert(id.clone()));
+        // Discord keeps for good a temporary member who gets a role.
+        if invitation.temporary && !role_ids.is_empty() {
+            return Err(refused("temporary_roles", &[]));
+        }
+        if allowed_ids.len() > MOST_ACCOUNTS {
+            let most = MOST_ACCOUNTS.to_string();
+            return Err(refused("too_many_users", &[("max", &most)]));
+        }
+        Ok(Self {
+            channel_id,
+            invitation,
+            role_ids,
+            allowed_ids,
+        })
+    }
+
     fn read(sent: &Value) -> Result<Self, Failure> {
         let within = |name: &str, most: f64| {
             let sent = number(sent.get(name)).unwrap_or(0.0);
@@ -132,42 +169,28 @@ impl Wanted {
         };
         let role_ids = sent.get("roleIds").and_then(Value::as_array);
         let role_ids = role_ids.into_iter().flatten().filter_map(Value::as_str);
-        let mut known = HashSet::new();
-        let role_ids: Vec<String> = role_ids
-            .filter(|id| known.insert(*id))
-            .map(str::to_string)
-            .collect();
-        let temporary = sent.get("temporary").and_then(Value::as_bool) == Some(true);
-        // Discord keeps for good a temporary member who gets a role.
-        if temporary && !role_ids.is_empty() {
-            return Err(refused("temporary_roles", &[]));
-        }
         let allowed_ids = match sent.get("allowedUsers") {
             Some(Value::String(text)) => ids_in(text),
             Some(list @ Value::Array(_)) => ids_in(&list.to_string()),
             _ => Vec::new(),
         };
-        if allowed_ids.len() > MOST_ACCOUNTS {
-            let most = MOST_ACCOUNTS.to_string();
-            return Err(refused("too_many_users", &[("max", &most)]));
-        }
         let channel_id = sent.get("channelId").and_then(Value::as_str);
-        Ok(Self {
-            channel_id: channel_id.filter(|id| !id.is_empty()).map(str::to_string),
-            invitation: NewInvitation {
+        Self::new(
+            channel_id.filter(|id| !id.is_empty()).map(str::to_string),
+            NewInvitation {
                 max_age: within("maxAgeSec", LONGEST_SEC),
                 max_uses: within("maxUses", MOST_USES),
-                temporary,
+                temporary: sent.get("temporary").and_then(Value::as_bool) == Some(true),
                 unique: true,
             },
-            role_ids,
+            role_ids.map(str::to_string).collect(),
             allowed_ids,
-        })
+        )
     }
 }
 
 /// The identifiers of accounts written in `text`, each once: mentions, a list, one a line.
-fn ids_in(text: &str) -> Vec<String> {
+pub fn ids_in(text: &str) -> Vec<String> {
     const LENGTHS: std::ops::RangeInclusive<usize> = 17..=20;
 
     let mut known = HashSet::new();

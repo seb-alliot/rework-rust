@@ -13,9 +13,7 @@ use crate::{Asked, PATH, Tab};
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
-use forms_channels_management::{
-    ChannelFeature, RenamedChannel, RenamedOpenChannel, ReservedOpenChannel,
-};
+use forms_channels_management::{ChannelFeature, RenamedChannel};
 use guild_channels::{
     management::{channel_feature, one_channel, pinned},
     threads::auto_threads::{Doing, enter},
@@ -149,62 +147,6 @@ pub async fn scan_history(
         Tab::Counters,
         "cm_scan_launched",
     ))
-}
-
-/// `POST /channels-management/temp-voice/{channel_id}/{change}`: `rename`,
-/// `reserve` or `close` a voice channel a member opened.
-pub async fn change_open_channel(
-    Extension(engine): Extension<AEngine>,
-    OwnVisit(visit): OwnVisit,
-    request: Page,
-) -> Result<Response, Failure> {
-    enter(&engine.db, &visit.member, Doing::Writing).await?;
-    let asked = Asked {
-        sub: Some("active".to_string()),
-        ..Asked::default()
-    };
-    let back = asked.address(visit.guild_id(), Tab::TempVoice);
-    let body = match in_path(&request, "change").as_str() {
-        "rename" => {
-            let form = request.form::<RenamedOpenChannel>(RenamedOpenChannel::NAME);
-            match ValidationForm::try_form(form, &request).await {
-                Ok(form) => {
-                    json!({ "name": form.cleaned::<String>("name").unwrap_or_default() })
-                }
-                Err(form) => {
-                    let failure = why_refused(form.forms());
-                    return Ok(refused(&request, failure, &back).await);
-                }
-            }
-        }
-        "reserve" => {
-            let form = request.form::<ReservedOpenChannel>(ReservedOpenChannel::NAME);
-            match ValidationForm::try_form(form, &request).await {
-                Ok(form) => json!({ "roleId": form.role_id() }),
-                Err(form) => {
-                    let failure = why_refused(form.forms());
-                    return Ok(refused(&request, failure, &back).await);
-                }
-            }
-        }
-        "close" => {
-            check_action(&request).await?;
-            json!({ "action": "DELETE" })
-        }
-        _ => return Ok(StatusCode::NOT_FOUND.into_response()),
-    };
-    let id = in_path(&request, "channel_id");
-    let path = format!(
-        "{PATH}/temp-voice/channels/{}",
-        runique::urlencoding::encode(&id)
-    );
-    if let Err(failure) = ask(&visit, Method::PATCH, &path, body).await {
-        return Ok(refused(&request, failure, &back).await);
-    }
-    finish(&engine, &visit, request, Tab::TempVoice, &asked, |part| {
-        part
-    })
-    .await
 }
 
 /// Whether `settings` are those `saved` has.

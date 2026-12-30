@@ -10,10 +10,10 @@ use base_writing::sent_values::{cut_text, number};
 
 /// The name a generator gives its channels when it has none of its own. It
 /// is written on Discord then kept: it doesn't follow the server's language.
-const USUAL_NAME: &str = "🔊 Salon de {user}";
+pub const USUAL_NAME: &str = "🔊 Salon de {user}";
 const LONGEST_NAME: usize = 100;
 /// Discord takes no more seats in a voice channel.
-const MOST_SEATS: f64 = 99.0;
+pub const MOST_SEATS: u32 = 99;
 const MOST_ROLES_LET_IN: usize = 10;
 const MOST_MORE_GENERATORS: usize = 25;
 
@@ -49,7 +49,8 @@ fn known_value(known: &[&'static str], value: Option<&Value>) -> Option<&'static
 }
 
 fn seats(value: Option<&Value>) -> i64 {
-    number(value).map_or(0, |seats| seats.trunc().clamp(0.0, MOST_SEATS) as i64)
+    let most = f64::from(MOST_SEATS);
+    number(value).map_or(0, |seats| seats.trunc().clamp(0.0, most) as i64)
 }
 
 /// The roles let in without asking, each once. `@everyone`, whose identifier
@@ -81,12 +82,12 @@ fn owner_powers(value: Option<&Value>) -> Vec<&'static str> {
 /// What a server and each of its generators set on their own.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Rules<'a> {
-    user_limit: i64,
-    lock_on_create: bool,
-    auto_allow_role_ids: Vec<&'a str>,
-    text_chat: &'static str,
-    owner_powers: Vec<&'static str>,
+pub struct Rules<'a> {
+    pub user_limit: i64,
+    pub lock_on_create: bool,
+    pub auto_allow_role_ids: Vec<&'a str>,
+    pub text_chat: &'static str,
+    pub owner_powers: Vec<&'static str>,
 }
 
 impl<'a> Rules<'a> {
@@ -104,15 +105,15 @@ impl<'a> Rules<'a> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Policy<'a> {
+pub struct Policy<'a> {
     #[serde(flatten)]
-    rules: Rules<'a>,
-    visibilite: &'static str,
-    reglages_perso: bool,
+    pub rules: Rules<'a>,
+    pub visibilite: &'static str,
+    pub reglages_perso: bool,
 }
 
 /// The whole policy `saved` describes, every field with a value.
-pub(crate) fn policy<'a>(saved: Option<&'a Value>, everyone: &str) -> Policy<'a> {
+pub fn policy<'a>(saved: Option<&'a Value>, everyone: &str) -> Policy<'a> {
     let field = |name: &str| saved.and_then(|saved| saved.get(name));
     Policy {
         rules: Rules::of(saved, everyone),
@@ -121,6 +122,19 @@ pub(crate) fn policy<'a>(saved: Option<&'a Value>, everyone: &str) -> Policy<'a>
             .and_then(Value::as_bool)
             .unwrap_or(true),
     }
+}
+
+/// What the generator `saved` shows its own way, by the key of the saved JSON. A key
+/// that is missing follows the server: an unknown value is left out instead of being
+/// replaced.
+pub fn looks_of(saved: &Value) -> HashMap<&'static str, &'static str> {
+    let looks = SHOWN_ITS_OWN_WAY.into_iter();
+    let looks = looks.filter_map(|(sent_as, saved_as, taken_values)| {
+        let value = saved.get(sent_as).filter(|value| !value.is_null());
+        let value = value.or_else(|| saved.get(saved_as));
+        Some((saved_as, known_value(taken_values, value)?))
+    });
+    looks.collect()
 }
 
 /// A generator added to the main one. Who sees the channels and whether members keep
@@ -164,21 +178,13 @@ pub(crate) fn more_generators<'a>(
         }
         let own_name = entry.get("nameTemplate").and_then(Value::as_str);
         let own_name = own_name.map(str::trim).filter(|name| !name.is_empty());
-        // A key that is missing follows the server: an unknown value is left
-        // out instead of being replaced.
-        let looks = SHOWN_ITS_OWN_WAY.into_iter();
-        let looks = looks.filter_map(|(sent_as, saved_as, taken_values)| {
-            let value = entry.get(sent_as).filter(|value| !value.is_null());
-            let value = value.or_else(|| entry.get(saved_as));
-            Some((saved_as, known_value(taken_values, value)?))
-        });
         generators.push(Generator {
             channel_id,
             category_id: discord_id(entry.get("categoryId")),
             name_template: own_name.map_or(USUAL_NAME, |name| cut_text(name, LONGEST_NAME)),
             required_role_id: discord_id(entry.get("requiredRoleId")),
             rules: Rules::of(Some(entry), everyone),
-            looks: looks.collect(),
+            looks: looks_of(entry),
         });
         if generators.len() >= MOST_MORE_GENERATORS {
             break;

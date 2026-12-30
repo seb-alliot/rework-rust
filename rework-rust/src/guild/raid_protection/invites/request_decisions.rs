@@ -51,12 +51,28 @@ pub async fn decide(
 ) -> Result<Model, Failure> {
     let db = &engine.db;
     enter(db, member, Doing::Writing).await?;
-    let guild_id = member.guild_id.as_str();
+    let user_id = &member.session.user_id;
+    let decided = settle(db, &member.guild_id, user_id, request_id, is_approved).await?;
+    decided.ok_or_else(|| {
+        let why = t("api.raid_invite_request_handled");
+        Failure::refused(StatusCode::NOT_FOUND, &why)
+    })
+}
+
+/// [`decide`] for `user_id`, whom the bot already let do it; `None` when the request isn't
+/// waiting any more.
+pub async fn settle(
+    db: &ADb,
+    guild_id: &str,
+    user_id: &str,
+    request_id: &str,
+    is_approved: bool,
+) -> Result<Option<Model>, DbErr> {
     let status = if is_approved { "APPROVED" } else { "REJECTED" };
     let decided = Entity::update_many()
         .set(ActiveModel {
             status: Set(status.to_string()),
-            handled_by_id: Set(Some(member.session.user_id.clone())),
+            handled_by_id: Set(Some(user_id.to_string())),
             handled_at: Set(Some(now())),
             ..Default::default()
         })
@@ -66,18 +82,17 @@ pub async fn decide(
         .exec_with_returning(db)
         .await?;
     let Some(request) = decided.into_iter().next() else {
-        let why = t("api.raid_invite_request_handled");
-        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
+        return Ok(None);
     };
 
     // To the end, even when the page is closed meanwhile: it is decided for good.
     let kept = request.clone();
     let work = follow(db.clone(), request, is_approved);
     let followed = tokio::spawn(with_lang(current_lang(), work)).await;
-    Ok(followed.unwrap_or_else(|error| {
+    Ok(Some(followed.unwrap_or_else(|error| {
         tracing::error!(%error, "suite d'une demande d'invitation interrompue");
         kept
-    }))
+    })))
 }
 
 /// Makes the invitation and tells who asked for it.

@@ -12,7 +12,7 @@ use base_writing::{
 use entities_protection::emoji_ban_rule;
 use form_shared::leave_labels_to_page;
 
-const UNICODE: &str = "UNICODE";
+pub const UNICODE: &str = "UNICODE";
 /// A custom emoji, one every keyboard has, a sticker, all those of a server.
 pub const KINDS: [&str; 4] = ["EMOJI", UNICODE, "STICKER", "SOURCE_GUILD"];
 /// The first one is kept for a sanction the bot doesn't know.

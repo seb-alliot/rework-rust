@@ -116,6 +116,37 @@ Une erreur se remonte avec `?` : le membre est prévenu et l'erreur est notée.
 - Elle tourne une fois pour tous les serveurs : à elle de passer ceux où
   `servers::is_served_here` ou `servers::runs` répond non.
 
+## Répondre au dashboard
+
+Le dashboard est un autre processus. Il écrit lui-même en base et sur Discord ; il ne demande au
+bot que ce qui touche à sa mémoire (les vocaux temporaires, par exemple).
+
+- Côté page : `base_redis::asked_of_bot::ask(engine, module, nom, guild_id, corps, attente)`.
+  `NotTakenOver` veut dire que le module est encore au bot TypeScript.
+- Côté module : une ligne `Requested { name, run }` dans `requests`. `run` rend le JSON de la
+  réponse, refus compris ; un `Failed` est noté au journal.
+- Passé l'attente, une demande non prise est retirée de la liste et n'est jamais faite.
+- Exemple : `src/discord/temp_voice/from_dashboard/`. La réponse y porte `status` et `message`, plus
+  `code` pour un refus.
+- Côté TypeScript : `services/core/askRustBot.ts` dépose dans la même liste. `askRustBot` attend la
+  réponse, `tellRustBot` non.
+
+## Écrire avant l'arrêt
+
+Un module qui garde des compteurs en mémoire les écrit dans `before_stop`. Le bot l'appelle à
+l'arrêt, une fois les événements, les réponses, les tâches et les demandes finis. Exemple :
+`src/discord/analytics/waiting/`.
+
+## Rendre un module, puis le reprendre
+
+Entre `bot-leaves` et `bot-takes`, l'autre bot a pu tout changer. Un module qui garde des choses en
+mémoire compare `owner::times_taken(clé)` à sa valeur au moment de la lecture : si elle a changé, il
+relit la base (`src/discord/temp_voice/life/taking_up.rs`). Côté TypeScript, `onTakenBackFromRust`
+fait la même chose. Attendre au moins dix secondes entre les deux commandes : chaque bot ne relit la
+liste que toutes les dix secondes.
+
+Deux modules peuvent avoir la même clé (`auto_thread`) : ils sont confiés et rendus ensemble.
+
 ## Prévenir le reste de Kotbo
 
 Les quêtes, les automatisations et les webhooks écoutent encore dans le bot TypeScript. Une fois

@@ -348,22 +348,3 @@ export function analyzeMessageContent(input: ContentInput): ContentAnalysis {
     stickers: input.stickers,
   };
 }
-
-/** Familles de sites, pour regrouper les domaines dans le dashboard. */
-const DOMAIN_FAMILIES: Record<string, string> = {
-  'youtube.com': 'video', 'twitch.tv': 'stream', 'kick.com': 'stream', 'tiktok.com': 'video',
-  'dailymotion.com': 'video', 'vimeo.com': 'video', 'streamable.com': 'video', 'medal.tv': 'video',
-  'x.com': 'social', 'reddit.com': 'social', 'instagram.com': 'social', 'facebook.com': 'social',
-  'bsky.app': 'social', 'threads.net': 'social', 'linkedin.com': 'social', 'tumblr.com': 'social',
-  'discord.gg': 'discord_invite', 'discord.com': 'discord',
-  'github.com': 'code', 'gitlab.com': 'code', 'stackoverflow.com': 'code', 'npmjs.com': 'code',
-  'steampowered.com': 'game', 'epicgames.com': 'game', 'roblox.com': 'game', 'minecraft.net': 'game',
-  'itch.io': 'game', 'riotgames.com': 'game', 'op.gg': 'game',
-  'spotify.com': 'music', 'deezer.com': 'music', 'soundcloud.com': 'music', 'apple.com': 'tech',
-  'google.com': 'tool', 'wikipedia.org': 'reference', 'imgur.com': 'image', 'pinterest.com': 'image',
-  'amazon.fr': 'shop', 'amazon.com': 'shop', 'aliexpress.com': 'shop',
-};
-
-export function domainFamily(domain: string): string {
-  return DOMAIN_FAMILIES[domain] ?? 'other';
-}

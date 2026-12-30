@@ -24,6 +24,7 @@ pub mod transferring;
 mod welcome;
 
 pub use panel_types::Room;
+pub use roles::is_ticket_staff;
 
 use std::fmt;
 

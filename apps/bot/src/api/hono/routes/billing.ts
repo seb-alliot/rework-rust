@@ -23,13 +23,10 @@ import { createMiddleware } from 'hono/factory';
 import type { Client } from 'discord.js';
 import {
   PLAN_KEYS,
-  PLAN_REGISTRY,
-  REFERRAL_DISCOUNT_PERCENT,
   canPurchasePlan,
   getPlanDefinition,
   giftPriceCents,
   isGiftDuration,
-  normalizePlanKey,
   planForMemberCount,
   type PlanKey,
 } from '@kotbo/contracts';
@@ -43,16 +40,13 @@ import { rateLimit } from '../middleware/rateLimit.js';
 import { dashboardSensitiveRateLimiter } from '../../limiters.js';
 import {
   createCheckoutSession,
-  createPortalSession,
   ensureCustomer,
   getStripe,
   isBillingEnabled,
-  sellablePlans,
   type Stripe,
 } from '../../../services/billing/stripeService.js';
 import { syncSubscription, guildIdForSubscription, transferSubscription, TransferError } from '../../../services/billing/subscriptionSync.js';
 import { LIVE_STATUSES } from '../../../services/billing/entitlingStatuses.js';
-import { forgetCard, getPaymentAlert } from '../../../services/billing/paymentAlertService.js';
 import { recordBillingConsent } from '../../../services/billing/consentService.js';
 import { getGuildPlan } from '../../../services/system/planService.js';
 import { invalidateNetworkScope, SYNC_GROUPS } from '../../../services/network/networkScope.js';
@@ -74,12 +68,10 @@ import {
   GIFT_METADATA_KIND,
   applyGiftPayment,
   createGiftCheckout,
-  listGiftsForGuild,
-  listGiftsPurchasedBy,
   redeemGiftCode,
   releaseGiftSession,
 } from '../../../services/billing/giftService.js';
-import { countReferrals, getOrCreateReferralCode, resolveReferralCode } from '../../../services/billing/referralService.js';
+import { resolveReferralCode } from '../../../services/billing/referralService.js';
 
 const BASE = '/api/dashboard/guilds/{guildId}/billing';
 
@@ -298,95 +290,6 @@ export function createBillingRouter(client: Client): OpenAPIHono {
   // Routes dashboard
   // ═══════════════════════════════════════════════════════════════════════════
 
-  const PlanCard = z.object({
-    key: z.enum(PLAN_KEYS),
-    name: z.string(),
-    tagline: z.string(),
-    description: z.string(),
-    /** Tranche de taille servie par l'offre, `null` pour `FREE`. */
-    memberRange: z.object({ min: z.number(), max: z.number().nullable() }).nullable(),
-    priceCents: z.object({ month: z.number(), year: z.number() }).nullable(),
-    /** Vraie uniquement pour l'offre correspondant à la taille de ce serveur. */
-    purchasable: z.boolean(),
-  });
-
-  /**
-   * Essai gratuit, tel que le dashboard doit le présenter. `days` est renvoyé
-   * même quand l'essai n'est plus disponible : la page l'affiche dans son texte
-   * d'explication, et la durée ne doit pas être écrite en dur côté client.
-   */
-  /**
-   * `available` : ce serveur peut encore recevoir l'essai, ce qui demande un
-   * code de parrainage au moment de souscrire.
-   */
-  const TrialInfo = z.object({
-    available: z.boolean(),
-    days: z.number(),
-    reason: z
-      .enum(['already_used_by_user', 'already_used_by_guild', 'guild_has_subscription', 'plan_not_eligible'])
-      .nullable(),
-  });
-
-  const Gift = z.object({
-    id: z.string(),
-    code: z.string().nullable(),
-    plan: z.enum(PLAN_KEYS),
-    planName: z.string(),
-    months: z.number(),
-    source: z.string(),
-    amountCents: z.number().nullable(),
-    purchasedById: z.string(),
-    targetGuildId: z.string().nullable(),
-    paidAt: z.string().nullable(),
-    redeemedByGuildId: z.string().nullable(),
-    redeemedAt: z.string().nullable(),
-    expiresAt: z.string().nullable(),
-    note: z.string().nullable(),
-    createdAt: z.string(),
-  });
-
-  const BillingStatus = z.object({
-    enabled: z.boolean(),
-    plan: z.enum(PLAN_KEYS),
-    planName: z.string(),
-    status: z.string().nullable(),
-    currentPeriodEnd: z.string().nullable(),
-    cancelAtPeriodEnd: z.boolean(),
-    /** Un abonnement Stripe est rattaché, même clos : portail et factures. */
-    hasSubscription: z.boolean(),
-    /** Il vit encore chez Stripe, même impayé : ni second paiement ni code cadeau. */
-    hasLiveSubscription: z.boolean(),
-    /** Taille du serveur, `null` si le bot ne la connaît pas encore. */
-    memberCount: z.number().nullable(),
-    /** Offre imposée par cette taille : la seule souscriptible en ligne. */
-    eligiblePlan: z.enum(PLAN_KEYS),
-    /** Faux pour un membre du staff en lecture seule (voir `staffAccess`). */
-    canManage: z.boolean(),
-    /** L'utilisateur connecté est celui qui a engagé la dépense. */
-    isBillingOwner: z.boolean(),
-    /** La page est ouverte à tout le staff, et non aux seuls administrateurs. */
-    staffAccess: z.boolean(),
-    accessExpiresAt: z.string().nullable(),
-    trial: TrialInfo,
-    /** Code de parrainage de l'utilisateur connecté, à partager. */
-    referral: z.object({ code: z.string(), discountPercent: z.number(), referred: z.number() }),
-    plans: z.array(PlanCard),
-    /** Cadeaux offerts par l'utilisateur connecté, et reçus par ce serveur. */
-    giftsPurchased: z.array(Gift),
-    giftsReceived: z.array(Gift),
-  });
-
-  const statusRoute = createRoute({
-    method: 'get',
-    path: BASE,
-    summary: "Offre du serveur et grille tarifaire",
-    tags: ['Billing'],
-    request: { params: z.object({ guildId: z.string() }) },
-    responses: {
-      200: { description: 'État de facturation', content: { 'application/json': { schema: BillingStatus } } },
-    },
-  });
-
   /**
    * Qui a le droit de voir, et qui a le droit d'agir.
    *
@@ -450,96 +353,10 @@ export function createBillingRouter(client: Client): OpenAPIHono {
     await next();
   });
 
-  // Deux enregistrements et non un seul : `use()` avec un chemin exact ne
-  // couvre pas les sous-routes, et `/*` ne couvre pas le chemin nu. Les oublier
-  // laisserait `/billing/checkout` et `/billing/portal` ouverts sans session -
-  // n'importe qui pourrait ouvrir une session de paiement au nom d'un serveur.
+  // Sans cette garde, `/billing/checkout` serait ouvert sans session : n'importe
+  // qui pourrait ouvrir une session de paiement au nom d'un serveur.
   const GUARDED = BASE.replace('{guildId}', ':guildId');
-  router.use(GUARDED, requireAuth, requireGuildAccess(client, 'viewer'), requireBillingAccess);
   router.use(`${GUARDED}/*`, requireAuth, requireGuildAccess(client, 'viewer'), requireBillingAccess);
-
-  router.openapi(statusRoute, async (c) => {
-    const { guildId } = c.req.valid('param');
-
-    const guild = await prisma.guild.findUnique({
-      where: { id: guildId },
-      select: {
-        plan: true,
-        stripeSubscriptionId: true,
-        stripeSubscriptionStatus: true,
-        stripeCurrentPeriodEnd: true,
-        stripeCancelAtPeriodEnd: true,
-        accessExpiresAt: true,
-      },
-    });
-
-    const sellable = new Set(sellablePlans());
-    const plan = normalizePlanKey(guild?.plan);
-
-    // Offre unique : Plus, quelle que soit la taille. `memberCount` reste
-    // renvoyé pour l'affichage.
-    const memberCount = client.guilds.cache.get(guildId)?.memberCount ?? null;
-    const eligiblePlan = planForMemberCount(memberCount);
-
-    const [giftsPurchased, giftsReceived, referralCode] = await Promise.all([
-      listGiftsPurchasedBy(c.var.auth.userId),
-      listGiftsForGuild(guildId),
-      getOrCreateReferralCode(c.var.auth.userId),
-    ]);
-
-    // Éligibilité évaluée sur Plus, la seule offre vendue en ligne. Elle dépend de l'utilisateur connecté, pas seulement du
-    // serveur - deux administrateurs du même serveur peuvent voir un bouton
-    // différent, et c'est exactement ce que la règle « une fois par compte
-    // Discord » implique.
-    const trial = await checkTrialEligibility(guildId, c.var.auth.userId, 'PLUS');
-
-    return c.json({
-      enabled: isBillingEnabled(),
-      plan,
-      planName: getPlanDefinition(plan).name,
-      status: guild?.stripeSubscriptionStatus ?? null,
-      currentPeriodEnd: guild?.stripeCurrentPeriodEnd?.toISOString() ?? null,
-      cancelAtPeriodEnd: guild?.stripeCancelAtPeriodEnd ?? false,
-      hasSubscription: Boolean(guild?.stripeSubscriptionId),
-      hasLiveSubscription: LIVE_STATUSES.has(guild?.stripeSubscriptionStatus ?? ''),
-      memberCount,
-      eligiblePlan,
-      canManage: c.var.billingAccess.canManage,
-      isBillingOwner: c.var.billingAccess.isOwner,
-      staffAccess: c.var.billingAccess.staffAccess,
-      // Fin de la période offerte, quand le serveur tourne sur un cadeau : il
-      // n'a pas d'abonnement Stripe, donc pas de `currentPeriodEnd`.
-      accessExpiresAt: guild?.accessExpiresAt?.toISOString() ?? null,
-      trial: { available: trial.eligible, days: trial.days, reason: trial.reason ?? null },
-      referral: {
-        code: referralCode,
-        discountPercent: REFERRAL_DISCOUNT_PERCENT,
-        referred: await countReferrals(referralCode),
-      },
-      // Les offres retirées de la vente n'apparaissent que pour le serveur
-      // qui les a encore. Le sur-mesure reste montré : il se demande par contact.
-      plans: PLAN_REGISTRY.filter((definition) => definition.listed || definition.key === 'CUSTOM' || definition.key === plan).map((definition) => ({
-        key: definition.key,
-        name: definition.name,
-        tagline: definition.tagline,
-        description: definition.description,
-        memberRange: definition.memberRange,
-        priceCents: definition.displayPriceCents,
-        purchasable: sellable.has(definition.key) && definition.key === eligiblePlan,
-      })),
-      giftsPurchased,
-      giftsReceived,
-    }, 200);
-  });
-
-  // Alerte du bandeau, présent sur toutes les pages. Le lien de paiement donne
-  // accès à la facture : il ne va qu'à qui peut engager la dépense.
-  router.get(`${GUARDED}/alert`, async (c) => {
-    const alert = await getPaymentAlert(c.req.param('guildId')!);
-    const { canManage } = c.var.billingAccess;
-    if (alert?.kind === 'payment_failed' && !canManage) alert.payUrl = null;
-    return c.json({ alert, canManage });
-  });
 
   // ─── Ouverture d'une session de paiement ───────────────────────────────────
 
@@ -571,10 +388,9 @@ export function createBillingRouter(client: Client): OpenAPIHono {
     },
   });
 
-  // Ces deux routes ouvrent des sessions côté Stripe : on les bride comme les
-  // autres actions sensibles, un clic répété ne devant pas créer dix sessions.
+  // Cette route ouvre des sessions côté Stripe : on la bride comme les autres
+  // actions sensibles, un clic répété ne devant pas créer dix sessions.
   router.use(`${GUARDED}/checkout`, rateLimit(dashboardSensitiveRateLimiter, 10, 60 * 1000));
-  router.use(`${GUARDED}/portal`, rateLimit(dashboardSensitiveRateLimiter, 10, 60 * 1000));
 
   router.openapi(checkoutRoute, async (c) => {
     if (!isBillingEnabled()) return c.json({ error: 'Facturation non configurée sur cette instance.' }, 503);
@@ -697,44 +513,6 @@ export function createBillingRouter(client: Client): OpenAPIHono {
     }
   });
 
-  // ─── Portail client (factures, moyen de paiement, résiliation) ─────────────
-
-  const portalRoute = createRoute({
-    method: 'post',
-    path: `${BASE}/portal`,
-    summary: 'Ouvre le portail client Stripe',
-    tags: ['Billing'],
-    request: { params: z.object({ guildId: z.string() }) },
-    responses: {
-      200: { description: 'URL du portail', content: { 'application/json': { schema: z.object({ url: z.string() }) } } },
-      404: { description: 'Aucun client Stripe', content: { 'application/json': { schema: z.object({ error: z.string() }) } } },
-      503: { description: 'Facturation non configurée', content: { 'application/json': { schema: z.object({ error: z.string() }) } } },
-    },
-  });
-
-  router.openapi(portalRoute, async (c) => {
-    if (!isBillingEnabled()) return c.json({ error: 'Facturation non configurée sur cette instance.' }, 503);
-
-    const { guildId } = c.req.valid('param');
-    const guild = await prisma.guild.findUnique({
-      where: { id: guildId },
-      select: { stripeCustomerId: true, stripeSubscriptionId: true },
-    });
-
-    if (!guild?.stripeCustomerId) {
-      return c.json({ error: "Ce serveur n'a jamais souscrit d'abonnement." }, 404);
-    }
-
-    await forgetCard(guild.stripeSubscriptionId);
-    try {
-      const url = await createPortalSession(guildId, guild.stripeCustomerId);
-      return c.json({ url }, 200);
-    } catch (err) {
-      logger.error('Billing', `Ouverture du portail impossible pour ${guildId}:`, err);
-      throw new HTTPException(502, { message: "Stripe n'a pas pu ouvrir le portail client." });
-    }
-  });
-
   // ─── Transfert de l'abonnement vers un autre serveur ──────────────────────
 
   router.use(`${GUARDED}/transfer`, rateLimit(dashboardSensitiveRateLimiter, 5, 60 * 1000));
@@ -779,39 +557,6 @@ export function createBillingRouter(client: Client): OpenAPIHono {
       logger.error('Billing', `Transfert ${guildId} -> ${targetGuildId} impossible :`, err);
       throw new HTTPException(502, { message: "Le transfert n'a pas pu aboutir." });
     }
-  });
-
-  // ─── Ouverture de la facturation au staff ─────────────────────────────────
-
-  const staffAccessRoute = createRoute({
-    method: 'patch',
-    path: `${BASE}/staff-access`,
-    summary: 'Ouvre ou ferme la facturation au staff du serveur',
-    tags: ['Billing'],
-    request: {
-      params: z.object({ guildId: z.string() }),
-      body: { content: { 'application/json': { schema: z.object({ enabled: z.boolean() }) } } },
-    },
-    responses: {
-      200: {
-        description: 'Réglage enregistré',
-        content: { 'application/json': { schema: z.object({ staffAccess: z.boolean() }) } },
-      },
-    },
-  });
-
-  router.openapi(staffAccessRoute, async (c) => {
-    const { guildId } = c.req.valid('param');
-    const { enabled } = c.req.valid('json');
-
-    await prisma.guild.upsert({
-      where: { id: guildId },
-      update: { billingStaffAccess: enabled },
-      create: { id: guildId, billingStaffAccess: enabled },
-    });
-
-    logger.info('Billing', `Facturation ${enabled ? 'ouverte' : 'refermée'} au staff de ${guildId}.`);
-    return c.json({ staffAccess: enabled }, 200);
   });
 
   // ─── Offrir Kotbo ─────────────────────────────────────────────────────────
@@ -1074,15 +819,6 @@ export function createBillingRouter(client: Client): OpenAPIHono {
     invalidateNetworkScope();
     return c.json({ ok: true, merge });
   });
-
-  /**
-   * Portail Stripe d'un serveur que l'appelant paie, hors `GUARDED` : un bot
-   * retiré du serveur, ou un payeur qui l'a quitté, ne doit pas l'empêcher de
-   * consulter ses factures ni de résilier. Seul le payeur y a droit ; tout
-   * autre compte reçoit la même réponse qu'un serveur inconnu.
-   */
-  const OWNED_PORTAL = '/api/dashboard/billing/owned/:guildId/portal';
-  router.use(OWNED_PORTAL, rateLimit(dashboardSensitiveRateLimiter, 10, 60 * 1000));
 
   return router;
 }

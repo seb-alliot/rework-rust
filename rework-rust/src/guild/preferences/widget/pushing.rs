@@ -186,7 +186,7 @@ async fn turn(db: &ADb, guild_id: &str, user_id: &str, on: bool) -> Result<bool,
 
 /// Puts the card of the server on the profile; the error is what to tell the
 /// member.
-async fn push(db: &ADb, guild_id: &str, user_id: &str) -> Result<(), String> {
+pub async fn push(db: &ADb, guild_id: &str, user_id: &str) -> Result<(), String> {
     let lang = spoken_on(db, guild_id).await;
     if SETTINGS.discord_client_id.is_empty() {
         return Err(lang.get("bot.y4_widgetService_env_missing").to_string());
@@ -227,7 +227,7 @@ fn said_by_discord(refusal: &Refusal) -> String {
 
 /// Takes the card off the profile, or puts the one of another server where the
 /// member still wants it.
-async fn take_off(db: &ADb, user_id: &str) -> Result<Result<(), String>, DbErr> {
+pub async fn take_off(db: &ADb, user_id: &str) -> Result<Result<(), String>, DbErr> {
     let elsewhere = search!(Entity => UserId eq user_id, Enabled eq true, desc UpdatedAt)
         .into_select()
         .select_only()

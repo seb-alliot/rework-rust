@@ -15,7 +15,7 @@ use runique::{
 
 use base_bot::told::after_write::{self, tell_bot};
 use base_database::db::{now, read_column};
-use base_redis::shared_with_bot::forget_server_at_once;
+use base_redis::{native_rules, shared_with_bot::forget_server_at_once};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, text};
 use entities_protection::banned_word::{self, Column, Entity};
@@ -260,6 +260,22 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> 
 async fn told(engine: &AEngine, guild_id: &str) {
     forget_server_at_once(engine, guild_id).await;
     tell_bot(guild_id, after_write::BANNED_WORDS);
+    if are_copied(&engine.db, guild_id).await {
+        native_rules::copy_nicknames(engine, guild_id);
+    }
+}
+
+/// Whether Discord's AutoMod holds them too, as the server chose.
+async fn are_copied(db: &ADb, guild_id: &str) -> bool {
+    let column = guild::Column::NickModDiscordAutoModSync;
+    let copied = read_column::<guild::Entity, _>(db, column, (guild::Column::Id, guild_id)).await;
+    match copied {
+        Ok(copied) => copied.unwrap_or(false),
+        Err(error) => {
+            tracing::warn!(%error, guild_id, "mots bannis non recopiés dans AutoMod");
+            false
+        }
+    }
 }
 
 /// The words the server lets nicknames hold as they are.

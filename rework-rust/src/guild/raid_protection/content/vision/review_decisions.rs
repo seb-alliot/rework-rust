@@ -32,7 +32,7 @@ use guild_core::{
 use guild_moderation::{
     applied_sanctions::{
         Person, Source,
-        by_filter::{Chosen, give},
+        by_filter::{Chosen, give, label},
     },
     bot_texts::said,
 };
@@ -273,24 +273,4 @@ async fn was_just_sanctioned(
     .count(db)
     .await?;
     Ok(given > 0)
-}
-
-/// The sanction as the page says it.
-fn label(action: &str, duration_min: Option<i32>) -> String {
-    let lasts = match duration_min {
-        Some(minutes) if minutes % 1440 == 0 => format!(" {} j", minutes / 1440),
-        Some(minutes) if minutes % 60 == 0 => format!(" {} h", minutes / 60),
-        Some(minutes) => format!(" {minutes} min"),
-        None if matches!(action, "BAN" | "JAIL") => " permanent".to_string(),
-        None => String::new(),
-    };
-    match action {
-        "DELETE" => "Message supprimé".to_string(),
-        "WARN" => "Avertissement".to_string(),
-        "KICK" => "Expulsion".to_string(),
-        "SOFTBAN" => "Softban".to_string(),
-        "BAN" => format!("Bannissement{lasts}"),
-        "JAIL" => format!("Quarantaine{lasts}"),
-        _ => format!("Timeout{lasts}"),
-    }
 }

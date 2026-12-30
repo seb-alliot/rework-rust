@@ -95,6 +95,8 @@ pub async fn make(
                 rules: given,
             },
             category,
+            has_lost_category: false,
+            reason: String::new(),
         }),
         Err(refusal) => {
             let why = refusal.in_full();

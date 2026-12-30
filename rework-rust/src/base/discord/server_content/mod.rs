@@ -1,4 +1,5 @@
 //! What a Discord server is made of.
+pub mod audit_log;
 pub mod automod_rules;
 pub mod channel_changes;
 pub mod channel_details;

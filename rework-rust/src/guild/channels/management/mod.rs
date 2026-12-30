@@ -5,6 +5,6 @@ pub mod management_settings;
 pub mod one_channel;
 pub mod open_temp_channels;
 pub mod pinned;
-pub(super) mod temp_voice_policy;
+pub mod temp_voice_policy;
 pub mod temp_voice_statistics;
 pub mod trap_channel;

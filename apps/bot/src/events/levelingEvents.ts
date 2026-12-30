@@ -5,6 +5,7 @@ import { handleUserActivity } from '../services/features/economyService.js';
 import { isProgressionBlocked } from '../services/progression/progressionBlacklist.js';
 import { logger } from '../utils/logger.js';
 import { isInstanceBlocked } from '../services/system/instanceBlock.js';
+import { isOwnedByRust } from '../services/core/rustOwnership.js';
 import { getPendingXpBoosts } from '../services/progression/xpBoostService.js';
 
 
@@ -17,7 +18,7 @@ export function registerLevelingListener(client: Client) {
   if (voiceXpInterval) clearInterval(voiceXpInterval);
   
   voiceXpInterval = setInterval(async () => {
-    if (isInstanceBlocked()) return;
+    if (isInstanceBlocked() || isOwnedByRust('leveling')) return;
     try {
       const xpPromises: Promise<void>[] = [];
 

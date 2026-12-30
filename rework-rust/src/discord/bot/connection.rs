@@ -12,14 +12,17 @@ use twilight_gateway::{
 use twilight_model::gateway::connection_info::BotConnectionInfo;
 
 use super::{
+    asked,
     events::{self, Hearing},
-    interactions, kept_sessions, received, tasks,
+    interactions, kept_sessions,
+    modules::MODULES,
+    received, tasks,
     under_way::{self, STOP_TIME},
 };
 use base_bot::presence;
 use base_discord::requests::api::as_bot;
 use base_settings::SETTINGS;
-use discord_shared::{counts, flags, latency, owner, servers};
+use discord_shared::{counts, flags, latency, owner, servers, voice};
 
 /// What is read of all that Discord sends, with what the modules listen to; the rest is
 /// passed over unread.
@@ -27,6 +30,11 @@ const HEARD: EventTypeFlags = EventTypeFlags::INTERACTION_CREATE
     .union(EventTypeFlags::READY)
     .union(EventTypeFlags::RESUMED)
     .union(EventTypeFlags::GATEWAY_HEARTBEAT_ACK);
+
+/// What says who is in voice.
+const WHO_IS_WHERE: EventTypeFlags = EventTypeFlags::VOICE_STATE_UPDATE
+    .union(EventTypeFlags::GUILD_CREATE)
+    .union(EventTypeFlags::GUILD_DELETE);
 
 /// Answers until the process is asked to stop.
 pub async fn run(engine: AEngine) -> Result<(), Box<dyn Error>> {
@@ -59,7 +67,8 @@ pub async fn run(engine: AEngine) -> Result<(), Box<dyn Error>> {
         let shard = Shard::with_config(id, config.build());
         connections.spawn(listen(shard, engine.clone(), stopped.clone()));
     }
-    let on_time = tokio::spawn(tasks::run_on_time(engine.clone(), stopped));
+    let on_time = tokio::spawn(tasks::run_on_time(engine.clone(), stopped.clone()));
+    let on_request = tokio::spawn(asked::keep_doing(engine.clone(), stopped));
 
     let is_cut = select! {
         () = asked_to_stop() => false,
@@ -70,7 +79,15 @@ pub async fn run(engine: AEngine) -> Result<(), Box<dyn Error>> {
     if let Err(error) = on_time.await {
         tracing::error!(%error, "tâches planifiées interrompues");
     }
+    if let Err(error) = on_request.await {
+        tracing::error!(%error, "demandes du dashboard interrompues");
+    }
     counts::flush(&engine.db).await;
+    for module in MODULES {
+        if let Some(write) = module.before_stop {
+            write(&engine).await;
+        }
+    }
     if is_cut {
         return Err("Discord a fermé toutes les connexions du bot".into());
     }
@@ -125,6 +142,7 @@ async fn listen(
         };
         match event {
             Some(Ok(Event::InteractionCreate(created))) => {
+                hearing.hear(Event::InteractionCreate(created.clone()));
                 answers.spawn(interactions::answer(engine.clone(), created.0));
             }
             Some(Ok(Event::GatewayHeartbeatAck)) => {
@@ -132,8 +150,14 @@ async fn listen(
                     latency::heard(id.number(), *last);
                 }
             }
-            Some(Ok(Event::Ready(_))) => println!("Bot Discord : connexion {id} ouverte"),
-            Some(Ok(Event::Resumed)) => println!("Bot Discord : connexion {id} reprise"),
+            Some(Ok(Event::Ready(_))) => {
+                voice::forget(kept_sessions::is_of(id));
+                println!("Bot Discord : connexion {id} ouverte");
+            }
+            Some(Ok(Event::Resumed)) => {
+                voice::caught_up(kept_sessions::is_of(id));
+                println!("Bot Discord : connexion {id} reprise");
+            }
             Some(Ok(event)) => hearing.hear(event),
             Some(Err(error)) => {
                 let why = received::why(&error);
@@ -162,9 +186,11 @@ async fn listen(
 async fn close(mut shard: Shard<InMemoryQueue>, engine: &AEngine) {
     shard.close(CloseFrame::RESUME);
     let closed = async {
-        while let Some(event) = shard.next_event(EventTypeFlags::empty()).await {
-            if matches!(event, Ok(Event::GatewayClose(_)) | Err(_)) {
-                break;
+        while let Some(event) = shard.next_event(WHO_IS_WHERE).await {
+            match event {
+                Ok(Event::GatewayClose(_)) | Err(_) => break,
+                // The next start takes the session up after it: it would never be told.
+                Ok(event) => _ = voice::note(&event),
             }
         }
     };

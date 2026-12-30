@@ -1,6 +1,6 @@
 //! What each use of the bot leaves in the database: its line in the journal, how often it is
 //! used, how long it takes. Added up in memory, as nobody waits for it.
-mod adding_up;
+pub mod adding_up;
 mod rows;
 
 use std::sync::{Mutex, MutexGuard, PoisonError};

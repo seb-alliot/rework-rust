@@ -7,6 +7,7 @@ pub(crate) mod cross_server;
 mod deep;
 mod learned_model;
 mod names;
+mod on_arrival;
 mod scoring;
 mod signals;
 pub mod suspects;
@@ -19,6 +20,12 @@ use self::{
     arrival::{Around, bots_among},
     learned_model::Learned,
     scoring::Weights,
+};
+pub use self::{
+    cross_server::sharing_servers,
+    learned_model::Opinion,
+    names::{base_of, likeness},
+    on_arrival::{Judged, judged},
     signals::{Raised, Signal},
 };
 use entities_servers::member_profile::Entity;

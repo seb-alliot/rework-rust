@@ -8,17 +8,15 @@ use runique::{
 
 use super::{
     alert_card::{Buttons, close},
-    evidence::{capture, with_excerpt},
+    evidence::{USUAL_CONTEXT, capture, with_excerpt},
     sanctioned::{Judged, deed_of},
+    slow_mode,
 };
 use base_database::db::now;
 use base_discord::{
     members::sanctions::time_out,
     requests::messages,
-    server_content::{
-        channel_changes::{self, ChannelSettings},
-        channels, server,
-    },
+    server_content::{channels, server},
 };
 use base_web::response::Failure;
 use entities_protection::{
@@ -27,7 +25,6 @@ use entities_protection::{
 };
 use entities_sanctions::sanction::{self, SanctionStatus, SanctionType};
 use guild_core::{
-    access::InGuild,
     language,
     network::{data_server, data_server_of},
 };
@@ -53,8 +50,14 @@ impl Verdict {
         }
     }
 
-    pub(super) async fn take(self, db: &ADb, member: &InGuild, id: &str) -> Result<Model, Failure> {
-        let guild_id = member.guild_id.as_str();
+    /// Decides the detection `id` for `actor`, whose rights were checked before.
+    pub async fn take(
+        self,
+        db: &ADb,
+        guild_id: &str,
+        actor: Person,
+        id: &str,
+    ) -> Result<Model, Failure> {
         let found = search!(Entity => Id eq id, GuildId eq guild_id);
         let Some(detection) = found.first(db).await? else {
             return Err(conflict("bot.y2_aa_not_found"));
@@ -63,7 +66,7 @@ impl Verdict {
             db,
             guild_id,
             data_id: data_server(db, guild_id).await,
-            actor: Person::from(member),
+            actor,
             lang: language::spoken_on(db, guild_id).await,
         };
         match self {
@@ -160,7 +163,10 @@ impl Deciding<'_> {
             // One noticed before proofs were kept: taken now, before the message goes.
             let evidence = match detection.evidence_url.clone() {
                 Some(kept) => Some(kept),
-                None => capture(self.db, self.guild_id, channel_id, message_id).await,
+                None => {
+                    let context = USUAL_CONTEXT;
+                    capture(self.db, self.guild_id, channel_id, message_id, context).await
+                }
             };
             if let Some(message_id) = message_id {
                 self.remove_message(channel_id, message_id, &reason).await;
@@ -216,7 +222,7 @@ impl Deciding<'_> {
         if let Some(id) = detection.sanction_id.as_deref() {
             undone.extend(self.undo_sanction(id, &reason).await?);
         }
-        if self.lift_slow_mode(&detection, &reason).await? {
+        if slow_mode::lift(self.db, self.guild_id, &detection, &reason).await? {
             undone.push(self.said("y2_aa_slowmode_lifted"));
         }
         let decided = self.read_again(detection).await?;
@@ -276,7 +282,7 @@ impl Deciding<'_> {
 
     async fn unslow(&self, detection: Model) -> Result<Model, Failure> {
         let reason = self.by_actor("y2_aa_lifted_audit");
-        if !self.lift_slow_mode(&detection, &reason).await? {
+        if !slow_mode::lift(self.db, self.guild_id, &detection, &reason).await? {
             return Err(conflict("bot.y2_aa_slowmode_already"));
         }
         let decided = self.read_again(detection).await?;
@@ -284,40 +290,6 @@ impl Deciding<'_> {
         let decision = said(self.lang, "y2_aa_slowmode_lifted_by", &values);
         close(&decided, &decision, Buttons::WithoutSlowMode, self.lang).await;
         Ok(decided)
-    }
-
-    /// Gives the channel back the wait it had, unless that was already done.
-    async fn lift_slow_mode(&self, detection: &Model, reason: &str) -> Result<bool, Failure> {
-        let Some(before) = detection.previous_slowmode else {
-            return Ok(false);
-        };
-        if detection.kind != "CONFLICT" || detection.restored_at.is_some() {
-            return Ok(false);
-        }
-        let claimed = Entity::update_many()
-            .col_expr(Column::RestoredAt, Expr::value(now()))
-            .filter(Column::Id.eq(detection.id.as_str()))
-            .filter(Column::RestoredAt.is_null())
-            .exec(self.db)
-            .await?;
-        if claimed.rows_affected == 0 {
-            return Ok(false);
-        }
-        let channel_id = detection.channel_id.as_str();
-        let lifted = async {
-            if channels::is_of_server(channel_id, self.guild_id).await? {
-                let settings = ChannelSettings {
-                    seconds_between_messages: Some(u32::try_from(before).unwrap_or(0)),
-                    ..Default::default()
-                };
-                channel_changes::edit(channel_id, &settings, reason).await?;
-            }
-            Ok::<_, Failure>(())
-        };
-        if let Err(error) = lifted.await {
-            tracing::warn!(?error, channel_id, "mode lent AegisAI non levé");
-        }
-        Ok(true)
     }
 
     async fn read_again(&self, detection: Model) -> Result<Model, Failure> {

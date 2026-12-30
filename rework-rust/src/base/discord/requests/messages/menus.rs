@@ -3,7 +3,7 @@ use runique::prelude::Serialize;
 
 use crate::{requests::Kind, server_content::emojis::PartialEmoji};
 
-/// A menu among given choices, or among the members of the server.
+/// A menu among given choices, or among the members or the roles of the server.
 #[derive(Clone, Serialize)]
 #[serde(untagged)]
 pub enum Menu {
@@ -21,6 +21,15 @@ pub enum Menu {
         #[serde(flatten)]
         asked: Asked,
     },
+    Roles {
+        #[serde(rename = "type")]
+        kind: Kind<6>,
+        #[serde(flatten)]
+        asked: Asked,
+        /// Those already ticked. Discord refuses one that is gone.
+        #[serde(rename = "default_values", skip_serializing_if = "Vec::is_empty")]
+        chosen: Vec<ChosenRole>,
+    },
 }
 
 impl Menu {
@@ -35,6 +44,25 @@ impl Menu {
     pub fn of_members(asked: Asked) -> Self {
         Self::Members { kind: Kind, asked }
     }
+
+    pub fn of_roles(asked: Asked, chosen: Option<&str>) -> Self {
+        let chosen = chosen.map(|id| ChosenRole {
+            id: id.to_string(),
+            kind: "role",
+        });
+        Self::Roles {
+            kind: Kind,
+            asked,
+            chosen: chosen.into_iter().collect(),
+        }
+    }
+}
+
+#[derive(Clone, Serialize)]
+pub struct ChosenRole {
+    id: String,
+    #[serde(rename = "type")]
+    kind: &'static str,
 }
 
 /// What a menu asks.

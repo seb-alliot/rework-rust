@@ -42,25 +42,8 @@ export type {
   SeasonEndedEvent,
 } from './eventBus.types.js';
 
-export { VerificationService } from './services/verification.service.js';
-export type {
-  DeployVerificationEmbedInput,
-  DeployVerificationEmbedResult,
-  CompleteVerificationInput,
-  CompleteVerificationResult,
-} from './services/verification.service.js';
-
-
 export { DataRetentionService } from './services/dataRetention.service.js';
 export type { RetentionConfig } from './services/dataRetention.service.js';
-
-export type {
-  DiscordPort,
-  DiscordMember,
-  GuildInfo,
-  SendEmbedParams,
-  EmbedComponent,
-} from './ports/discord.port.js';
 
 export {
   generateTranscriptSignature,

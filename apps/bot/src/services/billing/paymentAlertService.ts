@@ -7,17 +7,14 @@
  */
 
 import prisma from '../../utils/db.js';
-import { cache } from '../../utils/cache.js';
 import { logger } from '../../utils/logger.js';
 import { getClient } from '../../utils/client.js';
 import { getDashboardOrigin } from '../../api/shared/core.js';
 import { sendBillingNotice } from '../system/accessService.js';
 import * as m from '../../lib/paraglide/messages.js';
-import { paymentGraceEnd } from './entitlingStatuses.js';
 import { getStripe, type Stripe } from './stripeService.js';
 
 const CARD_WARNING_DAYS = 30;
-const CARD_CACHE_SECONDS = 60 * 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type DeclineReason = 'insufficient_funds' | 'expired_card' | 'authentication' | 'declined';
@@ -62,13 +59,6 @@ async function readCard(subscriptionId: string): Promise<CardInfo | null> {
   return card ? { brand: card.brand, last4: card.last4, expMonth: card.exp_month, expYear: card.exp_year } : null;
 }
 
-const cardKey = (subscriptionId: string) => `billing:card:${subscriptionId}`;
-
-/** À appeler quand le payeur part vers le portail : il va peut-être changer de carte. */
-export async function forgetCard(subscriptionId: string | null | undefined): Promise<void> {
-  if (subscriptionId) await cache.delete(cardKey(subscriptionId));
-}
-
 interface OpenInvoice {
   payUrl: string | null;
   reason: DeclineReason;
@@ -96,44 +86,6 @@ async function openInvoiceOrUnknown(guildId: string, subscriptionId: string): Pr
     logger.warn('Billing', `Facture impayée de ${guildId} illisible :`, err);
     return UNKNOWN_INVOICE;
   });
-}
-
-export type PaymentAlert =
-  | { kind: 'payment_failed'; reason: DeclineReason; graceEndsAt: string | null; suspended: boolean; payUrl: string | null }
-  | ({ kind: 'card_expiring' | 'card_expired' } & CardInfo);
-
-export async function getPaymentAlert(guildId: string): Promise<PaymentAlert | null> {
-  const guild = await prisma.guild.findUnique({
-    where: { id: guildId },
-    select: { stripeSubscriptionId: true, stripeSubscriptionStatus: true, stripeCancelAtPeriodEnd: true, paymentFailedAt: true },
-  });
-  const subscriptionId = guild?.stripeSubscriptionId;
-  if (!guild || !subscriptionId) return null;
-  const status = guild.stripeSubscriptionStatus;
-
-  if (status === 'past_due' || status === 'unpaid') {
-    const invoice = await openInvoiceOrUnknown(guildId, subscriptionId);
-    const graceEnd = guild.paymentFailedAt ? paymentGraceEnd(guild.paymentFailedAt) : null;
-    return {
-      kind: 'payment_failed',
-      ...invoice,
-      graceEndsAt: graceEnd?.toISOString() ?? null,
-      suspended: status === 'unpaid' || (!!graceEnd && graceEnd.getTime() <= Date.now()),
-    };
-  }
-
-  if ((status !== 'active' && status !== 'trialing') || guild.stripeCancelAtPeriodEnd) return null;
-  try {
-    // Enveloppé : `wrap` ne mémorise pas un `null`.
-    const { card } = await cache.wrap(cardKey(subscriptionId), CARD_CACHE_SECONDS, async () => ({
-      card: await readCard(subscriptionId),
-    }));
-    const state = card ? cardState(card) : null;
-    return card && state ? { kind: state === 'expired' ? 'card_expired' : 'card_expiring', ...card } : null;
-  } catch (err) {
-    logger.warn('Billing', `Carte de ${guildId} illisible :`, err);
-    return null;
-  }
 }
 
 const REASON_TEXT = {

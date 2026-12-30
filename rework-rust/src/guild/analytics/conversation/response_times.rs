@@ -199,16 +199,24 @@ pub async fn read(
     member: InGuild,
     Query(asked): Query<Asked>,
 ) -> Result<Response, Failure> {
+    enter_paid_analysis(&engine.db, &member).await?;
+    read_for(&engine, &member.guild_id, &asked).await
+}
+
+/// The same, once who asks may read it: a report has no member behind it.
+pub(crate) async fn read_for(
+    engine: &AEngine,
+    guild_id: &str,
+    asked: &Asked,
+) -> Result<Response, Failure> {
     let db = &engine.db;
-    enter_paid_analysis(db, &member).await?;
-    let guild_id = member.guild_id.as_str();
-    let range = Range::asked(&asked);
-    let scope = Scope::asked(db, guild_id, &asked).await?;
+    let range = Range::asked(asked);
+    let scope = Scope::asked(db, guild_id, asked).await?;
     let cache_key = format!(
         "guild:{guild_id}:analytics:conversation:responses:{}",
         scope.cache_key(&range)
     );
-    kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
+    kept_or_read(engine, &cache_key, KEPT_SECONDS, async {
         let summed_by = |by: Column, days: (String, String)| {
             summed_waits(guild_id, by, days)
                 .filter(scope.of_channels(Expr::col((Entity, Column::ChannelId))))

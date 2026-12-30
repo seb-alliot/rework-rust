@@ -16,11 +16,17 @@ fn both<C: ColumnTrait>(column: C) -> (Expr, Expr) {
 }
 
 /// The two added up.
-fn sum<C: ColumnTrait>(column: C) -> Expr {
+pub fn sum<C: ColumnTrait>(column: C) -> Expr {
     use sea_query::ExprTrait;
 
     let (there, written) = both(column);
     there.add(written)
+}
+
+/// The larger of the two.
+pub fn largest<C: ColumnTrait>(column: C) -> Expr {
+    let (there, written) = both(column);
+    Func::greatest([there, written]).into()
 }
 
 pub(super) fn more_uses() -> OnConflict {

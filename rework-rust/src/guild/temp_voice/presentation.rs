@@ -1,7 +1,10 @@
 //! How the panel of a channel looks.
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{
+    LazyLock,
+    atomic::{AtomicI64, Ordering},
+};
 
-use runique::prelude::serde_json::Value;
+use runique::prelude::{Utc, serde_json::Value};
 
 use crate::{generators::Generator, names::named, settings::ModuleSettings};
 use base_writing::format::slug;
@@ -132,16 +135,20 @@ impl Presentation {
         }
     }
 
-    /// Whether Discord lays out the state itself, in the fields of an embed. It has no
-    /// columns elsewhere: the state is a picture then.
+    /// Whether the state goes in the fields of an embed. Containers have no columns, yet a
+    /// server that chose neither a layout nor colours has always been shown the fields in
+    /// them: a picture comes only with a choice.
     pub fn is_laid_out_by_discord(&self) -> bool {
-        self.layout == Layout::ThreeColumns && self.components == Components::Embed
+        self.layout == Layout::ThreeColumns
+            && (self.components == Components::Embed || self.colours == Colours::Neutral)
     }
 
     /// The name of the picture of the state, never the same twice: Discord keeps the files
     /// by name, and would show the former one.
     pub fn picture_name(&self, channel_id: &str) -> String {
-        static DRAWN: AtomicU64 = AtomicU64::new(1);
+        // From the time of the start: from one, a restart would take the same names again.
+        static DRAWN: LazyLock<AtomicI64> =
+            LazyLock::new(|| AtomicI64::new(Utc::now().timestamp_millis()));
         const LONGEST: usize = 100;
         let (layout, colours) = (self.layout.name(), self.colours.name());
         let number = DRAWN.fetch_add(1, Ordering::Relaxed);

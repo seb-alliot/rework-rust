@@ -88,18 +88,26 @@ pub async fn read(
     member: InGuild,
     Query(mut asked): Query<Asked>,
 ) -> Result<Response, Failure> {
+    enter_to_read(&engine.db, &member, &mut asked).await?;
+    read_for(&engine, &member.guild_id, &asked).await
+}
+
+/// The same, once who asks may read it: a report has no member behind it.
+pub(crate) async fn read_for(
+    engine: &AEngine,
+    guild_id: &str,
+    asked: &Asked,
+) -> Result<Response, Failure> {
     let db = &engine.db;
-    enter_to_read(db, &member, &mut asked).await?;
-    let guild_id = member.guild_id.as_str();
-    let range = Range::asked(&asked);
-    let scope = Scope::asked(db, guild_id, &asked).await?;
-    let with_bots = text_asked(&asked, "includeBots") == Some("1");
+    let range = Range::asked(asked);
+    let scope = Scope::asked(db, guild_id, asked).await?;
+    let with_bots = text_asked(asked, "includeBots") == Some("1");
     let cache_key = format!(
         "guild:{guild_id}:analytics:activity:{}:{}",
         scope.cache_key(&range),
         if with_bots { "b" } else { "" }
     );
-    kept_or_read(&engine, &cache_key, KEPT_SECONDS, async {
+    kept_or_read(engine, &cache_key, KEPT_SECONDS, async {
         let of = Reading {
             db,
             guild_id,

@@ -2,7 +2,7 @@
 use runique::prelude::tracing;
 use twilight_model::guild::Permissions;
 
-use super::{planning, rhythm_after, tell, written_time};
+use super::{planning, rhythm_after, tell};
 use base_database::db::now;
 use base_discord::{Refusal, requests::messages::Message};
 use discord_shared::{
@@ -10,6 +10,7 @@ use discord_shared::{
     embeds::{failure, success},
     failures::Failed,
     language::{said, said_with},
+    written_time::{self, Delay},
 };
 use guild_planning_reminders::{
     repeat::{Repeat, zone_on},
@@ -23,7 +24,7 @@ pub async fn create(call: &CommandCall, guild_id: &str) -> Result<(), Failed> {
     let zone = zone_on(db, guild_id).await?;
     let now = now();
     let written = call.text("time").unwrap_or_default();
-    let Some(target_time) = written_time::read(written, zone, now) else {
+    let Some(target_time) = written_time::read(written, zone, now, Delay::Ahead) else {
         return tell(call, said(lang, "c6_rappel_invalid_time")).await;
     };
     if target_time <= now {

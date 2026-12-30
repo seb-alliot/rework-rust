@@ -21,7 +21,8 @@ import {
   registerWarnSanction,
 } from './sanctionService.js';
 import { isJailConfigured, type JailSource } from './jailService.js';
-import { shouldApplyAfterDiscord } from './discordAutoModMarks.js';
+import { shouldApplyAfterAnyDiscordMark } from './discordAutoModMarks.js';
+import { getRedis } from '../../infra/redis.js';
 
 export const AUTO_SANCTIONS = ['DELETE', 'WARN', 'TIMEOUT', 'KICK', 'SOFTBAN', 'BAN', 'JAIL'] as const;
 export type AutoSanction = (typeof AUTO_SANCTIONS)[number];
@@ -41,6 +42,20 @@ const DEFAULT_TIMEOUT_MIN = 60;
 const RATE_LIMIT_MS = 60_000;
 
 const lastSanctionAt = new Map<string, number>();
+
+/**
+ * La même limite, commune avec le bot Rust (`emoji_bans/auto_sanction.rs`).
+ * Redis absent ou muet : la mémoire de ce bot suffit.
+ */
+async function isFirstForBothBots(key: string): Promise<boolean> {
+  try {
+    const set = await getRedis()?.set(`automod:auto-sanction:${key}`, '1', 'EX', RATE_LIMIT_MS / 1000, 'NX');
+    return set !== null;
+  } catch (err) {
+    logger.warn('AutoSanction', 'Limite commune des sanctions illisible :', err);
+    return true;
+  }
+}
 
 /** Libellé lisible, pour les logs et les messages au membre. */
 export function autoSanctionLabel(action: AutoSanction, durationMin: number | null): string {
@@ -89,7 +104,7 @@ export async function applyAutoSanction(params: {
   if (action === 'DELETE') return { applied: action, done: true };
 
   // Discord a déjà sanctionné ce membre pour ce message : on ne va que plus loin.
-  if (!shouldApplyAfterDiscord(params.guild.id, params.user.id, action)) return { applied: action, done: false };
+  if (!(await shouldApplyAfterAnyDiscordMark(params.guild.id, params.user.id, action))) return { applied: action, done: false };
 
   const key = `${params.guild.id}:${params.user.id}`;
   const last = lastSanctionAt.get(key);
@@ -98,6 +113,7 @@ export async function applyAutoSanction(params: {
   if (lastSanctionAt.size > 5000) {
     for (const [k, at] of lastSanctionAt) if (Date.now() - at > RATE_LIMIT_MS) lastSanctionAt.delete(k);
   }
+  if (!(await isFirstForBothBots(key))) return { applied: action, done: false };
 
   // Sans rôle Jail, la quarantaine devient un timeout : c'est la mesure la
   // plus proche qui ne fasse pas sortir le membre du serveur.

@@ -4,9 +4,7 @@ import {
   getMissingOAuthConfig,
 } from '../../shared.js';
 import { configRateLimiter } from '../../limiters.js';
-import { getCurrentInstance } from '../../../utils/instanceContext.js';
 import { rateLimit } from '../middleware/rateLimit.js';
-import { customDomainForHost } from '../../../services/system/customDomain.js';
 
 export const configRouter = new OpenAPIHono();
 
@@ -49,64 +47,4 @@ configRouter.openapi(configRoute, (c) => {
     }, 500);
   }
   return c.json({ discordClientId: getDiscordClientId() }, 200);
-});
-
-// ---------------------------------------------------------------------------
-// GET /api/branding
-// ---------------------------------------------------------------------------
-
-const BrandingResponse = z.object({
-  instanceId:   z.string(),
-  slug:         z.string(),
-  name:         z.string(),
-  color:        z.string().nullable(),
-  logoUrl:      z.string().nullable(),
-  faviconUrl:   z.string().nullable(),
-  footerText:   z.string().nullable(),
-  isWhiteLabel: z.boolean(),
-  /** Domaine perso d'un serveur : le serveur qu'il sert. */
-  guildId:      z.string().nullable(),
-});
-
-const brandingRoute = createRoute({
-  method:  'get',
-  path:    '/api/branding',
-  summary: 'Informations de branding white-label pour le dashboard',
-  tags:    ['Config'],
-  responses: {
-    200: {
-      description: 'Branding de l\'instance courante',
-      content: { 'application/json': { schema: BrandingResponse } },
-    },
-  },
-});
-
-configRouter.openapi(brandingRoute, (c) => {
-  const inst = getCurrentInstance();
-  // Sur le domaine perso d'un serveur, le dashboard prend le nom et l'avatar de son bot.
-  const custom = customDomainForHost(c.req.header('host'));
-  if (custom) {
-    return c.json({
-      instanceId:   inst.id,
-      slug:         inst.slug,
-      name:         custom.botName || inst.brandName,
-      color:        inst.brandColor,
-      logoUrl:      custom.botAvatarUrl,
-      faviconUrl:   custom.botAvatarUrl,
-      footerText:   null,
-      isWhiteLabel: true,
-      guildId:      custom.guildId,
-    }, 200);
-  }
-  return c.json({
-    instanceId:   inst.id,
-    slug:         inst.slug,
-    name:         inst.brandName,
-    color:        inst.brandColor,
-    logoUrl:      inst.brandLogoUrl,
-    faviconUrl:   inst.brandFaviconUrl,
-    footerText:   inst.brandFooterText,
-    isWhiteLabel: !inst.isDefault,
-    guildId:      null,
-  }, 200);
 });

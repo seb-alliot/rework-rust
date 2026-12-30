@@ -107,6 +107,12 @@ pub async fn reserved_role(db: &ADb, channel_id: &str) -> Result<Option<String>,
     Ok(row.and_then(|row| row.role_id))
 }
 
+/// The server of a channel the bot no longer remembers; `None` for one that isn't temporary.
+pub async fn server_of(db: &ADb, channel_id: &str) -> Result<Option<String>, DbErr> {
+    let row = search!(Entity => Id eq channel_id).first(db).await?;
+    Ok(row.map(|row| row.guild_id))
+}
+
 /// A row that is already gone is no error.
 pub async fn remove(db: &ADb, channel_id: &str) -> Result<(), DbErr> {
     Entity::delete_by_id(channel_id).exec(db).await?;

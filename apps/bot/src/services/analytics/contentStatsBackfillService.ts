@@ -23,6 +23,7 @@ import { logger } from '../../utils/logger.js';
 import { getClient } from '../../utils/client.js';
 import { analyzeMessageContent } from './messageContentAnalyzer.js';
 import { dateKeyOf, flushContentStats, recordMessageAnalysis } from './contentStatsService.js';
+import { isOwnedByRust } from '../core/rustOwnership.js';
 import { publicErrorMessage } from '../../utils/publicError.js';
 
 const BATCH_SIZE = 1000;
@@ -45,11 +46,6 @@ async function setStatus(guildId: string, status: ContentStatsBackfillStatus): P
   await prisma.guild
     .update({ where: { id: guildId }, data: { contentStatsBackfillStatus: status as never } })
     .catch((err) => logger.warn('ContentStatsBackfill', `Statut non enregistré pour ${guildId} :`, err));
-}
-
-export async function getContentStatsBackfillStatus(guildId: string): Promise<ContentStatsBackfillStatus | null> {
-  const guild = await prisma.guild.findUnique({ where: { id: guildId }, select: { contentStatsBackfillStatus: true } });
-  return (guild?.contentStatsBackfillStatus as ContentStatsBackfillStatus | null) ?? null;
 }
 
 interface LoggedAttachment {
@@ -89,6 +85,8 @@ async function runGuildBackfill(guild: Guild, initial: ContentStatsBackfillStatu
   logger.info('ContentStatsBackfill', `Rattrapage de ${totalMessages} message(s) pour ${guildId}${cursor ? ' (reprise)' : ''}.`);
 
   for (;;) {
+    // Le bot Rust reprend au même curseur.
+    if (isOwnedByRust('analytics')) return;
     const batch = await prisma.messageLog.findMany({
       where: { ...where, ...(cursor ? { id: { gt: cursor } } : {}) },
       select: {
@@ -164,6 +162,7 @@ export async function runPendingContentStatsBackfills(): Promise<void> {
 
   const client = getClient();
   for (const row of guilds) {
+    if (isOwnedByRust('analytics')) return;
     const status = row.contentStatsBackfillStatus as ContentStatsBackfillStatus | null;
     if (!status?.cutoff) continue;
 

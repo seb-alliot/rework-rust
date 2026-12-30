@@ -1,6 +1,7 @@
 //! No channel is opened: the bot lacks a right, or the member a role. They are told.
 use runique::prelude::tracing;
 
+use base_bot::told::voice_intents::{VoiceAct, announced};
 use base_discord::{
     members::nickname_and_voice::disconnect,
     requests::messages::{Message, tell},
@@ -100,8 +101,11 @@ pub async fn for_the_bots_rights(
 pub async fn for_their_roles(around: &Around, member: &Newcomer) {
     let (guild_id, lang) = (&around.guild_id, around.lang);
     let reason = said(lang, "panel_tempvoice_audit_generator_restricted");
-    if let Err(error) = disconnect(guild_id, &member.id, &reason).await {
-        let member_id = &member.id;
+    let author = said(lang, "log_tempvoice_author_missing_role");
+    let member_id = &member.id;
+    let act = disconnect(guild_id, member_id, &reason);
+    let done = announced(guild_id, member_id, VoiceAct::Disconnect, &author, act).await;
+    if let Err(error) = done {
         tracing::warn!(%error, guild_id, member_id, "membre sans le rôle requis non sorti du générateur");
     }
     let server = around.server().name.as_str();

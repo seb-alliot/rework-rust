@@ -10,8 +10,9 @@ import type { Context } from 'hono';
 import { fail, readBody, requestIp, send } from '../../hono/dashboard/kit.js';
 import { type AuthClaims } from '../../shared.js';
 import prisma from '../../../utils/db.js';
-import { getAegisClient } from '../../../services/moderation/aegis/aegisClient.js';
-import { getAegisQueueStats } from '../../../services/moderation/aegis/aegisQueue.js';
+import { getAegisState } from '../../../services/moderation/aegis/aegisState.js';
+import { askRustBot } from '../../../services/core/askRustBot.js';
+import { UserFacingError } from '../../../utils/userFacingError.js';
 import {
   isStale,
   readTrainingSync,
@@ -74,15 +75,30 @@ async function overview(client: Client) {
   const guilds = configs
     .map((config) => rowOf(config, labels.get(config.guildId)?.name ?? null))
     .sort((a, b) => (a.name ?? a.guildId).localeCompare(b.name ?? b.guildId));
+  const { api, queue } = await getAegisState();
   return {
-    configured: getAegisClient().configured,
-    queue: await getAegisQueueStats(),
+    configured: api.configured,
+    queue,
     guilds,
   };
 }
 
+const RUST_ANSWER_MS = 20_000;
+
+/** AutoMod repris par le bot Rust, c'est lui qui relit l'historique ; `null` sinon. */
+async function startInRust(guildId: string | undefined): Promise<StartOutcome | null> {
+  const asked = await askRustBot('automod', 'aegis_training_sync', guildId ?? '', guildId ? { guildId } : {}, RUST_ANSWER_MS);
+  if (asked.state === 'notTakenOver') return null;
+  if (asked.state === 'unanswered') throw new Error(asked.reason);
+  const answer = asked.answer as StartOutcome | { refused: string };
+  if ('refused' in answer) throw new UserFacingError(answer.refused);
+  return answer;
+}
+
 /** Lance le renvoi sur chaque shard : chacun traite les serveurs qu'il porte. */
 async function startEverywhere(client: Client, guildId: string | undefined): Promise<StartOutcome> {
+  const inRust = await startInRust(guildId);
+  if (inRust) return inRust;
   if (!client.shard) return startAegisTrainingSync(client, guildId);
 
   const results = await client.shard.broadcastEval<

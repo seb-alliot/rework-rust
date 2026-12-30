@@ -1,0 +1,15 @@
+[package]
+name = "guild_stat_channels"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_writing.workspace = true
+
+runique.workspace = true

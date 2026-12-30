@@ -46,8 +46,8 @@ import { canEditKind, resolveSiteRights } from '../services/site/siteRights.js';
 import { isAllowedLiveChannel, setSiteLivePublisher, siteLiveTopic } from '../services/site/siteLive.js';
 import {
   addLiveSubscriber,
-  liveSnapshot,
   liveTopic,
+  readLiveSnapshot,
   removeLiveSubscriber,
   startLivePublisher,
 } from '../services/analytics/analyticsLiveService.js';
@@ -361,7 +361,8 @@ export const startDashboardApi = async (client: Client) => {
           }
           if (!live.has(guildId)) return;
           ws.subscribe(liveTopic(guildId));
-          ws.send(JSON.stringify(liveSnapshot(client, guildId)));
+          const snapshot = await readLiveSnapshot(client, guildId);
+          if (snapshot && live.has(guildId)) ws.send(JSON.stringify(snapshot));
         } catch (err) {
           release();
           logger.warn('DashboardWS', `Abonnement live refusé pour ${guildId} :`, err);

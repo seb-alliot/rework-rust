@@ -45,6 +45,7 @@ import {
 } from '@kotbo/shared';
 
 import { auditUserOf, fail, guildRoute, readBody, send } from '../../../hono/dashboard/kit.js';
+import { askRustBot } from '../../../../services/core/askRustBot.js';
 
 // Une liste d'identifiants se compare comme un ensemble, un objet vide vaut une absence :
 // la page renvoie l'un ou l'autre sans que la valeur ait changé.
@@ -377,6 +378,53 @@ export interface TvFailure {
 /** Réponse d'erreur de cette route : même forme partout, `code` toujours présent. */
 function tvError(c: Context, status: number, failure: TvFailure | string, code?: string): Response {
   return send(c, typeof failure === 'string' ? { error: failure, code } : failure, status);
+}
+
+interface ChangementVocal {
+  name?: string;
+  roleId?: string | null;
+  action?: 'DELETE';
+}
+
+/** Plus long que l'attente d'un renommage, et que ce qui occupe déjà le salon. */
+const ATTENTE_BOT_RUST_MS = 15_000;
+
+/**
+ * Le changement d'un vocal ouvert, fait par le bot Rust quand il a repris les
+ * vocaux : lui seul connaît leur état et leur tour. `null` : ils sont à ce bot.
+ */
+async function changerVocalParLeRust(
+  c: Context,
+  guildId: string,
+  channelId: string,
+  body: ChangementVocal | null,
+): Promise<Response | null> {
+  const demandes: Array<[name: string, body: Record<string, unknown>]> = [];
+  if (body?.action === 'DELETE') demandes.push(['temp_voice_close', {}]);
+  else {
+    // Sans nom, le bot vérifie seulement que le salon est bien un vocal ouvert.
+    if (body?.name !== undefined || body?.roleId === undefined) demandes.push(['temp_voice_rename', { name: body?.name ?? '' }]);
+    if (body?.roleId !== undefined) demandes.push(['temp_voice_reserve', { roleId: body.roleId }]);
+  }
+  const qui = { channelId, user: auditUserOf(c), userId: c.var.dashboardUser.userId };
+  let reponse: Response | null = null;
+  for (const [name, demande] of demandes) {
+    const resultat = await askRustBot('auto_thread', name, guildId, { ...demande, ...qui }, ATTENTE_BOT_RUST_MS);
+    // Rendu à ce bot entre les deux : le nom est changé, pas la réservation.
+    if (resultat.state === 'notTakenOver') {
+      return reponse && send(c, { error: 'Erreur lors de la mise à jour du salon.' }, 503);
+    }
+    if (resultat.state === 'unanswered') {
+      logger.error('ChannelsManagementAPI', `Vocal ${channelId} non modifié par le bot Rust : ${resultat.reason}`);
+      return send(c, { error: 'Erreur lors de la mise à jour du salon.' }, resultat.status);
+    }
+    const { status, code, message } = resultat.answer as { status: number; code?: string; message: string };
+    if (code) return tvError(c, status, message, code);
+    reponse = send(c, { ok: true, message }, status);
+    // Renommage retenu par Discord : la suite n'est pas tentée, comme ici.
+    if (status === 202) return reponse;
+  }
+  return reponse;
 }
 
 /** Valeur hors liste fermée. `expected` est la liste, séparée par « | ». */
@@ -927,7 +975,10 @@ export function createChannelsManagementRouter(client: Client) {
     const auditUser = auditUserOf(c);
     const channelId = c.req.param('channelId');
     try {
-      const body = await readBody<{ name?: string; roleId?: string | null; action?: 'DELETE' }>(c);
+      const body = await readBody<ChangementVocal>(c);
+      const parLeRust = await changerVocalParLeRust(c, guildId, channelId, body);
+      if (parLeRust) return parLeRust;
+
       const discordGuild = client.guilds.cache.get(guildId);
       const channel = discordGuild?.channels.cache.get(channelId);
 

@@ -5,14 +5,17 @@
  * d'origine du message, choix multiple de ce qu'il faut interdire.
  * Étape 2 : une sanction par élément choisi, un élément à la fois.
  *
- * L'état du panneau vit en mémoire 15 min (jeton dans le customId) : il est
- * éphémère et propre à celui qui l'a ouvert.
+ * L'état du panneau vit 15 min dans Redis (jeton dans le customId) : il est
+ * éphémère et propre à celui qui l'a ouvert. Le bot Rust le reprend quand il
+ * tient l'AutoMod (`emoji_bans/panel/sessions.rs`, même clé, mêmes champs).
+ * Sans Redis, il reste dans la mémoire de ce bot.
  */
 
 import { randomBytes } from 'node:crypto';
 import { PermissionFlagsBits, StringSelectMenuBuilder, type Message, type StringSelectMenuInteraction } from 'discord.js';
 import { actionRow, separator, v2Message } from '@arcscord/components';
 import { kotboContainer, truncate } from '../../utils/embeds.js';
+import { getRedis } from '../../infra/redis.js';
 import { logger } from '../../utils/logger.js';
 import { publicErrorMessage } from '../../utils/publicError.js';
 import prisma from '../../utils/db.js';
@@ -46,10 +49,37 @@ type Session = {
 
 const sessions = new Map<string, Session>();
 
-function newSession(session: Omit<Session, 'at'>): string {
-  for (const [token, s] of sessions) if (Date.now() - s.at > SESSION_TTL_MS) sessions.delete(token);
+const sessionKey = (token: string) => `automod:emoji-ban-panel:${token}`;
+
+async function saveSession(token: string, session: Session): Promise<void> {
+  try {
+    const saved = await getRedis()?.set(sessionKey(token), JSON.stringify(session), 'EX', SESSION_TTL_MS / 1000);
+    if (saved) return;
+  } catch (err) {
+    logger.warn('EmojiBan', 'Panneau gardé en mémoire, Redis ne répond pas :', err);
+  }
+  for (const [known, s] of sessions) if (Date.now() - s.at > SESSION_TTL_MS) sessions.delete(known);
+  sessions.set(token, session);
+}
+
+async function loadSession(token: string): Promise<Session | undefined> {
+  try {
+    const saved = await getRedis()?.get(sessionKey(token));
+    if (saved) return JSON.parse(saved) as Session;
+  } catch (err) {
+    logger.warn('EmojiBan', 'Panneau illisible dans Redis :', err);
+  }
+  return sessions.get(token);
+}
+
+async function endSession(token: string): Promise<void> {
+  sessions.delete(token);
+  await getRedis()?.del(sessionKey(token)).catch(() => null);
+}
+
+async function newSession(session: Omit<Session, 'at'>): Promise<string> {
   const token = randomBytes(6).toString('hex');
-  sessions.set(token, { ...session, at: Date.now() });
+  await saveSession(token, { ...session, at: Date.now() });
   return token;
 }
 
@@ -119,7 +149,7 @@ export async function buildEmojiBanPicker(message: Message<true>, invokerId: str
     return kotboContainer({ color: 'warning', title: m.x7_emojiban_empty_title({}, o), fields: [m.x7_emojiban_empty_body({}, o)] });
   }
 
-  const token = newSession({ guildId: message.guildId, locale, invokerId, items, queue: [], results: [] });
+  const token = await newSession({ guildId: message.guildId, locale, invokerId, items, queue: [], results: [] });
   const select = new StringSelectMenuBuilder()
     .setCustomId(`emojiban:pick:${token}`)
     .setPlaceholder(m.x7_emojiban_pick_placeholder({}, o))
@@ -188,9 +218,9 @@ function summary(session: Session) {
 export async function handleEmojiBanSelect(interaction: StringSelectMenuInteraction): Promise<void> {
   if (!interaction.inCachedGuild()) return;
   const [, step, token] = interaction.customId.split(':');
-  const session = token ? sessions.get(token) : undefined;
 
   await interaction.deferUpdate();
+  const session = token ? await loadSession(token) : undefined;
   if (!session || Date.now() - session.at > SESSION_TTL_MS || session.guildId !== interaction.guildId) {
     await interaction.editReply(v2Message(errorPanel(m.x7_emojiban_expired({}, { locale: session?.locale ?? 'en' }), session?.locale ?? 'en')));
     return;
@@ -221,9 +251,10 @@ export async function handleEmojiBanSelect(interaction: StringSelectMenuInteract
     }
 
     if (session.queue.length > 0) {
+      await saveSession(token!, session);
       await interaction.editReply(v2Message(await sanctionStep(session, token!)));
     } else {
-      sessions.delete(token!);
+      await endSession(token!);
       await interaction.editReply(v2Message(summary(session)));
     }
   } catch (error) {

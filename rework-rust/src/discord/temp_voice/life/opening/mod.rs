@@ -7,6 +7,7 @@ mod refused;
 use runique::prelude::{AEngine, tracing};
 use twilight_model::guild::Member;
 
+use base_bot::told::voice_intents::{VoiceAct, announced};
 use base_discord::members::nickname_and_voice::move_to;
 use discord_shared::{failures::Failed, language::said, voice};
 use guild_core::provisioning::UnderWay;
@@ -24,6 +25,7 @@ use crate::{
     around::Around,
     channel::{OnDiscord, bot::let_bot_write, staff::keep_staff_in, visibility},
     own_settings::{self, admitted::admitted},
+    panel::{posting, refresh},
     turns, writing,
 };
 
@@ -104,7 +106,7 @@ async fn open_for(around: &Around, owner: &Newcomer, generator: &Generator) {
         return;
     };
 
-    let _turn = turns::wait_for_channel(&channel.id).await;
+    let turn = turns::wait_for_channel(&channel.id).await;
     // Known from now on: whoever leaves at once, or a bot that stops, leaves no channel
     // behind that nothing would remove.
     let seen_by = own.as_ref().map(|own| own.visibility);
@@ -133,6 +135,10 @@ async fn open_for(around: &Around, owner: &Newcomer, generator: &Generator) {
     if generator.policy.is_locked {
         keep_staff_in(around, &mut channel, &owner.id, None).await;
     }
+    // Drawing takes time: the others don't wait for it.
+    drop(turn);
+    let posted = posting::post(around, &channel);
+    refresh::after_posting(&around.engine, &around.guild_id, &channel.id, posted).await;
     let (channel_id, name) = (&channel.id, &channel.name);
     tracing::info!(
         guild_id = around.guild_id,
@@ -157,11 +163,13 @@ async fn show(around: &Around, channel: &mut OnDiscord) {
 async fn move_there(around: &Around, owner: &Newcomer, channel_id: &str) -> bool {
     const NO_REASON: &str = "";
 
-    let moved = move_to(&around.guild_id, &owner.id, channel_id, NO_REASON).await;
+    let (guild_id, owner_id) = (&around.guild_id, &owner.id);
+    let author = said(around.lang, "log_tempvoice_author_system");
+    let act = move_to(guild_id, owner_id, channel_id, NO_REASON);
+    let moved = announced(guild_id, owner_id, VoiceAct::Move, &author, act).await;
     let Err(error) = moved else {
         return true;
     };
-    let owner_id = &owner.id;
     tracing::warn!(%error, channel_id, owner_id, "membre non déplacé, salon vocal annulé");
     let why = said(around.lang, "panel_tempvoice_audit_move_failed");
     // Refused, the channel stays known: the next start removes it.

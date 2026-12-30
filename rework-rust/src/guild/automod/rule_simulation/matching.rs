@@ -16,11 +16,11 @@ const MOST_MENTIONS: usize = 20;
 /// The most words named.
 const MOST_NAMED: usize = 3;
 
-static INVITATION: LazyLock<Regex> =
+pub static INVITATION: LazyLock<Regex> =
     LazyLock::new(|| pattern(r"(?i)discord\.(?:gg|io|me|li)/.|discord\.com/invite/."));
 static INVITATION_LINK: LazyLock<Regex> =
     LazyLock::new(|| pattern(r"(?i)(?:discord\.(?:gg|io|me|li)|discord\.com/invite)/\S+"));
-static EVERYONE: LazyLock<Regex> = LazyLock::new(|| pattern("(?i)@(?:everyone|here)"));
+pub static EVERYONE: LazyLock<Regex> = LazyLock::new(|| pattern("(?i)@(?:everyone|here)"));
 static MENTION: LazyLock<Regex> = LazyLock::new(|| pattern("<@!?[0-9]+>"));
 static CUSTOM_EMOJI: LazyLock<Regex> = LazyLock::new(|| pattern("<a?:[A-Za-z0-9_]+:[0-9]+>"));
 static UNICODE_EMOJI: LazyLock<Regex> = LazyLock::new(|| {
@@ -106,9 +106,7 @@ pub fn play(rule: &Rule, messages: &[Past]) -> Found {
                 .then(|| Match::new(Why::Capitals(percent.round() as i64), Vec::new()))
         }),
         Rule::Emojis { limit } => each(messages, |message| {
-            let content = message.content.as_str();
-            let count =
-                CUSTOM_EMOJI.find_iter(content).count() + UNICODE_EMOJI.find_iter(content).count();
+            let count = emojis(&message.content);
             (count > *limit).then(|| Match::new(Why::Emojis(count), Vec::new()))
         }),
         Rule::Mentions { limit } => each(messages, |message| {
@@ -152,9 +150,14 @@ fn marks(expression: &Regex, content: &str, most: usize) -> Vec<(usize, usize)> 
     found.take(most).collect()
 }
 
+/// How many emojis `content` has, those of the servers included.
+pub fn emojis(content: &str) -> usize {
+    CUSTOM_EMOJI.find_iter(content).count() + UNICODE_EMOJI.find_iter(content).count()
+}
+
 /// The share of capitals among the letters of `content`, in percent; `None` with fewer
 /// than `least` letters. The name of an emoji isn't written by hand.
-fn capitals(content: &str, least: usize) -> Option<f64> {
+pub fn capitals(content: &str, least: usize) -> Option<f64> {
     let written = CUSTOM_EMOJI.replace_all(content, "");
     let letters = written.bytes().filter(u8::is_ascii_alphabetic);
     let (count, capitals) = letters.fold((0, 0), |(count, capitals), letter| {

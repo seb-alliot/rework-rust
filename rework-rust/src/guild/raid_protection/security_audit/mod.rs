@@ -23,11 +23,15 @@ use std::time::Instant;
 
 use runique::{prelude::*, translation::t};
 
+pub use self::{
+    report::{Category, Finding, Severity},
+    scoring::Scored,
+};
+
 use self::{
     known_members::{Members, Why},
     reading::Read,
     report::Report,
-    scoring::Scored,
 };
 use super::{Doing, answer_of, enter};
 use base_database::db::now;
@@ -54,6 +58,11 @@ pub async fn read(
     let is_deep = asked.deep.as_deref() != Some("0");
     let report = audit(db, &member.guild_id, is_deep).await?;
     Ok(answer_of("report", report.shown()))
+}
+
+/// What `/audit` shows on Discord.
+pub async fn scored_on(db: &ADb, guild_id: &str) -> Result<Scored, Failure> {
+    Ok(audit(db, guild_id, true).await?.report.scored())
 }
 
 /// The server looked at, and what was found.

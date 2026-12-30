@@ -6,10 +6,9 @@
 use std::sync::{PoisonError, RwLock};
 
 use redis::{AsyncCommands, ExistenceCheck, RedisError, RedisResult, SetExpiry, SetOptions};
-use runique::prelude::{AEngine, Duration, HashSet, LazyLock, tokio, tracing};
+use runique::prelude::{AEngine, Duration, HashMap, HashSet, LazyLock, tokio, tracing};
 
-use base_redis::connection::shared_redis;
-use base_settings::SETTINGS;
+use base_redis::{asked_of_bot::taken_over, connection::shared_redis};
 
 /// Longer than an interaction stays open.
 const CLAIM_SECONDS: u64 = 900;
@@ -17,16 +16,35 @@ const CLAIM_SECONDS: u64 = 900;
 const REFRESH_PERIOD: Duration = Duration::from_secs(10);
 
 /// The list, in memory for what happens at every message.
-static TAKEN: LazyLock<RwLock<HashSet<String>>> = LazyLock::new(RwLock::default);
-
-fn list() -> String {
-    format!("discord-owner:{}", SETTINGS.discord_client_id)
+#[derive(Default)]
+struct Taken {
+    names: HashSet<String>,
+    /// How many times each was taken over since this bot started.
+    times: HashMap<String, u32>,
 }
+
+impl Taken {
+    fn become_those(&mut self, names: HashSet<String>) {
+        for name in names.difference(&self.names) {
+            *self.times.entry(name.clone()).or_default() += 1;
+        }
+        self.names = names;
+    }
+}
+
+static TAKEN: LazyLock<RwLock<Taken>> = LazyLock::new(RwLock::default);
 
 /// Whether this bot took over the module, up to ten seconds late.
 pub fn has(module: &str) -> bool {
     let taken = TAKEN.read().unwrap_or_else(PoisonError::into_inner);
-    taken.contains(module)
+    taken.names.contains(module)
+}
+
+/// How many times this bot took the module over. What it remembered at the time before is
+/// out of date: the TypeScript bot had the module in between.
+pub fn times_taken(module: &str) -> u32 {
+    let taken = TAKEN.read().unwrap_or_else(PoisonError::into_inner);
+    taken.times.get(module).copied().unwrap_or(0)
 }
 
 /// Reads the list now, then every ten seconds.
@@ -43,16 +61,17 @@ pub async fn keep_read(engine: AEngine) {
 /// A list that can't be read counts as empty: the TypeScript bot then takes all back.
 async fn refresh(engine: &AEngine) {
     let read: RedisResult<HashSet<String>> = match shared_redis(engine) {
-        Some(mut redis) => redis.smembers(list()).await,
+        Some(mut redis) => redis.smembers(taken_over()).await,
         None => Ok(HashSet::new()),
     };
     let mut taken = TAKEN.write().unwrap_or_else(PoisonError::into_inner);
-    *taken = read.unwrap_or_else(|error: RedisError| {
-        if !taken.is_empty() {
+    let names = read.unwrap_or_else(|error: RedisError| {
+        if !taken.names.is_empty() {
             tracing::warn!(%error, "partage des deux bots illisible, tout est laissé au bot TypeScript");
         }
         HashSet::new()
     });
+    taken.become_those(names);
 }
 
 /// Whether this bot took over the command, or the module, as the list says right now.
@@ -66,9 +85,17 @@ pub async fn is_ours(engine: &AEngine, command: Option<&str>, module: Option<&st
     if names.is_empty() {
         return false;
     }
-    let taken: RedisResult<Vec<bool>> = redis.smismember(list(), names).await;
+    let taken: RedisResult<Vec<bool>> = redis.smismember(taken_over(), names).await;
     match taken {
-        Ok(taken) => taken.contains(&true),
+        Ok(taken) => {
+            let is_ours = taken.contains(&true);
+            // Just taken over, or given back: what happens next must go to the right bot.
+            let has_module = module.and(taken.last().copied());
+            if module.map(has) != has_module {
+                refresh(engine).await;
+            }
+            is_ours
+        }
         Err(error) => {
             tracing::warn!(%error, "partage des deux bots illisible");
             false
@@ -107,12 +134,12 @@ pub async fn share(
     };
     if !names.is_empty() {
         let _: usize = if takes {
-            redis.sadd(list(), names).await?
+            redis.sadd(taken_over(), names).await?
         } else {
-            redis.srem(list(), names).await?
+            redis.srem(taken_over(), names).await?
         };
     }
-    let mut taken: Vec<String> = redis.smembers(list()).await?;
+    let mut taken: Vec<String> = redis.smembers(taken_over()).await?;
     taken.sort();
     Ok(taken)
 }

@@ -1,7 +1,7 @@
 //! What someone holds in the end, once the rules of a channel or a category are applied.
 use base_discord::{
     rights::permissions::{ADMINISTRATOR, SEND_MESSAGES},
-    server_content::server::{Member, Server},
+    server_content::server::{Member, Role, Server},
 };
 use guild_temp_voice::rights::{ChannelRules, Rule};
 
@@ -20,6 +20,17 @@ pub fn held(server: &Server, member: &Member, rules: &[Rule]) -> u128 {
     let given = corrected(given, rules, |id| id == server.id());
     let given = corrected(given, rules, |id| member.has_role(id));
     corrected(given, rules, |id| id == member.id())
+}
+
+/// The same for a role alone, which has what `@everyone` has too.
+pub fn held_by_role(server: &Server, role: &Role, rules: &[Rule]) -> u128 {
+    let everyone = server.roles.iter().find(|role| server.is_everyone(role));
+    let given = role.permissions() | everyone.map_or(0, |role| role.permissions());
+    if given & ADMINISTRATOR != 0 {
+        return u128::MAX;
+    }
+    let given = corrected(given, rules, |id| id == server.id());
+    corrected(given, rules, |id| id == role.id)
 }
 
 fn corrected(given: u128, rules: &[Rule], is_about: impl Fn(&str) -> bool) -> u128 {

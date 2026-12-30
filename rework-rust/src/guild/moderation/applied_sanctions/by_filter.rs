@@ -47,10 +47,7 @@ pub async fn give(
     let may_ban = member.is_none() || here(BotReach::may_ban);
     let (name, deed, is_allowed) = match action {
         "WARN" => {
-            let id = (guild::Column::Id, guild_id);
-            let weight = guild::Column::AutomodWarnWeight;
-            let weight = read_column::<guild::Entity, i32>(db, weight, id).await?;
-            let weight = weight.map(|weight| weight.clamp(0, HEAVIEST_WARN));
+            let weight = warn_weight(db, guild_id).await?;
             ("WARN", Deed::Warn { weight }, true)
         }
         "TIMEOUT" => {
@@ -93,4 +90,33 @@ pub async fn give(
     };
     apply(db, order, deed).await?;
     Ok(Some(name))
+}
+
+/// What a warn given by the filters weighs on the server.
+pub async fn warn_weight(db: &ADb, guild_id: &str) -> Result<Option<i32>, DbErr> {
+    let id = (guild::Column::Id, guild_id);
+    let weight = guild::Column::AutomodWarnWeight;
+    let weight = read_column::<guild::Entity, i32>(db, weight, id).await?;
+    Ok(weight.map(|weight| weight.clamp(0, HEAVIEST_WARN)))
+}
+
+/// The sanction as the pages and the journals say it.
+// Bot: autoSanction.ts, `autoSanctionLabel`.
+pub fn label(action: &str, duration_min: Option<i32>) -> String {
+    let lasts = match duration_min.filter(|minutes| *minutes != 0) {
+        Some(minutes) if minutes % 1440 == 0 => format!(" {} j", minutes / 1440),
+        Some(minutes) if minutes % 60 == 0 => format!(" {} h", minutes / 60),
+        Some(minutes) => format!(" {minutes} min"),
+        None if matches!(action, "BAN" | "JAIL") => " permanent".to_string(),
+        None => String::new(),
+    };
+    match action {
+        "DELETE" => "Message supprimé".to_string(),
+        "WARN" => "Avertissement".to_string(),
+        "KICK" => "Expulsion".to_string(),
+        "SOFTBAN" => "Softban".to_string(),
+        "BAN" => format!("Bannissement{lasts}"),
+        "JAIL" => format!("Quarantaine{lasts}"),
+        _ => format!("Timeout{lasts}"),
+    }
 }

@@ -3,7 +3,7 @@
 //! changes to the one in service. Nothing is written.
 // Bot: automodSimulation.ts, ruleSimulationService.ts.
 mod history;
-mod matching;
+pub mod matching;
 mod report;
 mod rule;
 
@@ -18,7 +18,7 @@ use runique::{
     translation::{current_lang, t},
 };
 
-pub use self::rule::is_about_scams;
+pub use self::{history::is_covered, rule::is_about_scams};
 use self::{
     history::{History, staff_of},
     report::{Diff, Scene, Summary, days_until},

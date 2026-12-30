@@ -4,11 +4,13 @@ pub mod held;
 pub mod locking;
 pub mod roles_let_in;
 pub mod staff;
+pub mod trusting;
 pub mod visibility;
 
 use base_discord::{
     DiscordError,
     requests::changes::Target,
+    rights::permissions::{CONNECT, VIEW_CHANNEL},
     server_content::{
         channel_changes::{ChannelSettings, settings_of},
         channel_rules::{self, RuleChange},
@@ -52,6 +54,10 @@ pub struct OnDiscord {
     pub seats: u32,
     pub rules: ChannelRules,
     pub category: Option<Category>,
+    /// It is in a category that can't be found: nothing says what may be given there.
+    pub has_lost_category: bool,
+    /// Why its rules are written, for the audit log of the server; empty to say nothing.
+    pub reason: String,
 }
 
 impl OnDiscord {
@@ -61,10 +67,20 @@ impl OnDiscord {
             Some(category_id) => Category::read(category_id).await?,
             None => None,
         };
-        Self::of(guild_id, channel_id, settings, category).await
+        let has_lost_category = settings.parent_id.is_some() && category.is_none();
+        Ok(Self {
+            has_lost_category,
+            ..Self::of(guild_id, channel_id, settings, category).await?
+        })
     }
 
-    /// The same for a channel of a category already read, `None` when it isn't in it.
+    /// The same without its category: enough to show the channel, not to write on it.
+    pub async fn read_alone(guild_id: &str, channel_id: &str) -> Result<Self, DiscordError> {
+        let settings = settings_of(channel_id).await?;
+        Self::of(guild_id, channel_id, settings, None).await
+    }
+
+    /// [`Self::read`] for a channel of a category already read, `None` when it isn't in it.
     pub async fn read_in(
         category: &Category,
         guild_id: &str,
@@ -95,6 +111,8 @@ impl OnDiscord {
             seats: settings.user_limit.unwrap_or(0),
             name: settings.name.unwrap_or_default(),
             category,
+            has_lost_category: false,
+            reason: String::new(),
         })
     }
 
@@ -113,20 +131,36 @@ impl OnDiscord {
         self.rules.rules.iter().any(|rule| rule.id == id)
     }
 
+    pub fn is_banned(&self, id: &str) -> bool {
+        self.rules.of(id).1 & VIEW_CHANNEL != 0
+    }
+
+    /// Whether they are let in by name.
+    pub fn is_trusted(&self, id: &str) -> bool {
+        !self.is_banned(id) && self.rules.of(id).0 & CONNECT != 0
+    }
+
+    /// Removes all the channel says of a role or a member.
+    pub async fn remove_rule(&mut self, id: &str, reason: &str) -> Result<(), DiscordError> {
+        if self.has_rule_about(id) {
+            channel_rules::remove(&self.id, id, reason).await?;
+            self.rules.rules.retain(|rule| rule.id != id);
+        }
+        Ok(())
+    }
+
     /// Changes what the channel says of `target`; nothing is asked when it says so already.
     pub async fn write(
         &mut self,
         target: Target<'_>,
         change: RuleChange,
     ) -> Result<(), DiscordError> {
-        const NO_REASON: &str = "";
-
         let now = self.rules.of(target.id());
         let (allow, deny) = change.over(now);
         if (allow, deny) == now {
             return Ok(());
         }
-        channel_rules::change(&self.id, target, now, change, NO_REASON).await?;
+        channel_rules::change(&self.id, target, now, change, &self.reason).await?;
         let rules = &mut self.rules.rules;
         if let Some(rule) = rules.iter_mut().find(|rule| rule.id == target.id()) {
             (rule.allow, rule.deny) = (allow, deny);

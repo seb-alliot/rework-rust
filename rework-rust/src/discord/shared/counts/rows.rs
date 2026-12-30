@@ -16,6 +16,7 @@ use entities_measures::{
     module_performance_stat as speed, module_usage_stat as module_use,
 };
 use entities_servers::{guild, member_profile};
+use guild_core::network::data_servers;
 
 /// The most lines in one query.
 const LINES: usize = 500;
@@ -113,11 +114,24 @@ async fn write<A: ActiveModelTrait + Send>(
     }
 }
 
-/// One write for all the members of a server who did as many things.
+/// One write for all the members of a server who did as many things. In a network, the
+/// profiles are those of its main server.
 async fn write_gestures(db: &ADb, gestures: HashMap<(String, String), i32>) {
     use sea_query::ExprTrait;
 
-    for ((guild_id, count), user_ids) in grouped(gestures) {
+    if gestures.is_empty() {
+        return;
+    }
+    let servers: HashSet<&str> = gestures.keys().map(|(id, _)| id.as_str()).collect();
+    let servers: Vec<&str> = servers.into_iter().collect();
+    let data_servers = data_servers(db, &servers).await;
+    let mut of_profiles: HashMap<(String, String), i32> = HashMap::new();
+    for ((guild_id, user_id), count) in gestures {
+        let data_id = data_servers.get(&guild_id).cloned().unwrap_or(guild_id);
+        *of_profiles.entry((data_id, user_id)).or_default() += count;
+    }
+
+    for ((guild_id, count), user_ids) in grouped(of_profiles) {
         let written = member_profile::Entity::update_many()
             .col_expr(
                 member_profile::Column::InteractionCount,

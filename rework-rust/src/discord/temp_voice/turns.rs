@@ -24,6 +24,11 @@ pub(crate) async fn wait_for_server(guild_id: &str) -> OwnedMutexGuard<()> {
     wait_for(format!("server:{guild_id}")).await
 }
 
+/// The turn to ask the owner of a channel about its members, one message by member.
+pub(crate) async fn wait_for_questions(channel_id: &str) -> OwnedMutexGuard<()> {
+    wait_for(format!("questions:{channel_id}")).await
+}
+
 async fn wait_for(name: String) -> OwnedMutexGuard<()> {
     let turn = {
         let mut turns = TURNS.lock().unwrap_or_else(PoisonError::into_inner);

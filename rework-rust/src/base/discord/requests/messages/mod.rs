@@ -35,7 +35,7 @@ pub use existing::{
 };
 pub use mentions::Mentions;
 pub use message::{Message, Reply};
-pub use private::tell;
+pub use private::{SentInPrivate, tell, tell_and_locate};
 pub use reactions::{react, who_reacted};
 
 pub(super) use as_containers::{IS_CONTAINERS, converted};
@@ -67,7 +67,7 @@ pub async fn post(channel_id: &str, message: &Message) -> Result<String, Discord
 /// [`post`], with the reason Discord gives for a refusal.
 pub async fn post_or_why(channel_id: &str, message: &Message) -> Result<String, Refusal> {
     let path = messages_of(channel_id)?;
-    let written = converted(message.written()?, &Emojis::of_discord().await)?;
+    let written = as_sent(message).await?;
     write(Method::POST, &path, &written, message).await
 }
 
@@ -112,7 +112,7 @@ pub async fn edit(
     message: &Message,
 ) -> Result<(), DiscordError> {
     let path = path_of(channel_id, message_id)?;
-    let mut written = message.written()?;
+    let mut written = as_sent(message).await?;
     // Discord refuses a plain text over containers: only then is the message read.
     if message.is_only_text()
         && let Some(posted) = existing::read(channel_id, message_id).await?
@@ -120,7 +120,6 @@ pub async fn edit(
     {
         written = as_containers::text_over_containers(written)?;
     }
-    let written = converted(written, &Emojis::of_discord().await)?;
     write(Method::PATCH, &path, &written, message).await?;
     Ok(())
 }
@@ -140,6 +139,15 @@ pub async fn edit_or_post(
         return Ok(message_id.to_owned());
     }
     post(channel_id, message).await
+}
+
+/// The message as Discord takes it, its embeds made containers unless it keeps them.
+pub(super) async fn as_sent(message: &Message) -> Result<Value, DiscordError> {
+    let written = message.written()?;
+    if message.keeps_embeds {
+        return Ok(written);
+    }
+    converted(written, &Emojis::of_discord().await)
 }
 
 /// Sends what is `written`, with the files of `message`.

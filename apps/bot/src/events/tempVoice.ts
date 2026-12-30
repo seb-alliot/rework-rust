@@ -52,7 +52,7 @@ import { cache, getCachedGuild } from '../utils/cache.js';
 import { annoncerIntentionVocale } from '../services/moderation/voiceIntentRegistry.js';
 import { containsBannedWord, loadBannedWords } from '../services/moderation/bannedWordsService.js';
 import { recordChannel } from '../services/analytics/channelRegistryService.js';
-import { isOwnedByRust } from '../services/core/rustOwnership.js';
+import { isLeftToRust, isOwnedByRust, onTakenBackFromRust } from '../services/core/rustOwnership.js';
 import {
   buildCreationOverwrites,
   CHANNEL_PATCHES,
@@ -645,6 +645,8 @@ async function executerReecriture(channel: VoiceChannel, etat: EtatReecriture): 
 }
 
 function lancerReecriture(channel: VoiceChannel): Promise<void> {
+  // Planifiée avant la reprise par le bot Rust : le panneau est désormais le sien.
+  if (isOwnedByRust('auto_thread')) return Promise.resolve();
   return reecrirePanneau(channel).catch((err: unknown) => {
     logger.warn('TempVoice', `Impossible de réécrire le panneau de ${channel.id} :`, err);
   });
@@ -4023,6 +4025,22 @@ export function registerTempVoiceListener(client: Client): void {
     logger.error('TempVoice', 'Erreur lors du réalignement des salons « Hérité » :', err);
   });
 
+  // Rendus par le bot Rust : des salons ont pu s'ouvrir, se fermer ou changer de
+  // propriétaire entre-temps. Tout est relu en base, comme au démarrage.
+  onTakenBackFromRust('auto_thread', () => {
+    if (!client.isReady()) return;
+    for (const id of [...tempChannels.keys()]) {
+      const salon = client.channels.cache.get(id);
+      oublierSalon(salon && 'guildId' in salon ? salon.guildId ?? '' : '', id);
+      if (!salon) tempChannels.delete(id);
+    }
+    void sweepOrphanChannels(client)
+      .catch((err: unknown) => {
+        logger.error('TempVoice', 'Erreur lors de la reprise des salons rendus par le bot Rust :', err);
+      })
+      .then(realignerEcriture);
+  });
+
   const scheduleSweep = () => {
     // Au démarrage, une fois les salons repris : un changement de catégorie fait
     // pendant l'arrêt n'a été vu par personne.
@@ -4154,6 +4172,7 @@ export function registerTempVoiceListener(client: Client): void {
       !interaction.isStringSelectMenu()
     ) return;
     if (!interaction.customId.startsWith('tempvoice:')) return;
+    if (await isLeftToRust(interaction, 'auto_thread')) return;
 
     const user = interaction.user;
     const channel = await resoudreSalonVise(interaction);
@@ -5086,6 +5105,8 @@ function fermerCarte(message: Message | null | undefined, texte: string): void {
 /** L'échéance passe dans la file du salon, après tout changement de propriétaire en cours. */
 function minuteriePropriete(channel: VoiceChannel, delaiMs: number, tache: () => Promise<void>): ReturnType<typeof setTimeout> {
   const minuteur = setTimeout(() => {
+    // Étape commencée avant la reprise par le bot Rust : elle ne nous regarde plus.
+    if (isOwnedByRust('auto_thread')) return;
     void serializeByChannel(channel.id, tache).catch((err: unknown) => {
       logger.warn('TempVoice', `Échéance de passation non traitée sur ${channel.id} :`, err);
     });

@@ -6,6 +6,7 @@
 //! points the members earn, and runs the daily pass that takes some.
 pub mod announcement_channel;
 pub mod change_settings;
+pub mod earned_points;
 pub mod events;
 pub mod formulaires;
 pub mod global_ranking;
@@ -18,7 +19,9 @@ pub mod member_sheet;
 pub mod overview;
 pub mod public_ranking;
 mod routes;
+mod running_event;
 pub mod season_closing;
+mod streak;
 mod tier_announcement;
 pub mod tier_roles;
 

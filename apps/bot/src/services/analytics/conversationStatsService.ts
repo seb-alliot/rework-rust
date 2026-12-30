@@ -17,6 +17,7 @@
  */
 
 import { logger } from '../../utils/logger.js';
+import { isOwnedByRust } from '../core/rustOwnership.js';
 import { buildBulkRow, flushBulk, type BulkRow, type BulkTarget } from './analyticsBulkFlush.js';
 
 export const RESPONSE_WINDOW_MS = 6 * 3600 * 1000;
@@ -187,7 +188,11 @@ export function startConversationStatsFlusher(): void {
   if (timers.length > 0) return;
   timers = [
     setInterval(() => setTimeout(() => void flushConversationStats(), 20_000), FLUSH_INTERVAL_MS),
-    setInterval(() => queueTurnEvents(responseTracker.sweep(Date.now())), SWEEP_INTERVAL_MS),
+    setInterval(() => {
+      // Le bot Rust suit à sa place : les tours restés ouverts ici ne sont pas « sans réponse ».
+      if (isOwnedByRust('analytics')) return responseTracker.forget(() => true);
+      queueTurnEvents(responseTracker.sweep(Date.now()));
+    }, SWEEP_INTERVAL_MS),
   ];
   for (const timer of timers) if (typeof timer.unref === 'function') timer.unref();
   process.on('beforeExit', () => void flushConversationStats());

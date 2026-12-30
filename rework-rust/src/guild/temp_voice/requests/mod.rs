@@ -45,8 +45,10 @@ pub struct RequestSettings {
     pub told_in: ToldIn,
     /// The channel of [`ToldIn::Channel`].
     pub channel_id: Option<String>,
-    pub(crate) wait_ms: i64,
-    pub(crate) silence_ms: i64,
+    /// How long a request waits for its answer, in milliseconds.
+    pub wait_ms: i64,
+    /// How long they can't ask again after a refusal, in milliseconds.
+    pub silence_ms: i64,
 }
 
 impl Default for RequestSettings {

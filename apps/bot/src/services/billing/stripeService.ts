@@ -341,27 +341,6 @@ export async function createCheckoutSession(
 }
 
 /**
- * Ouvre le portail client Stripe : factures, moyen de paiement, changement
- * d'offre et résiliation.
- *
- * Tout ce que Stripe sait faire mieux que nous est délégué ici plutôt que
- * réimplémenté dans le dashboard - et c'est aussi ce qui couvre l'obligation
- * légale de permettre une résiliation en ligne aussi simple que la souscription.
- */
-export async function createPortalSession(guildId: string, customerId: string): Promise<string> {
-  const stripe = getStripe();
-  if (!stripe) throw new Error('Facturation Stripe non configurée.');
-
-  const session = await stripe.billingPortal.sessions.create({
-    customer: customerId,
-    return_url: `${getDashboardOrigin()}/billing`,
-  });
-
-  logger.info('Billing', `Portail client ouvert pour ${guildId}.`);
-  return session.url;
-}
-
-/**
  * Récupère un abonnement, ou `null` s'il n'existe plus côté Stripe (supprimé,
  * ou identifiant obsolète après un changement de compte Stripe).
  */

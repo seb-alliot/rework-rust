@@ -20,9 +20,25 @@ const ADDED_ORIGIN: &str = "mpsay_server_origin_auto";
 /// Discord refuses a longer button.
 const LONGEST_LABEL: usize = 80;
 
+/// Where a private message is, to change it later.
+pub struct SentInPrivate {
+    pub channel_id: String,
+    pub message_id: String,
+}
+
 /// Writes to the member, with a button telling where it comes from (`Envoyé
 /// depuis : …`) unless the message already has one; gives its identifier.
-pub async fn tell(user_id: &str, mut message: Message, sent_from: &str) -> Result<String, Refusal> {
+pub async fn tell(user_id: &str, message: Message, sent_from: &str) -> Result<String, Refusal> {
+    let sent = tell_and_locate(user_id, message, sent_from).await?;
+    Ok(sent.message_id)
+}
+
+/// [`tell`], which gives the conversation too.
+pub async fn tell_and_locate(
+    user_id: &str,
+    mut message: Message,
+    sent_from: &str,
+) -> Result<SentInPrivate, Refusal> {
     #[derive(Serialize)]
     struct With<'a> {
         recipient_id: &'a str,
@@ -43,5 +59,9 @@ pub async fn tell(user_id: &str, mut message: Message, sent_from: &str) -> Resul
         let origin = Button::new(Style::Secondary, ADDED_ORIGIN, label).disabled(true);
         components.push(Component::buttons(vec![origin]));
     }
-    post_or_why(&conversation.id, &message).await
+    let message_id = post_or_why(&conversation.id, &message).await?;
+    Ok(SentInPrivate {
+        channel_id: conversation.id,
+        message_id,
+    })
 }

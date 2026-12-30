@@ -249,13 +249,6 @@ export const PRESET_COMMAND_OVERRIDES: Record<DashboardPresetKey, Partial<Record
   dev: {},
 };
 
-export type RoleDisplay = {
-  id: string;
-  name: string;
-};
-
-export type PrimaryRoleDisplay = RoleDisplay | null;
-
 export interface CachedMembers {
   members: Collection<string, GuildMember>;
   timestamp: number;
@@ -287,42 +280,6 @@ export async function getGuildMembers(discordGuild: Guild): Promise<Collection<s
     logger.info('AnalyticsAPI', `Falling back to members cache for guild ${guildId}.`);
     return discordGuild.members.cache;
   }
-}
-
-export function isDisplayableRoleName(name: string): boolean {
-  const trimmedName = name.trim();
-  return trimmedName.length > 0 && trimmedName !== '@everyone' && !/^[\W_]+$/u.test(trimmedName);
-}
-
-export async function resolveProfileRoleDisplay(client: Client, guildId: string, roleIds: string[]): Promise<{
-  roles: RoleDisplay[];
-  primaryRole: PrimaryRoleDisplay;
-}> {
-  const guild = client.guilds.cache.get(guildId) ?? await client.guilds.fetch(guildId).catch(() => null);
-
-  if (!guild) {
-    return { roles: [], primaryRole: null };
-  }
-
-  const resolvedRoles = roleIds
-    .map((roleId) => guild.roles.cache.get(roleId) ?? guild.roles.cache.find((role) => role.name === roleId) ?? null)
-    .filter((role): role is NonNullable<typeof role> => !!role && role.name !== '@everyone')
-    .sort((left, right) => right.position - left.position || left.id.localeCompare(right.id));
-
-  const primaryRole = resolvedRoles.find((role) => isDisplayableRoleName(role.name)) ?? resolvedRoles[0] ?? null;
-
-  return {
-    roles: resolvedRoles.map((role) => ({
-      id: role.id,
-      name: role.name,
-    })),
-    primaryRole: primaryRole
-      ? {
-          id: primaryRole.id,
-          name: primaryRole.name,
-        }
-      : null,
-  };
 }
 
 export const buildModuleUpdatesForPreset = (presetKey: DashboardPresetKey) => {

@@ -2,6 +2,7 @@
 //! or a member administrator permissions, which the lock holds until someone
 //! trusted decides.
 pub mod decision;
+mod request_message;
 
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::Value;

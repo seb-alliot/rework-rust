@@ -2,8 +2,9 @@
 //! or its slow mode lifted.
 mod alert_card;
 mod decisions;
-mod evidence;
-mod sanctioned;
+pub mod evidence;
+pub mod sanctioned;
+pub mod slow_mode;
 
 use runique::{
     aliases::ADb,
@@ -22,6 +23,7 @@ use base_web::response::Failure;
 use base_writing::sent_values::date_in;
 use entities_protection::aegis_detection::{self as detection, Model};
 use guild_core::access::{InGuild, Own};
+use guild_moderation::applied_sanctions::Person;
 
 pub use decisions::Verdict;
 
@@ -129,7 +131,10 @@ pub async fn decide(
         let why = t("api.discord_server_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     }
-    let decided = verdict.take(&engine.db, member, id).await?;
+    let actor = Person::from(member);
+    let decided = verdict
+        .take(&engine.db, &member.guild_id, actor, id)
+        .await?;
     let told = match verdict {
         Verdict::Confirm => "confirmée",
         Verdict::Dismiss => "faux positif",

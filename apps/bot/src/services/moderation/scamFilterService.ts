@@ -76,21 +76,26 @@ async function fetchAndAnalyze(url: string, name: string, withOcr: boolean, with
   }
 }
 
-function imageAttachmentsOf(message: Message): { url: string; name: string }[] {
+export type ScamImageLink = { url: string; name: string };
+
+function imageAttachmentsOf(message: Message): ScamImageLink[] {
   return [...message.attachments.values()]
     .filter((a) => a.contentType?.startsWith('image/'))
     .slice(0, MAX_IMAGES_PER_MESSAGE)
     .map((a) => ({ url: a.url, name: a.name }));
 }
 
-async function analyzeAttachments(message: Message, withOcr = false, withThumb = false): Promise<FetchedImage[]> {
+async function analyzeImages(images: ScamImageLink[], withOcr: boolean, withThumb: boolean): Promise<FetchedImage[]> {
   const results: FetchedImage[] = [];
-  for (const attachment of imageAttachmentsOf(message)) {
+  for (const attachment of images) {
     const analyzed = await fetchAndAnalyze(attachment.url, attachment.name, withOcr, withThumb);
     if (analyzed) results.push(analyzed);
   }
   return results;
 }
+
+const analyzeAttachments = (message: Message, withOcr = false, withThumb = false): Promise<FetchedImage[]> =>
+  analyzeImages(imageAttachmentsOf(message), withOcr, withThumb);
 
 type ImageSource = 'HONEYPOT' | 'MANUAL' | 'QR' | 'OCR';
 
@@ -152,18 +157,28 @@ export async function recordScamImagesFromMessage(
   source: ImageSource = 'HONEYPOT'
 ): Promise<number> {
   if (!message.guild) return 0;
+  return recordScamImages(message.guild.id, message.author.id, imageAttachmentsOf(message), source);
+}
+
+/** Le même par liens : le bot Rust, qui tient le salon piège, n'a pas d'objet `Message` à donner. */
+export async function recordScamImages(
+  guildId: string,
+  addedBy: string,
+  images: ScamImageLink[],
+  source: ImageSource
+): Promise<number> {
   let recorded = 0;
 
   // Le honeypot est rare et ses images sont par définition suspectes : on lit
   // toujours leur texte, sans le garde-fou de coût des contrôles en continu.
-  for (const image of await analyzeAttachments(message, true, true)) {
-    if (await storeScamImage(message.guild.id, image, source, message.author.id, true)) recorded++;
+  for (const image of await analyzeImages(images, true, true)) {
+    if (await storeScamImage(guildId, image, source, addedBy, true)) recorded++;
   }
 
   if (recorded > 0) {
-    invalidatePhashCache(message.guild.id);
-    invalidateVisionCache(message.guild.id);
-    logger.info('ScamFilter', `${recorded} empreinte(s) d'image scam enregistrée(s) pour ${message.guild.id} (source: ${source})`);
+    invalidatePhashCache(guildId);
+    invalidateVisionCache(guildId);
+    logger.info('ScamFilter', `${recorded} empreinte(s) d'image scam enregistrée(s) pour ${guildId} (source: ${source})`);
   }
   return recorded;
 }

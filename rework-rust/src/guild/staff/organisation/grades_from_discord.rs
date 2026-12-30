@@ -7,7 +7,7 @@ use runique::prelude::serde_json::json;
 use runique::sea_orm::TransactionTrait;
 use runique::{prelude::*, tokio::task::JoinSet};
 
-use base_database::db::read_column;
+use base_database::{data_server::data_server_of, db::read_column};
 use base_discord::{
     DiscordError,
     requests::recent::Recent,
@@ -76,8 +76,44 @@ async fn bring_up_to_date(db: &ADb, guild_id: &str, data_id: &str) -> Result<(),
         .columns([staff_member::Column::Id, staff_member::Column::UserId])
         .into_tuple::<(String, String)>()
         .all(db);
-    // The highest first: it is the one a member gets in the pole.
-    let grades = search!(grade::Entity =>
+    let (staff, grades) = tokio::try_join!(staff, all_grades(db, data_id))?;
+    let has_role = grades.iter().any(|(_, _, role_id, _)| role_id.is_some());
+    if staff.is_empty() || !has_role {
+        return Ok(());
+    }
+
+    let accounts: Vec<&str> = staff.iter().map(|(_, user_id)| user_id.as_str()).collect();
+    let roles = roles_on_discord(guild_id, &accounts).await;
+    give(db, data_id, &staff, &grades, &roles).await
+}
+
+/// The same for one member, whose roles on Discord have just become `held`.
+pub async fn follow_one(
+    db: &ADb,
+    guild_id: &str,
+    user_id: &str,
+    held: HashSet<String>,
+) -> Result<(), DbErr> {
+    let data_id: &str = &data_server_of(db, guild_id, staff_member::Entity).await;
+    let staff: Vec<(String, String)> =
+        search!(staff_member::Entity => GuildId eq data_id, UserId eq user_id)
+            .into_select()
+            .select_only()
+            .columns([staff_member::Column::Id, staff_member::Column::UserId])
+            .into_tuple()
+            .all(db)
+            .await?;
+    if staff.is_empty() {
+        return Ok(());
+    }
+    let grades = all_grades(db, data_id).await?;
+    let roles = HashMap::from([(user_id.to_string(), held)]);
+    give(db, data_id, &staff, &grades, &roles).await
+}
+
+/// The highest first: it is the one a member gets in the pole.
+async fn all_grades(db: &ADb, data_id: &str) -> Result<Vec<PoleGrade>, DbErr> {
+    search!(grade::Entity =>
         GuildId eq data_id, Enabled eq true, HierarchyId not_null, desc Level, asc SortOrder,
         asc CreatedAt)
     .into_select()
@@ -89,15 +125,18 @@ async fn bring_up_to_date(db: &ADb, guild_id: &str, data_id: &str) -> Result<(),
         grade::Column::Level,
     ])
     .into_tuple::<PoleGrade>()
-    .all(db);
-    let (staff, grades) = tokio::try_join!(staff, grades)?;
-    let has_role = grades.iter().any(|(_, _, role_id, _)| role_id.is_some());
-    if staff.is_empty() || !has_role {
-        return Ok(());
-    }
+    .all(db)
+    .await
+}
 
-    let accounts: Vec<&str> = staff.iter().map(|(_, user_id)| user_id.as_str()).collect();
-    let roles = roles_on_discord(guild_id, &accounts).await;
+/// Writes the grades that the `roles` of the `staff` give them.
+async fn give(
+    db: &ADb,
+    data_id: &str,
+    staff: &[(String, String)],
+    grades: &[PoleGrade],
+    roles: &HashMap<String, HashSet<String>>,
+) -> Result<(), DbErr> {
     if roles.is_empty() {
         return Ok(());
     }
@@ -115,7 +154,7 @@ async fn bring_up_to_date(db: &ADb, guild_id: &str, data_id: &str) -> Result<(),
         .all(db)
         .await?;
 
-    let changes = changes_to_make(&staff, &grades, &roles, &places);
+    let changes = changes_to_make(staff, grades, roles, &places);
     if changes.is_empty() {
         return Ok(());
     }

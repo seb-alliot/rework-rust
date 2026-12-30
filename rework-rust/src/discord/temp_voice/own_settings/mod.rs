@@ -1,10 +1,7 @@
 //! The settings a member keeps for their channels, laid on one.
 pub mod admitted;
 
-use runique::{
-    prelude::{Duration, tokio, tracing},
-    tokio::time::timeout,
-};
+use runique::prelude::tracing;
 
 use base_discord::{
     DiscordError,
@@ -16,26 +13,29 @@ use base_discord::{
         channels::rename,
     },
 };
-use discord_shared::voice;
+use discord_shared::{
+    brief_wait::{Waited, briefly},
+    voice,
+};
 use guild_temp_voice::{
     acting::MemberAction,
     open::{self, TempChannel},
     own_settings::OwnSettings,
-    rights::{BANNED, trusted},
-    writing::{Origin, given_to_trusted},
+    rights::BANNED,
 };
 
 use crate::{
     around::{Around, now_in_ms},
-    channel::{OnDiscord, held::held, locking, visibility},
-    writing::roles::reserved_role,
+    channel::{
+        OnDiscord, locking,
+        trusting::{let_in, offered_to_member},
+        visibility,
+    },
+    writing::{change_mode, roles::reserved_role},
 };
 use admitted::{Admitted, admitted};
 
 const NO_REASON: &str = "";
-/// How long a new name is waited for. Discord holds it back past two in ten minutes: it
-/// then comes later, without keeping the turn of the channel.
-const LONGEST_RENAME: Duration = Duration::from_millis(2_500);
 
 /// Lays the settings on the channel, within its turn: first what protects it, then its
 /// name and its seats. What is refused is logged and stops nothing else. A reserved channel
@@ -108,6 +108,27 @@ pub async fn lay(
     is_reserved
 }
 
+/// [`lay`], with who writes, on a channel already open; and saves what its panel shows.
+pub async fn lay_with_writing(
+    around: &Around,
+    channel: &mut OnDiscord,
+    settings: &OwnSettings,
+) -> bool {
+    let is_reserved = lay(around, channel, settings, None).await;
+    let channel_id = channel.id.clone();
+    let mode = settings.write_mode;
+    if mode.is_some() {
+        let present = voice::present_in(&around.guild_id, &channel_id);
+        if let Err(error) = change_mode(around, channel, mode, &present).await {
+            tracing::warn!(%error, channel_id, "mode d'écriture enregistré non appliqué");
+        }
+    }
+    if let Err(error) = open::save_panel_state(around.db(), &channel_id).await {
+        tracing::warn!(%error, channel_id, "état du salon vocal non enregistré");
+    }
+    is_reserved
+}
+
 fn log_if_refused(done: Result<(), DiscordError>, channel_id: &str, setting: &str) {
     if let Err(error) = done {
         tracing::warn!(%error, channel_id, setting, "réglage vocal enregistré non appliqué");
@@ -138,35 +159,26 @@ async fn trust(around: &Around, channel: &mut OnDiscord, open: &TempChannel, mem
     let Some(known) = member.on_server() else {
         return;
     };
-    let category = channel.category.as_ref();
-    let in_category = category.map(|category| held(around.server(), known, &category.rules));
-    let Some(given) = trusted(in_category) else {
+    let Some(offered) = offered_to_member(around, channel, known) else {
         return;
     };
-    let given = given_to_trusted(given, open, &member.id);
-    let target = Target::Member(&member.id);
-    // Remembered as such: leaving the voice channel would take the right back otherwise.
-    if channel.try_to_write(target, given).await {
-        open::change(&channel.id, |open| {
-            open.origins.mark(&member.id, Origin::Trust);
-        });
+    if let Err(error) = let_in(channel, open, &member.id, offered).await {
+        let (channel_id, member_id) = (&channel.id, &member.id);
+        tracing::warn!(%error, channel_id, member_id, "membre enregistré non autorisé");
     }
 }
 
-/// Renames the channel, or lets Discord do it when it takes too long; whether it is done or
-/// on its way.
+/// Renames the channel, or lets Discord do it when it takes too long, without keeping the
+/// turn of the channel; whether it is done or on its way.
 async fn rename_soon(channel_id: &str, name: &str) -> bool {
     let (channel, name) = (channel_id.to_string(), name.to_string());
-    let mut renaming = tokio::spawn(async move {
+    let renamed = briefly(async move {
         let renamed = rename(&channel, &name, NO_REASON).await;
-        let is_renamed = renamed.is_ok();
-        log_if_refused(renamed, &channel, "nom");
-        is_renamed
+        renamed.inspect_err(|error| {
+            tracing::warn!(%error, channel_id = channel, setting = "nom", "réglage vocal enregistré non appliqué");
+        })
     });
-    let is_taken = match timeout(LONGEST_RENAME, &mut renaming).await {
-        Ok(renamed) => renamed.unwrap_or(false),
-        Err(_) => true,
-    };
+    let is_taken = !matches!(renamed.await, Waited::Refused(_));
     // It counts among those Discord allows: the button says how many are left.
     if is_taken {
         open::change(channel_id, |open| open.renames.note(now_in_ms()));

@@ -19,7 +19,7 @@ use base_discord::{
     rights::{permissions::MANAGE_GUILD, reach::BotReach},
     server_content::{automod_rules, choices::are_of_server, server},
 };
-use base_redis::shared_with_bot::forget_server_at_once;
+use base_redis::{native_rules, shared_with_bot::forget_server_at_once};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::strings_in,
@@ -126,6 +126,7 @@ pub async fn change(
     };
     forget_server_at_once(engine, guild_id).await;
     tell_bot(guild_id, NATIVE_AUTOMOD);
+    native_rules::copy_filters(engine, guild_id);
     let warning = why_not_on_discord(guild_id).await;
 
     let details = format!(

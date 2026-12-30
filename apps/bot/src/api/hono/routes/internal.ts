@@ -1,5 +1,5 @@
 import { Hono, type Context } from 'hono';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { ActivityType, ButtonBuilder, ButtonStyle, type Client } from 'discord.js';
 import { NOTIFICATION_KINDS, type NotificationSeverity } from '@kotbo/contracts';
 import { kotboEventBus, type KotboEventMap, type KotboEventName } from '@kotbo/core';
@@ -8,10 +8,16 @@ import { broadcastDashboardStateChange } from '../../shared.js';
 import { workflowActorRefusal } from '../../shared/workflowActorGuard.js';
 import { collectSaveWarnings, inspectGraphForSave, type WorkflowWarning } from '../../../services/features/workflow/workflowService.js';
 import { sendDmNow } from '../../../services/notifications/notifyService.js';
+import { annoncerIntentionVocale, prendreIntentionVocale } from '../../../services/moderation/voiceIntentRegistry.js';
 import { refreshAchievementsInBackground } from '../../../services/progression/achievementService.js';
 import { cache } from '../../../utils/cache.js';
 import { logger } from '../../../utils/logger.js';
 import { AFTER_WRITE, isDiscordId } from './afterRustWrite.js';
+import { registerAnalyticsRoutes } from './analyticsForRust.js';
+import { registerLevelingRoutes } from './levelingForRust.js';
+import { registerLogsRoutes } from './logsForRust.js';
+import { registerAutomodRoutes } from './automodForRust.js';
+import { registerTempVoiceRoutes } from './tempVoiceForRust.js';
 import { registerWelcomeRoutes } from './welcomeForRust.js';
 
 /**
@@ -108,6 +114,9 @@ async function readJson(c: Context): Promise<Record<string, unknown>> {
   return body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
 }
 
+/** De quoi retirer chaque annonce vocale du bot Rust, le temps qu'elle vit. */
+const voiceAnnouncements = new Map<string, () => void>();
+
 export function createInternalRouter(client: Client) {
   const router = new Hono();
 
@@ -118,6 +127,11 @@ export function createInternalRouter(client: Client) {
   });
 
   registerWelcomeRoutes(router, client, readJson);
+  registerTempVoiceRoutes(router, readJson);
+  registerAutomodRoutes(router, readJson);
+  registerAnalyticsRoutes(router, readJson);
+  registerLevelingRoutes(router, client, readJson);
+  registerLogsRoutes(router, client, readJson);
 
   // POST /api/internal/live-updates : { guildId, reason }
   router.post('/api/internal/live-updates', async (c) => {
@@ -207,6 +221,41 @@ export function createInternalRouter(client: Client) {
       if (presence) statuses[userId] = presence.activities.find((a) => a.type === ActivityType.Custom)?.state ?? '';
     }
     return c.json({ statuses });
+  });
+
+  // POST /api/internal/voice/announce : { guildId, userId, kind, label }
+  // Le bot Rust va déplacer ou déconnecter ce membre : le journal vocal, écrit
+  // ici, nomme l'auteur. L'identifiant rendu sert à retirer l'annonce.
+  router.post('/api/internal/voice/announce', async (c) => {
+    const { guildId, userId, kind, label } = await readJson(c);
+    if (!isDiscordId(guildId) || !isDiscordId(userId) || typeof label !== 'string' || (kind !== 'move' && kind !== 'disconnect')) {
+      return c.json({ error: 'Annonce illisible.' }, 400);
+    }
+    const id = randomUUID();
+    voiceAnnouncements.set(id, annoncerIntentionVocale(guildId, userId, kind, { libelle: label }));
+    setTimeout(() => voiceAnnouncements.delete(id), 10_000).unref();
+    return c.json({ id });
+  });
+
+  // POST /api/internal/voice/take-back : { id } — l'appel à Discord a échoué.
+  router.post('/api/internal/voice/take-back', async (c) => {
+    const { id } = await readJson(c);
+    if (typeof id === 'string') {
+      voiceAnnouncements.get(id)?.();
+      voiceAnnouncements.delete(id);
+    }
+    return c.body(null, 204);
+  });
+
+  // POST /api/internal/voice/take : { guildId, userId, kind }
+  // Le journal vocal est écrit par le bot Rust : il demande qui a voulu ce
+  // déplacement. L'annonce est consommée ; `null` si aucun bot n'en est l'auteur.
+  router.post('/api/internal/voice/take', async (c) => {
+    const { guildId, userId, kind } = await readJson(c);
+    if (!isDiscordId(guildId) || !isDiscordId(userId) || (kind !== 'move' && kind !== 'disconnect')) {
+      return c.json({ error: 'Déplacement illisible.' }, 400);
+    }
+    return c.json({ label: prendreIntentionVocale(guildId, userId, kind)?.libelle ?? null });
   });
 
   // POST /api/internal/tag-automod/check-pattern : { pattern }

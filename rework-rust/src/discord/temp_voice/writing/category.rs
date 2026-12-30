@@ -12,7 +12,9 @@ use super::roles::{Adjusted, align, following, reserved_role, set};
 use crate::{
     around::Around,
     channel::{Category, OnDiscord, roles_let_in::roles_let_in},
-    gathering, journal, turns,
+    gathering, journal,
+    panel::refresh,
+    turns,
 };
 
 /// The channels of the server that follow their category.
@@ -89,6 +91,7 @@ async fn realign_one(around: &Around, category_id: &str) -> Result<(), DiscordEr
         if changes.is_empty() {
             continue;
         }
+        refresh::soon(&around.engine, guild_id, &channel_id);
         touched.push(channel_id);
         for change in changes {
             if !adjusted.iter().any(|known| known.id == change.id) {

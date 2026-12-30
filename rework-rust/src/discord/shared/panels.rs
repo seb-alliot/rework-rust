@@ -11,7 +11,7 @@ use base_discord::{
 pub const PRIMARY: u32 = 0x5865f2;
 pub const SUCCESS: u32 = 0x57f287;
 pub const DARK: u32 = 0x2b2d31;
-const DANGER: u32 = 0xed4245;
+pub const DANGER: u32 = 0xed4245;
 
 pub struct Panel {
     pub color: u32,
