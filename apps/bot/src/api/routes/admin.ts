@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import prisma from '../../utils/db.js';
 import { refreshGuildOwnership } from '../../utils/guildOwnership.js';
 import { getQueryStats, isReadReplicaConfigured, resetQueryStats } from '../../observability/queryMetrics.js';
-import { cache } from '../../utils/cache.js';
 import { logger } from '../../utils/logger.js';
 import { revokeCodeAccess } from '../../utils/activation.js';
 import { announceAccessRevoked } from '../../services/system/accessService.js';

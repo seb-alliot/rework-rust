@@ -46,7 +46,6 @@ export async function handleAdminWrappedRoutes(
   user: AuthClaims,
 ): Promise<Response | null> {
   const method = c.req.method;
-  const url = new URL(c.req.url);
   const audit = (action: string, summary: string, targetId: string | null, metadata?: Record<string, string | number | null>) =>
     recordAdminAudit({ actorId: user.userId, actorName: user.username, action, targetType: 'guild', targetId, summary, metadata, ip: requestIp(c) });
 
