@@ -1,6 +1,7 @@
 import { type APIEmbed, Guild, Role, ButtonStyle, ActionRowBuilder, ButtonBuilder, EmbedBuilder, type ChatInputCommandInteraction } from 'discord.js';
 
 import { BackupData, RoleData, ChannelData, MemberData, EmojiData, StickerData , type MessageData } from './backupService.js';
+import { cache } from '../../utils/cache.js';
 import { fetchExternal } from '../../utils/http.js';
 import { restoreKotboConfig } from './kotboConfigBackup.js';
 import { LocalizedError } from '../../utils/userFacingError.js';
@@ -114,6 +115,7 @@ async function runRestore(
   if (options.includeKotbo && backupData.kotbo) {
     const { restored, failed } = await restoreKotboConfig(guild.id, backupData.kotbo, new Map([...roleIdMap, ...channelIdMap]));
     console.log(`⚙️ Configuration Kotbo restaurée : ${restored} éléments, ${failed} échecs`);
+    await cache.invalidateGuild(guild.id);
   }
 
   console.log(`✅ Restauration terminée pour le serveur ${guild.name}`);

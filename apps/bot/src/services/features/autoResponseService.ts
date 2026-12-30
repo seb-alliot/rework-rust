@@ -2,6 +2,7 @@ import * as m from '../../lib/paraglide/messages.js';
 import { Message, EmbedBuilder, Client, ChannelType, PermissionFlagsBits, type TextBasedChannel, type ColorResolvable, type GuildChannelTypes, type GuildMember, type User } from 'discord.js';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
+import { cache } from '../../utils/cache.js';
 import { neutralizeMassMentions } from '../../utils/mentions.js';
 import { firstKillRoleProblem } from './rpg/rpgFirstKillService.js';
 
@@ -242,6 +243,9 @@ export function invalidateAutoResponseCache(guildId: string) {
 
 /** Invalide le cache dans chaque shard : l'API (dashboard, MCP) écrit depuis le shard 0, les messages arrivent sur celui du serveur. */
 export async function invalidateAutoResponseCacheAcrossShards(client: Client, guildId: string): Promise<void> {
+  // Copie lue par le bot Rust, rangée sous le serveur principal du réseau.
+  const row = await prisma.autoResponse.findFirst({ where: { guildId }, select: { guildId: true } }).catch(() => null);
+  await cache.delete(`guild:${row?.guildId ?? guildId}:auto_responses`);
   if (!client.shard) return invalidateAutoResponseCache(guildId);
   // Le corps est sérialisé puis exécuté dans chaque shard : il recharge ce module par son URL.
   await client.shard.broadcastEval(async (_c, context) => {
