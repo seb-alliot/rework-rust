@@ -2,6 +2,7 @@
 pub mod bridges;
 pub mod health;
 pub mod management;
+mod remembered;
 mod routes;
 pub mod threads;
 

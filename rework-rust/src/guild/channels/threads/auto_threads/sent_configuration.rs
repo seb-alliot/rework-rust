@@ -18,7 +18,7 @@ use base_writing::{
 };
 
 const LONGEST_NAME: usize = 80;
-const LONGEST_PATTERN: usize = 200;
+pub(super) const LONGEST_PATTERN: usize = 200;
 const LONGEST_CONDITION: usize = 200;
 const LONGEST_RULE: usize = 100;
 const LONGEST_REFUSAL: usize = 500;
@@ -37,9 +37,9 @@ const NAMING_MODES: [&str; 5] = ["first_line", "author", "author_first_line", "d
 const NAMING_RULES: [&str; 4] = ["template", "first_line", "embed_title", PATTERN];
 const WHO_RENAMES: [&str; 3] = ["moderators", "author_and_moderators", "everyone"];
 const WHEN_REFUSED: [&str; 3] = ["keep", "warn", "delete"];
-const CUSTOM: &str = "custom";
+pub(super) const CUSTOM: &str = "custom";
 /// The rule that reads a pattern.
-const PATTERN: &str = "regex";
+pub(super) const PATTERN: &str = "regex";
 
 const CONDITIONS: [(&str, Takes); 15] = [
     ("always", Takes::Nothing),
@@ -82,19 +82,56 @@ fn known(list: &[&'static str], sent: &Value) -> &'static str {
     found.unwrap_or(&list[0])
 }
 
+/// A configuration once checked, but its server, its channel and its place.
+#[derive(PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Configuration {
+    pub name: String,
+    pub enabled: bool,
+    pub trigger: String,
+    pub conditions: Option<Value>,
+    pub naming_mode: String,
+    pub naming_rules: Vec<Value>,
+    pub archive_minutes: i32,
+    pub rename_permission: String,
+    pub allow_bots: bool,
+    pub reject_action: String,
+    pub reject_delay_seconds: i32,
+    pub reject_message: Option<String>,
+}
+
 /// The columns of the configuration sent, but its server, its channel and its place.
 pub(super) fn configuration_in(sent: &Value) -> Result<ActiveModel, Failure> {
+    let checked = checked(sent).map_err(refused)?;
+    Ok(ActiveModel {
+        name: Set(checked.name),
+        enabled: Set(checked.enabled),
+        trigger: Set(checked.trigger),
+        conditions: Set(checked.conditions),
+        naming_mode: Set(checked.naming_mode),
+        naming_rules: Set(Some(Value::Array(checked.naming_rules))),
+        archive_minutes: Set(checked.archive_minutes),
+        rename_permission: Set(checked.rename_permission),
+        allow_bots: Set(checked.allow_bots),
+        reject_action: Set(checked.reject_action),
+        reject_delay_seconds: Set(checked.reject_delay_seconds),
+        reject_message: Set(checked.reject_message),
+        ..Default::default()
+    })
+}
+
+pub(super) fn checked(sent: &Value) -> Result<Configuration, Code> {
     let name = sent["name"].as_str().unwrap_or("Configuration");
     let name = cut_text(name.trim(), LONGEST_NAME);
     if name.is_empty() {
-        return Err(refused("name_required"));
+        return Err("name_required");
     }
 
     let trigger = known(&TRIGGERS, &sent["trigger"]);
     let conditions = match &sent["conditions"] {
         tree @ (Value::Object(_) | Value::Array(_)) => match condition(tree, 0, &mut 0) {
             Ok(tree) => Some(tree),
-            Err(code) if trigger == CUSTOM => return Err(refused(code)),
+            Err(code) if trigger == CUSTOM => return Err(code),
             // Nothing reads it: it is forgotten.
             Err(_) => None,
         },
@@ -105,13 +142,13 @@ pub(super) fn configuration_in(sent: &Value) -> Result<ActiveModel, Failure> {
     let rules = sent["namingRules"].as_array();
     let rules = rules.map(Vec::as_slice).unwrap_or_default();
     if rules.len() > MOST_RULES {
-        return Err(refused("naming_rules_too_many"));
+        return Err("naming_rules_too_many");
     }
     let mut naming_rules = Vec::new();
     for rule in rules {
         match naming_rule(rule) {
             Ok(rule) => naming_rules.push(rule),
-            Err(code) if naming_mode == CUSTOM => return Err(refused(code)),
+            Err(code) if naming_mode == CUSTOM => return Err(code),
             Err(_) => {}
         }
     }
@@ -122,20 +159,19 @@ pub(super) fn configuration_in(sent: &Value) -> Result<ActiveModel, Failure> {
         .find(|one| minutes == Some(f64::from(*one)));
     let refusal = sent["rejectMessage"].as_str().unwrap_or_default();
     let refusal = cut_text(refusal.trim(), LONGEST_REFUSAL);
-    Ok(ActiveModel {
-        name: Set(name.to_string()),
-        enabled: Set(sent["enabled"] != Value::Bool(false)),
-        trigger: Set(trigger.to_string()),
-        conditions: Set(conditions),
-        naming_mode: Set(naming_mode.to_string()),
-        naming_rules: Set(Some(Value::Array(naming_rules))),
-        archive_minutes: Set(minutes.unwrap_or(USUAL_ARCHIVE_MINUTES)),
-        rename_permission: Set(known(&WHO_RENAMES, &sent["renamePermission"]).to_string()),
-        allow_bots: Set(sent["allowBots"] == Value::Bool(true)),
-        reject_action: Set(known(&WHEN_REFUSED, &sent["rejectAction"]).to_string()),
-        reject_delay_seconds: Set(clamped(sent.get("rejectDelaySeconds"), 5..=3600, 60)),
-        reject_message: Set((!refusal.is_empty()).then(|| refusal.to_string())),
-        ..Default::default()
+    Ok(Configuration {
+        name: name.to_string(),
+        enabled: sent["enabled"] != Value::Bool(false),
+        trigger: trigger.to_string(),
+        conditions,
+        naming_mode: naming_mode.to_string(),
+        naming_rules,
+        archive_minutes: minutes.unwrap_or(USUAL_ARCHIVE_MINUTES),
+        rename_permission: known(&WHO_RENAMES, &sent["renamePermission"]).to_string(),
+        allow_bots: sent["allowBots"] == Value::Bool(true),
+        reject_action: known(&WHEN_REFUSED, &sent["rejectAction"]).to_string(),
+        reject_delay_seconds: clamped(sent.get("rejectDelaySeconds"), 5..=3600, 60),
+        reject_message: (!refusal.is_empty()).then(|| refusal.to_string()),
     })
 }
 

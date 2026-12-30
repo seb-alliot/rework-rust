@@ -2,11 +2,15 @@
 //! messages the bot keeps at the bottom of a channel, in the order they were
 //! set up. Below, `…/sticky/{channel_id}` removes one and `…/repost` posts it again.
 //!
-//! The bot counts the messages of a channel to post it again by itself: it is told of
-//! each change.
+//! The bot counts the messages of a channel to post it again by itself, from [`kept`]; the
+//! TypeScript one is told of each change.
+pub mod expiry;
+pub mod kept;
 mod posting;
+pub mod recognised;
 mod settings;
 mod shown;
+mod webhook;
 
 use runique::{
     aliases::ADb,
@@ -28,10 +32,11 @@ use guild_core::{
     access::{InGuild, Own},
     journal,
 };
-use posting::{Posting, post_again, remove_webhook, take_away};
+use posting::{Posting, Standing, post_again, take_away};
 use settings::{channel_name, checked, refused, shows_otherwise, wrong_json};
 pub use shown::ShownSticky;
 use shown::sticky_as_json;
+use webhook::remove_webhook;
 
 const JOURNAL: &str = "Gestion des salons";
 
@@ -157,7 +162,7 @@ pub async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Sa
         .update(db)
         .await?;
     } else if before.is_none_or(|before| shows_otherwise(&before, &sticky)) {
-        outcome = post_again(db, server, &mut sticky).await?;
+        outcome = post_again(engine, server, &mut sticky, Standing::Insists).await?;
     }
     followed(engine, guild_id, channel_id, sticky.last_message_id.clone()).await;
 
@@ -236,7 +241,7 @@ pub async fn post_in(
     let Some(server) = known.filter(|server| channel_name(server, channel_id).is_some()) else {
         return Err(failed());
     };
-    match post_again(db, server, &mut sticky).await? {
+    match post_again(engine, server, &mut sticky, Standing::Insists).await? {
         Posting::Posted => {}
         Posting::Missed => return Err(failed()),
         Posting::Rejected(why) => return Err(wrong_json(&why)),
@@ -245,7 +250,12 @@ pub async fn post_in(
     sticky.last_message_id.ok_or_else(failed)
 }
 
-async fn of_channel(db: &ADb, guild_id: &str, channel_id: &str) -> Result<Option<Model>, DbErr> {
+/// The message pinned in the channel, on or off, as it is now.
+pub async fn of_channel(
+    db: &ADb,
+    guild_id: &str,
+    channel_id: &str,
+) -> Result<Option<Model>, DbErr> {
     search!(Entity => GuildId eq guild_id, ChannelId eq channel_id)
         .first(db)
         .await

@@ -7,10 +7,10 @@ use std::{
 use runique::prelude::{serde_json::Value, *};
 use runique::sea_orm::{DerivePartialModel, ExprTrait};
 
-use super::patterns::{self, Pattern};
-use crate::auto_response_writes::PATTERN;
+use crate::auto_response_writes::{LONGEST_PATTERN, PATTERN};
 use base_database::{data_server::data_server, db::now};
 use base_redis::shared_with_bot::{forget_key, keep, kept_as};
+use base_writing::staff_patterns::Pattern;
 use entities_automations::auto_response::{Column, Entity};
 
 const ON_MESSAGES: &str = "MESSAGE";
@@ -19,6 +19,8 @@ const FRESH_FOR: Duration = Duration::from_secs(10);
 const FORGOTTEN_AFTER: Duration = Duration::from_secs(600);
 /// How long Redis keeps them, in seconds, when nobody says they changed.
 const KEPT_FOR: u64 = 300;
+/// How much of a text a pattern is tried on.
+const LONGEST_TEXT: usize = 1000;
 
 /// An automatic answer as the staff set it.
 #[derive(PartialEq, Serialize, Deserialize, DerivePartialModel)]
@@ -67,7 +69,7 @@ impl Rule {
         let trigger = match settings.match_type.as_str() {
             "EXACT" => Trigger::Exact(words()),
             "CONTAINS" => Trigger::Contains(words()),
-            PATTERN => patterns::read(&settings.trigger).map_or_else(
+            PATTERN => Pattern::read(&settings.trigger, LONGEST_PATTERN).map_or_else(
                 || {
                     tracing::warn!(rule = %settings.id, "motif de réponse automatique illisible, règle ignorée");
                     Trigger::Never
@@ -83,7 +85,7 @@ impl Rule {
         match &self.trigger {
             Trigger::Exact(words) => text.lower == *words,
             Trigger::Contains(words) => text.lower.contains(words),
-            Trigger::Pattern(pattern) => patterns::is_found(pattern, text.written),
+            Trigger::Pattern(pattern) => pattern.is_found(text.written, LONGEST_TEXT),
             Trigger::Never => false,
         }
     }

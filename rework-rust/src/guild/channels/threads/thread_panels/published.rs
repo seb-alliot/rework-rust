@@ -9,8 +9,8 @@ use runique::{
 };
 
 use super::{
-    ActiveModel, Doing, Entity, JOURNAL, Model, ShownThreadPanelStats, check_channels, enter,
-    refusal_message, refused, sent_panel::panel_in, shown,
+    ActiveModel, Doing, Entity, JOURNAL, Model, ShownThreadPanelStats, USUAL_COLOUR,
+    check_channels, enter, refusal_message, refused, sent_panel::panel_in, shown,
 };
 use crate::threads::thread_rows;
 use base_discord::{
@@ -31,8 +31,6 @@ use guild_core::{
 /// What the bot reads a button of a panel by, before the panel and the button.
 const OPENS: &str = "tpanel:open";
 const MOST_IN_ROW: usize = 5;
-/// The colour of a panel that lost its own.
-const USUAL_COLOUR: u32 = 0x58_65_F2;
 
 #[derive(Deserialize)]
 pub struct PanelInPath {

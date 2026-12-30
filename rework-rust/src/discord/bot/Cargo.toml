@@ -18,6 +18,7 @@ base_settings.workspace = true
 discord_auto_responses.workspace = true
 discord_birthdays.workspace = true
 discord_bump_reminder.workspace = true
+discord_channel_management.workspace = true
 discord_general_commands.workspace = true
 discord_confessions.workspace = true
 discord_drops.workspace = true

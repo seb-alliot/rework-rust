@@ -74,6 +74,7 @@ discord_auto_responses = { path = "src/discord/auto_responses" }
 discord_birthdays = { path = "src/discord/birthdays" }
 discord_bot = { path = "src/discord/bot" }
 discord_bump_reminder = { path = "src/discord/bump_reminder" }
+discord_channel_management = { path = "src/discord/channel_management" }
 discord_general_commands = { path = "src/discord/general_commands" }
 discord_confessions = { path = "src/discord/confessions" }
 discord_drops = { path = "src/discord/drops" }

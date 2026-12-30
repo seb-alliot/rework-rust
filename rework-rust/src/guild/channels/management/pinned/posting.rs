@@ -8,7 +8,11 @@ use runique::{
     },
 };
 
-use super::settings::message_in;
+use super::{
+    recognised,
+    settings::message_in,
+    webhook::{kept_webhook, own_webhook},
+};
 use base_database::db::now;
 use base_discord::{
     Refusal,
@@ -16,21 +20,21 @@ use base_discord::{
         messages,
         webhooks::{self, Appearance, WebhookKey},
     },
-    rights::permissions::{EMBED_LINKS, MANAGE_WEBHOOKS, SEND_MESSAGES, VIEW_CHANNEL},
-    server_content::server::{self, Member, Server},
+    rights::permissions::{EMBED_LINKS, SEND_MESSAGES, VIEW_CHANNEL},
+    server_content::server::{self, Server},
 };
-use base_security::secret_box;
 use base_web::response::Failure;
 use base_writing::{format::is_hex_color, sent_values::cut_text};
-use entities_channels::sticky_message::Model;
-use guild_core::{language, placeholders, provisioning::UnderWay};
+use entities_channels::sticky_message::{ActiveModel, Column, Entity, Model};
+use guild_core::{placeholders, provisioning::UnderWay};
 
-const WEBHOOK: &str = "Kotbo · sticky";
 /// Discord refuses an embed without a text: this one doesn't show.
 const NOTHING: &str = "\u{200b}";
 const LONGEST_TITLE: usize = 256;
 const LONGEST_DESCRIPTION: usize = 4096;
 const LONGEST_REASON: usize = 500;
+/// How many postings may come first before the staff is told it failed.
+const MOST_ATTEMPTS: usize = 5;
 
 /// What came of posting a message.
 pub(super) enum Posting {
@@ -44,9 +48,10 @@ pub(super) enum Posting {
 /// Posts the message below the others, then removes the one before: a refusal leaves
 /// the channel as it was.
 pub(super) async fn post_again(
-    db: &ADb,
+    engine: &AEngine,
     server: &Server,
     sticky: &mut Model,
+    standing: Standing,
 ) -> Result<Posting, Failure> {
     let bot_id = server::bot_id().await?;
     let bot = server::member(server.id(), &bot_id).await?;
@@ -67,10 +72,11 @@ pub(super) async fn post_again(
 
     let message = message_of(sticky, server);
     let webhook = if sticky.webhook_enabled {
-        own_webhook(db, server, bot, sticky).await?
+        own_webhook(&engine.db, server, bot, sticky).await?
     } else {
         None
     };
+    recognised::starting(engine, &sticky.channel_id).await;
     let sent = match &webhook {
         Some(webhook) => {
             let shown = Appearance {
@@ -83,24 +89,85 @@ pub(super) async fn post_again(
         }
         None => messages::post_written(&sticky.channel_id, message).await,
     };
+    let sent_id = sent.as_ref().ok().map(String::as_str);
+    recognised::done(engine, &sticky.channel_id, sent_id).await;
     let id = match sent {
         Ok(id) => id,
         Err(refusal) => return Ok(why_not_posted(&sticky.channel_id, &refusal)),
     };
-    remove_posted(sticky, webhook.as_ref()).await;
 
-    let posted_at = now();
-    entities_channels::sticky_message::ActiveModel {
-        id: Set(sticky.id.clone()),
-        last_message_id: Set(Some(id.clone())),
-        last_posted_at: Set(Some(posted_at)),
-        ..Default::default()
+    let place = take_place(&engine.db, sticky, &id, standing).await;
+    let (posting, to_remove) = match place {
+        Ok(Place::Taken { from }) => (Ok(Posting::Posted), from),
+        Ok(Place::Lost) => (Ok(Posting::Missed), Some(id)),
+        // Nothing would ever remove it.
+        Err(error) => (Err(error.into()), Some(id)),
+    };
+    if let Some(message_id) = to_remove {
+        remove_posted(&sticky.channel_id, &message_id, webhook.as_ref()).await;
     }
-    .update(db)
-    .await?;
-    sticky.last_message_id = Some(id);
-    sticky.last_posted_at = Some(posted_at);
-    Ok(Posting::Posted)
+    posting
+}
+
+/// What to do when another posting comes first: the dashboard and the bot are two
+/// programs, and both post.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Standing {
+    /// The staff asked for it: it takes the place of the other.
+    Insists,
+    /// The message is at the bottom already.
+    GivesWay,
+}
+
+enum Place {
+    Taken { from: Option<String> },
+    Lost,
+}
+
+/// Makes `message_id` the one the channel shows, if it still shows the one `sticky` knows.
+async fn take_place(
+    db: &ADb,
+    sticky: &mut Model,
+    message_id: &str,
+    standing: Standing,
+) -> Result<Place, DbErr> {
+    let mut from = sticky.last_message_id.clone();
+    for _ in 0..MOST_ATTEMPTS {
+        let posted_at = now();
+        let changes = ActiveModel {
+            last_message_id: Set(Some(message_id.to_string())),
+            last_posted_at: Set(Some(posted_at)),
+            updated_at: Set(posted_at),
+            ..Default::default()
+        };
+        let is_shown = match &from {
+            Some(shown) => Column::LastMessageId.eq(shown.as_str()),
+            None => Column::LastMessageId.is_null(),
+        };
+        let taken = Entity::update_many()
+            .set(changes)
+            .filter(Column::Id.eq(sticky.id.as_str()))
+            .filter(Column::Enabled.eq(true))
+            .filter(is_shown)
+            .exec(db)
+            .await?;
+        if taken.rows_affected > 0 {
+            sticky.last_message_id = Some(message_id.to_string());
+            sticky.last_posted_at = Some(posted_at);
+            return Ok(Place::Taken { from });
+        }
+        if standing == Standing::GivesWay {
+            break;
+        }
+        let shown = search!(Entity => Id eq sticky.id.as_str())
+            .first(db)
+            .await?;
+        match shown.filter(|shown| shown.enabled) {
+            Some(shown) => from = shown.last_message_id,
+            None => break,
+        }
+    }
+    Ok(Place::Lost)
 }
 
 fn why_not_posted(channel_id: &str, refusal: &Refusal) -> Posting {
@@ -177,68 +244,16 @@ fn with_filled_texts(mut message: Value, filled: impl Fn(&str) -> String) -> Val
     message
 }
 
-/// The webhook the message goes through, made again when it is gone. `None` when the
-/// bot can't make one: it then posts the message itself.
-async fn own_webhook(
-    db: &ADb,
-    server: &Server,
-    bot: &Member,
-    sticky: &mut Model,
-) -> Result<Option<WebhookKey>, Failure> {
-    let channel_id = &sticky.channel_id;
-    if !server.allows(channel_id, bot, MANAGE_WEBHOOKS) {
-        return Ok(None);
-    }
-    if let Some(kept) = kept_webhook(sticky)
-        && let Ok(there) = webhooks::of_channel(channel_id).await
-        && there.iter().any(|webhook| webhook.id == kept.id())
-    {
-        return Ok(Some(kept));
-    }
-
-    let lang = language::spoken_on(db, server.id()).await;
-    let reason = lang.get("bot.y4_sticky_webhook_create_reason");
-    let made = match webhooks::create(channel_id, WEBHOOK, &reason).await {
-        Ok(made) => made.key(),
-        Err(error) => {
-            tracing::warn!(%error, channel_id, "webhook du message épinglé non créé");
-            None
-        }
-    };
-    let Some(key) = made else {
-        return Ok(None);
-    };
-    // A key that can't be sealed isn't kept: the next message makes another webhook.
-    let token = secret_box::seal(key.token());
-    entities_channels::sticky_message::ActiveModel {
-        id: Set(sticky.id.clone()),
-        webhook_id: Set(Some(key.id().to_string())),
-        webhook_token: Set(token.clone()),
-        ..Default::default()
-    }
-    .update(db)
-    .await?;
-    sticky.webhook_id = Some(key.id().to_string());
-    sticky.webhook_token = token;
-    Ok(Some(key))
-}
-
-fn kept_webhook(sticky: &Model) -> Option<WebhookKey> {
-    let token = secret_box::open(sticky.webhook_token.as_deref()?)?;
-    WebhookKey::new(sticky.webhook_id.as_deref()?, &token)
-}
-
 /// Takes away the message the channel shows, if any.
 pub(super) async fn take_away(sticky: &Model) {
-    remove_posted(sticky, kept_webhook(sticky).as_ref()).await;
+    if let Some(message_id) = &sticky.last_message_id {
+        let webhook = kept_webhook(sticky);
+        remove_posted(&sticky.channel_id, message_id, webhook.as_ref()).await;
+    }
 }
 
 /// A message of the webhook is removed through it: the bot may lack the right to.
-async fn remove_posted(sticky: &Model, webhook: Option<&WebhookKey>) {
-    let Some(message_id) = &sticky.last_message_id else {
-        return;
-    };
-    let channel_id = &sticky.channel_id;
+async fn remove_posted(channel_id: &str, message_id: &str, webhook: Option<&WebhookKey>) {
     let done = match messages::read(channel_id, message_id).await {
         Ok(None) => return,
         Ok(Some(posted)) => match webhook.filter(|webhook| webhook.id() == posted.author.id) {
@@ -249,18 +264,5 @@ async fn remove_posted(sticky: &Model, webhook: Option<&WebhookKey>) {
     };
     if let Err(error) = done {
         tracing::warn!(%error, channel_id, "ancien message épinglé en bas non retiré");
-    }
-}
-
-/// Removes the webhook made for the message: nothing goes through it any more.
-pub(super) async fn remove_webhook(db: &ADb, sticky: &Model) {
-    let Some(webhook) = kept_webhook(sticky) else {
-        return;
-    };
-    let lang = language::spoken_on(db, &sticky.guild_id).await;
-    let reason = lang.get("bot.y4_sticky_webhook_delete_reason");
-    if let Err(error) = webhooks::remove(&webhook, &reason).await {
-        let channel_id = &sticky.channel_id;
-        tracing::warn!(%error, channel_id, "webhook du message épinglé non supprimé");
     }
 }

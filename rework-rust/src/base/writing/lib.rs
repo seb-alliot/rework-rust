@@ -7,5 +7,7 @@ pub mod journal_texts;
 pub mod languages;
 pub mod message_parts;
 pub mod name_order;
+mod pattern_translation;
 pub mod patterns;
 pub mod sent_values;
+pub mod staff_patterns;

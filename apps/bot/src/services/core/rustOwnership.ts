@@ -77,6 +77,7 @@ const UNDECLARED_PREFIXES: Array<[prefix: string, moduleKey: string]> = [
   ['giveaway_list:', 'giveaways'],
   ['rappel_snooze:', '/reminder'],
   ['wpage_select', 'welcome_goodbye'],
+  ['tpanel:', 'auto_thread'],
 ];
 
 function isInteractionOwned(interaction: Interaction, moduleKey: string | undefined): boolean {

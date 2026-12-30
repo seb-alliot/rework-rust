@@ -3,8 +3,10 @@
 //!
 //! The rules that name the threads are also changed one at a time (`naming_rules`);
 //! the journal is written once the configuration is saved with them (`saving`).
+pub mod applied;
 mod configurations;
 pub mod naming_rules;
+pub mod opened;
 pub mod saving;
 mod sent_configuration;
 

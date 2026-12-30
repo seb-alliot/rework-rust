@@ -4,7 +4,17 @@
 //!
 //! Its buttons are also changed one at a time (`buttons`); its message on Discord is
 //! written once the panel is saved with them (`published`).
+//!
+//! The bot reads a panel with `applied`, opens its threads as `opening` lets it, names them
+//! with `naming`, and keeps whose they are in `opened`.
+pub mod applied;
+pub mod banned;
 pub mod buttons;
+pub mod join_requests;
+pub mod naming;
+pub mod on_discord;
+pub mod opened;
+pub mod opening;
 pub mod overview;
 pub mod published;
 mod sent_panel;
@@ -17,6 +27,7 @@ use runique::{
     translation::{t, tf},
 };
 
+pub use self::sent_panel::SLOWMODE_SECONDS;
 use super::{
     auto_threads::{Doing, enter},
     thread_panels::sent_panel::{Aim, MOST_BUTTONS, Panel, Wrong, panel_in},
@@ -30,6 +41,8 @@ use guild_core::{access::Own, hold_server, journal};
 
 const MOST_PER_SERVER: u64 = 25;
 const JOURNAL: &str = "Auto-Thread";
+/// The colour of a panel that lost its own.
+const USUAL_COLOUR: u32 = 0x58_65_F2;
 
 fn refused(why: &str) -> Failure {
     Failure::refused(StatusCode::BAD_REQUEST, why)

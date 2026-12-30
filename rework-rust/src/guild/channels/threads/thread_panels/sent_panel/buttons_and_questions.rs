@@ -49,7 +49,7 @@ const ANSWER_STYLES: [&str; 2] = ["short", "paragraph"];
 const ARCHIVE_MINUTES: [i64; 4] = [60, 1440, 4320, 10080];
 
 /// The seconds Discord takes for the slow mode of a thread.
-const SLOWMODE_SECONDS: [i64; 14] = [
+pub const SLOWMODE_SECONDS: [i64; 14] = [
     0, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 21600,
 ];
 

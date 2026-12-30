@@ -8,6 +8,7 @@ use runique::serde_json::Value;
 use crate::discord_id;
 use base_writing::sent_values::{cut_text, length};
 
+pub use buttons_and_questions::SLOWMODE_SECONDS;
 pub(super) use buttons_and_questions::{Aim, MOST_BUTTONS, buttons_in, questions_in};
 
 const LONGEST_NAME: usize = 80;

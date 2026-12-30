@@ -85,6 +85,8 @@ impl Role {
 pub struct ForumTag {
     pub id: String,
     pub name: String,
+    /// That of a server's emoji.
+    pub emoji_id: Option<String>,
     /// Written for a usual emoji only, not for one of a server.
     pub emoji_name: Option<String>,
 }

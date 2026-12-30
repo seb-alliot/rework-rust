@@ -3,8 +3,6 @@
 // Bot: autoResponseService.ts.
 pub mod cooldowns;
 pub mod delivery;
-mod pattern_translation;
-mod patterns;
 pub mod response;
 pub mod roles;
 pub mod rules;

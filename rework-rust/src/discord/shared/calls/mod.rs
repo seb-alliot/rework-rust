@@ -261,7 +261,8 @@ impl Call {
         Ok(())
     }
 
-    fn has_begun(&self) -> bool {
+    /// Whether Discord was given an answer, or told to wait for one.
+    pub fn has_begun(&self) -> bool {
         self.is_delayed.load(Ordering::Relaxed) || self.is_answered.load(Ordering::Relaxed)
     }
 

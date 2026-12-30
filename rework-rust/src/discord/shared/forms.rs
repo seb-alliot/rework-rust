@@ -169,7 +169,7 @@ impl TextField {
     }
 }
 
-/// A menu of one answer. Not the one of the messages, whose `disabled` a form refuses.
+/// A menu of one answer, unless it takes more. Not the one of the messages, whose `disabled` a form refuses.
 #[derive(Serialize)]
 pub struct MenuField<const KIND: u8> {
     #[serde(rename = "type")]
@@ -179,6 +179,8 @@ pub struct MenuField<const KIND: u8> {
     /// Discord asks for one choice when nothing is said.
     #[serde(skip_serializing_if = "Option::is_none")]
     min_values: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max_values: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
     placeholder: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -205,6 +207,7 @@ impl<const KIND: u8> MenuField<KIND> {
             custom_id,
             required: true,
             min_values: None,
+            max_values: None,
             placeholder: None,
             options,
         }
@@ -213,6 +216,11 @@ impl<const KIND: u8> MenuField<KIND> {
     pub fn optional(mut self) -> Self {
         self.required = false;
         self.min_values = Some(0);
+        self
+    }
+
+    pub fn at_most(mut self, choices: u8) -> Self {
+        self.max_values = Some(choices);
         self
     }
 

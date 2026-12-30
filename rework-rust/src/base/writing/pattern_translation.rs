@@ -89,7 +89,7 @@ impl Translation<'_> {
         }
     }
 
-    /// The names of the groups are left out: nothing asks for them.
+    /// The names of the groups are left out: they are only asked for by their numbers.
     fn start_of_group(&mut self) -> Option<()> {
         let looks_around = ["?=", "?!", "?<=", "?<!"];
         if let Some(start) = looks_around.iter().find(|start| self.takes(start)) {
@@ -133,8 +133,13 @@ impl Translation<'_> {
         };
         self.takes("?");
         if may_be_absent {
+            // The groups it holds are never found, but the next ones keep their numbers.
+            let inside = &self.written[start..];
+            let groups = inside.matches('(').count() - inside.matches("(?").count();
             self.written.truncate(start);
             self.written.push_str("(?:)");
+            self.written
+                .push_str(&format!("({NOTHING})?").repeat(groups));
         }
     }
 
