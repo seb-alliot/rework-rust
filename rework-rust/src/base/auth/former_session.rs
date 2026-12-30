@@ -5,17 +5,15 @@ use runique::prelude::serde_json::{Value, json};
 use runique::{
     axum::http::{HeaderMap, header},
     prelude::*,
+    tower_sessions::Session as BrowserSession,
     translation::t,
 };
 
-use super::{cookies::session_cookie, session::open_session};
+use super::session::open_session;
 use base_discord::requests::oauth::{Tokens, User};
 use base_security::json_web_token;
 use base_settings::{SETTINGS, text};
-use base_web::{
-    request::is_from_dashboard,
-    response::{json_error, set_cookies},
-};
+use base_web::{request::is_from_dashboard, response::json_error};
 use base_writing::sent_values::date_in;
 
 /// How long the Discord token of a former session without an end is trusted.
@@ -60,7 +58,11 @@ fn member_in(token: &str) -> Option<(User, Tokens)> {
     ))
 }
 
-pub async fn migrate(Extension(engine): Extension<AEngine>, headers: HeaderMap) -> Response {
+pub async fn migrate(
+    Extension(engine): Extension<AEngine>,
+    browser: BrowserSession,
+    headers: HeaderMap,
+) -> Response {
     let refused = |status, why: &str| json_error(status, &t(why));
     if !is_from_dashboard(&headers) {
         return refused(StatusCode::FORBIDDEN, "api.forbidden_origin");
@@ -80,12 +82,8 @@ pub async fn migrate(Extension(engine): Extension<AEngine>, headers: HeaderMap) 
         return invalid();
     };
 
-    match open_session(&engine, user, &tokens).await {
-        Ok(id) => {
-            let mut response = Json(json!({ "success": true })).into_response();
-            set_cookies(&mut response, &[session_cookie(&id)]);
-            response
-        }
+    match open_session(&engine, &browser, user, &tokens).await {
+        Ok(()) => Json(json!({ "success": true })).into_response(),
         Err(error) => {
             tracing::error!(%error, "ancienne session non reprise");
             invalid()

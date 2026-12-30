@@ -10,7 +10,7 @@ use runique::{
     subprocess::Upstream,
 };
 
-use super::presence;
+use super::{presence, visitor_session};
 
 /// Port the TypeScript bot's API listens on (its `DASHBOARD_API_PORT`).
 pub const BOT_API_PORT: u16 = 8787;
@@ -75,7 +75,8 @@ pub async fn forward_to_bot(request: http::Request<Body>) -> Response {
     (answer.status(), Json(why)).into_response()
 }
 
-async fn hand_over(request: http::Request<Body>) -> Response {
+async fn hand_over(mut request: http::Request<Body>) -> Response {
+    visitor_session::show_to_bot(&mut request).await;
     let waiting = presence::Waiting::new();
     let answer = BOT.forward(request).await;
     waiting.end();

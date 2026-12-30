@@ -17,6 +17,7 @@ base_security.workspace = true
 base_settings.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
+entities_kotbo_admin.workspace = true
 
 runique.workspace = true
 serde.workspace = true

@@ -1,12 +1,5 @@
-//! The cookies of the session, and those of a sign-in under way.
+//! The cookies of a sign-in under way. The session's own is Runique's.
 use runique::{axum::http, prelude::is_dev};
-
-use super::session::TTL_SECONDS;
-
-/// Production, where the cookie needs HTTPS.
-const COOKIE: &str = "__Host-kotbo_session";
-
-const DEV_COOKIE: &str = "kotbo_session";
 
 pub const STATE_COOKIE: &str = "kotbo_oauth_state";
 
@@ -31,27 +24,6 @@ pub fn cookie_value<'h>(headers: &'h http::HeaderMap, name: &str) -> Option<&'h 
         .find(|(found, _)| *found == name)
         .map(|(_, value)| value)
         .filter(|value| !value.is_empty())
-}
-
-/// The session id a request carries, under either name.
-pub fn session_id_of(headers: &http::HeaderMap) -> Option<&str> {
-    cookie_value(headers, COOKIE).or_else(|| cookie_value(headers, DEV_COOKIE))
-}
-
-pub fn session_cookie(id: &str) -> String {
-    let (name, secure) = if is_dev() {
-        (DEV_COOKIE, "")
-    } else {
-        (COOKIE, "; Secure")
-    };
-    format!("{name}={id}; Path=/; HttpOnly{secure}; SameSite=Lax; Max-Age={TTL_SECONDS}")
-}
-
-pub fn expired_session_cookies() -> [String; 2] {
-    [
-        format!("{COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"),
-        format!("{DEV_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"),
-    ]
 }
 
 /// Keeps `value` while the member signs in on Discord.

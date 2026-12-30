@@ -6,15 +6,17 @@ use runique::{
     prelude::*,
     security::csrf::CsrfToken,
     sha2::Digest,
+    tower_sessions::Session as BrowserSession,
 };
 
 use super::{
     application::application_visited,
     cookies::{
         ATTRIBUTION_COOKIE, RETURN_COOKIE, STATE_COOKIE, VERIFIER_COOKIE, cookie_value,
-        expired_oauth_cookies, expired_session_cookies, oauth_cookie, session_cookie,
+        expired_oauth_cookies, oauth_cookie,
     },
-    session::{SessionError, close_session, open_session, session_of},
+    session::{close_session, open_session, session_of},
+    session_error::SessionError,
 };
 use base_bot::relay::forward_to_bot;
 use base_discord::requests::oauth;
@@ -23,7 +25,7 @@ use base_settings::SETTINGS;
 use base_web::{
     custom_domain,
     request::{is_from_dashboard, non_empty, valid_discord_id},
-    response::{json_error, missing_settings_response, redirect_with_cookies, set_cookies},
+    response::{json_error, missing_settings_response, redirect_with_cookies},
 };
 use base_writing::format::iso_date;
 
@@ -96,6 +98,7 @@ fn send_to_discord(return_to: Option<String>, scope: &str) -> Response {
 /// `/api/auth/discord/callback`: where Discord sends the member back.
 pub async fn callback(
     Extension(engine): Extension<AEngine>,
+    browser: BrowserSession,
     Query(asked): Query<CallbackQuery>,
     request: http::Request<Body>,
 ) -> Response {
@@ -128,10 +131,8 @@ pub async fn callback(
     ) else {
         return redirect_to_dashboard("/login?error=invalid_state", &expired_oauth_cookies());
     };
-    match sign_in(&engine, &code, verifier).await {
-        Ok(id) => {
-            let mut cookies = expired_oauth_cookies();
-            cookies.push(session_cookie(&id));
+    match sign_in(&engine, &browser, &code, verifier).await {
+        Ok(()) => {
             let mut landing = safe_dashboard_path(return_to);
             // A server's own domain has that server's dashboard for home.
             if landing == "/"
@@ -139,7 +140,7 @@ pub async fn callback(
             {
                 landing = format!("/dashboard/{}", domain.guild_id);
             }
-            redirect_to_dashboard(&landing, &cookies)
+            redirect_to_dashboard(&landing, &expired_oauth_cookies())
         }
         Err(error) => {
             tracing::error!(%error, "connexion Discord impossible");
@@ -148,10 +149,15 @@ pub async fn callback(
     }
 }
 
-async fn sign_in(engine: &AEngine, code: &str, verifier: &str) -> Result<String, SessionError> {
+async fn sign_in(
+    engine: &AEngine,
+    browser: &BrowserSession,
+    code: &str,
+    verifier: &str,
+) -> Result<(), SessionError> {
     let tokens = oauth::exchange(&application_visited()?, code, verifier).await?;
     let user = oauth::signed_in_user(&tokens.access_token).await?;
-    open_session(engine, user, &tokens).await
+    open_session(engine, browser, user, &tokens).await
 }
 
 #[derive(Serialize)]
@@ -175,10 +181,10 @@ struct CurrentSession<'a> {
 pub async fn current_session(
     Extension(engine): Extension<AEngine>,
     Extension(csrf): Extension<CsrfToken>,
-    headers: http::HeaderMap,
+    browser: BrowserSession,
 ) -> Result<Response, SessionError> {
     let csrf = csrf.masked().ok().map(|token| token.0);
-    let Some(session) = session_of(Some(&engine), &headers).await? else {
+    let Some(session) = session_of(Some(&engine), Some(&browser)).await? else {
         let visitor = serde_json::json!({ "authenticated": false, "csrfToken": csrf });
         return Ok((StatusCode::UNAUTHORIZED, Json(visitor)).into_response());
     };
@@ -200,6 +206,7 @@ pub async fn current_session(
 /// token, for the form itself to check: the page's origin covers that case.
 pub async fn logout(
     Extension(engine): Extension<AEngine>,
+    browser: BrowserSession,
     headers: http::HeaderMap,
 ) -> Result<Response, SessionError> {
     if !is_from_dashboard(&headers) {
@@ -208,10 +215,8 @@ pub async fn logout(
             &t("api.forbidden_origin"),
         ));
     }
-    close_session(&engine, &headers).await?;
-    let mut response = Json(serde_json::json!({ "success": true })).into_response();
-    set_cookies(&mut response, &expired_session_cookies());
-    Ok(response)
+    close_session(&engine, &browser).await?;
+    Ok(Json(serde_json::json!({ "success": true })).into_response())
 }
 
 /// A path of the dashboard, `/` for anything that could leave it. A browser

@@ -1,17 +1,21 @@
-//! The dashboard's sessions, in the format the TypeScript bot writes them in
-//! Redis: signed in on one server, a member is signed in on the other. Any
-//! change here must be made in the bot's `sessionStore.ts` too.
-use runique::translation::t;
-use std::fmt;
-
-use redis::{AsyncCommands, RedisError, aio::ConnectionManager};
-use runique::{axum::http, prelude::*};
+//! The dashboard's sessions. Runique opens and closes them; Redis keeps what
+//! Discord gave of the member, under a key held by Runique's session, in the
+//! format the bot reads. Any change here must be made in the bot's
+//! `sessionStore.ts` too.
+use redis::{AsyncCommands, aio::ConnectionManager};
+use runique::{
+    auth,
+    prelude::*,
+    tower_sessions::{Session as BrowserSession, cookie::time},
+};
 
 use super::{
+    account::account_of,
     application::application_visited,
     cipher::{Encrypted, decrypt, encrypt},
-    cookies::session_id_of,
+    session_error::SessionError,
 };
+use base_bot::visitor_session;
 use base_database::redis_db;
 use base_discord::{
     DiscordError,
@@ -19,59 +23,15 @@ use base_discord::{
 };
 use base_security::crypto::{random_text, sha256_hex};
 use base_settings::DEFAULT_INSTANCE;
-use base_web::response::json_error;
 
-/// Seven days.
-pub const TTL_SECONDS: i64 = 7 * 24 * 60 * 60;
+/// What Redis keeps ends then, whatever the member does.
+const TTL_SECONDS: i64 = 7 * 24 * 60 * 60;
+
+/// The same for Runique's session.
+pub const LIFETIME: time::Duration = time::Duration::seconds(TTL_SECONDS);
 
 /// A Discord token this close to its end is renewed.
 const RENEWAL_MARGIN_MS: i64 = 60_000;
-
-#[derive(Debug)]
-pub enum SessionError {
-    /// Neither `REDIS_URL` nor `REDIS_HOST` is set.
-    NoRedis,
-    Redis(RedisError),
-    Discord(DiscordError),
-    /// The system gave no random bytes, or the encryption failed.
-    Encryption,
-}
-
-impl fmt::Display for SessionError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoRedis => f.write_str("REDIS_URL et REDIS_HOST sont absents"),
-            Self::Redis(error) => write!(f, "Redis : {error}"),
-            Self::Discord(error) => write!(f, "Discord : {error}"),
-            Self::Encryption => f.write_str("chiffrement de la session impossible"),
-        }
-    }
-}
-
-impl std::error::Error for SessionError {}
-
-impl From<RedisError> for SessionError {
-    fn from(error: RedisError) -> Self {
-        Self::Redis(error)
-    }
-}
-
-impl From<DiscordError> for SessionError {
-    fn from(error: DiscordError) -> Self {
-        Self::Discord(error)
-    }
-}
-
-/// The session couldn't be read, which doesn't mean there is none.
-impl IntoResponse for SessionError {
-    fn into_response(self) -> Response {
-        tracing::error!(error = %self, "sessions du dashboard indisponibles");
-        json_error(
-            StatusCode::SERVICE_UNAVAILABLE,
-            &t("api.sessions_unavailable"),
-        )
-    }
-}
 
 /// What Redis holds, as JSON. Dates are in milliseconds.
 #[derive(Clone, Serialize, Deserialize)]
@@ -104,20 +64,25 @@ impl Session {
 /// The session of whoever sent the request; `None` when they aren't signed in.
 pub async fn session_of(
     engine: Option<&AEngine>,
-    headers: &http::HeaderMap,
+    browser: Option<&BrowserSession>,
 ) -> Result<Option<Session>, SessionError> {
-    let Some(id) = session_id_of(headers) else {
+    let Some(browser) = browser else {
         return Ok(None);
     };
-    load_session(&mut session_store(engine)?, id).await
+    let Some(id) = visitor_session::key_in(browser).await? else {
+        return Ok(None);
+    };
+    load_session(&mut session_store(engine)?, &id).await
 }
 
-/// Opens a session for `user` and returns its id, the cookie's value.
+/// Signs `user` in on this browser.
 pub async fn open_session(
     engine: &AEngine,
+    browser: &BrowserSession,
     user: oauth::User,
     tokens: &Tokens,
-) -> Result<String, SessionError> {
+) -> Result<(), SessionError> {
+    let account = account_of(&engine.db, &user.id).await?;
     let id = random_text::<32>().ok_or(SessionError::Encryption)?;
     let now = Utc::now().timestamp_millis();
     let session = Session {
@@ -133,18 +98,25 @@ pub async fn open_session(
         expires_at: now + TTL_SECONDS * 1000,
     };
     save_session(&mut session_store(Some(engine))?, &id, &session, now).await?;
-    Ok(id)
+    auth::login(
+        browser,
+        &account,
+        engine.sessions.database.as_deref(),
+        false,
+    )
+    .await?;
+    // After `login`, which empties the session of a member signed in before.
+    visitor_session::keep_key(browser, &id).await?;
+    Ok(())
 }
 
-/// Closes the session of whoever sent the request, if they have one.
-pub async fn close_session(
-    engine: &AEngine,
-    headers: &http::HeaderMap,
-) -> Result<(), SessionError> {
-    match session_id_of(headers) {
-        Some(id) => delete_session(&mut session_store(Some(engine))?, id).await,
-        None => Ok(()),
+/// Closes the session of this browser, if it has one.
+pub async fn close_session(engine: &AEngine, browser: &BrowserSession) -> Result<(), SessionError> {
+    if let Some(id) = visitor_session::key_in(browser).await? {
+        delete_session(&mut session_store(Some(engine))?, &id).await?;
     }
+    auth::logout(browser, engine.sessions.database.as_deref()).await?;
+    Ok(())
 }
 
 fn session_store(engine: Option<&AEngine>) -> Result<ConnectionManager, SessionError> {
@@ -164,7 +136,7 @@ impl Session {
     }
 }
 
-/// The session behind a cookie's value; `None` when it doesn't exist, has
+/// The session behind a key; `None` when it doesn't exist, has
 /// expired or can't be read. Its Discord token is renewed when it is about to
 /// expire. An error says nothing about the session, which stays open.
 async fn load_session(
@@ -218,7 +190,7 @@ async fn load_session(
     Ok(Some(session))
 }
 
-/// What Redis holds for the cookie's value, if it is a session still open. One
+/// What Redis holds for a key, if it is a session still open. One
 /// that can't be read is deleted.
 async fn stored_session(
     redis: &mut ConnectionManager,
@@ -260,7 +232,7 @@ async fn save_session(
     Ok(())
 }
 
-/// Redis never holds the cookie's value, only its hash.
+/// Redis never holds the key itself, only its hash.
 fn redis_key_of(id: &str) -> String {
     format!("kotbo:dashboard-session:{}", sha256_hex(id))
 }

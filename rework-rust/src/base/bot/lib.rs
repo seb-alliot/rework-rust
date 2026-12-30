@@ -3,3 +3,4 @@ pub mod blocked_instance;
 pub mod presence;
 pub mod relay;
 pub mod told;
+pub mod visitor_session;

@@ -1,7 +1,7 @@
 //! What a session hides: its Discord tokens, encrypted as the bot does.
 use std::sync::LazyLock;
 
-use super::session::SessionError;
+use super::session_error::SessionError;
 use base_security::cipher;
 pub use base_security::cipher::Encrypted;
 use base_settings::SETTINGS;

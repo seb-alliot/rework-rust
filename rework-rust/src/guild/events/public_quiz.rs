@@ -3,7 +3,7 @@
 //! answer when they are signed in.
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::Value;
-use runique::{axum::http::HeaderMap, prelude::*, translation::t};
+use runique::{prelude::*, translation::t};
 
 use super::{EVENTS, ShownServer, shown_server};
 use base_auth::session::session_of;
@@ -173,13 +173,13 @@ async fn answer_of(
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     visitor: VisitorIp,
-    headers: HeaderMap,
+    browser: Session,
     Path(QuizInPath { guild_id, event_id }): Path<QuizInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let event = running_quiz(db, &visitor, &guild_id, &event_id).await?;
     // A session that can't be read is a visitor who isn't signed in.
-    let viewer = session_of(Some(&engine), &headers)
+    let viewer = session_of(Some(&engine), Some(&browser))
         .await
         .ok()
         .flatten()

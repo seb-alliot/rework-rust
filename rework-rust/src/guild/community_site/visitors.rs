@@ -37,7 +37,7 @@ pub struct Visit {
     pub engine: AEngine,
     pub site: OpenSite,
     pub lang: Lang,
-    headers: http::HeaderMap,
+    browser: Option<Session>,
 }
 
 #[derive(Deserialize)]
@@ -78,7 +78,7 @@ impl<S: Send + Sync> FromRequestParts<S> for Visit {
             engine,
             site,
             lang,
-            headers: parts.headers.clone(),
+            browser: parts.extensions.get().cloned(),
         })
     }
 }
@@ -133,7 +133,7 @@ impl Visit {
 
     /// Who reads the page, `None` for someone who isn't signed in.
     pub async fn viewer(&self) -> Result<Option<Viewer>, Failure> {
-        let session = session_of(Some(&self.engine), &self.headers).await;
+        let session = session_of(Some(&self.engine), self.browser.as_ref()).await;
         let session = session.map_err(|error| {
             tracing::error!(%error, "session du visiteur illisible");
             self.refused(StatusCode::SERVICE_UNAVAILABLE, "site_error_generic")

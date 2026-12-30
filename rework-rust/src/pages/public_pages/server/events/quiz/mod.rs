@@ -6,7 +6,7 @@ mod page_content;
 pub mod writes;
 
 use runique::{
-    axum::{extract::Request, http::HeaderMap},
+    axum::extract::Request,
     prelude::{serde_json::json, *},
 };
 
@@ -51,7 +51,7 @@ pub async fn quiz(
     path: Path<InPath>,
     engine: Extension<AEngine>,
     visitor: VisitorIp,
-    headers: HeaderMap,
+    browser: Session,
     member: Signed,
     request: Request,
 ) -> Response {
@@ -59,17 +59,17 @@ pub async fn quiz(
         .ok()
         .map(|SignedIn(session)| session.username.clone());
     let who = Who::Player(member);
-    shown(path, engine, visitor, headers, who, request).await
+    shown(path, engine, visitor, browser, who, request).await
 }
 
 pub async fn presentation(
     path: Path<InPath>,
     engine: Extension<AEngine>,
     visitor: VisitorIp,
-    headers: HeaderMap,
+    browser: Session,
     request: Request,
 ) -> Response {
-    shown(path, engine, visitor, headers, Who::Screen, request).await
+    shown(path, engine, visitor, browser, Who::Screen, request).await
 }
 
 /// Who looks at the page.
@@ -83,7 +83,7 @@ async fn shown(
     Path(InPath { guild_id, event_id }): Path<InPath>,
     Extension(engine): Extension<AEngine>,
     visitor: VisitorIp,
-    headers: HeaderMap,
+    browser: Session,
     who: Who,
     request: Request,
 ) -> Response {
@@ -94,7 +94,7 @@ async fn shown(
         Ok(request) => request,
         Err(answer) => return answer,
     };
-    let page = read_page(guild_id, &event_id, engine, visitor, headers, who).await;
+    let page = read_page(guild_id, &event_id, engine, visitor, browser, who).await;
     rendered(request, TEMPLATE, "quiz", &page).await
 }
 
@@ -103,13 +103,13 @@ async fn read_page(
     event_id: &str,
     engine: AEngine,
     visitor: VisitorIp,
-    headers: HeaderMap,
+    browser: Session,
     who: Who,
 ) -> QuizPage {
     let named = json!({ "guild_id": guild_id, "event_id": event_id });
     let answer = read_answer_or_why::<Answer>(async move {
         let path = path_of(named)?;
-        public_quiz::read(Extension(engine), visitor, headers, path).await
+        public_quiz::read(Extension(engine), visitor, browser, path).await
     })
     .await;
     QuizPage::of(guild_id, event_id, answer, who)
