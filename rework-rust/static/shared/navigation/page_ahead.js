@@ -8,28 +8,19 @@ const REST = 80;
 /** Beyond, what the page says may have changed. */
 const FRESH = 5000;
 
-/** The one page kept: `{ address, page, at, stop }`. */
+/** The one page kept: `{ address, page, at }`. A page forgotten is still read to its end:
+ * the server makes who asks Discord wait after a question left without its answer. */
 let kept = null;
-
-function forget() {
-  kept?.stop.abort();
-  kept = null;
-}
 
 /** The page asked for at `address`, `null` when there is none, it is too old or it was
  * refused. It is given once: showing a page takes it apart. */
-export async function takeAhead(address, signal) {
-  if (kept?.address !== address || performance.now() - kept.at > FRESH) {
-    forget();
-    return null;
-  }
-  const { page, stop } = kept;
+export function takeAhead(address) {
+  const found = kept?.address === address && performance.now() - kept.at <= FRESH ? kept.page : null;
   kept = null;
-  signal.addEventListener('abort', () => stop.abort(), { once: true });
-  return page;
+  return found;
 }
 
-/** `read(url, signal)` gives the page of a `url` that `mayOpen`. */
+/** `read(url)` gives the page of a `url` that `mayOpen`. */
 export function readAhead(mayOpen, read) {
   if (navigator.connection?.saveData) return;
 
@@ -37,13 +28,11 @@ export function readAhead(mayOpen, read) {
     const url = new URL(link.href);
     if (!link.isConnected || !mayOpen(url) || url.href === location.href) return;
     if (kept?.address === url.href && performance.now() - kept.at <= FRESH) return;
-    forget();
-    const stop = new AbortController();
-    const page = read(url, stop.signal).then((found) => {
+    const page = read(url).then((found) => {
       for (const file of filesToCome(found)) fetch(file, { priority: 'low' }).then((answer) => answer.blob()).catch(() => {});
       return found;
     }).catch(() => null);
-    kept = { address: url.href, page, at: performance.now(), stop };
+    kept = { address: url.href, page, at: performance.now() };
   }
 
   let resting;
@@ -51,7 +40,7 @@ export function readAhead(mayOpen, read) {
     clearTimeout(resting);
     const link = target.closest?.(LINKS);
     // Away from its link, something may be written that changes what the page says.
-    if (kept && link?.href !== kept.address) forget();
+    if (link?.href !== kept?.address) kept = null;
     if (link && pointerType === 'mouse') resting = setTimeout(ask, REST, link);
   });
   // A finger doesn't rest: the page is asked for as it touches the screen.

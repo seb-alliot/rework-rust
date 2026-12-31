@@ -57,7 +57,8 @@ let shown = location.href;
 let entry = 0;
 let entries = 0;
 const scrolls = new Map();
-/** What stops the page being asked for. */
+/** The page being asked for, `null` when there is none. The one another takes the place of
+ * is read to its end: the server makes who asks Discord wait after a question left. */
 let asking = null;
 
 /** Whether leaving would lose something: only the browser can ask the member. */
@@ -67,8 +68,8 @@ export function wouldAsk() {
   return leaving.defaultPrevented;
 }
 
-async function readPage(url, signal) {
-  const page = await read(url, { as: 'page', signal });
+async function readPage(url) {
+  const page = await read(url, { as: 'page' });
   if (!page.getElementById('main-content') || page.body.dataset.pageRoot !== pageRoot) throw new Error(`${url.pathname}: not a page of this frame`);
   return page;
 }
@@ -164,7 +165,6 @@ function put(page, styles, url, how, since) {
 }
 
 function stopAsking() {
-  asking?.abort();
   asking = null;
   main.removeAttribute('aria-busy');
 }
@@ -173,13 +173,14 @@ function stopAsking() {
 async function open(url, how, load) {
   if (!isHere || !opensInPlace(url) || wouldAsk()) return load();
   stopAsking();
-  const mine = new AbortController();
+  const mine = {};
   asking = mine;
   main.setAttribute('aria-busy', 'true');
   const since = performance.now();
   let styles;
   try {
-    const page = (how === 'link' && await takeAhead(url.href, mine.signal)) || await readPage(url, mine.signal);
+    const page = (how === 'link' && await takeAhead(url.href)) || await readPage(url);
+    if (asking !== mine) return;
     [styles] = await Promise.all([prepareStyles(page), loadScripts(page)]);
     // Another page was asked for, or something was written here, meanwhile.
     if (asking !== mine) return styles.drop();
