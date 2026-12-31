@@ -16,7 +16,7 @@ use discord_shared::{
     counts::{self, Gesture},
     failures::Failed,
     module::{Command, Component, Module, Place, Run, SentForm},
-    owner, refusals,
+    refusals,
 };
 
 /// What answers, of what the modules declare.
@@ -75,24 +75,16 @@ fn is_menu(kind: ComponentType) -> bool {
     )
 }
 
-/// Answers the interaction when this bot took over what it asks for.
+/// Answers the interaction, when what it asks for is written in Rust.
 pub async fn answer(engine: AEngine, interaction: Interaction) {
     let started = Instant::now();
     let Some((module, handler)) = handler_of(&interaction) else {
         return;
     };
-    let command = match &interaction.data {
-        Some(InteractionData::ApplicationCommand(asked)) => Some(asked.name.as_str()),
-        _ => None,
-    };
-    if !owner::is_ours(&engine, command, module.shared_as()).await {
-        return;
-    }
-    let id = interaction.id.to_string();
     let Some((call, asked, message)) = Call::read(engine, interaction).await else {
         return;
     };
-    if call.is_served_elsewhere() || !owner::claim(&call.engine, &id).await {
+    if call.is_served_elsewhere() {
         return;
     }
     match (handler, asked) {

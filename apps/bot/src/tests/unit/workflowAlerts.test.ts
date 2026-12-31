@@ -6,7 +6,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { WorkflowGraph } from '@kotbo/shared';
 import { fixedEntityInputs } from '../../services/features/workflow/staticChecks';
-import { failureAlertFor, failureAlertLink } from '../../services/features/workflow/failureAlert';
 
 function node(id: string, type: string, config?: Record<string, unknown>) {
   return { id, type, position: { x: 0, y: 0 }, config };
@@ -45,25 +44,5 @@ describe('fixedEntityInputs', () => {
       edges: [edge('s', 'channel', 'a', 'channel')],
     };
     expect(fixedEntityInputs(empty, 'a')).toEqual({});
-  });
-});
-
-describe('failureAlertFor', () => {
-  test('prévient le créateur au premier échec d une série', () => {
-    expect(failureAlertFor({ previousLastError: null, createdById: 'u1' })).toBe('u1');
-  });
-
-  test('se tait tant que l automatisation reste en échec', () => {
-    expect(failureAlertFor({ previousLastError: 'Salon : introuvable', createdById: 'u1' })).toBeNull();
-  });
-
-  test('se tait sans créateur connu', () => {
-    expect(failureAlertFor({ previousLastError: null, createdById: null })).toBeNull();
-  });
-});
-
-describe('failureAlertLink', () => {
-  test('ouvre le rejeu de l exécution en échec', () => {
-    expect(failureAlertLink('w1', 'e1')).toBe('/triggers?workflow=w1&execution=e1');
   });
 });

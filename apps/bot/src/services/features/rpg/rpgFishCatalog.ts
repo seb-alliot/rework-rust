@@ -6,18 +6,11 @@
  * sans catalogue global à tenir à jour par migration.
  */
 
-import { DEFAULT_RPG_RULES, fishRarityWeights } from '@kotbo/shared';
 import * as m from '../../../lib/paraglide/messages.js';
 import type { BotLocale } from '../../../utils/i18n.js';
 
 export const FISH_RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY'] as const;
 export type FishRarity = (typeof FISH_RARITIES)[number];
-
-/**
- * Poids de tirage de chaque rareté. Il porte sur la rareté, pas sur l'espèce : ajouter dix
- * poissons communs ne rend pas les légendaires plus rares, il les dilue entre eux.
- */
-export const FISH_RARITY_WEIGHTS: Record<FishRarity, number> = fishRarityWeights(DEFAULT_RPG_RULES);
 
 export const FISH_NAME_MAX = 40;
 /** Espèces qu'un serveur peut créer en plus des livrées : au-delà, le carnet ne tient plus dans un message. */
@@ -93,31 +86,6 @@ export function resolveFishCatalog(rows: GuildFishRow[]): ResolvedFish[] {
     .map((fish, order) => ({ fish, order }))
     .sort((a, b) => rank(a.fish.rarity) - rank(b.fish.rarity) || a.order - b.order)
     .map(({ fish }) => fish);
-}
-
-/**
- * Tire une prise parmi les espèces actives. Une rareté sans espèce active sort du tirage,
- * et son poids se répartit sur les autres. `null` si le serveur a tout désactivé.
- */
-export function rollFishSpecies<T extends { rarity: string; enabled: boolean }>(
-  catalog: T[],
-  random: () => number = Math.random,
-  weights: Record<FishRarity, number> = FISH_RARITY_WEIGHTS,
-): T | null {
-  // Une rareté à poids nul ne sort plus, comme une rareté sans espèce active.
-  const tiers = FISH_RARITIES
-    .map((rarity) => ({ weight: weights[rarity], fish: catalog.filter((fish) => fish.enabled && fish.rarity === rarity) }))
-    .filter((tier) => tier.fish.length > 0 && tier.weight > 0);
-  if (tiers.length === 0) return null;
-
-  const total = tiers.reduce((sum, tier) => sum + tier.weight, 0);
-  let roll = random() * total;
-  for (const tier of tiers) {
-    roll -= tier.weight;
-    if (roll < 0) return tier.fish[Math.floor(random() * tier.fish.length)] ?? tier.fish[0];
-  }
-  const last = tiers[tiers.length - 1];
-  return last.fish[last.fish.length - 1];
 }
 
 export interface FishInput {

@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from 'bun:test';
 import path from 'node:path';
-import type { Guild, Message } from 'discord.js';
+import type { Guild, } from 'discord.js';
 
 /** La mention neutralisée : un espace de largeur nulle après l'arobase. */
 const ZWSP = '\u200b';
@@ -14,7 +14,6 @@ for (const file of ['../../utils/db.ts', '../../utils/db.js']) {
 }
 
 const { resolvePlaceholders } = await import('../../utils/placeholders.js');
-const { handleAutoResponse } = await import('../../services/features/autoResponseService.js');
 
 describe('gabarits d\'accueil, de départ et de boost', () => {
   test('neutralise @everyone et @here dans le pseudo du membre, pas dans le texte de l\'administrateur', () => {
@@ -23,23 +22,5 @@ describe('gabarits d\'accueil, de départ et de boost', () => {
     expect(resolvePlaceholders('@everyone accueillez {displayName} ({username})', ctx))
       .toBe(`@everyone accueillez @${ZWSP}everyone gratuit (salut @${ZWSP}here)`);
     expect(resolvePlaceholders('{nom} / {pseudo}', ctx)).toBe(`@${ZWSP}everyone gratuit / salut @${ZWSP}here`);
-  });
-});
-
-describe('réponses automatiques', () => {
-  test('le pseudo et le tag de l\'auteur repris dans la réponse ne notifient personne', async () => {
-    const sent: unknown[] = [];
-    const message = {
-      guildId: 'guild-1',
-      content: 'bonjour tout le monde',
-      author: { id: 'user-1', bot: false, username: '@everyone' },
-      member: { id: 'user-1', displayName: 'vite @here', user: { username: '@everyone' } },
-      channel: { isTextBased: () => true, isSendable: () => true },
-      reply: async (payload: unknown) => { sent.push(payload); },
-    } as unknown as Message;
-
-    await handleAutoResponse(message);
-
-    expect(sent).toEqual([`@here vite @${ZWSP}here (@${ZWSP}everyone) a dit bonjour`]);
   });
 });

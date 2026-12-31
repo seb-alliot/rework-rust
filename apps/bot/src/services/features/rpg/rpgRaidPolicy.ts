@@ -202,57 +202,6 @@ function clampFraction(value: unknown): number {
   return Math.min(1, Math.max(0, parsed));
 }
 
-export interface RaidHealthConfig {
-  healthPerMember: number;
-  healthFloor: number;
-  healthCap: number;
-}
-
-/**
- * Réserve de points de vie d'une équipe.
- *
- * Elle suit l'effectif, sinon un clan de vingt membres expédie la même épreuve qu'un clan
- * de trois. Le plancher évite qu'une équipe minuscule ne trouve un boss trivial, le plafond
- * qu'une équipe nombreuse ne se retrouve devant un mur qu'elle n'a pas le temps d'entamer.
- */
-export function computeTeamHealth(memberCount: number, config: RaidHealthConfig): number {
-  const members = Math.max(1, Math.trunc(Number(memberCount) || 1));
-  const floor = clampInt(config.healthFloor, RAID_HEALTH_BOUND_RANGE, DEFAULT_RAID_HEALTH_FLOOR);
-  const cap = Math.max(floor, clampInt(config.healthCap, RAID_HEALTH_BOUND_RANGE, DEFAULT_RAID_HEALTH_CAP));
-  const perMember = clampInt(config.healthPerMember, RAID_HEALTH_PER_MEMBER_RANGE, DEFAULT_RAID_HEALTH_PER_MEMBER);
-
-  return Math.min(cap, Math.max(floor, members * perMember));
-}
-
-/**
- * Garde-fou de l'enveloppe totale d'une équipe.
- *
- * Ce n'est pas un réglage d'équilibrage mais une borne technique : le multiplicateur d'une
- * équipe peut atteindre plusieurs milliers, et une récompense par membre déjà haute
- * produirait une part individuelle qui ne tient plus dans la colonne entière où elle
- * s'ajoute. Le versement échouerait alors en silence, l'équipe étant déjà marquée payée.
- */
-export const RAID_ENVELOPE_MAX = 100_000_000;
-
-/**
- * Enveloppe d'une équipe, à partir de la récompense réglée par membre.
- *
- * Elle suit la réserve de points de vie plutôt que d'être fixe : à enveloppe unique, une
- * équipe d'une personne touchait autant qu'une de vingt pour une épreuve huit fois moindre,
- * et se fragmenter en équipes minuscules devenait la seule façon rationnelle de jouer. En
- * passant par la réserve et non par l'effectif brut, le plancher et le plafond valent aussi
- * pour la récompense : on est payé pour ce que l'équipe a réellement eu à abattre.
- */
-export function computeTeamEnvelope(rewardPerMember: number, memberCount: number, config: RaidHealthConfig): number {
-  const reward = Math.max(0, Math.trunc(Number(rewardPerMember) || 0));
-  if (reward === 0) return 0;
-
-  const perMember = clampInt(config.healthPerMember, RAID_HEALTH_PER_MEMBER_RANGE, DEFAULT_RAID_HEALTH_PER_MEMBER);
-  const envelope = Math.round((reward * computeTeamHealth(memberCount, config)) / perMember);
-
-  return Math.min(RAID_ENVELOPE_MAX, envelope);
-}
-
 export interface RaidWindowConfig {
   weekday: number;
   hour: number;
@@ -301,35 +250,6 @@ function instantFor(todayUtcMs: number, daysAhead: number, hour: number, timezon
   const target = new Date(todayUtcMs + daysAhead * MS_PER_DAY);
   const wallMs = toWallClockUtcMs(target.getUTCFullYear(), target.getUTCMonth(), target.getUTCDate(), hour);
   return zonedTimeToInstant(wallMs ?? target.getTime(), timezone);
-}
-
-export interface RaidSpellState {
-  /** Part de réserve restante, de 0 à 1. */
-  healthShare: number;
-  /** Tours restants avant que chaque sort ne redevienne lançable. */
-  cooldowns: Record<string, number>;
-}
-
-/**
- * Sort que le boss lance ce tour-ci, ou `null` pour une attaque normale.
- *
- * Les sorts de phase priment, du seuil le plus bas au plus haut : ils décrivent un boss
- * acculé, et un sort d'agonie qui ne partirait pas parce qu'une frappe ordinaire était
- * disponible priverait le raid de sa fin. À égalité, l'ordre de la liste tranche, ce qui
- * laisse la main à qui compose la fiche.
- */
-export function pickRaidSpell(spells: RaidSpell[], state: RaidSpellState): RaidSpell | null {
-  const ready = spells.filter((spell) => {
-    if ((state.cooldowns[spell.id] ?? 0) > 0) return false;
-    return spell.triggerBelowHealth === undefined || state.healthShare <= spell.triggerBelowHealth;
-  });
-  if (ready.length === 0) return null;
-
-  const phased = ready
-    .filter((spell) => spell.triggerBelowHealth !== undefined)
-    .sort((a, b) => (a.triggerBelowHealth ?? 1) - (b.triggerBelowHealth ?? 1));
-
-  return phased[0] ?? ready[0];
 }
 
 /**

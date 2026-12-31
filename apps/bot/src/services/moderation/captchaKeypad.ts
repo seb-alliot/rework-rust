@@ -47,35 +47,6 @@ export function buildKeypad(code: string, rand: RandomInt = secureRandom): strin
   return shuffle([...keys], rand).join('');
 }
 
-export type KeypadPress = { sessionId: string; key: number | 'erase' };
-
 export function keypadCustomId(sessionId: string, key: number | 'erase'): string {
   return `${KEYPAD_PREFIX}:${sessionId}:${key === 'erase' ? 'x' : key}`;
-}
-
-export function parseKeypadCustomId(customId: string): KeypadPress | null {
-  const [prefix, sessionId, raw] = customId.split(':');
-  if (prefix !== KEYPAD_PREFIX || !sessionId || raw === undefined) return null;
-  if (raw === 'x') return { sessionId, key: 'erase' };
-  const index = Number(raw);
-  if (!Number.isInteger(index) || index < 0 || index >= KEYPAD_SIZE) return null;
-  return { sessionId, key: index };
-}
-
-/**
- * Saisie après un appui. `null` si l'appui ne correspond à aucun bouton du pavé
- * (message périmé, pavé déjà re-mélangé). La saisie ne dépasse jamais la longueur du code.
- */
-export function applyKeyPress(layout: string, input: string, key: number | 'erase', codeLength: number): string | null {
-  if (key === 'erase') return input.slice(0, -1);
-  const symbol = layout[key];
-  if (!symbol) return null;
-  return input.length >= codeLength ? input : input + symbol;
-}
-
-export type KeypadOutcome = 'typing' | 'success' | 'wrong';
-
-export function evaluateKeypadInput(input: string, code: string): KeypadOutcome {
-  if (input.length < code.length) return 'typing';
-  return input === code ? 'success' : 'wrong';
 }

@@ -120,17 +120,6 @@ export async function refreshHoneypotNotice(guild: Guild, opts: { createIfMissin
   }
 }
 
-/** Une prise de plus : le compteur monte, et l'avertissement suit s'il l'affiche. */
-export async function recordHoneypotCatch(guild: Guild): Promise<void> {
-  const { honeypotShowCount } = await prisma.guild.update({
-    where: { id: guild.id },
-    data: { honeypotCatchCount: { increment: 1 } },
-    select: { honeypotShowCount: true },
-  });
-  // shortcut: une édition par prise ; un raid de centaines de comptes file dans la limite de débit Discord, regrouper si ça gêne.
-  if (honeypotShowCount) await refreshHoneypotNotice(guild);
-}
-
 /**
  * Le salon est pose hors categorie et en tete de la liste : un appat range au
  * milieu des salons du serveur ne serait vu par personne, la ou le premier

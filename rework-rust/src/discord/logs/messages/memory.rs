@@ -12,10 +12,9 @@ use twilight_model::channel::{
     message::sticker::{MessageSticker, StickerFormatType},
 };
 
-use crate::LOGS;
 use base_discord_people::identities::IMAGES;
 use base_settings::text;
-use discord_shared::{calls::tag_of, owner};
+use discord_shared::calls::tag_of;
 
 /// Where Discord keeps the pictures that move.
 const MOVING_IMAGES: &str = "https://media.discordapp.net";
@@ -120,8 +119,6 @@ struct Memory {
     /// The messages, the oldest first.
     order: BTreeMap<u64, u64>,
     last_place: u64,
-    /// Which time the bot had the module: see [`owner::times_taken`].
-    taken: u32,
 }
 
 impl Memory {
@@ -146,17 +143,8 @@ impl Memory {
 
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
-/// Without the messages the TypeScript bot may have seen change since.
 fn memory() -> MutexGuard<'static, Memory> {
-    let mut memory = MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
-    let taken = owner::times_taken(LOGS);
-    if memory.taken != taken {
-        *memory = Memory {
-            taken,
-            ..Memory::default()
-        };
-    }
-    memory
+    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 pub fn remember(id: u64, message: Remembered) {

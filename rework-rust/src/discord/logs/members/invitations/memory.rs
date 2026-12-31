@@ -9,10 +9,8 @@ use std::{
 use runique::{chrono::TimeDelta, prelude::*, tokio::sync::Mutex as Turn};
 
 use super::invite::Invite;
-use crate::LOGS;
 use base_database::db::now;
 use base_discord::{DiscordError, server_content::invitations};
-use discord_shared::owner;
 
 /// How long a use waits for its newcomer, and an invitation that is gone for its last one.
 const WAITS_FOR: TimeDelta = TimeDelta::seconds(15);
@@ -35,8 +33,6 @@ struct Server {
     /// How many newcomers these uses couldn't be told apart for.
     unplaced: usize,
     refused_at: Option<Instant>,
-    /// Which time the bot had the module: see [`owner::times_taken`].
-    taken: u32,
 }
 
 /// One newcomer of a server at a time: each takes its own use.
@@ -63,7 +59,6 @@ async fn read(guild: u64) -> Result<Vec<Invite>, DiscordError> {
 pub async fn used_by_newcomer(guild: u64) -> Option<Invite> {
     let server = server(guild);
     let mut server = server.lock().await;
-    server.forget_if_out_of_date();
     match read(guild).await {
         Ok(current) => server.compare_with(current, now()),
         Err(error) => {
@@ -79,7 +74,6 @@ pub async fn used_by_newcomer(guild: u64) -> Option<Invite> {
 pub async fn first_read(guild: u64) -> Option<Vec<Invite>> {
     let server = server(guild);
     let mut server = server.lock().await;
-    server.forget_if_out_of_date();
     let was_refused = server
         .refused_at
         .is_some_and(|at| at.elapsed() < REFUSED_FOR);
@@ -104,7 +98,6 @@ pub async fn first_read(guild: u64) -> Option<Vec<Invite>> {
 pub async fn learn(guild: u64, invite: Invite) {
     let server = server(guild);
     let mut server = server.lock().await;
-    server.forget_if_out_of_date();
     if let Some(invites) = &mut server.invites {
         let known = Known {
             invite,
@@ -129,17 +122,6 @@ pub async fn mark_gone(guild: u64, code: &str) {
 }
 
 impl Server {
-    /// The TypeScript bot had the module in between.
-    fn forget_if_out_of_date(&mut self) {
-        let taken = owner::times_taken(LOGS);
-        if self.taken != taken {
-            *self = Self {
-                taken,
-                ..Self::default()
-            };
-        }
-    }
-
     fn compare_with(&mut self, current: Vec<Invite>, at: NaiveDateTime) {
         let mut before = self.invites.take();
         let mut there = HashMap::new();

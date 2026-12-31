@@ -3,8 +3,6 @@ import {
   ContainerBuilder,
   TextDisplayBuilder,
   SeparatorBuilder,
-  SectionBuilder,
-  ThumbnailBuilder,
   MediaGalleryBuilder,
   MediaGalleryItemBuilder,
   ActionRowBuilder,
@@ -66,19 +64,6 @@ export function separatorOld(divider = true, spacing: SeparatorSpacingSize = Sep
   return new SeparatorBuilder().setDivider(divider).setSpacing(spacing);
 }
 
-export function thumbnailOld(url: string, description?: string) {
-  const tb = new ThumbnailBuilder({ media: { url } });
-  if (description) tb.setDescription(description);
-  return tb;
-}
-
-export function sectionOld(content: string, accessory?: ThumbnailBuilder | ButtonBuilder) {
-  const s = new SectionBuilder().addTextDisplayComponents(text(content));
-  if (accessory instanceof ThumbnailBuilder) s.setThumbnailAccessory(accessory);
-  else if (accessory instanceof ButtonBuilder) s.setButtonAccessory(accessory);
-  return s;
-}
-
 export function mediaGallery(...urls: string[]) {
   const mg = new MediaGalleryBuilder();
   mg.addItems(...urls.map(url => new MediaGalleryItemBuilder({ media: { url } })));
@@ -123,11 +108,6 @@ export function infoContainer(title: string, description?: string) {
 // ─────────────────────────────────────────────────────────────
 // V2 Rich Container Builder
 // ─────────────────────────────────────────────────────────────
-export interface V2Field {
-  name: string;
-  value: string;
-}
-
 export type KotboContainerOptions = {
   /**
    * Color of the container, accept number or a key of {@link COLORS_RAW}
@@ -212,53 +192,6 @@ export function kotboContainer(options: KotboContainerOptions) {
 
   // firstField are here for respect typescript (fields can have 0 length and container need 1 or more)
   return container({accentColor}, firstField, ...fields);
-}
-
-export function richContainer(options: {
-  color?: number;
-  title?: string;
-  description?: string;
-  thumbnailUrl?: string;
-  fields?: V2Field[];
-  footer?: string;
-  imageUrl?: string;
-  actionRow?: ActionRowBuilder<ButtonBuilder>;
-}) {
-  const c = new ContainerBuilder().setAccentColor(options.color ?? COLORS_RAW.primary);
-
-  if (options.title && options.thumbnailUrl) {
-    c.addSectionComponents(
-      sectionOld(`### ${options.title}`, thumbnailOld(options.thumbnailUrl))
-    );
-  } else if (options.title) {
-    c.addTextDisplayComponents(text(`### ${options.title}`));
-  }
-
-  if (options.description) {
-    c.addTextDisplayComponents(text(options.description));
-  }
-
-  if (options.fields?.length) {
-    c.addSeparatorComponents(separatorOld(true, SeparatorSpacingSize.Small));
-    for (const field of options.fields) {
-      c.addTextDisplayComponents(text(`**${field.name}**\n${field.value}`));
-    }
-  }
-
-  if (options.imageUrl) {
-    c.addMediaGalleryComponents(mediaGallery(options.imageUrl));
-  }
-
-  if (options.actionRow) {
-    c.addActionRowComponents(options.actionRow);
-  }
-
-  if (options.footer) {
-    c.addSeparatorComponents(separatorOld(false, SeparatorSpacingSize.Small));
-    c.addTextDisplayComponents(text(`-# ${options.footer}`));
-  }
-
-  return c;
 }
 
 // ─────────────────────────────────────────────────────────────

@@ -3,9 +3,7 @@ import {
   DUNGEON_FLOORS_MAX,
   DUNGEON_IDLE_TIMEOUT_MINUTES,
   dungeonPayout,
-  dungeonReadyAt,
   groupDungeonLoot,
-  hasFirstClearReward,
   isDungeonRunExpired,
   normalizeDungeonInput,
   parseDungeonLoot,
@@ -45,21 +43,6 @@ describe('saisie d\'un donjon', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.value).toMatchObject({ levelRequired: 1, energyCost: 12, cooldownHours: 720, completionItemName: null });
-  });
-});
-
-describe('délai entre deux entrées', () => {
-  const start = new Date('2026-09-25T10:00:00Z');
-
-  test('sans entrée précédente ou sans délai, le donjon est ouvert', () => {
-    expect(dungeonReadyAt(null, 24)).toBeNull();
-    expect(dungeonReadyAt(start, 0, start.getTime())).toBeNull();
-  });
-
-  test('le délai court depuis l\'entrée précédente', () => {
-    const readyAt = dungeonReadyAt(start, 24, start.getTime() + 60 * 60 * 1000);
-    expect(readyAt?.toISOString()).toBe('2026-09-26T10:00:00.000Z');
-    expect(dungeonReadyAt(start, 24, start.getTime() + 24 * 60 * 60 * 1000)).toBeNull();
   });
 });
 
@@ -132,13 +115,6 @@ describe('récompenses du coffre et du premier vainqueur', () => {
       firstClearTitleId: null,
       firstClearRoleId: 'role-1',
     });
-  });
-
-  test('une prime ne compte que si elle verse quelque chose', () => {
-    const none = { firstClearCoins: 0, firstClearXp: 0, firstClearItemName: null, firstClearTitleId: null, firstClearRoleId: null };
-    expect(hasFirstClearReward(none)).toBe(false);
-    expect(hasFirstClearReward({ ...none, firstClearRoleId: 'role-1' })).toBe(true);
-    expect(hasFirstClearReward({ ...none, firstClearXp: 50 })).toBe(true);
   });
 });
 

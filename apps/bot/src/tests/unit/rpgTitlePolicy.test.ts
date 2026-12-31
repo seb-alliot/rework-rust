@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { DEFAULT_TITLE_COLOR, normalizeTitleInput, titleBonusParts } from '../../services/features/rpg/rpgTitlePolicy.js';
+import { DEFAULT_TITLE_COLOR, normalizeTitleInput, } from '../../services/features/rpg/rpgTitlePolicy.js';
 
 describe('normalisation d\'un titre', () => {
   test('refuse un titre sans nom', () => {
@@ -23,12 +23,5 @@ describe('normalisation d\'un titre', () => {
   test('retombe sur la couleur par défaut quand elle est invalide', () => {
     const result = normalizeTitleInput({ name: 'Vétéran', color: 'rouge' });
     expect(result.ok && result.value.color).toBe(DEFAULT_TITLE_COLOR);
-  });
-});
-
-describe('bonus d\'un titre', () => {
-  test('ne garde que les bonus non nuls', () => {
-    expect(titleBonusParts({ attackBonus: 10, defenseBonus: 0, speedBonus: 0, healthBonus: 50, critBonus: 0 }))
-      .toEqual([{ stat: 'atk', value: 10 }, { stat: 'hp', value: 50 }]);
   });
 });

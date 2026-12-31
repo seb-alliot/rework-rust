@@ -1,14 +1,6 @@
 import type { SlashCommandDefinition } from '../../commands.js';
-import {
-  ChannelType,
-  MessageFlags,
-  PermissionFlagsBits,
-  SlashCommandBuilder,
-  type ChatInputCommandInteraction,
-} from 'discord.js';
-import { getCommandMetadata, getEffectiveLocale, plainMessage, type PlainMessageKey } from '../../utils/i18n.js';
-import * as m from '../../lib/paraglide/messages.js';
-import { publicErrorMessage } from '../../utils/publicError.js';
+import { ChannelType, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
+import { getCommandMetadata, plainMessage, type PlainMessageKey } from '../../utils/i18n.js';
 import { EXPIRY_ACTIONS, type ExpiryAction } from '../../services/moderation/convocationRules.js';
 
 const meta = getCommandMetadata('b1_convoc');
@@ -42,41 +34,4 @@ const data = new SlashCommandBuilder()
     .setDescriptionLocalizations({ fr: localized('b1_convoc_opt_salon_attente').fr })
     .addChannelTypes(ChannelType.GuildVoice, ChannelType.GuildStageVoice));
 
-async function execute(interaction: ChatInputCommandInteraction): Promise<void> {
-  if (!interaction.inCachedGuild()) return;
-  const locale = await getEffectiveLocale(interaction);
-
-  const target = interaction.options.getUser('membre', true);
-  if (target.bot || target.id === interaction.user.id) {
-    await interaction.reply({ content: m.x1_convoquer_bad_target({}, { locale }), flags: [MessageFlags.Ephemeral] });
-    return;
-  }
-
-  // La convocation ouvre un fil sous son message : il faut un salon qui en accepte.
-  const channel = interaction.channel;
-  if (!channel || (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement)) {
-    await interaction.reply({ content: m.x1_convoquer_bad_channel({}, { locale }), flags: [MessageFlags.Ephemeral] });
-    return;
-  }
-
-  await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
-  try {
-    // Charge a l'execution : le service depend des sanctions, qui remontent jusqu'au registre des commandes.
-    const { createConvocation } = await import('../../services/moderation/convocationService.js');
-    const conv = await createConvocation({
-      guildId: interaction.guildId,
-      channel,
-      target,
-      staff: interaction.user,
-      reason: interaction.options.getString('raison', true).trim(),
-      delayHours: interaction.options.getInteger('delai') ?? 48,
-      expiryAction: (interaction.options.getString('expiration') as ExpiryAction | null) ?? 'ALERT',
-      waitingChannelId: interaction.options.getChannel('salon_attente')?.id ?? null,
-    });
-    await interaction.editReply({ content: m.x1_convoquer_sent({userId: target.id, threadId: conv.threadId ?? ''}, { locale }) });
-  } catch (err) {
-    await interaction.editReply({ content: m.x1_convoquer_fail({error: publicErrorMessage(err)}, { locale }) });
-  }
-}
-
-export const convoquerCommand = { data, execute } satisfies SlashCommandDefinition;
+export const convoquerCommand = { data, } satisfies SlashCommandDefinition;

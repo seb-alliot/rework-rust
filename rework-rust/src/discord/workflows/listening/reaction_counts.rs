@@ -6,8 +6,7 @@ use std::sync::{Mutex, PoisonError};
 
 use runique::prelude::{HashMap, LazyLock};
 
-use crate::WORKFLOWS;
-use discord_shared::{owner, recent_memory::RecentMemory};
+use discord_shared::recent_memory::RecentMemory;
 
 #[derive(Clone, Copy, Default)]
 struct Count {
@@ -31,31 +30,18 @@ impl Counts {
     }
 }
 
-#[derive(Default)]
-struct Memory {
-    messages: RecentMemory<Counts>,
-    /// Which time the bot had the module: see [`owner::times_taken`].
-    taken: u32,
-}
+type Memory = RecentMemory<Counts>;
 
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
 fn with<T>(message: u64, work: impl FnOnce(&mut Counts) -> T) -> T {
     let mut memory = MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
-    let taken = owner::times_taken(WORKFLOWS);
-    if memory.taken != taken {
-        // The TypeScript bot counted meanwhile.
-        *memory = Memory {
-            taken,
-            ..Memory::default()
-        };
-    }
-    if let Some(counts) = memory.messages.get_mut(message) {
+    if let Some(counts) = memory.get_mut(message) {
         return work(counts);
     }
     let mut counts = Counts::default();
     let done = work(&mut counts);
-    memory.messages.insert(message, counts);
+    memory.insert(message, counts);
     done
 }
 

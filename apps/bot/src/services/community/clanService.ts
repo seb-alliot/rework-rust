@@ -7,7 +7,7 @@ import type { ClanMemberContribution } from '@prisma/client';
 import { MAX_CLAN_SEASON_POINTS } from '@kotbo/shared';
 import { isModuleEnabled } from '../core/moduleGate.js';
 import { clanTasks } from './clanTasks.js';
-import { queueClanPointsFeed, type ClanPointsFeedGroup } from './clanPointsFeedService.js';
+import { queueClanPointsFeed } from './clanPointsFeedService.js';
 import * as m from '../../lib/paraglide/messages.js';
 import { resolveGuildLocale } from '../../utils/i18n.js';
 
@@ -139,18 +139,6 @@ export async function creditClanContribution(params: {
 }
 
 /**
- * Le membre appartient-il à un clan ?
- *
- * L'appartenance se lit sur les rôles Discord, seule source de vérité : c'est ce que
- * `awardClanPointsToMembers` regarde pour décider d'un versement. Sert à refuser en amont
- * ce qui ne rapporterait rien - un objet consommé pour des points que personne ne toucherait.
- */
-export async function memberHasClan(guildId: string, member: GuildMember): Promise<boolean> {
-  const clans = await prisma.clan.findMany({ where: { guildId }, select: { roleId: true } });
-  return clans.some((clan) => member.roles.cache.has(clan.roleId));
-}
-
-/**
  * Journalise un gain de points de clan pour le flux « derniers scores » public.
  * `source` : 'XP' (progression), 'ADMIN' (attribution manuelle), 'BOOST' (boost du
  * serveur), 'DAILY_ALGO' (conversion des points de la semaine), 'BET' (pari
@@ -174,7 +162,6 @@ export async function logClanContribution(
   source: ClanContributionSource,
   season: number,
   credit?: number,
-  feedGroup?: ClanPointsFeedGroup,
   /** Faux : le gain n'est pas relayé sur Discord, l'appelant y publie son propre bilan. */
   relay = true,
 ): Promise<void> {
@@ -184,7 +171,7 @@ export async function logClanContribution(
     await prisma.clanContributionEvent.create({
       data: { guildId, clanId, userId, amount, source, season, credit: creditShare },
     });
-    if (relay) queueClanPointsFeed(guildId, { clanId, userId, amount, source, credit: creditShare }, feedGroup);
+    if (relay) queueClanPointsFeed(guildId, { clanId, userId, amount, source, credit: creditShare });
   } catch (err) {
     logger.error('ClanService', `Erreur lors de la journalisation d'un gain de clan (${clanId}, ${userId}):`, err);
   }
@@ -210,8 +197,6 @@ export async function awardClanPointsToMembers(params: {
   /** Montants déjà calculés et arrondis par l'appelant. */
   awards: Array<{ userId: string; amount: number }>;
   reason?: string;
-  /** Regroupe ces gains dans le flux avec d'autres versés plus tard (les gagnants d'un drop). */
-  feedGroup?: ClanPointsFeedGroup;
 }): Promise<Map<string, number>> {
   const granted = new Map<string, number>();
 
@@ -272,7 +257,6 @@ export async function awardClanPointsToMembers(params: {
         params.source,
         guildConfig.currentClanSeason,
         undefined,
-        params.feedGroup,
       );
 
       granted.set(award.userId, award.amount);
@@ -1040,53 +1024,6 @@ export async function autoAssignClanOnJoin(guildId: string, member: GuildMember)
 }
 
 /**
- * Attribue des points de clan au membre qui vient de booster le serveur, si l'option
- * « Gain par boost du serveur » est activée. Fonctionne comme le gain de passage de
- * niveau : les points vont au clan du membre, avec résolution du compte canonique
- * (double compte) et journalisation de l'événement (source 'BOOST').
- */
-export async function awardClanPointsOnBoost(guildId: string, member: GuildMember): Promise<void> {
-  try {
-    if (member.user.bot) return;
-
-    const guildConfig = await prisma.guild.findUnique({
-      where: { id: guildId },
-      select: { clansEnabled: true, currentClanSeason: true, clanXpFromBoost: true, clanXpPerBoost: true },
-    });
-    if (!guildConfig?.clansEnabled || !guildConfig.clanXpFromBoost || guildConfig.clanXpPerBoost <= 0) return;
-
-    const clans = await prisma.clan.findMany({ where: { guildId }, select: { id: true, name: true, roleId: true } });
-    if (clans.length === 0) return;
-
-    const memberClanRole = member.roles.cache.find(r => clans.some(c => c.roleId === r.id));
-    if (!memberClanRole) return; // Le booster n'appartient à aucun clan
-    const clan = clans.find(c => c.roleId === memberClanRole.id);
-    if (!clan) return;
-
-    // Résoudre l'identifiant canonique (double compte) comme pour le level-up
-    const { getAllLinkedUserIds } = await import('../moderation/altAccountService.js');
-    const linkedIds = await getAllLinkedUserIds(guildId, member.id).catch(() => [member.id]);
-    const canonicalUserId = linkedIds.sort()[0];
-
-    const { granted: grantedBoostPoints } = await creditClanContribution({
-      guildId,
-      clanId: clan.id,
-      userId: canonicalUserId,
-      season: guildConfig.currentClanSeason,
-      amount: guildConfig.clanXpPerBoost,
-    });
-    if (grantedBoostPoints <= 0) return;
-
-    await logClanContribution(guildId, clan.id, canonicalUserId, grantedBoostPoints, 'BOOST', guildConfig.currentClanSeason);
-
-    logger.info('ClanService', `Points de clan (${grantedBoostPoints}) attribués à ${member.user.tag} pour son boost du serveur dans le clan "${clan.name}"`);
-    broadcastDashboardStateChange(guildId, 'clans_updated');
-  } catch (err) {
-    logger.error('ClanService', `Erreur lors de l'attribution des points de boost pour ${member.user.tag}:`, err);
-  }
-}
-
-/**
  * Migre les contributions d'un utilisateur d'un clan vers un autre pour la
  * saison en cours, en fusionnant l'XP s'il en avait déjà dans le clan cible.
  *
@@ -1162,23 +1099,15 @@ const RUST_RAID_SETTLING_MS = 45_000;
  * Les autres traitements de fin de saison ne s'y trompent pas : ils reçoivent la saison en
  * paramètre plutôt que de la relire.
  *
- * Quand le bot Rust a l'économie, c'est lui qui solde (`SETTLE_RAID` dans
+ * C'est le bot Rust qui solde (`SETTLE_RAID` dans
  * `rework-rust/src/guild/progression/clans/mod.rs`).
  */
-export async function settleRaidBeforeSeasonEnd(guildId: string, client: Client, season: number): Promise<void> {
+export async function settleRaidBeforeSeasonEnd(guildId: string, season: number): Promise<void> {
   try {
     const { askRustBot } = await import('../core/askRustBot.js');
     const asked = await askRustBot('economy', 'raid_settled_for_season', guildId, {}, RUST_RAID_SETTLING_MS);
     if (asked.state === 'unanswered') throw new Error(asked.reason);
-    if (asked.state === 'answered') {
-      if ((asked.answer as { settled?: boolean } | null)?.settled) {
-        logger.info('ClanService', `Raid soldé par le bot Rust à la clôture de la saison ${season} sur ${guildId}.`);
-      }
-      return;
-    }
-
-    const { settleRaidForSeasonEnd } = await import('../features/rpg/rpgRaidService.js');
-    if (await settleRaidForSeasonEnd(client, guildId)) {
+    if ((asked.answer as { settled?: boolean } | null)?.settled) {
       logger.info('ClanService', `Raid soldé à la clôture de la saison ${season} sur ${guildId}.`);
     }
   } catch (err) {
@@ -1548,7 +1477,7 @@ export async function checkAndProgressClanSeasons(client: Client): Promise<void>
       }
 
       // 1. Décerner les bonus, renommer les QG et publier les annonces
-      await settleRaidBeforeSeasonEnd(guild.id, client, guild.currentClanSeason);
+      await settleRaidBeforeSeasonEnd(guild.id, guild.currentClanSeason);
       await handleEndSeason(guild.id, client, 'Système (Planifié)', guild.currentClanSeason, nextSeason);
 
       // 2. Mettre à jour la saison et les dates en BDD

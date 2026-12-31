@@ -21,7 +21,7 @@ import {
   registerWarnSanction,
 } from './sanctionService.js';
 import { isJailConfigured, type JailSource } from './jailService.js';
-import { shouldApplyAfterAnyDiscordMark } from './discordAutoModMarks.js';
+import { shouldApplyAfterDiscord } from './discordAutoModMarks.js';
 import { getRedis } from '../../infra/redis.js';
 
 export const AUTO_SANCTIONS = ['DELETE', 'WARN', 'TIMEOUT', 'KICK', 'SOFTBAN', 'BAN', 'JAIL'] as const;
@@ -104,7 +104,7 @@ export async function applyAutoSanction(params: {
   if (action === 'DELETE') return { applied: action, done: true };
 
   // Discord a déjà sanctionné ce membre pour ce message : on ne va que plus loin.
-  if (!(await shouldApplyAfterAnyDiscordMark(params.guild.id, params.user.id, action))) return { applied: action, done: false };
+  if (!(await shouldApplyAfterDiscord(params.guild.id, params.user.id, action))) return { applied: action, done: false };
 
   const key = `${params.guild.id}:${params.user.id}`;
   const last = lastSanctionAt.get(key);

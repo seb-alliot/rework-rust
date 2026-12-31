@@ -7,14 +7,13 @@
 // Bot: aegisHistory.ts.
 mod kept;
 
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use runique::prelude::*;
 
 use self::kept::{State, forget_first_range, load, move_on, save};
 use super::{PAGE, Reading, channels::readable};
 use crate::{
-    AUTOMOD,
     aegis::{
         api::{self, Models},
         queue::{self, Purpose},
@@ -28,7 +27,7 @@ use base_discord::{
     server_content::server,
 };
 use base_writing::format::created_at_of_id;
-use discord_shared::{failures::Failed, owner, servers};
+use discord_shared::{failures::Failed, servers};
 use entities_protection::aegis_config::Entity;
 use guild_core::network::data_server;
 
@@ -50,9 +49,6 @@ impl Drop for Reader {
 }
 
 pub async fn tick(engine: &AEngine) -> Result<(), Failed> {
-    /// How many times the module had been taken over at the last tick.
-    static TIMES: AtomicU32 = AtomicU32::new(0);
-
     if !api::is_healthy() {
         return Ok(());
     }
@@ -71,10 +67,7 @@ pub async fn tick(engine: &AEngine) -> Result<(), Failed> {
             to_read.push(row.guild_id);
         }
     }
-    // Just taken over, the TypeScript bot may still be reading: the next tick will do.
-    let times = owner::times_taken(AUTOMOD);
-    let is_new = TIMES.swap(times, Ordering::Relaxed) != times;
-    if !is_new && !to_read.is_empty() && !IS_READING.swap(true, Ordering::Relaxed) {
+    if !to_read.is_empty() && !IS_READING.swap(true, Ordering::Relaxed) {
         let engine = engine.clone();
         tokio::spawn(async move {
             let _reader = Reader;
@@ -188,7 +181,7 @@ fn first_id_at(at: i64) -> String {
 /// Waits for AegisAI to answer and for the queue to be almost empty. `None` to stop there.
 async fn wait_for_room(engine: &AEngine, guild_id: &str) -> Result<Option<Arc<Settings>>, DbErr> {
     loop {
-        if !owner::has(AUTOMOD) || !settings::is_counted(engine, guild_id).await {
+        if !settings::is_counted(engine, guild_id).await {
             return Ok(None);
         }
         let Some(settings) = settings::when_on(&engine.db, guild_id).await? else {

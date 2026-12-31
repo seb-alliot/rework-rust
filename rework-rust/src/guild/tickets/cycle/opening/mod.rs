@@ -31,6 +31,7 @@ use guild_core::network::data_server_of;
 
 pub use by_member::{NotLetIn, NotOpened, Wanted, open_for, open_on_discord, refused_now};
 pub use direct::{going_on, open_direct};
+pub use order::TICKET_OPENED;
 pub(super) use order::{Order, Workspace};
 
 /// Opens a ticket of the first type of the server, whatever the member may open.

@@ -1,18 +1,17 @@
 //! A brutal stop in the middle of a turn leaves the channel open to its member, who would
-//! hear the codes of the others: all is closed again when the bot takes the module.
+//! hear the codes of the others: all is closed again when the bot starts.
 // Bot: voiceCaptchaService.ts, `sweepStaleOverwrites`.
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use runique::prelude::*;
 
 use super::{line, room};
 use crate::{
-    RAID_PROTECTION,
     captcha::{Captcha, chosen, sessions},
     refused,
 };
 use base_discord::server_content::server;
-use discord_shared::{failures::Failed, owner, servers::is_still_served, voice};
+use discord_shared::{failures::Failed, servers::is_still_served, voice};
 use entities_protection::{
     captcha_session,
     raid_protection_config::{Entity, Model as Settings},
@@ -20,19 +19,18 @@ use entities_protection::{
 
 const REASON: &str = "x9_vcaptcha_reason_startup_cleanup";
 
-/// Once each time this bot takes the module.
+/// Once, when the bot starts.
 pub async fn close_once(engine: &AEngine) -> Result<(), Failed> {
-    static CLOSED: AtomicU32 = AtomicU32::new(0);
+    static CLOSED: AtomicBool = AtomicBool::new(false);
 
-    let times = owner::times_taken(RAID_PROTECTION);
-    if CLOSED.load(Ordering::Relaxed) == times {
+    if CLOSED.load(Ordering::Relaxed) {
         return Ok(());
     }
     let spoken = search!(Entity =>
         CaptchaMode eq sessions::VOICE, CaptchaVoiceChannelId not_null)
     .all(&engine.db)
     .await?;
-    CLOSED.store(times, Ordering::Relaxed);
+    CLOSED.store(true, Ordering::Relaxed);
     for settings in spoken {
         let guild_id = settings.guild_id.as_str();
         if !is_still_served(guild_id).await {

@@ -2,8 +2,9 @@
 //! `guild_analytics`, as when the dashboard asks for one at once.
 use runique::prelude::*;
 
-use super::{is_still_ours, servers_here};
+use super::servers_here;
 use crate::consent;
+use base_bot::presence;
 use base_database::db::{now, read_column};
 use base_scheduling::{calendar::Rhythm, time_zones::zone_of};
 use discord_shared::failures::Failed;
@@ -23,7 +24,7 @@ pub async fn send_due(engine: &AEngine) -> Result<(), Failed> {
         if !here.contains(&schedule.guild_id) {
             continue;
         }
-        if !is_still_ours() {
+        if presence::is_blocked() {
             return Ok(());
         }
         if let Err(error) = send(engine, &schedule).await {

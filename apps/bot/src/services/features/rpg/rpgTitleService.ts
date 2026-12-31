@@ -6,8 +6,7 @@ import type { Prisma, RpgTitle } from '@prisma/client';
 import prisma from '../../../utils/db.js';
 import { NO_PERMANENT_BONUSES, type PermanentBonuses } from './rpgStats.js';
 import { normalizeTitleInput, type TitleInput } from './rpgTitlePolicy.js';
-import { LocalizedError, UserFacingError } from '../../../utils/userFacingError.js';
-import * as m from '../../../lib/paraglide/messages.js';
+import { UserFacingError } from '../../../utils/userFacingError.js';
 
 export class TitleError extends UserFacingError {
   constructor(message: string, readonly status: number) {
@@ -134,13 +133,6 @@ export async function revokeTitle(profileId: string, titleId: string): Promise<b
   return true;
 }
 
-/** Titre gagné en battant une créature : ajouté à la collection s'il n'y était pas encore. */
-export async function grantWinTitle(guildId: string, userId: string, titleId: string | null): Promise<RpgTitle | null> {
-  if (!titleId) return null;
-  const profile = await prisma.rpgProfile.findUnique({ where: { guildId_userId: { guildId, userId } }, select: { id: true } });
-  return profile ? grantTitle(profile.id, titleId) : null;
-}
-
 /** Titres possédés par un joueur, du plus récent au plus ancien. */
 export async function listOwnedTitles(profileId: string) {
   const rows = await prisma.rpgProfileTitle.findMany({
@@ -149,23 +141,6 @@ export async function listOwnedTitles(profileId: string) {
     include: { title: true },
   });
   return rows.map((row) => ({ ...row.title, obtainedAt: row.obtainedAt }));
-}
-
-/** Porte un titre possédé, ou n'en porte plus aucun avec `null`. */
-export async function setActiveTitle(profileId: string, titleId: string | null): Promise<RpgTitle | null> {
-  if (titleId === null) {
-    await prisma.rpgProfile.update({ where: { id: profileId }, data: { activeTitleId: null } });
-    return null;
-  }
-
-  const owned = await prisma.rpgProfileTitle.findUnique({
-    where: { profileId_titleId: { profileId, titleId } },
-    include: { title: true },
-  });
-  if (!owned) throw new LocalizedError((locale) => m.rpg_err_title_not_owned({}, { locale }));
-
-  await prisma.rpgProfile.update({ where: { id: profileId }, data: { activeTitleId: titleId } });
-  return owned.title;
 }
 
 /** Bonus permanents du titre porté, prêts à s'ajouter à ceux de l'arbre et du village. */

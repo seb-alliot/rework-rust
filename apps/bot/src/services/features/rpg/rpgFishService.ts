@@ -52,11 +52,6 @@ export async function getGuildFishCatalog(guildId: string): Promise<ResolvedFish
   return resolveFishCatalog(rows.map(toRow));
 }
 
-/** Espèces qui se pêchent réellement sur le serveur. */
-export async function listActiveFish(guildId: string): Promise<ResolvedFish[]> {
-  return (await getGuildFishCatalog(guildId)).filter((fish) => fish.enabled);
-}
-
 type Target = { row: RpgFish | null; defaultName: string | null };
 
 async function findTarget(guildId: string, key: string): Promise<Target> {

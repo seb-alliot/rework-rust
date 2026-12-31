@@ -9,12 +9,8 @@
 
 import type { Prisma } from '@prisma/client';
 import prisma from '../../../utils/db.js';
-import { upsertRetryingRace } from '../../../utils/upsertRetry.js';
 import { logger } from '../../../utils/logger.js';
 import {
-  FIRST_CHAPTER_ID,
-  RPG_CAMPAIGN,
-  completedStepCount,
   getChapter,
   getStep,
   isCounterObjective,
@@ -41,44 +37,6 @@ function settledChapter(chapterId: string, scale: CampaignScale): CampaignChapte
   return chapter ? scaleCampaignChapter(chapter, scale) : null;
 }
 
-/** Campagne ouverte sur le serveur ; fermée, elle sort du menu et cesse d'avancer. */
-export async function isCampaignOpen(guildId: string): Promise<boolean> {
-  return (await campaignSettings(guildId)).enabled;
-}
-
-/** Progression d'un joueur, créée à la volée au premier accès. */
-async function getOrCreateProgress(guildId: string, userId: string) {
-  return upsertRetryingRace(() => prisma.rpgCampaignProgress.upsert({
-    where: { guildId_userId: { guildId, userId } },
-    create: { guildId, userId, chapterId: FIRST_CHAPTER_ID },
-    update: {},
-  }));
-}
-
-export type CampaignStepView = {
-  step: CampaignStep;
-  index: number;
-  counter: number;
-  target: number;
-  done: boolean;
-};
-
-export type CampaignState = {
-  /** `true` quand toutes les étapes de tous les chapitres sont bouclées. */
-  finished: boolean;
-  chapter: CampaignChapter | null;
-  /** Étape en cours, `null` quand la campagne est finie. */
-  current: CampaignStepView | null;
-  /** Toutes les étapes du chapitre courant, pour montrer où l'on en est. */
-  steps: CampaignStepView[];
-  completedChapters: string[];
-  chapterNumber: number;
-  totalChapters: number;
-  stepsDone: number;
-  stepsTotal: number;
-  level: number;
-};
-
 /**
  * Compteur d'une étape.
  *
@@ -88,67 +46,6 @@ export type CampaignState = {
  */
 function stepCounter(step: CampaignStep, storedCounter: number, level: number): number {
   return isCounterObjective(step.objective) ? storedCounter : level;
-}
-
-function stepView(step: CampaignStep, index: number, counter: number, level: number): CampaignStepView {
-  const value = stepCounter(step, counter, level);
-  return { step, index, counter: Math.min(value, step.target), target: step.target, done: value >= step.target };
-}
-
-export async function getCampaignState(guildId: string, userId: string): Promise<CampaignState> {
-  const [progress, profile, { scale }] = await Promise.all([
-    getOrCreateProgress(guildId, userId),
-    prisma.rpgProfile.findUnique({
-      where: { guildId_userId: { guildId, userId } },
-      select: { level: true },
-    }),
-    campaignSettings(guildId),
-  ]);
-
-  const level = profile?.level ?? 1;
-  const chapter = settledChapter(progress.chapterId, scale);
-  const stepsDone = completedStepCount(progress.completedChapters, progress.chapterId, progress.stepIndex);
-
-  // Chapitre inconnu du catalogue : il a été retiré d'une version à l'autre. On considère
-  // la campagne terminée plutôt que de bloquer le joueur sur une étape qui n'existe plus.
-  if (!chapter || progress.completedAt) {
-    return {
-      finished: true,
-      chapter: null,
-      current: null,
-      steps: [],
-      completedChapters: progress.completedChapters,
-      chapterNumber: RPG_CAMPAIGN.length,
-      totalChapters: RPG_CAMPAIGN.length,
-      stepsDone: totalSteps(),
-      stepsTotal: totalSteps(),
-      level,
-    };
-  }
-
-  const steps = chapter.steps.map((step, index) => {
-    if (index < progress.stepIndex) {
-      // Étape déjà bouclée : elle s'affiche pleine, son compteur n'a plus de sens.
-      return { step, index, counter: step.target, target: step.target, done: true };
-    }
-    if (index === progress.stepIndex) {
-      return stepView(step, index, progress.counter, level);
-    }
-    return { step, index, counter: 0, target: step.target, done: false };
-  });
-
-  return {
-    finished: false,
-    chapter,
-    current: steps[progress.stepIndex] ?? null,
-    steps,
-    completedChapters: progress.completedChapters,
-    chapterNumber: RPG_CAMPAIGN.findIndex((entry) => entry.id === chapter.id) + 1,
-    totalChapters: RPG_CAMPAIGN.length,
-    stepsDone,
-    stepsTotal: totalSteps(),
-    level,
-  };
 }
 
 export type CampaignAdvance = {
@@ -307,18 +204,5 @@ export async function trackCampaign(
     data: { counter: { increment: amount } },
   });
 
-  return advance(guildId, userId, settings.scale);
-}
-
-/**
- * Ouvre la campagne pour un joueur, et rattrape ce qui est déjà acquis.
- *
- * Appelé à l'ouverture de l'écran. Le rattrapage compte : un joueur de niveau 30 qui
- * découvre la campagne ne doit pas se voir demander d'atteindre le niveau 5.
- */
-export async function openCampaign(guildId: string, userId: string): Promise<CampaignAdvance> {
-  const settings = await campaignSettings(guildId);
-  if (!settings.enabled) return NO_ADVANCE;
-  await getOrCreateProgress(guildId, userId);
   return advance(guildId, userId, settings.scale);
 }

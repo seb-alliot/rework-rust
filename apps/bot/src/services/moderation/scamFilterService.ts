@@ -1,35 +1,19 @@
-import { type Message, type TextChannel, EmbedBuilder, PermissionFlagsBits } from 'discord.js';
 import { createHash } from 'node:crypto';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
-import { deleteFilteredMessage } from './discordAutoModMarks.js';
-import { COLORS, truncate } from '../../utils/embeds.js';
 import { fetchExternal } from '../../utils/http.js';
-import { getRaidProtectionConfig } from './raidProtectionService.js';
-import { getAutomodWarnWeight, registerWarnSanction, registerTimeoutSanction, registerBanSanction } from './sanctionService.js';
 import { analyzeImage, hammingDistance, PHASH_MATCH_THRESHOLD, serializeFingerprint } from './imageForensics.js';
 import { invalidateVisionCache } from './visionService.js';
 import { compactOcrText } from './scamHeuristics.js';
 import { promoteImageIfWidespread, recordScamSignals } from './scamDatasetService.js';
-import {
-  detectInImageText,
-  detectKnownScam,
-  detectScam,
-  reasonForScamDetection,
-  type ScamDetection,
-} from './phishingFeedService.js';
+import { detectScam, type ScamDetection } from './phishingFeedService.js';
 import { readImageText } from './ocrService.js';
-import type { RaidProtectionConfig } from '@prisma/client';
-import * as m from '../../lib/paraglide/messages.js';
-import { resolveGuildLocale } from '../../utils/i18n.js';
 
 export { detectScam, type ScamDetection };
 
 // ── Base d'images d'arnaques (hash exact + empreinte perceptuelle) ───────────
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-const MAX_IMAGES_PER_MESSAGE = 5;
-
 type FetchedImage = {
   name: string;
   sha256: string;
@@ -75,27 +59,6 @@ async function fetchAndAnalyze(url: string, name: string, withOcr: boolean, with
     return null;
   }
 }
-
-export type ScamImageLink = { url: string; name: string };
-
-function imageAttachmentsOf(message: Message): ScamImageLink[] {
-  return [...message.attachments.values()]
-    .filter((a) => a.contentType?.startsWith('image/'))
-    .slice(0, MAX_IMAGES_PER_MESSAGE)
-    .map((a) => ({ url: a.url, name: a.name }));
-}
-
-async function analyzeImages(images: ScamImageLink[], withOcr: boolean, withThumb: boolean): Promise<FetchedImage[]> {
-  const results: FetchedImage[] = [];
-  for (const attachment of images) {
-    const analyzed = await fetchAndAnalyze(attachment.url, attachment.name, withOcr, withThumb);
-    if (analyzed) results.push(analyzed);
-  }
-  return results;
-}
-
-const analyzeAttachments = (message: Message, withOcr = false, withThumb = false): Promise<FetchedImage[]> =>
-  analyzeImages(imageAttachmentsOf(message), withOcr, withThumb);
 
 type ImageSource = 'HONEYPOT' | 'MANUAL' | 'QR' | 'OCR';
 
@@ -146,41 +109,6 @@ async function storeScamImage(
     logger.error('ScamFilter', `Enregistrement du hash d'image impossible (${guildId})`, err);
     return false;
   }
-}
-
-/**
- * Enregistre les empreintes des images d'un message dans la base d'arnaques.
- * Appelé par le honeypot quand un compte piégé poste une image.
- */
-export async function recordScamImagesFromMessage(
-  message: Message,
-  source: ImageSource = 'HONEYPOT'
-): Promise<number> {
-  if (!message.guild) return 0;
-  return recordScamImages(message.guild.id, message.author.id, imageAttachmentsOf(message), source);
-}
-
-/** Le même par liens : le bot Rust, qui tient le salon piège, n'a pas d'objet `Message` à donner. */
-export async function recordScamImages(
-  guildId: string,
-  addedBy: string,
-  images: ScamImageLink[],
-  source: ImageSource
-): Promise<number> {
-  let recorded = 0;
-
-  // Le honeypot est rare et ses images sont par définition suspectes : on lit
-  // toujours leur texte, sans le garde-fou de coût des contrôles en continu.
-  for (const image of await analyzeImages(images, true, true)) {
-    if (await storeScamImage(guildId, image, source, addedBy, true)) recorded++;
-  }
-
-  if (recorded > 0) {
-    invalidatePhashCache(guildId);
-    invalidateVisionCache(guildId);
-    logger.info('ScamFilter', `${recorded} empreinte(s) d'image scam enregistrée(s) pour ${guildId} (source: ${source})`);
-  }
-  return recorded;
 }
 
 /**
@@ -268,165 +196,4 @@ export async function matchKnownScamImages(
   }
 
   return null;
-}
-
-/** Variante autonome, pour les appelants qui n'ont pas déjà analysé le message. */
-export async function findKnownScamImage(message: Message): Promise<ScamImageMatch | null> {
-  if (!message.guild || message.attachments.size === 0) return null;
-  return matchKnownScamImages(message.guild.id, await analyzeAttachments(message));
-}
-
-async function isSuspiciousQrSender(
-  message: Message,
-  config: RaidProtectionConfig,
-  images: FetchedImage[]
-): Promise<boolean> {
-  if (!config.scamQrFilterEnabled) return false;
-  if (!images.some((i) => i.qr)) return false;
-  return isNewcomer(message, config);
-}
-
-async function isNewcomer(message: Message, config: RaidProtectionConfig): Promise<boolean> {
-  const profile = await prisma.memberProfile
-    .findUnique({
-      where: { guildId_userId: { guildId: message.guild!.id, userId: message.author.id } },
-      select: { messageCount: true },
-    })
-    .catch(() => null);
-
-  return (profile?.messageCount ?? 0) <= config.scamQrTrustedMessages;
-}
-
-/**
- * Rassemble le texte d'un message, de ses embeds et des éventuels messages
- * transférés (`messageSnapshots`) pour que le transfert d'une arnaque ne
- * contourne pas le filtre textuel.
- */
-function collectMessageText(message: Message): string {
-  const parts: string[] = [];
-  if (message.content) parts.push(message.content);
-  for (const embed of message.embeds) {
-    if (embed.title) parts.push(embed.title);
-    if (embed.description) parts.push(embed.description);
-    if (embed.url) parts.push(embed.url);
-  }
-  for (const snapshot of message.messageSnapshots?.values() ?? []) {
-    if (snapshot.content) parts.push(snapshot.content);
-    for (const embed of snapshot.embeds) {
-      if (embed.title) parts.push(embed.title);
-      if (embed.description) parts.push(embed.description);
-      if (embed.url) parts.push(embed.url);
-    }
-  }
-  return parts.join('\n').trim();
-}
-
-/** Traite un message : détection + action configurée. Retourne true si un scam a été traité. */
-export async function handleScamMessage(message: Message): Promise<boolean> {
-  if (!message.guild || !message.member || message.author.bot) return false;
-  const fullText = collectMessageText(message);
-  if (!fullText && message.attachments.size === 0) return false;
-
-  const config = await getRaidProtectionConfig(message.guild.id);
-  if (!config?.scamFilterEnabled) return false;
-
-  // Le staff et les admins sont exemptés
-  if (message.member.permissions.has(PermissionFlagsBits.ManageMessages)) return false;
-
-  let detection: ScamDetection = fullText ? detectScam(fullText, config) : { matched: false };
-  if (!detection.matched && fullText) {
-    detection = await detectKnownScam(message.guild.id, fullText, config).catch((err) => {
-      logger.error('ScamFilter', `Contrôle du jeu de données impossible (${message.guild!.id})`, err);
-      return { matched: false } as ScamDetection;
-    });
-  }
-  const locale = await resolveGuildLocale(message.guild.id, message.guild.preferredLocale);
-  let reason = reasonForScamDetection(detection, locale);
-
-  // Repli d'analyse d'image uniquement lorsque Kotbo Vision est désactivé :
-  // quand Vision est actif (par défaut), `handleVision` a déjà inspecté en une
-  // seule passe les empreintes visuelles, le QR et l'OCR de toutes les images.
-  const needsImageAnalysis =
-    !detection.matched &&
-    !config.visionEnabled &&
-    message.attachments.size > 0 &&
-    (config.scamQrFilterEnabled || config.scamOcrEnabled);
-
-  if (needsImageAnalysis) {
-    const withOcr = config.scamOcrEnabled && (await isNewcomer(message, config));
-    const images = await analyzeAttachments(message, withOcr, true);
-
-    if (!detection.matched && (await isSuspiciousQrSender(message, config, images))) {
-      const qrImg = images.find((i) => i.qr);
-      if (qrImg) await storeScamImage(message.guild.id, qrImg, 'QR', message.author.id, true);
-      detection = { matched: true, pattern: 'qr_code_from_newcomer' };
-      reason = m.x8_scam_reason_qr({}, { locale });
-    }
-
-    if (!detection.matched && withOcr) {
-      for (const image of images) {
-        if (!image.ocrText) continue;
-        const found = await detectInImageText(message.guild.id, image.ocrText, config).catch(() => null);
-        if (found?.matched) {
-          await storeScamImage(message.guild.id, image, 'OCR', message.author.id, true);
-          detection = { ...found, pattern: `image_text:${found.pattern}` };
-          reason = m.x8_scam_reason_image({ reason: reasonForScamDetection(found, locale) }, { locale });
-          break;
-        }
-      }
-    }
-  }
-
-  if (!detection.matched) return false;
-
-  const guildId = message.guild.id;
-  logger.warn('ScamFilter', `Scam détecté sur ${guildId} par ${message.author.id}: ${detection.pattern}`);
-
-  await deleteFilteredMessage(message);
-
-  const target = { id: message.author.id, tag: message.author.tag };
-  const moderator = { id: message.client.user.id, tag: message.client.user.tag };
-
-  try {
-    switch (config.scamFilterAction) {
-      case 'DELETE_AND_WARN':
-        await registerWarnSanction({ guildId, target, moderator, reason, client: message.client, weight: await getAutomodWarnWeight(guildId) });
-        break;
-      case 'DELETE_AND_TIMEOUT':
-        await registerTimeoutSanction({
-          guildId, target, moderator, reason,
-          durationMs: config.scamFilterTimeoutMin * 60 * 1000,
-          member: message.member,
-          client: message.client,
-        });
-        break;
-      case 'DELETE_AND_BAN':
-        await registerBanSanction({ guildId, target, moderator, reason, client: message.client });
-        break;
-      // 'DELETE' : suppression seule
-    }
-  } catch (err) {
-    logger.error('ScamFilter', `Sanction impossible pour ${message.author.id}`, err);
-  }
-
-  // Alerte staff
-  const alertChannelId = config.scamFilterAlertChannelId;
-  if (alertChannelId) {
-    const channel = await message.guild.channels.fetch(alertChannelId).catch(() => null);
-    if (channel?.isTextBased()) {
-      const embed = new EmbedBuilder()
-        .setColor(COLORS.danger)
-        .setTitle(m.x8_scam_alert_title({}, { locale }))
-        .addFields(
-          { name: m.x8_scam_field_member({}, { locale }), value: `<@${message.author.id}> (\`${message.author.id}\`)`, inline: true },
-          { name: m.x8_scam_field_channel({}, { locale }), value: `<#${message.channelId}>`, inline: true },
-          { name: m.x8_scam_field_action({}, { locale }), value: config.scamFilterAction, inline: true },
-          { name: m.x8_scam_field_message({}, { locale }), value: truncate(fullText || m.x8_scam_image_placeholder({}, { locale }), 1000), inline: false },
-        )
-        .setTimestamp();
-      await (channel as TextChannel).send({ embeds: [embed] }).catch(() => null);
-    }
-  }
-
-  return true;
 }

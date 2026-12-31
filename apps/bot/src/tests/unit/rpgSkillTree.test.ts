@@ -2,13 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import {
   RPG_SKILL_NODES,
   aggregateNodeBonuses,
-  branchesForClass,
-  getSkillNode,
-  nodesForClass,
-  pointsSpent,
   skillsFromNodes,
 } from '../../services/features/rpg/rpgSkillTree.js';
-import { RPG_CLASS_LIST } from '../../services/features/rpg/rpgClasses.js';
 
 describe('catalogue de l arbre de compétences', () => {
   test('les identifiants de nœuds sont uniques', () => {
@@ -30,52 +25,6 @@ describe('catalogue de l arbre de compétences', () => {
     const duplicates = ids.filter((id, index, all) => all.indexOf(id) !== index);
 
     expect(duplicates).toEqual([]);
-  });
-
-  test('chaque prérequis désigne un nœud de la même classe', () => {
-    const offenders = RPG_SKILL_NODES.flatMap((node) =>
-      node.requires
-        .filter((id) => getSkillNode(id)?.classId !== node.classId)
-        .map((id) => `${node.id} -> ${id}`),
-    );
-
-    expect(offenders).toEqual([]);
-  });
-
-  test('un prérequis se situe toujours à un palier strictement inférieur', () => {
-    // C'est ce qui garantit l'absence de cycle : un arc ne va jamais que vers le haut.
-    const offenders = RPG_SKILL_NODES.flatMap((node) =>
-      node.requires
-        .filter((id) => (getSkillNode(id)?.tier ?? 0) >= node.tier)
-        .map((id) => `${node.id} (palier ${node.tier}) -> ${id}`),
-    );
-
-    expect(offenders).toEqual([]);
-  });
-
-  test('un prérequis ne demande jamais un niveau supérieur au nœud qu il ouvre', () => {
-    // Sinon le nœud enfant serait affiché comme accessible alors que son parent, lui,
-    // resterait hors de portée : le joueur ne verrait jamais pourquoi ça bloque.
-    const offenders = RPG_SKILL_NODES.flatMap((node) =>
-      node.requires
-        .filter((id) => (getSkillNode(id)?.levelRequired ?? 0) > node.levelRequired)
-        .map((id) => `${node.id} (niv. ${node.levelRequired}) -> ${id}`),
-    );
-
-    expect(offenders).toEqual([]);
-  });
-
-  test('chaque classe a des branches, et chacune une racine sans prérequis', () => {
-    for (const rpgClass of RPG_CLASS_LIST) {
-      const nodes = nodesForClass(rpgClass.id);
-      expect(nodes.length).toBeGreaterThan(0);
-
-      for (const branch of branchesForClass(rpgClass.id)) {
-        const inBranch = nodes.filter((node) => node.branch === branch);
-        // Sans racine, la branche entière serait inatteignable.
-        expect(inBranch.some((node) => node.requires.length === 0)).toBe(true);
-      }
-    }
   });
 
   test('un nœud accorde soit des bonus, soit une compétence', () => {
@@ -130,18 +79,5 @@ describe('skillsFromNodes', () => {
     ]);
 
     expect(skills.map((skill) => skill.id)).toEqual(['war_rampage']);
-  });
-});
-
-describe('pointsSpent', () => {
-  test('compte le coût par rang, et ignore ce qui n existe plus', () => {
-    // Garde haute coûte 1 point par rang, Déchaînement 3 pour son rang unique.
-    const spent = pointsSpent([
-      { nodeId: 'war_bulwark_1', rank: 3 },
-      { nodeId: 'war_fury_3', rank: 1 },
-      { nodeId: 'noeud_supprime', rank: 5 },
-    ]);
-
-    expect(spent).toBe(6);
   });
 });

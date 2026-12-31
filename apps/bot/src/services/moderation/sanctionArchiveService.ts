@@ -14,7 +14,7 @@
 // exactement le même effet.
 // ============================================================================
 
-import { Prisma, SanctionStatus, SanctionType } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
 
@@ -163,91 +163,6 @@ export async function deleteSanctions(
   return { count: result.count, ids };
 }
 
-/** Durée de conservation de la corbeille (RGPD : pas d'archive éternelle d'une suppression volontaire). */
-const DELETION_RETENTION_DAYS = 90;
-
 export type RestoreResult =
   | { ok: true; sanctionId: string }
   | { ok: false; reason: 'not_found' | 'already_restored' | 'id_taken' };
-
-/** Purge la corbeille au-delà de la rétention. */
-export async function purgeOldSanctionDeletions(): Promise<number> {
-  const cutoff = new Date(Date.now() - DELETION_RETENTION_DAYS * 24 * 60 * 60 * 1000);
-  const { count } = await prisma.sanctionDeletion.deleteMany({ where: { deletedAt: { lt: cutoff } } });
-  return count;
-}
-
-// ============================================================================
-// EXPIRATION AUTOMATIQUE DES WARNS
-// ============================================================================
-
-const AUTO_ARCHIVE_ACTOR: ArchiveActor = { userId: 'system', tag: 'Kotbo' };
-const AUTO_ARCHIVE_BATCH = 500;
-
-/**
- * Archive les warns dépassant `warnAutoArchiveDays` sur les guildes qui ont
- * activé l'expiration automatique. Un warn expiré n'est pas effacé : il rejoint
- * les archives, exactement comme s'il avait été archivé à la main.
- */
-export async function runWarnAutoArchive(): Promise<number> {
-  const guilds = await prisma.guild.findMany({
-    where: { warnAutoArchiveDays: { not: null, gt: 0 } },
-    select: { id: true, warnAutoArchiveDays: true },
-  });
-  if (guilds.length === 0) return 0;
-
-  let total = 0;
-
-  for (const guild of guilds) {
-    const days = guild.warnAutoArchiveDays;
-    if (!days || days <= 0) continue;
-
-    const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-
-    const expired = await prisma.sanction.findMany({
-      where: { guildId: guild.id, type: 'WARN', archivedAt: null, createdAt: { lt: cutoff } },
-      select: { id: true },
-      take: AUTO_ARCHIVE_BATCH,
-    });
-    if (expired.length === 0) continue;
-
-    const result = await prisma.sanction.updateMany({
-      where: { id: { in: expired.map(s => s.id) } },
-      data: {
-        archivedAt: new Date(),
-        archivedByUserId: AUTO_ARCHIVE_ACTOR.userId,
-        archiveReason: `Expiration automatique après ${days} jours`,
-      },
-    });
-
-    total += result.count;
-    if (result.count > 0) {
-      logger.info('SanctionArchive', `${result.count} warn(s) archivé(s) automatiquement sur ${guild.id} (> ${days} jours)`);
-    }
-  }
-
-  return total;
-}
-
-/** Sanctions dont l'effet dure encore (ban, quarantaine, timeout) : un vidage de casier n'y touche jamais. */
-const ONGOING_TYPES: SanctionType[] = [SanctionType.BAN, SanctionType.TEMP_BAN, SanctionType.TIMEOUT, SanctionType.JAIL];
-export const NOT_ONGOING: Prisma.SanctionWhereInput = {
-  NOT: { status: SanctionStatus.ACTIVE, type: { in: ONGOING_TYPES } },
-};
-
-/** Identifiants des sanctions effaçables d'un membre, ou de tout le serveur (`userId` null). */
-export async function listClearableSanctionIds(guildId: string, userId: string | null): Promise<string[]> {
-  const rows = await prisma.sanction.findMany({
-    where: { guildId, ...(userId ? { targetUserId: userId } : {}), ...NOT_ONGOING },
-    select: { id: true },
-  });
-  return rows.map((row) => row.id);
-}
-
-/** Vide un casier ; la corbeille de 90 jours (deleteSanctions) permet de restaurer. */
-export async function clearCasier(guildId: string, userId: string | null, actor: ArchiveActor): Promise<number> {
-  const ids = await listClearableSanctionIds(guildId, userId);
-  let count = 0;
-  for (let i = 0; i < ids.length; i += 500) count += (await deleteSanctions(guildId, ids.slice(i, i + 500), actor)).count;
-  return count;
-}

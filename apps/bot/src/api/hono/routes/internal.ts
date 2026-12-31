@@ -13,7 +13,6 @@ import { AFTER_WRITE, isDiscordId } from './afterRustWrite.js';
 import { registerAnalyticsRoutes } from './analyticsForRust.js';
 import { registerLevelingRoutes } from './levelingForRust.js';
 import { registerLogsRoutes } from './logsForRust.js';
-import { registerAutomodRoutes } from './automodForRust.js';
 import { registerTempVoiceRoutes } from './tempVoiceForRust.js';
 import { registerWelcomeRoutes } from './welcomeForRust.js';
 
@@ -116,7 +115,6 @@ export function createInternalRouter(client: Client) {
 
   registerWelcomeRoutes(router, client, readJson);
   registerTempVoiceRoutes(router, readJson);
-  registerAutomodRoutes(router, readJson);
   registerAnalyticsRoutes(router, readJson);
   registerLevelingRoutes(router, client, readJson);
   registerLogsRoutes(router, client, readJson);

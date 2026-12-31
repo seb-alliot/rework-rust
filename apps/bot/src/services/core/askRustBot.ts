@@ -1,6 +1,5 @@
 /**
- * Demandes au bot Rust, pour ce que lui seul garde en mémoire : les vocaux
- * temporaires, une fois `auto_thread` repris. Même liste Redis et même format que
+ * Demandes au bot Rust, pour ce que lui seul sait faire. Même liste Redis et même format que
  * `rework-rust/src/base/redis/asked_of_bot.rs` (`AskedOfBot`).
  */
 import { randomUUID } from 'node:crypto';
@@ -22,20 +21,11 @@ const BETWEEN_LOOKS_MS = 100;
 type RedisClient = NonNullable<ReturnType<typeof getRedis>>;
 
 export type RustAnswer =
-  /** Le module est encore à ce bot, ou Redis ne répond pas : rien n'a été demandé. */
-  | { state: 'notTakenOver' }
   | { state: 'answered'; answer: unknown }
   /** 503 : rien n'a été fait. 504 : le bot l'a prise et peut encore la faire. 500 : il a échoué. */
   | { state: 'unanswered'; status: 500 | 503 | 504; reason: string };
 
 const waitingList = () => `discord-asked:${getCurrentInstance().discordClientId}`;
-
-/** Le module est-il au bot Rust, là, maintenant ? Partage illisible : tout est à ce bot, comme dans `rustOwnership.ts`. */
-async function isTakenOver(redis: RedisClient, module: string): Promise<boolean> {
-  const application = getCurrentInstance().discordClientId;
-  if (!application) return false;
-  return (await redis.sismember(`discord-owner:${application}`, module).catch(() => 0)) > 0;
-}
 
 /** Dépose la demande ; rend son identifiant et le texte déposé. */
 async function deposit(
@@ -62,26 +52,19 @@ export function tellRustBot(module: string, name: string, guildId: string, body:
     .catch((err: unknown) => logger.warn('RustBot', `Demande « ${name} » non déposée pour ${guildId} :`, err));
 }
 
-/**
- * Confie un événement au module s'il est au bot Rust ; `false` quand il reste à ce bot, qui
- * doit alors s'en charger. Le partage est relu à chaque fois : un seul des deux agit, même
- * pendant une bascule. Ne lève jamais.
- */
+/** Confie un événement au module : il attend, lui, un redémarrage entier du bot Rust. Ne lève jamais. */
 export async function tellRustBotEvent(
   module: string,
   name: string,
   guildId: string,
   body: Record<string, unknown>,
-): Promise<boolean> {
+): Promise<void> {
   const redis = getRedis();
-  if (!redis) return false;
   try {
-    if (!(await isTakenOver(redis, module))) return false;
+    if (!redis) throw new Error('Redis injoignable');
     await deposit(redis, module, name, guildId, body, EVENT_KEPT_SECONDS * 1000);
-    return true;
   } catch (err) {
-    logger.warn('RustBot', `Événement « ${name} » non déposé pour ${guildId}, gardé par ce bot :`, err);
-    return false;
+    logger.warn('RustBot', `Événement « ${name} » perdu pour ${guildId} :`, err);
   }
 }
 
@@ -94,10 +77,8 @@ export async function askRustBot(
   waitMs: number,
 ): Promise<RustAnswer> {
   const redis = getRedis();
-  if (!redis) return { state: 'notTakenOver' };
+  if (!redis) return { state: 'unanswered', status: 503, reason: 'Redis injoignable' };
   try {
-    if (!(await isTakenOver(redis, module))) return { state: 'notTakenOver' };
-
     const { id, written } = await deposit(redis, module, name, guildId, body, waitMs);
     const until = Date.now() + waitMs;
     while (Date.now() < until) {

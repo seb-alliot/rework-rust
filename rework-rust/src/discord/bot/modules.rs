@@ -32,14 +32,6 @@ pub static MODULES: [&Module; 27] = [
     &discord_workflows::MODULE,
 ];
 
-/// Whether `name` can be taken over: a command (`/ping`) or a module.
-pub fn is_known(name: &str) -> bool {
-    match name.strip_prefix('/') {
-        Some(name) => one_of(|module| module.commands, |command| command.name == name).is_some(),
-        None => MODULES.iter().any(|module| module.key == Some(name)),
-    }
-}
-
 /// The first of what the modules declare in `table` that `is_it`, with its module.
 pub fn one_of<T>(
     table: fn(&Module) -> &'static [T],

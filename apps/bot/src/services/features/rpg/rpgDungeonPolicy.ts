@@ -20,9 +20,6 @@ export const DUNGEON_LEVEL_RANGE = { min: 1, max: 1000 } as const;
 export const DUNGEON_ENERGY_RANGE = { min: 0, max: 1000 } as const;
 export const DUNGEON_COOLDOWN_HOURS_RANGE = { min: 0, max: 720 } as const;
 export const DUNGEON_REWARD_RANGE = { min: 0, max: 1_000_000 } as const;
-/** En dessous, un étage se joue perdu d'avance : le joueur est renvoyé vers ses potions. */
-export const DUNGEON_MIN_HEALTH = 10;
-
 /**
  * Inactivité au-delà de laquelle une partie compte comme perdue. Sans elle, un joueur
  * pourrait laisser la partie ouverte le temps que ses PV remontent, et le donjon n'aurait
@@ -139,31 +136,6 @@ export function normalizeDungeonInput(input: DungeonInput, locale: BotLocale = '
       enabled: input.enabled !== false,
     },
   };
-}
-
-export function hasFirstClearReward(dungeon: {
-  firstClearCoins: number;
-  firstClearXp: number;
-  firstClearItemName: string | null;
-  firstClearTitleId: string | null;
-  firstClearRoleId: string | null;
-}): boolean {
-  return dungeon.firstClearCoins > 0
-    || dungeon.firstClearXp > 0
-    || dungeon.firstClearItemName !== null
-    || dungeon.firstClearTitleId !== null
-    || dungeon.firstClearRoleId !== null;
-}
-
-/** Instant où le joueur pourra rentrer dans le donjon, `null` s'il le peut déjà. */
-export function dungeonReadyAt(
-  lastStartedAt: Date | null | undefined,
-  cooldownHours: number,
-  now: number = Date.now(),
-): Date | null {
-  if (!lastStartedAt || cooldownHours <= 0) return null;
-  const readyAt = lastStartedAt.getTime() + cooldownHours * 60 * 60 * 1000;
-  return readyAt > now ? new Date(readyAt) : null;
 }
 
 export type DungeonLoot = { itemName: string; emoji: string | null };

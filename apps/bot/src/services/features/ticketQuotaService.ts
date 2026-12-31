@@ -101,17 +101,6 @@ export function resolveTicketQuotas(
   };
 }
 
-/** Plafond de reouvertures d'un ticket, surcharge de son type comprise. */
-export function resolveReopenMax(
-  guildConfig: Record<string, unknown>,
-  ticketTypeId: string | null | undefined,
-): number | null {
-  const types = Array.isArray(guildConfig.ticketTypes)
-    ? (guildConfig.ticketTypes as Array<(TicketTypeQuotaOverrides & { id?: unknown }) | null>)
-    : [];
-  return resolveTicketQuotas(guildConfig, types.find((type) => type && type.id === ticketTypeId)).reopenMax;
-}
-
 export type MemberQuotaVerdict =
   | { ok: true }
   /** Le membre occupe deja toutes ses places. `pendingTicket` porte la demande
@@ -223,9 +212,4 @@ export async function checkStaffTicketLoad(params: {
   });
 
   return { mode: effectiveMode, current, max, exceeded: current >= max };
-}
-
-/** Formate un instant futur pour un message Discord (horodatage relatif). */
-export function relativeTimestamp(atMs: number): string {
-  return `<t:${Math.ceil(atMs / 1000)}:R>`;
 }

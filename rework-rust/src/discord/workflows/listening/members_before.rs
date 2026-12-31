@@ -13,9 +13,8 @@ use twilight_model::{
     util::Timestamp,
 };
 
-use crate::WORKFLOWS;
 use base_redis::member_directory;
-use discord_shared::{module::Heard, owner};
+use discord_shared::module::Heard;
 
 /// Past it, all are forgotten rather than kept without end.
 const MOST_KEPT: usize = 200_000;
@@ -91,28 +90,15 @@ struct Kept {
     turn: u64,
 }
 
-#[derive(Default)]
-struct Memory {
-    /// By server and member.
-    members: HashMap<(u64, u64), Kept>,
-    /// Which time the bot had the module: see [`owner::times_taken`].
-    taken: u32,
-}
+/// By server and member.
+type Memory = HashMap<(u64, u64), Kept>;
 
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
-/// Without what the TypeScript bot may have seen change since.
 fn memory() -> MutexGuard<'static, Memory> {
     let mut memory = MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
-    let taken = owner::times_taken(WORKFLOWS);
-    if memory.taken != taken {
-        *memory = Memory {
-            taken,
-            ..Memory::default()
-        };
-    }
-    if memory.members.len() >= MOST_KEPT {
-        memory.members.clear();
+    if memory.len() >= MOST_KEPT {
+        memory.clear();
     }
     memory
 }
@@ -121,11 +107,11 @@ fn memory() -> MutexGuard<'static, Memory> {
 pub fn change(guild: u64, member: u64, state: State, turn: u64) -> Before {
     let kept = Kept { state, turn };
     let mut memory = memory();
-    match memory.members.get_mut(&(guild, member)) {
+    match memory.get_mut(&(guild, member)) {
         Some(known) if known.turn > turn => Before::Told,
         Some(known) => Before::Known(mem::replace(known, kept).state),
         None => {
-            memory.members.insert((guild, member), kept);
+            memory.insert((guild, member), kept);
             Before::Unknown
         }
     }
@@ -135,7 +121,7 @@ pub fn change(guild: u64, member: u64, state: State, turn: u64) -> Before {
 /// and this event may be older.
 fn meet(guild: u64, member: u64, state: impl Into<State>, turn: u64) {
     let mut memory = memory();
-    let known = memory.members.entry((guild, member));
+    let known = memory.entry((guild, member));
     known.or_insert_with(|| Kept {
         state: state.into(),
         turn,
@@ -181,16 +167,16 @@ pub fn learn(server: &Guild, turn: u64) {
 }
 
 pub fn forget(guild: u64, member: u64) {
-    memory().members.remove(&(guild, member));
+    memory().remove(&(guild, member));
 }
 
 pub fn forget_server(guild: u64) {
-    memory().members.retain(|(server, _), _| *server != guild);
+    memory().retain(|(server, _), _| *server != guild);
 }
 
 /// Discord doesn't tell those who had a role that it is gone.
 pub fn forget_role(guild: u64, role: u64) {
-    for ((server, _), member) in &mut memory().members {
+    for ((server, _), member) in &mut *memory() {
         if *server == guild {
             member.state.roles.retain(|id| *id != role);
         }

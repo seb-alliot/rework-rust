@@ -2,20 +2,13 @@ import {
   ContextMenuCommandBuilder,
   ApplicationCommandType,
   SlashCommandBuilder,
-  ModalBuilder,
-  LabelBuilder,
-  TextInputBuilder,
-  TextInputStyle,
   EmbedBuilder,
-  MessageFlags,
-  type ChatInputCommandInteraction,
-  type UserContextMenuCommandInteraction,
   type Client,
-  type User
+  type User,
 } from 'discord.js';
 import type { SlashCommandDefinition, UserContextCommandDefinition } from '../../commands.js';
-import { errorEmbed, successEmbed, COLORS } from '../../utils/embeds.js';
-import { getEffectiveLocale, getCommandMetadata, resolveGuildLocale } from '../../utils/i18n.js';
+import { COLORS } from '../../utils/embeds.js';
+import { getCommandMetadata, resolveGuildLocale } from '../../utils/i18n.js';
 import * as m from '../../lib/paraglide/messages.js';
 
 const meta = getCommandMetadata('b5_signal');
@@ -85,53 +78,5 @@ export async function sendReportToAdmin(params: {
   }
 }
 
-async function executeSlash(interaction: ChatInputCommandInteraction): Promise<void> {
-  const targetUser = interaction.options.getUser('membre', true);
-  const reason = interaction.options.getString('raison', true);
-  const locale = await getEffectiveLocale(interaction);
-
-  await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
-
-  const guild = interaction.guild;
-  const success = await sendReportToAdmin({
-    client: interaction.client,
-    reporter: interaction.user,
-    target: targetUser,
-    reason,
-    guildName: guild?.name ?? m.y2_sig_dm({}, { locale }),
-    guildId: guild?.id ?? 'N/A',
-  });
-
-  if (success) {
-    await interaction.editReply({
-      embeds: [successEmbed(m.b5_signal_sent_title({}, { locale }), m.b5_signal_sent_desc({ user: targetUser.toString() }, { locale }))],
-    });
-  } else {
-    await interaction.editReply({
-      embeds: [errorEmbed(m.b5_signal_failed_title({}, { locale }), m.b5_signal_failed_desc({}, { locale }))],
-    });
-  }
-}
-
-async function executeContext(interaction: UserContextMenuCommandInteraction): Promise<void> {
-  const targetUser = interaction.targetUser;
-  const locale = await getEffectiveLocale(interaction);
-
-  const modal = new ModalBuilder()
-    .setCustomId(`modal:signal:${targetUser.id}`)
-    .setTitle(m.b5_signal_modal_title({ user: targetUser.username.slice(0, 20) }, { locale }));
-
-  const reasonInput = new TextInputBuilder()
-    .setCustomId('raison')
-    .setStyle(TextInputStyle.Paragraph)
-    .setPlaceholder(m.b5_signal_modal_placeholder({}, { locale }))
-    .setRequired(true)
-    .setMaxLength(1000);
-
-  modal.addLabelComponents(new LabelBuilder().setLabel(m.b5_signal_modal_label({}, { locale })).setTextInputComponent(reasonInput));
-
-  await interaction.showModal(modal);
-}
-
-export const signalCommand = { data, execute: executeSlash } satisfies SlashCommandDefinition;
-export const signalContextCommand = { data: contextData, execute: executeContext } satisfies UserContextCommandDefinition;
+export const signalCommand = { data, } satisfies SlashCommandDefinition;
+export const signalContextCommand = { data: contextData, } satisfies UserContextCommandDefinition;

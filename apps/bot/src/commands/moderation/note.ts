@@ -1,20 +1,11 @@
 import type { UserContextCommandDefinition, SlashCommandDefinition } from '../../commands.js';
 import {
   ContextMenuCommandBuilder,
-  ModalBuilder,
-  LabelBuilder,
   PermissionFlagsBits,
   SlashCommandBuilder,
-  TextInputBuilder,
-  TextInputStyle,
   ApplicationCommandType,
-  type ChatInputCommandInteraction,
-  type UserContextMenuCommandInteraction,
-  type ButtonInteraction,
 } from 'discord.js';
-import prisma from '../../utils/db.js';
-import { logger } from '../../utils/logger.js';
-import { getCommandMetadata, getEffectiveLocale } from '../../utils/i18n.js';
+import { getCommandMetadata } from '../../utils/i18n.js';
 import * as m from '../../lib/paraglide/messages.js';
 
 const meta = getCommandMetadata('b1_note');
@@ -40,65 +31,5 @@ const contextData = new ContextMenuCommandBuilder()
   .setType(ApplicationCommandType.User)
   .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers);
 
-async function execute(interaction: ChatInputCommandInteraction | UserContextMenuCommandInteraction): Promise<void> {
-  const targetUser = interaction.isChatInputCommand()
-    ? interaction.options.getUser('membre', true)
-    : interaction.targetUser;
-
-  await showModeratorNoteModal(interaction, targetUser.id, targetUser.username);
-}
-
-export async function showModeratorNoteModal(
-  interaction: ChatInputCommandInteraction | UserContextMenuCommandInteraction | ButtonInteraction,
-  targetUserId: string,
-  targetUsername: string,
-): Promise<void> {
-  const locale = await getEffectiveLocale(interaction);
-  try {
-    const guildId = interaction.guildId;
-    if (!guildId) return;
-
-    const profile = await prisma.memberProfile.findUnique({
-      where: {
-        guildId_userId: {
-          guildId,
-          userId: targetUserId,
-        },
-      },
-      select: { moderatorNote: true },
-    });
-
-    const currentNote = profile?.moderatorNote ?? '';
-
-    const modal = new ModalBuilder()
-      .setCustomId(`modal:moderator-note:${targetUserId}`)
-      .setTitle(m.x1_note_modal_title({name: truncate(targetUsername, 35)}, { locale }));
-
-    const noteInput = new TextInputBuilder()
-      .setCustomId('note_content')
-      .setStyle(TextInputStyle.Paragraph)
-      .setPlaceholder(m.x1_note_placeholder({}, { locale }))
-      .setValue(currentNote)
-      .setRequired(false)
-      .setMaxLength(1000);
-
-    modal.addLabelComponents(new LabelBuilder().setLabel(m.x1_note_label({}, { locale })).setTextInputComponent(noteInput));
-
-    await interaction.showModal(modal);
-  } catch (error) {
-    logger.error('Modal', `Erreur lors de l'affichage de la modal de note: ${String(error)}`);
-    if (interaction.isRepliable()) {
-      await interaction.reply({
-        content: m.x1_note_error({}, { locale }),
-        flags: ["Ephemeral"],
-      }).catch(() => null);
-    }
-  }
-}
-
-function truncate(str: string, n: number) {
-  return str.length > n ? str.slice(0, n - 1) + '…' : str;
-}
-
-export const noteCommand = { data, execute } satisfies SlashCommandDefinition;
-export const noteContextCommand = { data: contextData, execute } satisfies UserContextCommandDefinition;
+export const noteCommand = { data, } satisfies SlashCommandDefinition;
+export const noteContextCommand = { data: contextData, } satisfies UserContextCommandDefinition;

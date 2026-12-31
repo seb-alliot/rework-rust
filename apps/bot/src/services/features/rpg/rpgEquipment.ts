@@ -44,15 +44,6 @@ export const ACCESSORY_SLOT_LEVELS: Record<AccessorySlot, number> = {
 /** Tous les emplacements, accessoires compris, dans l'ordre d'affichage. */
 export const ALL_EQUIPMENT_SLOTS: EquipmentSlot[] = ['weapon', 'armor', ...ACCESSORY_SLOTS];
 
-export function isEquipmentSlot(value: string): value is EquipmentSlot {
-  // `in` accepterait aussi les clés héritées (`constructor`, `toString`) lues dans un customId.
-  return Object.prototype.hasOwnProperty.call(SLOT_ITEM_FIELD, value);
-}
-
-export function isAccessorySlot(value: string): value is AccessorySlot {
-  return (ACCESSORY_SLOTS as string[]).includes(value);
-}
-
 /**
  * Emplacement d'équipement correspondant à un type d'objet.
  *
@@ -66,25 +57,9 @@ export function slotForItemType(type: string): 'weapon' | 'armor' | 'accessory' 
   return null;
 }
 
-/**
- * Emplacement « canonique » d'un emplacement physique.
- *
- * Les trois emplacements d'accessoire acceptent exactement les mêmes objets et les mêmes
- * enchantements : le catalogue n'en connaît donc qu'un, `accessory`. C'est la traduction
- * à faire avant toute comparaison avec une déclaration de catalogue.
- */
-export function canonicalSlot(slot: EquipmentSlot): 'weapon' | 'armor' | 'accessory' {
-  return isAccessorySlot(slot) ? 'accessory' : slot;
-}
-
 /** Emplacements d'accessoire réellement ouverts au niveau atteint. */
 export function unlockedAccessorySlots(level: number): AccessorySlot[] {
   return ACCESSORY_SLOTS.filter((slot) => level >= ACCESSORY_SLOT_LEVELS[slot]);
-}
-
-/** Emplacements utilisables au niveau atteint : arme, armure et accessoires ouverts. */
-export function unlockedSlots(level: number): EquipmentSlot[] {
-  return ['weapon', 'armor', ...unlockedAccessorySlots(level)];
 }
 
 /** Sous-ensemble du profil suffisant pour lire l'équipement porté. */
@@ -106,14 +81,4 @@ export function equippedItemIds(profile: SlottedProfile): string[] {
     .map((slot) => itemIdInSlot(profile, slot))
     .filter((id): id is string => Boolean(id));
   return [...new Set(ids)];
-}
-
-/**
- * Premier emplacement d'accessoire libre et ouvert au niveau atteint.
- *
- * Renvoie `null` quand ils sont tous pris : l'appelant refuse alors l'équipement plutôt
- * que d'écraser un accessoire au hasard, le joueur devant choisir lui-même lequel retirer.
- */
-export function firstFreeAccessorySlot(profile: SlottedProfile, level: number): AccessorySlot | null {
-  return unlockedAccessorySlots(level).find((slot) => itemIdInSlot(profile, slot) === null) ?? null;
 }

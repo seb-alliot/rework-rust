@@ -6,7 +6,6 @@ import { trackActiveTask } from '../../observability/eventLoopLag.js';
 import { captureException } from '../../observability/sentry.js';
 import { getCurrentInstance } from '../../utils/instanceContext.js';
 import { isInstanceBlocked, isJobAllowedWhileBlocked } from '../../services/system/instanceBlock.js';
-import { isJobLeftToRust } from '../../services/core/rustOwnership.js';
 
 export type BackgroundJobName =
   | 'rss'
@@ -18,24 +17,17 @@ export type BackgroundJobName =
   | 'weekly-recap'
   | 'staff-warnings-expiration'
   | 'staff-blacklist-expiration'
-  | 'activity-10min-snapshot'
   | 'analytics-hourly-snapshot'
   | 'analytics-snapshot'
-  | 'missing-reports-check'
   | 'meeting-notifications'
   | 'tutoring-report-reminders'
   | 'dc-scan'
-  | 'ticket-inactivity'
-  | 'satisfaction-prompt-expiry'
   | 'leaderboard-refresh'
   | 'history-scrape'
   | 'data-retention'
   | 'channel-health-analysis'
-  | 'analytics-alerts'
   | 'staff-night-report'
-  | 'analytics-reports'
   | 'mod-recaps'
-  | 'pulse-snapshot'
   | 'wrapped-nightly'
   | 'wrapped-announce'
   | 'widget-refresh'
@@ -44,12 +36,8 @@ export type BackgroundJobName =
   | 'clan-bet-expiration'
   | 'marketplace-expiration'
   | 'quest-expiration'
-  | 'giveaways-expiration'
   | 'access-lifecycle'
   | 'stats-ping'
-  | 'message-logs-prune'
-  | 'audit-events-prune'
-  | 'member-role-snapshots-prune'
   | 'billing-events-prune'
   | 'billing-renewal-notice'
   | 'billing-card-expiry'
@@ -65,43 +53,23 @@ export type BackgroundJobName =
   | 'site-scheduled-publish'
   | 'notification-dm-flush'
   | 'site-vote-reminders'
-  | 'shop-renewals'
   | 'site-weekly-summary'
   | 'acquisition-abandon-scan'
   | 'acquisition-alerts-check'
   | 'acquisition-weekly-recap'
-  | 'word-stats-prune'
-  | 'stats-retention-prune'
-  | 'aegis-prune'
-  | 'workflow-executions-prune'
   | 'ban-hygiene-scan'
   | 'boost-snapshots'
-  | 'warn-auto-archive'
-  | 'raid-protection-tick'
-  | 'raid-protection-locks-renew'
-  | 'welcome-thread-cleanup'
   | 'member-access-reconcile'
   | 'ranked-decay'
   | 'ranked-events'
   | 'ranked-streak-freezes'
   | 'ranked-logs-prune'
-  | 'black-market-cycle'
-  | 'drop-cycle'
-  | 'lottery-cycle'
   | 'form-closure-cycle'
   | 'tournament-events-extend'
   | 'tournament-votes-cycle'
   | 'seasonal-events-cycle'
-  // Ces trois-la etaient enregistres par `crons.ts` sans figurer ici :
-  // le typecheck echouait sur leur handler.
-  | 'raid-cycle'
-  | 'tower-idle-expiration'
-  | 'tower-daily-podium'
-  | 'clan-tower-cycle'
   | 'clan-weekly-digest'
   | 'campaign-cycle';
-
-
 
 type BackgroundJobPayload = {
   guildId?: string;
@@ -134,7 +102,6 @@ function getProcessor(): Processor<BackgroundJobPayload, void, BackgroundJobName
   return async (job) => {
     // Un job mis en file avant le blocage ne s'exécute pas après.
     if (isInstanceBlocked() && !isJobAllowedWhileBlocked(job.name)) return;
-    if (await isJobLeftToRust(job.name)) return;
     const handler = handlers[job.name as BackgroundJobName];
     if (!handler) {
       // Un succès silencieux supprimait définitivement le job de BullMQ alors

@@ -30,7 +30,7 @@ pub static MODULE: Module = Module {
         times: "* * * * *",
         run: |engine| Box::pin(pass(engine)),
     }],
-    ..Module::led_by("/reminder")
+    ..Module::of(None)
 };
 
 async fn reminder(call: &CommandCall) -> Result<(), Failed> {

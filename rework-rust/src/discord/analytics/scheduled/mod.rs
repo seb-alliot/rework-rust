@@ -8,19 +8,12 @@ pub mod reports;
 
 use runique::prelude::*;
 
-use crate::ANALYTICS;
-use base_bot::presence;
-use discord_shared::{owner, servers, voice};
+use discord_shared::{servers, voice};
 
 /// The servers the bot is in and serves: Discord has described each of them.
 fn servers_here() -> HashSet<String> {
     let places = voice::kept(servers::is_served_here);
     places.into_keys().collect()
-}
-
-/// Asked again on the way, for what lasts: the module may have been given back.
-fn is_still_ours() -> bool {
-    owner::has(ANALYTICS) && !presence::is_blocked()
 }
 
 /// A count of the database, in the columns that hold them.

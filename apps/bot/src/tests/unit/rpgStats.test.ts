@@ -1,16 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import {
   BASE_CRIT_CHANCE,
-  MAX_UPGRADE_LEVEL,
   getEffectiveStats,
   upgradeBonus,
-  upgradeCost,
-  upgradeSuccessChance,
   type Equipment,
   type EquippedPiece,
   type StatProfile,
 } from '../../services/features/rpg/rpgStats.js';
-import { computeAttack } from '../../services/features/rpg/rpgCombatMath.js';
 
 function profile(overrides: Partial<StatProfile> = {}): StatProfile {
   return {
@@ -112,80 +108,5 @@ describe('getEffectiveStats', () => {
   test('une amélioration ne fait rien gagner sur une statistique absente de l objet', () => {
     // Un accessoire purement défensif ne doit pas gagner d'attaque en montant à +10.
     expect(upgradeBonus(0, 10)).toBe(0);
-  });
-});
-
-describe('économie de la forge', () => {
-  test('le coût croît strictement avec le niveau', () => {
-    const costs = Array.from({ length: MAX_UPGRADE_LEVEL }, (_, level) => upgradeCost(1000, level));
-    for (let i = 1; i < costs.length; i++) {
-      expect(costs[i]).toBeGreaterThan(costs[i - 1]);
-    }
-  });
-
-  test('les trois premiers niveaux sont garantis, puis le risque monte', () => {
-    expect(upgradeSuccessChance(0)).toBe(1);
-    expect(upgradeSuccessChance(2)).toBe(1);
-    expect(upgradeSuccessChance(3)).toBeLessThan(1);
-    expect(upgradeSuccessChance(MAX_UPGRADE_LEVEL - 1)).toBeGreaterThanOrEqual(0.25);
-  });
-});
-
-describe('computeAttack', () => {
-  /** Générateur figé : premier tirage pour la variance, second pour le critique. */
-  const fixed = (values: number[]) => {
-    let i = 0;
-    return () => values[Math.min(i++, values.length - 1)];
-  };
-
-  test('inflige toujours au moins 1 dégât, même face à une défense écrasante', () => {
-    const result = computeAttack({
-      attack: 5,
-      targetDefense: 500,
-      speed: 1,
-      critChance: 0,
-      random: fixed([0, 0.99]),
-    });
-
-    expect(result.damage).toBeGreaterThanOrEqual(1);
-    expect(result.critical).toBe(false);
-  });
-
-  test('la pénétration d armure augmente les dégâts', () => {
-    const base = { attack: 50, targetDefense: 40, speed: 3, critChance: 0, random: () => 0 };
-
-    const withoutPierce = computeAttack(base);
-    const withPierce = computeAttack({ ...base, armorPiercing: 1 });
-
-    expect(withPierce.damage).toBeGreaterThan(withoutPierce.damage);
-  });
-
-  test('la posture de défense de la cible réduit les dégâts reçus', () => {
-    const base = { attack: 50, targetDefense: 30, speed: 3, critChance: 0, random: () => 0 };
-
-    const normal = computeAttack(base);
-    const guarded = computeAttack({ ...base, targetDefenseMultiplier: 2 });
-
-    expect(guarded.damage).toBeLessThan(normal.damage);
-  });
-
-  test('la réduction de dégâts du passif s applique après le critique', () => {
-    const base = { attack: 100, targetDefense: 0, speed: 3, critChance: 1, random: () => 0 };
-
-    const raw = computeAttack(base);
-    const mitigated = computeAttack({ ...base, targetDamageReduction: 0.5 });
-
-    expect(raw.critical).toBe(true);
-    expect(mitigated.damage).toBeLessThan(raw.damage);
-    expect(mitigated.damage).toBe(Math.max(1, Math.floor(raw.damage * 0.5)));
-  });
-
-  test('le multiplicateur de compétence amplifie les dégâts', () => {
-    const base = { attack: 60, targetDefense: 20, speed: 3, critChance: 0, random: () => 0 };
-
-    const normal = computeAttack(base);
-    const skill = computeAttack({ ...base, skillMultiplier: 2 });
-
-    expect(skill.damage).toBe(normal.damage * 2);
   });
 });

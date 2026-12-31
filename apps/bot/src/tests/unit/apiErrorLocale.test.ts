@@ -156,7 +156,7 @@ describe('catalogue anglais des erreurs de l\'API', () => {
   }
 
   /** Back-office, et réponses lues par le serveur Rust, une sonde ou un robot plutôt que par quelqu'un. */
-  const NOT_PUBLIC = new Set(['health.ts', 'internal.ts', 'afterRustWrite.ts', 'welcomeForRust.ts', 'tempVoiceForRust.ts', 'analyticsForRust.ts', 'automodForRust.ts', 'levelingForRust.ts', 'logsForRust.ts', 'stats.ts', 'og.ts', 'ogWrapped.ts']);
+  const NOT_PUBLIC = new Set(['health.ts', 'internal.ts', 'afterRustWrite.ts', 'welcomeForRust.ts', 'tempVoiceForRust.ts', 'analyticsForRust.ts', 'levelingForRust.ts', 'logsForRust.ts', 'stats.ts', 'og.ts', 'ogWrapped.ts']);
 
   const routes = [
     ...files(path.join(API, 'routes/dashboard')),
@@ -195,8 +195,6 @@ describe('catalogue anglais des erreurs de l\'API', () => {
   const NOT_SHOWN = new Set([
     // Back-office Kotbo.
     'broadcastService.ts', 'broadcastMediaService.ts', 'accessService.ts', 'featurePageService.ts',
-    // Historique d'exécution des automatisations, enregistré avec elles.
-    'effects.ts', 'engine.ts', 'dryRun.ts',
     // Table de symboles Discord.
     'emojis.ts',
     // Pannes techniques : la route répond par son texte de secours.

@@ -160,21 +160,12 @@ export const RPG_CLASSES: Record<RpgClassId, RpgClass> = {
   },
 };
 
-export const RPG_CLASS_LIST: RpgClass[] = [RPG_CLASSES.WARRIOR, RPG_CLASSES.RANGER, RPG_CLASSES.MAGE];
-
 export function isRpgClassId(value: string | null | undefined): value is RpgClassId {
   return value === 'WARRIOR' || value === 'RANGER' || value === 'MAGE';
 }
 
 export function getRpgClass(value: string | null | undefined): RpgClass | null {
   return isRpgClassId(value) ? RPG_CLASSES[value] : null;
-}
-
-/** Compétences réellement utilisables au niveau atteint. */
-export function getAvailableSkills(className: string | null | undefined, level: number): RpgSkill[] {
-  const rpgClass = getRpgClass(className);
-  if (!rpgClass) return [];
-  return rpgClass.skills.filter((skill) => level >= skill.levelRequired);
 }
 
 export function findSkill(className: string | null | undefined, skillId: string): RpgSkill | null {

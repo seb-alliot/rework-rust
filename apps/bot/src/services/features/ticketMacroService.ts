@@ -14,9 +14,6 @@ import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
 import { isAutoGrantableRole } from '../../utils/adminLockPermissions.js';
 
-/** Nombre d'entrees tenables dans un selecteur Discord. */
-export const MACRO_SELECT_LIMIT = 25;
-
 /**
  * Substitutions offertes au texte d'une macro.
  *
@@ -50,9 +47,6 @@ export function renderMacroContent(
     Object.prototype.hasOwnProperty.call(table, key) ? table[key]! : match,
   );
 }
-
-/** Longueur maximale d'une signature : elle doit tenir sous une macro sans l'ecraser. */
-export const SIGNATURE_MAX_LENGTH = 1000;
 
 /** Signature du staff sur ce serveur (null si vide) et son choix d'expediteur. */
 export async function getStaffSignature(guildId: string, userId: string): Promise<{ content: string | null; sendAsMe: boolean }> {
@@ -141,35 +135,10 @@ export function parseMacroInput(body: Record<string, unknown>): { data: MacroDat
   };
 }
 
-/**
- * Macros utilisables dans ce ticket par ce membre du staff.
- *
- * Le tri met en tete les plus utilisees : dans un selecteur limite a 25 entrees,
- * ce sont celles-la qu'on veut voir sans chercher. `position` departage a usage
- * egal, pour que le staff garde la main sur l'ordre des macros neuves.
- */
-export async function listUsableMacros(params: {
-  guildId: string;
-  ticketTypeId: string | null;
-  staffRoleIds: string[];
-}): Promise<TicketMacro[]> {
-  const macros = await prisma.ticketMacro.findMany({
-    where: { guildId: params.guildId, enabled: true },
-    orderBy: [{ usageCount: 'desc' }, { position: 'asc' }, { name: 'asc' }],
-  });
-
-  return macros.filter((macro) => matchesTicketType(macro, params.ticketTypeId) && isAllowedFor(macro, params.staffRoleIds));
-}
-
 /** Une liste de ciblage vide vaut « tous » : c'est le reglage par defaut. */
 function matchesTicketType(macro: TicketMacro, ticketTypeId: string | null): boolean {
   if (macro.ticketTypeIds.length === 0) return true;
   return ticketTypeId !== null && macro.ticketTypeIds.includes(ticketTypeId);
-}
-
-function isAllowedFor(macro: TicketMacro, staffRoleIds: string[]): boolean {
-  if (macro.allowedRoleIds.length === 0) return true;
-  return staffRoleIds.some((id) => macro.allowedRoleIds.includes(id));
 }
 
 /**

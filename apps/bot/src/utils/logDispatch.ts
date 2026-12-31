@@ -154,11 +154,6 @@ function categoryChannelOf(settings: LogSettings, eventType: LogEventType): stri
   return (category && settings.categoryChannels[category]) || null;
 }
 
-/** Pour éviter un travail coûteux (journal d'audit) dont le log serait jeté. */
-export async function isLogEventEnabled(guildId: string, eventType: LogEventType): Promise<boolean> {
-  return (await configEvenementLog(guildId, eventType)).journaliser;
-}
-
 export async function sendLogEmbed(
   guild: Guild,
   embed: EmbedBuilder,

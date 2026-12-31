@@ -3,8 +3,9 @@
 use runique::{chrono::Timelike, prelude::*, sea_orm::Condition};
 use sea_query::{Asterisk, Func, OnConflict};
 
-use super::{as_count, is_still_ours, servers_here};
+use super::{as_count, servers_here};
 use crate::consent;
+use base_bot::presence;
 use base_database::db::now;
 use base_discord::requests::{api::as_bot, checked_id};
 use base_discord_people::presence_status::PresenceStatus;
@@ -52,7 +53,7 @@ pub async fn measure_everywhere(engine: &AEngine) -> Result<(), Failed> {
         if at > 0 {
             tokio::time::sleep(pause).await;
         }
-        if !is_still_ours() {
+        if presence::is_blocked() {
             return Ok(());
         }
         if consent::is_given(engine, &guild_id).await

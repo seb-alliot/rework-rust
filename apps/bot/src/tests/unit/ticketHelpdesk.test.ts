@@ -3,12 +3,8 @@ import {
   computeSla,
   normalizePriority,
   normalizeTags,
-  approvalsComplete,
   normalizeApprovalsRequired,
   pickAssignee,
-  raisePriority,
-  slaAlertDue,
-  staffReminderDue,
   waitingOn,
 } from '../../services/features/ticketHelpdesk.js';
 
@@ -45,32 +41,6 @@ describe('tour de parole', () => {
 
   test('un ticket fermé n’attend personne', () => {
     expect(waitingOn(ticket({ member: '2026-10-01T12:00:00Z' }, 'CLOSED'))).toBeNull();
-  });
-});
-
-describe('relance du staff', () => {
-  const ticket = (last: { member?: string; staff?: string; reminder?: string }) => ({
-    status: 'OPEN',
-    createdAt: at('2026-10-01T10:00:00Z'),
-    lastMemberMessageAt: last.member ? at(last.member) : null,
-    lastStaffMessageAt: last.staff ? at(last.staff) : null,
-    staffReminderSentAt: last.reminder ? at(last.reminder) : null,
-  });
-
-  test('sans réponse depuis l’ouverture, relance une fois le délai passé', () => {
-    expect(staffReminderDue(ticket({ member: '2026-10-01T10:50:00Z' }), 60, at('2026-10-01T10:59:00Z'))).toBe(false);
-    // Le délai court depuis l'ouverture, pas depuis le dernier message du membre.
-    expect(staffReminderDue(ticket({ member: '2026-10-01T10:50:00Z' }), 60, at('2026-10-01T11:00:00Z'))).toBe(true);
-  });
-
-  test('une seule relance par attente, une nouvelle après un nouveau message du membre', () => {
-    const reminded = { staff: '2026-10-01T11:00:00Z', member: '2026-10-01T12:00:00Z', reminder: '2026-10-01T13:00:00Z' };
-    expect(staffReminderDue(ticket(reminded), 60, at('2026-10-01T15:00:00Z'))).toBe(false);
-    expect(staffReminderDue(ticket({ ...reminded, member: '2026-10-01T13:30:00Z' }), 60, at('2026-10-01T14:30:00Z'))).toBe(true);
-  });
-
-  test('pas de relance quand la parole est au membre', () => {
-    expect(staffReminderDue(ticket({ member: '2026-10-01T10:05:00Z', staff: '2026-10-01T10:10:00Z' }), 60, at('2026-10-02T10:00:00Z'))).toBe(false);
   });
 });
 
@@ -113,45 +83,6 @@ describe('objectifs de service', () => {
   });
 });
 
-describe('alertes SLA', () => {
-  const sla = { firstResponseMinutes: 60, resolutionHours: null };
-  const base = { status: 'OPEN', createdAt: at('2026-12-14T08:00:00Z'), firstResponseAt: null as Date | null, closedAt: null, lastMemberMessageAt: null, lastStaffMessageAt: null };
-  const fresh = { slaWarnedAt: null as Date | null, slaBreachedAt: null as Date | null };
-  const alertAt = (iso: string, marks = fresh, ticket = base) => slaAlertDue(computeSla(ticket, sla, at(iso)), marks, at(iso));
-
-  test('rien tant que l\'objectif est loin', () => {
-    expect(alertText(alertAt('2026-12-14T08:10:00Z'))).toBeNull();
-  });
-
-  test('avertit à l\'approche de l\'échéance, une seule fois', () => {
-    expect(alertText(alertAt('2026-12-14T08:50:00Z'))).toBe('warn/first_response');
-    expect(alertAt('2026-12-14T08:55:00Z', { slaWarnedAt: at('2026-12-14T08:50:00Z'), slaBreachedAt: null })).toBeNull();
-  });
-
-  test('signale le dépassement, même sans avertissement préalable, puis se tait', () => {
-    expect(alertText(alertAt('2026-12-14T09:30:00Z'))).toBe('breach/first_response');
-    expect(alertAt('2026-12-14T10:00:00Z', { slaWarnedAt: null, slaBreachedAt: at('2026-12-14T09:30:00Z') })).toBeNull();
-  });
-
-  test('une réponse tardive déjà donnée n\'est pas un dépassement en cours', () => {
-    const answered = { ...base, firstResponseAt: at('2026-12-14T10:00:00Z') };
-    expect(alertAt('2026-12-14T12:00:00Z', fresh, answered)).toBeNull();
-  });
-
-  test('un vieux dépassement n\'est pas signalé à l\'activation des alertes', () => {
-    expect(alertAt('2026-12-16T08:00:00Z')).toBeNull();
-  });
-
-  test('la priorité monte d\'un cran et plafonne à URGENT', () => {
-    expect(raisePriority('LOW')).toBe('NORMAL');
-    expect(raisePriority('HIGH')).toBe('URGENT');
-    expect(raisePriority('URGENT')).toBe('URGENT');
-    expect(raisePriority('n\'importe quoi')).toBe('HIGH');
-  });
-});
-
-const alertText = (alert: ReturnType<typeof slaAlertDue>) => (alert ? `${alert.stage}/${alert.kind}` : null);
-
 describe('attribution automatique', () => {
   test('choisit le moins chargé', () => {
     expect(pickAssignee(['a', 'b', 'c'], new Map([['a', 3], ['b', 1], ['c', 2]]))).toBe('b');
@@ -179,13 +110,6 @@ describe('validation à plusieurs', () => {
     expect(normalizeApprovalsRequired(99)).toBe(3);
     expect(normalizeApprovalsRequired('x')).toBe(1);
     expect(normalizeApprovalsRequired(2.9)).toBe(2);
-  });
-
-  test('complète seulement avec assez de personnes distinctes', () => {
-    expect(approvalsComplete(['a'], 2)).toBe(false);
-    expect(approvalsComplete(['a', 'a'], 2)).toBe(false);
-    expect(approvalsComplete(['a', 'b'], 2)).toBe(true);
-    expect(approvalsComplete(['a'], 1)).toBe(true);
   });
 });
 

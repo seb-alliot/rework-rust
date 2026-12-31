@@ -1544,69 +1544,6 @@ export const processMeetingNotifications = async () => {
 };
 
 /**
- * Enregistre une session vocale pour un membre du staff
- */
-export const logStaffVoiceSession = async (
-  guildId: string,
-  userId: string,
-  channelId: string,
-  channelName: string | null,
-  joinedAt: Date,
-  leftAt?: Date
-) => {
-  try {
-    // Vérifier si c'est bien un membre du staff
-    const staff = await prisma.staffMember.findUnique({
-      where: { guildId_userId: { guildId, userId } }
-    });
-
-    if (!staff) return;
-
-    const durationSeconds = leftAt 
-      ? Math.floor((leftAt.getTime() - joinedAt.getTime()) / 1000) 
-      : null;
-
-    if (leftAt) {
-      // Session terminée : on essaie de mettre à jour la session en cours ou d'en créer une nouvelle
-      const lastSession = await prisma.staffVoiceSession.findFirst({
-        where: {
-          guildId,
-          staffUserId: staff.id,
-          channelId,
-          leftAt: null
-        },
-        orderBy: { joinedAt: 'desc' }
-      });
-
-      if (lastSession) {
-        return prisma.staffVoiceSession.update({
-          where: { id: lastSession.id },
-          data: {
-            leftAt,
-            durationSeconds
-          }
-        });
-      }
-    }
-
-    // Création d'une nouvelle session (ouverte ou fermée)
-    return prisma.staffVoiceSession.create({
-      data: {
-        guildId,
-        staffUserId: staff.id,
-        channelId,
-        channelName,
-        joinedAt,
-        leftAt,
-        durationSeconds
-      }
-    });
-  } catch (error) {
-    logger.error('StaffLeadership', `Erreur lors du logging de la session vocale staff: ${error}`);
-  }
-};
-
-/**
  * Récupère les données du calendrier pour le staff (absences + vocal)
  */
 export const getStaffCalendarData = async (guildId: string, start: Date, end: Date, staffUserIds?: string[]) => {

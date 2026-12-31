@@ -17,7 +17,7 @@ use base_bot::presence;
 use discord_shared::{
     failures::Failed,
     module::{Heard, Request},
-    owner, servers,
+    servers,
 };
 use entities_servers::guild::{Column, Entity};
 
@@ -72,11 +72,9 @@ async fn rename_in(engine: &AEngine, guild_id: &str) {
     }
 }
 
-/// Asked for each server and not at the event: the bot that answers and the module may
-/// have changed since.
+/// Asked for each server and not at the event: the module may have been turned off since.
 async fn rename_if_ours(engine: &AEngine, guild_id: &str) -> Result<(), Failed> {
-    let is_ours =
-        !presence::is_blocked() && owner::has(ANALYTICS) && servers::is_served_here(guild_id);
+    let is_ours = !presence::is_blocked() && servers::is_served_here(guild_id);
     if !is_ours || !servers::ran_lately(engine, guild_id, ANALYTICS).await? {
         return Ok(());
     }

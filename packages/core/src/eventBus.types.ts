@@ -22,62 +22,6 @@ export interface MessageNewEvent {
   timestamp: number;
 }
 
-export interface MessageDeleteEvent {
-  guildId: string;
-  channelId: string;
-  authorId: string | null;
-  authorTag: string | null;
-  messageId: string;
-  content: string | null;
-  timestamp: number;
-}
-
-export interface MessageUpdateEvent {
-  guildId: string;
-  channelId: string;
-  authorId: string | null;
-  messageId: string;
-  oldContent: string | null;
-  newContent: string | null;
-  /**
-   * Date de la dernière modification du texte. Discord publie aussi une mise à
-   * jour quand il ajoute l'aperçu d'un lien ou qu'un message est épinglé : sans
-   * modification récente, ce n'est pas une édition.
-   */
-  editedTimestamp?: number | null;
-  timestamp: number;
-}
-
-// ── Voice Events ────────────────────────────────────────────────
-export interface VoiceJoinEvent {
-  guildId: string;
-  userId: string;
-  channelId: string;
-  channelName: string | null;
-  timestamp: number;
-}
-
-export interface VoiceLeaveEvent {
-  guildId: string;
-  userId: string;
-  channelId: string;
-  channelName: string | null;
-  durationMs: number | null;
-  joinTimestamp: number | null;
-  timestamp: number;
-}
-
-export interface VoiceMoveEvent {
-  guildId: string;
-  userId: string;
-  fromChannelId: string;
-  fromChannelName: string | null;
-  toChannelId: string;
-  toChannelName: string | null;
-  joinTimestamp: number | null;
-  timestamp: number;
-}
-
 // ── Member Events ───────────────────────────────────────────────
 export interface MemberJoinEvent {
   guildId: string;
@@ -215,8 +159,6 @@ export interface ReactionAddEvent {
   messageId: string;
   emoji: string;
   /** Message d'un bot (panneaux, rôles à réaction) ; faux si l'auteur n'est pas en cache. */
-  messageAuthorIsBot?: boolean;
-  messageAuthorId?: string;
   /**
    * Nombre de cette réaction sur le message avant et après l'ajout, pour le
    * déclencheur « Palier de réactions ». Absent au retrait.
@@ -226,55 +168,6 @@ export interface ReactionAddEvent {
   timestamp: number;
 }
 
-export type ReactionRemoveEvent = ReactionAddEvent;
-
-export interface ThreadCreateEvent {
-  guildId: string;
-  channelId: string;
-  threadId: string;
-  creatorId: string | null;
-  timestamp: number;
-}
-
-/** Un membre cesse de booster le serveur. */
-export interface MemberUnboostEvent {
-  guildId: string;
-  userId: string;
-  timestamp: number;
-}
-
-/** Une exclusion temporaire vient d'être posée (pas prolongée). */
-export interface MemberTimeoutEvent {
-  guildId: string;
-  userId: string;
-  /** Échéance de l'exclusion, en millisecondes. */
-  until: number;
-  timestamp: number;
-}
-
-/** Un membre épingle un message : Discord publie alors un avis d'épingle dans le salon. */
-export interface MessagePinnedEvent {
-  guildId: string;
-  channelId: string;
-  /** Message épinglé. */
-  messageId: string;
-  /** Membre qui a épinglé (auteur de l'avis). */
-  userId: string;
-  timestamp: number;
-}
-
-/** Une invitation vers le serveur est créée par un membre. */
-export interface InviteCreateEvent {
-  guildId: string;
-  channelId: string | null;
-  code: string;
-  inviterId: string;
-  /** 0 pour une invitation sans limite d'utilisations. */
-  maxUses: number;
-  /** Durée de validité en secondes, 0 pour une invitation permanente. */
-  maxAge: number;
-  timestamp: number;
-}
 
 /**
  * Cumul de messages ou de secondes de vocal d'un membre, avant et après une
@@ -1073,11 +966,6 @@ export interface GiveawayEndedEvent {
 // ── Mapping type → payload ──────────────────────────────────────
 export interface KotboEventMap {
   'message:new': MessageNewEvent;
-  'message:delete': MessageDeleteEvent;
-  'message:update': MessageUpdateEvent;
-  'voice:join': VoiceJoinEvent;
-  'voice:leave': VoiceLeaveEvent;
-  'voice:move': VoiceMoveEvent;
   'member:join': MemberJoinEvent;
   'member:join:invite': MemberJoinInviteEvent;
   'member:leave': MemberLeaveEvent;
@@ -1089,7 +977,6 @@ export interface KotboEventMap {
   'verification:passed': VerificationPassedEvent;
   'aegis:alert': AegisAlertEvent;
   'reaction:add': ReactionAddEvent;
-  'reaction:remove': ReactionRemoveEvent;
   'form:submitted': FormSubmittedEvent;
   'suggestion:created': SuggestionCreatedEvent;
   'suggestion:resolved': SuggestionResolvedEvent;
@@ -1108,11 +995,6 @@ export interface KotboEventMap {
   'ticket:participant_removed': TicketParticipantEvent;
   'level:up': LevelUpEvent;
   'member:birthday': MemberBirthdayEvent;
-  'thread:create': ThreadCreateEvent;
-  'member:unboost': MemberUnboostEvent;
-  'member:timeout': MemberTimeoutEvent;
-  'message:pinned': MessagePinnedEvent;
-  'invite:create': InviteCreateEvent;
   'member:messages-counted': MemberActivityCountedEvent;
   'member:voice-counted': MemberActivityCountedEvent;
   'channel:health-alert': ChannelHealthAlertEvent;

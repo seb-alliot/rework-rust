@@ -13,15 +13,15 @@ use crate::{
     records::journal::{self, Event},
     setup::settings::TicketSettings,
 };
-use base_bot::told::{
-    after_write::{TICKET_OPENED, tell_bot_about},
-    business_events::{BusinessEvent, announce},
-};
+use base_bot::told::business_events::{BusinessEvent, announce};
 use base_database::db::short_id;
-use base_redis::asked_of_bot::{Unanswered, ask};
+use base_redis::asked_of_bot::ask;
 use entities_support::ticket::{ActiveModel, Model, TicketStatus};
 use runique::prelude::serde_json::json;
 
+/// What the bot is asked once a ticket is open: to apply the automatic answers of the
+/// tickets, and to ask the questions of its type that wait for an answer.
+pub const TICKET_OPENED: &str = "ticket_opened";
 /// How long the bot has to say that it follows a ticket: it answers before doing so.
 const LONGEST_ANSWER: Duration = Duration::from_secs(10);
 
@@ -154,13 +154,11 @@ pub(super) fn follow(engine: &AEngine, guild_id: &str, ticket: &Model, asks_ques
             "tickets",
             TICKET_OPENED,
             &guild_id,
-            about.clone(),
+            about,
             LONGEST_ANSWER,
         );
-        match asked.await {
-            Ok(_) => {}
-            Err(Unanswered::NotTakenOver) => tell_bot_about(&guild_id, TICKET_OPENED, about),
-            Err(error) => tracing::warn!(?error, guild_id, "ticket ouvert non suivi par le bot"),
+        if let Err(error) = asked.await {
+            tracing::warn!(?error, guild_id, "ticket ouvert non suivi par le bot");
         }
     });
 }

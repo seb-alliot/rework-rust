@@ -6,22 +6,16 @@ import { readStatsConfig } from '../../../../services/analytics/statsConfig.js';
 import { cache } from '../../../../utils/cache.js';
 import prisma from '../../../../utils/db.js';
 import { logger } from '../../../../utils/logger.js';
-import { RENAME_TIMEOUT_MS, settleWithin } from '../../../../utils/discord.js';
 import { getGuildName, pushAudit } from '../../../shared.js';
 import { isDeepStrictEqual } from 'node:util';
-import { ChannelType, PermissionFlagsBits, type Guild, type VoiceChannel } from 'discord.js';
+import { ChannelType, PermissionFlagsBits, type Guild } from 'discord.js';
 import { sendLogEmbed } from '../../../../utils/logDispatch.js';
 import { construireEmbedReglagesVocaux } from '../../../../utils/tempVoiceReglagesLog.js';
 import { resolveGuildLocale } from '../../../../utils/i18n.js';
 import { honeypotChannelName, provisionHoneypotChannel, refreshHoneypotNotice } from '../../../../services/moderation/honeypotProvisioning.js';
 import {
-  CHANNEL_PATCHES,
   MAX_ADDITIONAL_GENERATORS,
-  categoryOverwriteFor,
   normalizeTempVoiceGeneratorsInput,
-  resolveReservationRoleId,
-  restoreFromCategory,
-  categoryTrustPatch,
   normalizeTempVoicePolicy,
   dispositionNative,
 } from '../../../../services/features/tempVoiceService.js';
@@ -45,7 +39,6 @@ import {
 } from '@kotbo/shared';
 
 import { auditUserOf, fail, guildRoute, readBody, send } from '../../../hono/dashboard/kit.js';
-import { askRustBot } from '../../../../services/core/askRustBot.js';
 
 // Une liste d'identifiants se compare comme un ensemble, un objet vide vaut une absence :
 // la page renvoie l'un ou l'autre sans que la valeur ait changé.
@@ -378,53 +371,6 @@ export interface TvFailure {
 /** Réponse d'erreur de cette route : même forme partout, `code` toujours présent. */
 function tvError(c: Context, status: number, failure: TvFailure | string, code?: string): Response {
   return send(c, typeof failure === 'string' ? { error: failure, code } : failure, status);
-}
-
-interface ChangementVocal {
-  name?: string;
-  roleId?: string | null;
-  action?: 'DELETE';
-}
-
-/** Plus long que l'attente d'un renommage, et que ce qui occupe déjà le salon. */
-const ATTENTE_BOT_RUST_MS = 15_000;
-
-/**
- * Le changement d'un vocal ouvert, fait par le bot Rust quand il a repris les
- * vocaux : lui seul connaît leur état et leur tour. `null` : ils sont à ce bot.
- */
-async function changerVocalParLeRust(
-  c: Context,
-  guildId: string,
-  channelId: string,
-  body: ChangementVocal | null,
-): Promise<Response | null> {
-  const demandes: Array<[name: string, body: Record<string, unknown>]> = [];
-  if (body?.action === 'DELETE') demandes.push(['temp_voice_close', {}]);
-  else {
-    // Sans nom, le bot vérifie seulement que le salon est bien un vocal ouvert.
-    if (body?.name !== undefined || body?.roleId === undefined) demandes.push(['temp_voice_rename', { name: body?.name ?? '' }]);
-    if (body?.roleId !== undefined) demandes.push(['temp_voice_reserve', { roleId: body.roleId }]);
-  }
-  const qui = { channelId, user: auditUserOf(c), userId: c.var.dashboardUser.userId };
-  let reponse: Response | null = null;
-  for (const [name, demande] of demandes) {
-    const resultat = await askRustBot('auto_thread', name, guildId, { ...demande, ...qui }, ATTENTE_BOT_RUST_MS);
-    // Rendu à ce bot entre les deux : le nom est changé, pas la réservation.
-    if (resultat.state === 'notTakenOver') {
-      return reponse && send(c, { error: 'Erreur lors de la mise à jour du salon.' }, 503);
-    }
-    if (resultat.state === 'unanswered') {
-      logger.error('ChannelsManagementAPI', `Vocal ${channelId} non modifié par le bot Rust : ${resultat.reason}`);
-      return send(c, { error: 'Erreur lors de la mise à jour du salon.' }, resultat.status);
-    }
-    const { status, code, message } = resultat.answer as { status: number; code?: string; message: string };
-    if (code) return tvError(c, status, message, code);
-    reponse = send(c, { ok: true, message }, status);
-    // Renommage retenu par Discord : la suite n'est pas tentée, comme ici.
-    if (status === 202) return reponse;
-  }
-  return reponse;
 }
 
 /** Valeur hors liste fermée. `expected` est la liste, séparée par « | ». */
@@ -967,222 +913,6 @@ export function createChannelsManagementRouter(client: Client) {
     } catch (err) {
       logger.error('ChannelsManagementAPI', 'POST rescan-stats error:', err);
       return fail(c, err, 'Erreur lors du lancement du scraping', 'ChannelsManagementAPI');
-    }
-  });
-
-  router.patch(`${base}/channels-management/temp-voice/channels/:channelId`, ...gate, async (c) => {
-    const guildId = c.req.param('guildId');
-    const auditUser = auditUserOf(c);
-    const channelId = c.req.param('channelId');
-    try {
-      const body = await readBody<ChangementVocal>(c);
-      const parLeRust = await changerVocalParLeRust(c, guildId, channelId, body);
-      if (parLeRust) return parLeRust;
-
-      const discordGuild = client.guilds.cache.get(guildId);
-      const channel = discordGuild?.channels.cache.get(channelId);
-
-      if (!channel || channel.type !== ChannelType.GuildVoice) {
-        return tvError(c, 404, 'Salon introuvable.', 'tv_channel_not_found');
-      }
-
-      const dbChan = await prisma.tempVoiceChannel.findUnique({
-        where: { id: channelId }
-      });
-
-      if (!dbChan) {
-        return tvError(c, 404, 'Salon non enregistré.', 'tv_temp_channel_unregistered');
-      }
-
-      // 1. Action Delete
-      if (body?.action === 'DELETE') {
-        const closedName = channel.name;
-
-        // Supprimer d'abord : Discord éjecte les occupants de lui-même, alors
-        // que les déconnecter laisse l'écouteur supprimer le salon avant nous.
-        // Discord avant la base : purger l'état sans savoir si la suppression a
-        // abouti laisserait un salon vivant que plus rien ne référence.
-        // La raison nomme l'utilisateur du dashboard : sans elle, le journal
-        // d'audit de Discord attribue la suppression au bot.
-        const deleted = await channel.delete(`Fermé depuis le dashboard par ${auditUser}`).then(() => true).catch((err: unknown) => {
-          // Salon déjà disparu : le résultat voulu est atteint, l'état suit.
-          if ((err as { code?: number }).code === 10003) return true;
-          logger.warn('ChannelsManagementAPI', `Impossible de supprimer le salon ${channelId} :`, err);
-          return false;
-        });
-
-        if (!deleted) {
-          return tvError(c, 409, 'Discord a refusé la suppression du salon.', 'tv_discord_delete_refused');
-        }
-
-        await prisma.tempVoiceChannel.delete({ where: { id: channelId } }).catch((err: unknown) => {
-          logger.error('ChannelsManagementAPI', `Impossible de supprimer la ligne du salon ${channelId} :`, err);
-        });
-
-        // Also clean up from local memory cache
-        const { tempChannels, oublierProprieteSalon } = await import('../../../../events/tempVoice.js');
-        tempChannels.delete(channelId);
-        // Une passation en cours s'arrête avec le salon : ni minuterie ni « délai écoulé ».
-        oublierProprieteSalon(channel as VoiceChannel);
-
-        await pushAudit(guildId, {
-          user: auditUser,
-          action: `Fermeture forcée du salon temporaire ${closedName}`,
-          context: getGuildName(client, guildId),
-          module: 'Gestion des salons',
-          eventType: 'Manuel',
-          details: `Salon temporaire ${closedName} (${channelId}) supprimé par l'administrateur.`,
-          channelId,
-        });
-
-        return send(c, { ok: true, message: 'Salon fermé avec succès.' });
-      }
-
-      // 2. Action Update (Rename/Reserve)
-      const data: Record<string, unknown> = {};
-
-      if (body?.name !== undefined && body.name.trim() !== '') {
-        const newName = body.name.trim();
-        // discord.js met l'instance en cache a jour des le retour de `setName` :
-        // relire `channel.name` ensuite donnerait le nouveau nom des deux cotes
-        // de la flèche, et l'audit ne dirait plus rien.
-        const formerName = channel.name;
-        // Discord n'accepte que deux renommages par tranche de dix minutes, et
-        // `@discordjs/rest` attend la fin de la fenêtre au lieu de rejeter :
-        // sans borne, la requête HTTP resterait ouverte plusieurs minutes et le
-        // navigateur abandonnerait avant d'avoir un verdict.
-        const renamed = await settleWithin(
-          channel.setName(newName, `Renommé depuis le dashboard par ${auditUser}`),
-          RENAME_TIMEOUT_MS,
-        );
-
-        if (renamed.status === 'failed') {
-          logger.warn('ChannelsManagementAPI', `Impossible de renommer le salon ${channelId} :`, renamed.error);
-          return tvError(c, 409, "Discord a refusé le renommage du salon.", 'tv_discord_rename_refused');
-        }
-
-        if (renamed.status === 'pending') {
-          return send(c, {
-            ok: true,
-            message: "Discord n'a pas confirmé le renommage : un salon ne peut changer de nom que deux fois par tranche de dix minutes. Le nouveau nom s'appliquera peut-être d'ici quelques minutes.",
-          }, 202);
-        }
-
-        await pushAudit(guildId, {
-          user: auditUser,
-          action: `Renommer salon temporaire ${formerName} -> ${newName}`,
-          context: getGuildName(client, guildId),
-          module: 'Gestion des salons',
-          eventType: 'Manuel',
-          details: `Renommé de ${formerName} à ${newName}.`,
-          channelId,
-        });
-      }
-
-      if (body?.roleId !== undefined) {
-        // Le corps de la requête part dans une surcharge : le rôle doit exister
-        // sur ce serveur et ne pas être @everyone, dont l'identifiant est celui
-        // du serveur et passe donc la validation de format.
-        const newRoleId = body.roleId
-          ? resolveReservationRoleId(body.roleId, guildId, new Set(channel.guild.roles.cache.keys()))
-          : null;
-
-        if (body.roleId && !newRoleId) {
-          return tvError(c, 400, 'Rôle de réservation invalide', 'tv_reservation_role_invalid');
-        }
-
-        // La catégorie fait foi : accorder sans la consulter ouvrirait le salon
-        // a une cible qu'elle refuse.
-        const rolePatch = newRoleId
-          ? categoryTrustPatch(channel, channel.guild.roles.cache.get(newRoleId) ?? null)
-          : null;
-        if (newRoleId && !rolePatch) {
-          return tvError(c, 409, "La catégorie du salon refuse l'accès à ce rôle", 'tv_reservation_category_refused');
-        }
-
-        // Sans ce retrait, les surcharges des rôles réservés s'accumulent, et
-        // son échec doit remonter : l'ancien rôle garde sinon l'accès.
-        const reason = `Réservation modifiée depuis le dashboard par ${auditUser}`;
-        let previousCleared = true;
-        if (dbChan.roleId && dbChan.roleId !== newRoleId) {
-          previousCleared = await channel.permissionOverwrites
-            .delete(dbChan.roleId, `Réservation précédente levée depuis le dashboard par ${auditUser}`)
-            .then(() => true)
-            .catch((err: unknown) => {
-              logger.warn('ChannelsManagementAPI', `Impossible de lever la réservation précédente sur ${channelId} :`, err);
-              return false;
-            });
-        }
-
-        if (newRoleId && rolePatch) {
-          // Le propriétaire n'est pas toujours en cache : le sauter le mettrait
-          // dehors du salon que le verrou ferme juste après.
-          const owner = channel.guild.members.cache.get(dbChan.creatorId)
-            ?? await channel.guild.members.fetch(dbChan.creatorId).catch(() => null);
-          const ownerPatch = categoryTrustPatch(channel, owner);
-
-          // Les autorisations d'abord, le verrou ensuite : dans l'ordre inverse,
-          // un appel refusé entre les deux laisse un salon fermé à tout le monde
-          // et sans réservation.
-          if (ownerPatch && owner) await channel.permissionOverwrites.edit(owner, ownerPatch, { reason });
-          await channel.permissionOverwrites.edit(newRoleId, rolePatch, { reason });
-          await channel.permissionOverwrites.edit(guildId, CHANNEL_PATCHES.lock, { reason });
-
-          data.roleId = newRoleId;
-        } else {
-          // Même calcul que le panneau Discord : le droit revient à ce que porte
-          // la catégorie, sans l'autoriser à tout le serveur.
-          await channel.permissionOverwrites.edit(
-            guildId,
-            restoreFromCategory(CHANNEL_PATCHES.clearReservation, categoryOverwriteFor(channel, guildId)),
-            { reason },
-          );
-
-          data.roleId = null;
-        }
-
-        // « Suit l'accès » : réserver ferme le salon, lever la réservation le rouvre.
-        const { tempChannels, suivreAccesSiVisibilite } = await import('../../../../events/tempVoice.js');
-        const entree = tempChannels.get(channelId);
-        if (entree) {
-          // La réservation du dashboard (rôle ou levée) remplace une réservation à des membres.
-          delete entree.reserveMembres;
-          await suivreAccesSiVisibilite(channel as VoiceChannel, guildId, entree).catch((err: unknown) =>
-            logger.warn('ChannelsManagementAPI', `Visibilité non suivie sur ${channelId} :`, err));
-        }
-
-        await prisma.tempVoiceChannel.update({
-          where: { id: channelId },
-          data
-        });
-
-        // Ancien rôle → nouveau, par leur nom quand le cache le connaît.
-        const roleLabel = (id: string | null) => (id ? `@${channel.guild.roles.cache.get(id)?.name ?? id}` : 'aucun');
-        await pushAudit(guildId, {
-          user: auditUser,
-          action: newRoleId ? `Réservation du salon ${channel.name} pour ${roleLabel(newRoleId)}` : `Libération de la réservation du salon ${channel.name}`,
-          context: getGuildName(client, guildId),
-          module: 'Gestion des salons',
-          eventType: 'Manuel',
-          details: `Rôle de réservation : ${roleLabel(dbChan.roleId)} → ${roleLabel(newRoleId)}. ${newRoleId ? `Accès restreint à ${roleLabel(newRoleId)}.` : 'Salon ouvert à tous.'}`,
-          channelId,
-        });
-
-        // La surcharge du rôle précédent n'a pas pu être retirée : l'annoncer,
-        // plutôt que de laisser la page afficher une exclusivité qui n'existe
-        // pas.
-        if (!previousCleared) {
-          return send(c, {
-            ok: true,
-            message: "Salon mis à jour, mais la réservation précédente n'a pas pu être levée : l'ancien rôle garde l'accès.",
-          });
-        }
-      }
-
-      return send(c, { ok: true, message: 'Salon mis à jour avec succès.' });
-    } catch (err) {
-      logger.error('ChannelsManagementAPI', 'PATCH active channel error:', err);
-      return fail(c, err, 'Erreur lors de la mise à jour du salon.', 'ChannelsManagementAPI');
     }
   });
 
@@ -1731,7 +1461,7 @@ export function createChannelsManagementRouter(client: Client) {
       // la durée du TTL.
       await cache.invalidateGuild(guildId);
 
-      startWordStatsBackfillIfTurnedOn(guildId, wordStatsWasEnabled, data.wordStatsEnabled, 'ChannelsManagementAPI');
+      startWordStatsBackfillIfTurnedOn(guildId, wordStatsWasEnabled, data.wordStatsEnabled);
 
       // Journal des changements vocaux : UNE ligne d'audit, un champ par ligne
       // « champ : avant → après ». Rien quand aucun champ vocal n'a bougé.
@@ -1850,4 +1580,3 @@ export function createChannelsManagementRouter(client: Client) {
 
   return router;
 }
-

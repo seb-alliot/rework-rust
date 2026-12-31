@@ -76,11 +76,6 @@ export async function listGuildAdventureEvents(guildId: string): Promise<Resolve
   return resolve(rows);
 }
 
-/** Événements que le tirage d'un voyage peut proposer. */
-export async function listPlayableAdventureEvents(guildId: string): Promise<ResolvedAdventureEvent[]> {
-  return (await listGuildAdventureEvents(guildId)).filter((event) => event.enabled);
-}
-
 async function findOwnedOrGlobal(guildId: string, eventId: string): Promise<RpgAdventureEvent> {
   const event = await prisma.rpgAdventureEvent.findUnique({ where: { id: eventId } });
   if (!event || (event.guildId !== null && event.guildId !== guildId)) {

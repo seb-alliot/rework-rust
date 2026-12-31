@@ -214,25 +214,6 @@ export async function getStaffServerNotifyChannel(
   return channel;
 }
 
-/**
- * Duplique un embed de modération sur le salon "miroir modlog" du serveur staff lié.
- * Miroir uniquement - l'envoi dans le modlog du serveur principal reste inchangé.
- */
-export async function mirrorModlogToStaffServer(
-  client: Client,
-  mainGuildId: string,
-  embed: EmbedBuilder,
-): Promise<void> {
-  const channel = await getStaffServerNotifyChannel(client, mainGuildId, 'modlog');
-  if (!channel) return;
-
-  const mainGuildName = client.guilds.cache.get(mainGuildId)?.name ?? mainGuildId;
-  const locale = await ssLocale(client.guilds.cache.get(mainGuildId), mainGuildId);
-  const mirrored = EmbedBuilder.from(embed.toJSON()).setFooter({ text: m.x9_ss_from_guild({ name: mainGuildName }, { locale }) });
-
-  await channel.send({ embeds: [mirrored], allowedMentions: { parse: [] } }).catch(() => null);
-}
-
 /** Copie un rapport interne sur le salon dédié du serveur staff lié (rien si pas de lien ou de salon). */
 export async function mirrorInternalReportToStaffServer(
   client: Client,

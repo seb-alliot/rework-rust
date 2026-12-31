@@ -39,18 +39,6 @@ const cleanShowIf = (value: unknown, answerableIds: Set<string>): { fieldId: str
 };
 
 /**
- * Une question conditionnelle n'est posée que si la réponse donnée plus haut
- * figure parmi celles attendues. Une question sautée n'a pas de réponse : celles
- * qui en dépendent sont sautées à leur tour.
- */
-export const fieldVisible = (field: { showIf?: unknown }, answers: Record<string, string>): boolean => {
-  const condition = field.showIf as { fieldId?: unknown; equals?: unknown } | null | undefined;
-  if (!condition || typeof condition.fieldId !== 'string' || !Array.isArray(condition.equals) || condition.equals.length === 0) return true;
-  const answer = answers[condition.fieldId];
-  return answer !== undefined && condition.equals.includes(answer);
-};
-
-/**
  * Questions personnalisees d'un type de ticket. Le dashboard envoie de la
  * saisie libre : on borne ici tout ce que Discord refuse a l'ouverture
  * (intitule vide, identifiant absent ou en double, style inconnu), sans

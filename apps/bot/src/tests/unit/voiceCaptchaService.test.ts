@@ -36,7 +36,6 @@ const {
   VOICE_LOCALES,
   VOICE_CODE_LENGTH,
   generateVoiceCode,
-  estimateTurnMs,
   checkUnverifiedRoleAccess,
   normalizeVoiceLocale,
 } = await import('../../services/moderation/voiceCaptchaService.js');
@@ -155,15 +154,5 @@ describe('checkUnverifiedRoleAccess', () => {
   test('refuse une configuration sans rôle non-vérifié', () => {
     const result = checkUnverifiedRoleAccess(voiceChannelDouble(null), { captchaUnverifiedRoleId: null } as never);
     expect(result.ok).toBe(false);
-  });
-});
-
-describe('estimateTurnMs', () => {
-  test("reste sous le plafond qui rendrait la file plus longue que le délai d'expiration", () => {
-    // 25 membres (limite de file par défaut) doivent tenir sous 10 minutes,
-    // valeur par défaut de captchaTimeoutMinutes.
-    for (const locale of VOICE_LOCALES) {
-      expect(estimateTurnMs(locale) * 25).toBeLessThan(10 * 60 * 1000);
-    }
   });
 });

@@ -4,9 +4,6 @@ use std::sync::{PoisonError, RwLock, RwLockWriteGuard};
 use runique::prelude::{HashMap, LazyLock};
 use twilight_model::id::{Id, marker::RoleMarker};
 
-use crate::ANALYTICS;
-use discord_shared::owner;
-
 /// Past it, all are forgotten rather than kept without end.
 const MOST_KEPT: usize = 200_000;
 
@@ -14,8 +11,6 @@ pub struct Known {
     pub roles: Box<[u64]>,
     /// Hasn't passed the screening of the server yet.
     pub is_pending: bool,
-    /// The changes made while the TypeScript bot had the module were never told here.
-    times_taken: u32,
 }
 
 impl Known {
@@ -23,7 +18,6 @@ impl Known {
         Self {
             roles: roles.iter().map(|id| id.get()).collect(),
             is_pending,
-            times_taken: owner::times_taken(ANALYTICS),
         }
     }
 }
@@ -47,8 +41,7 @@ pub fn meet(guild: u64, member: u64, roles: &[Id<RoleMarker>]) {
     let key = (guild, member);
     let is_known = {
         let members = MEMBERS.read().unwrap_or_else(PoisonError::into_inner);
-        let known = members.get(&key);
-        known.is_some_and(|known| known.times_taken == owner::times_taken(ANALYTICS))
+        members.contains_key(&key)
     };
     if !is_known {
         to_change().insert(key, Known::new(roles, false));
@@ -62,10 +55,7 @@ pub fn change(
     roles: &[Id<RoleMarker>],
     is_pending: bool,
 ) -> Option<Known> {
-    let now = Known::new(roles, is_pending);
-    let times_taken = now.times_taken;
-    let before = to_change().insert((guild, member), now)?;
-    (before.times_taken == times_taken).then_some(before)
+    to_change().insert((guild, member), Known::new(roles, is_pending))
 }
 
 pub fn forget(guild: u64, member: u64) {

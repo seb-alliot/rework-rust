@@ -8,11 +8,9 @@ use std::sync::{
 use runique::prelude::{Duration, HashMap, LazyLock, tokio};
 use tokio::sync::oneshot;
 
-use discord_shared::owner;
 use guild_temp_voice::open;
 
 use super::{claim_message::ClaimMessage, handover_card::HandoverCard};
-use crate::AUTO_THREAD;
 
 #[derive(Clone)]
 pub enum Stage {
@@ -109,8 +107,7 @@ pub fn end_if(channel_id: &str, number: u64) -> Option<Stage> {
 }
 
 /// Does `act` once `delay` has passed, unless the stage ends before. It may end at that very
-/// moment: `act` looks at it again within the turn of the channel. Nothing is done once
-/// the TypeScript bot has the module back.
+/// moment: `act` looks at it again within the turn of the channel.
 pub fn when_over(
     delay: Duration,
     stopped: oneshot::Receiver<()>,
@@ -118,7 +115,7 @@ pub fn when_over(
 ) {
     tokio::spawn(async move {
         let is_over = tokio::time::timeout(delay, stopped).await.is_err();
-        if is_over && owner::has(AUTO_THREAD) {
+        if is_over {
             act.await;
         }
     });

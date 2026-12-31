@@ -12,14 +12,6 @@
 
 import type { GuildMember } from 'discord.js';
 import { logger } from '../../utils/logger.js';
-import {
-  getRaidProtectionConfig,
-  handleJoinDuringLock,
-  handleJoinDuringRaidKick,
-  trackJoinAndDetectRaid,
-} from './raidProtectionService.js';
-import { handleJoinAccountAgeGuard } from './accountAgeGuardService.js';
-import { recordRaidRefusal } from './raidLogService.js';
 import { askRustBot } from '../core/askRustBot.js';
 
 /** Durée pendant laquelle le verdict d'une arrivée reste partagé entre les écouteurs. */
@@ -77,40 +69,12 @@ export async function wasRefusedOnArrival(guildId: string, userId: string): Prom
   return verdict ? !(await verdict) : false;
 }
 
-/**
- * Une seule détection de raid compte les arrivées : celle du bot Rust dès qu'il a repris le
- * module. Le partage est relu à chaque arrivée, la copie de `rustOwnership` a 10 s de retard.
- */
+/** Le bot Rust compte les arrivées et rend le verdict. */
 async function judge(member: GuildMember): Promise<boolean> {
   const asked = await askRustBot(
     'raid_protection', 'arrival_verdict', member.guild.id, { userId: member.id, joinedAt: member.joinedTimestamp }, RUST_ANSWER_MS,
   );
   if (asked.state === 'answered') return (asked.answer as { admitted?: unknown } | null)?.admitted !== false;
-  if (asked.state === 'unanswered') {
-    logger.error('JoinAdmission', `Verdict d'arrivée non rendu pour ${member.id} : ${asked.reason}`);
-    return true;
-  }
-  const admitted = await runAdmissionChecks(member);
-  if (!admitted) void recordRaidRefusal(member.guild.id);
-  return admitted;
-}
-
-async function runAdmissionChecks(member: GuildMember): Promise<boolean> {
-  const config = await getRaidProtectionConfig(member.guild.id);
-  if (!config) return true;
-
-  // 1. Join lock actif : kick immédiat (filet au-delà de la pause des invitations)
-  if (await handleJoinDuringLock(member, config)) return false;
-
-  // 2. Raid mode en action KICK
-  if (await handleJoinDuringRaidKick(member, config)) return false;
-
-  // 3. Détection de raid (fenêtre glissante)
-  await trackJoinAndDetectRaid(member, config);
-
-  // 4. Ancienneté du compte Discord : après la détection de raid, pour que les comptes
-  //    refoulés comptent quand même dans la vague d'arrivées
-  if (await handleJoinAccountAgeGuard(member, config)) return false;
-
+  logger.error('JoinAdmission', `Verdict d'arrivée non rendu pour ${member.id} : ${asked.reason}`);
   return true;
 }

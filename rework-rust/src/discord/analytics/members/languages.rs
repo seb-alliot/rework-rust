@@ -4,25 +4,19 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use runique::{prelude::*, sea_orm::Condition};
 
-use crate::{ANALYTICS, consent};
+use crate::consent;
 use base_database::db::now;
-use discord_shared::owner;
 use entities_servers::member_profile::{ActiveModel, Column, Entity};
 use guild_core::network::data_server;
 
 const MOST_KEPT: usize = 50_000;
 
-#[derive(Default)]
-struct Known {
-    /// By server and member.
-    languages: HashMap<(u64, u64), String>,
-    /// The TypeScript bot may have written others in between.
-    times_taken: u32,
-}
+/// By server and member.
+type Languages = HashMap<(u64, u64), String>;
 
-static KNOWN: LazyLock<Mutex<Known>> = LazyLock::new(Mutex::default);
+static KNOWN: LazyLock<Mutex<Languages>> = LazyLock::new(Mutex::default);
 
-fn known() -> MutexGuard<'static, Known> {
+fn known() -> MutexGuard<'static, Languages> {
     KNOWN.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -38,27 +32,21 @@ pub async fn note(
     let written = write(engine, guild_id, member.1, language).await;
     if written.is_err() {
         // To be tried again the next time.
-        known().languages.remove(&member);
+        known().remove(&member);
     }
     written
 }
 
 /// Keeps it on the way: a second click at once writes nothing.
 fn is_new(member: (u64, u64), language: &str) -> bool {
-    let times_taken = owner::times_taken(ANALYTICS);
     let mut known = known();
-    if known.times_taken != times_taken || known.languages.len() > MOST_KEPT {
-        known.languages.clear();
-        known.times_taken = times_taken;
+    if known.len() > MOST_KEPT {
+        known.clear();
     }
-    if known
-        .languages
-        .get(&member)
-        .is_some_and(|kept| kept == language)
-    {
+    if known.get(&member).is_some_and(|kept| kept == language) {
         return false;
     }
-    known.languages.insert(member, language.to_string());
+    known.insert(member, language.to_string());
     true
 }
 

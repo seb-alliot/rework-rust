@@ -112,11 +112,3 @@ export function outOfHoursNotice(config: HoursConfig, locale: BotLocale, now = n
   if (!next) return null;
   return customMessage(config, next) ?? m.tkh_closed_notice({ next: stamp(next, 'F'), relative: stamp(next, 'R') }, { locale });
 }
-
-/** Refus d'ouverture quand le serveur bloque hors horaires, sinon `null`. */
-export function outOfHoursRefusal(config: HoursConfig & { ticketOutOfHoursMode?: unknown }, locale: BotLocale, now = new Date()): string | null {
-  if (config.ticketOutOfHoursMode !== 'BLOCK') return null;
-  const next = closedUntil(config, now);
-  if (!next) return null;
-  return customMessage(config, next) ?? m.tkh_closed_refusal({ next: stamp(next, 'F'), relative: stamp(next, 'R') }, { locale });
-}

@@ -236,17 +236,6 @@ function patchFlags(flags: unknown): unknown {
  */
 const SANS_CONVERSION_V2 = Symbol.for('kotbo.sansConversionV2');
 
-/** Marque une charge utile pour que les prototypes patches la laissent EXACTEMENT telle quelle. */
-export function sansConversionV2<T extends object>(payload: T): T {
-  Object.defineProperty(payload, SANS_CONVERSION_V2, {
-    value: true,
-    enumerable: false,
-    configurable: true,
-    writable: true,
-  });
-  return payload;
-}
-
 export function estSansConversionV2(options: unknown): boolean {
   return !!options && typeof options === 'object'
     && (options as Record<symbol, unknown>)[SANS_CONVERSION_V2] === true;
@@ -330,24 +319,6 @@ function transformPayload(options: unknown): unknown {
 function isV2Message(message: unknown): boolean {
   const flags = (message as { flags?: { has?: (f: number) => boolean } } | null | undefined)?.flags;
   return typeof flags?.has === 'function' && flags.has(discord.MessageFlags.IsComponentsV2);
-}
-
-/**
- * Vrai si ce message porte deja le drapeau IsComponentsV2.
- *
- * CONTRAINTE DURE (API Discord) : le drapeau IsComponentsV2 ne peut pas etre
- * RETIRE d'un message existant. Une edition qui l'omet ne fait pas repasser le
- * message en embeds classiques : elle est refusee. Un panneau deja poste en V2
- * est donc definitivement en V2.
- *
- * CE QUE L'APPELANT DOIT FAIRE quand cette fonction renvoie vrai : garder le
- * rendu V2 pour CE message-la (donc ne PAS marquer la charge avec
- * `sansConversionV2`, l'edition echouerait), et ne faire prendre effet au
- * reglage V1 qu'au prochain panneau cree - en repostant un message neuf si le
- * rendu V1 est exige tout de suite. Ne jamais tenter l'edition « pour voir ».
- */
-export function messageEstV2(message: unknown): boolean {
-  return isV2Message(message);
 }
 
 // update()/edit() target an existing message: if that message is already
@@ -635,4 +606,3 @@ clientProto.removeListener = function (event, listener) {
   }
   return originalRemoveListener.call(this, event, listener);
 };
-

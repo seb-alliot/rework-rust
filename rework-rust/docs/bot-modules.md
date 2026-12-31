@@ -13,8 +13,9 @@ partage avec le bot TypeScript.
    `discord_suggestions = { path = "src/discord/suggestions" }`.
 3. Ajouter la dépendance dans `src/discord/bot/Cargo.toml`, puis le module dans `MODULES`
    (`src/discord/bot/modules.rs`).
-4. Redémarrer le bot Rust, puis lui donner le module : `rework-rust bot-takes suggestions`.
-   `bot-leaves suggestions` le rend au bot TypeScript.
+4. Dans `apps/bot/src/services/core/rustOwnership.ts`, ajouter la clé à `RUST_MODULES`, et retirer du
+   bot TypeScript le code du module. Il n'y garde que la déclaration de ses commandes.
+5. Déployer les deux bots ensemble : chaque module n'a qu'un propriétaire, fixé dans le code.
 
 ## La déclaration
 
@@ -54,13 +55,9 @@ Chaque traitement est une fonction ordinaire :
 pub async fn vote(call: &ComponentCall) -> Result<(), Failed> { … }
 ```
 
-La clé (`suggestions`) est celle du registre des modules. Sans clé, un module ne déclare que des
-commandes, reprises une par une (`bot-takes /ping`).
-
-Une commande hors du registre qui a aussi des boutons ou une tâche se déclare avec
-`..Module::led_by("/reminder")` : `bot-takes /reminder` reprend alors le tout. Côté TypeScript, ses
-boutons et sa tâche pointent vers `/reminder` dans `UNDECLARED_PREFIXES` et `JOB_MODULES`. Elle ne
-peut pas écouter d'événements.
+La clé (`suggestions`) est celle du registre des modules. Ce qui n'y figure pas (`/ping`,
+`/reminder`) se déclare avec `..Module::of(None)`, et ne peut pas écouter d'événements. Côté
+TypeScript, ses commandes vont dans `RUST_COMMANDS`, et `isLeftToRust` nomme ses boutons.
 
 ## Les noms des boutons et des formulaires
 
@@ -69,8 +66,8 @@ peut pas écouter d'événements.
   module est éteint, et comptés dans ses statistiques.
   Seule exception : `wpage_select`, oublié par le registre, donnait des rôles module éteint.
 - `prefixes_of_others` nomme les boutons du module que le registre donne à un autre (`vcaptcha:`, à
-  `security_verification`) : ils s'éteignent et se comptent avec cet autre module, mais passent au
-  bot Rust avec celui qui les déclare. Côté TypeScript, ils figurent dans `MISPLACED_PREFIXES`
+  `security_verification`) : ils s'éteignent et se comptent avec cet autre module, mais sont au bot
+  Rust avec celui qui les déclare. Côté TypeScript, ils figurent dans `MISPLACED_PREFIXES`
   (`apps/bot/src/services/core/rustOwnership.ts`).
 - Un bouton absent de cette liste (`suggest_form_open`, `bday:`) appartient quand même au module.
   Il doit alors figurer dans `UNDECLARED_PREFIXES`
@@ -106,17 +103,16 @@ Une erreur se remonte avec `?` : le membre est prévenu et l'erreur est notée.
   connexion : en ajouter un demande un redémarrage.
 - `GUILD_MEMBERS`, `GUILD_PRESENCES` et `MESSAGE_CONTENT` sont privilégiés : s'ils ne sont pas
   autorisés sur le portail des développeurs, Discord refuse la connexion entière.
-- L'écouteur n'est appelé que si le module est au bot Rust, allumé sur le serveur, et si le
+- L'écouteur n'est appelé que si le module est allumé sur le serveur, et si le
   serveur n'est pas servi par une autre instance. `even_when_off()` lève la condition « allumé ».
 - 32 traitements à la fois par connexion. Au-delà de 2 000 en attente, les suivants sont perdus et
   le journal le dit.
 
 ## Les tâches
 
-- `name` et `times` reprennent `apps/bot/src/events/crons.ts`. L'heure est celle de la machine ;
+- `name` fixe la seconde du départ, `times` prend cinq champs cron. L'heure est celle de la machine ;
   un fuseau imposé (`Europe/Paris`) n'est pas géré.
-- La tâche doit aussi figurer dans `JOB_MODULES` de `rustOwnership.ts`, sinon les deux bots la
-  lancent.
+- Une tâche portée est retirée de `apps/bot/src/events/crons.ts`, sinon les deux bots la lancent.
 - Elle tourne une fois pour tous les serveurs : à elle de passer ceux où
   `servers::is_served_here` ou `servers::runs` répond non.
 
@@ -126,7 +122,7 @@ Le dashboard est un autre processus. Il écrit lui-même en base et sur Discord 
 bot que ce qui touche à sa mémoire (les vocaux temporaires, par exemple).
 
 - Côté page : `base_redis::asked_of_bot::ask(engine, module, nom, guild_id, corps, attente)`.
-  `NotTakenOver` veut dire que le module est encore au bot TypeScript.
+  `NoBot` veut dire que le bot Rust ne tourne pas, ou que Redis n'est pas réglé.
 - Côté module : une ligne `Requested { name, run }` dans `requests`. `run` rend le JSON de la
   réponse, refus compris ; un `Failed` est noté au journal.
 - Passé l'attente, une demande non prise est retirée de la liste et n'est jamais faite.
@@ -140,16 +136,6 @@ bot que ce qui touche à sa mémoire (les vocaux temporaires, par exemple).
 Un module qui garde des compteurs en mémoire les écrit dans `before_stop`. Le bot l'appelle à
 l'arrêt, une fois les événements, les réponses, les tâches et les demandes finis. Exemple :
 `src/discord/analytics/waiting/`.
-
-## Rendre un module, puis le reprendre
-
-Entre `bot-leaves` et `bot-takes`, l'autre bot a pu tout changer. Un module qui garde des choses en
-mémoire compare `owner::times_taken(clé)` à sa valeur au moment de la lecture : si elle a changé, il
-relit la base (`src/discord/temp_voice/life/taking_up.rs`). Côté TypeScript, `onTakenBackFromRust`
-fait la même chose. Attendre au moins dix secondes entre les deux commandes : chaque bot ne relit la
-liste que toutes les dix secondes.
-
-Deux modules peuvent avoir la même clé (`auto_thread`) : ils sont confiés et rendus ensemble.
 
 ## Prévenir le reste de Kotbo
 

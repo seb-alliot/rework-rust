@@ -9,9 +9,6 @@
 
 import prisma from '../../../utils/db.js';
 import { RPG_GUILD_NAME_MIN, RPG_GUILD_NAME_MAX } from '../economyService.js';
-import { rpgGuildXpNeeded } from '../economyPolicy.js';
-import { type GuildPerks } from './rpgGuildBuildings.js';
-import { getVillageSettings, villagePerks } from './rpgGuildBuildingService.js';
 import { LocalizedError } from '../../../utils/userFacingError.js';
 import * as m from '../../../lib/paraglide/messages.js';
 
@@ -25,129 +22,6 @@ export const RPG_GUILD_DESCRIPTION_MAX = 300;
  */
 export function guildMemberCapacity(level: number): number {
   return 10 + level * 2;
-}
-
-export type GuildDirectoryEntry = {
-  id: string;
-  name: string;
-  emoji: string;
-  description: string | null;
-  level: number;
-  ownerId: string;
-  memberCount: number;
-  capacity: number;
-  full: boolean;
-  /** `true` quand c'est la guilde du lecteur. */
-  isMine: boolean;
-};
-
-/**
- * Toutes les guildes du serveur, les plus fournies d'abord.
- *
- * Le tri met en tête celles qui vivent : une guilde de niveau élevé et bien remplie est
- * celle qu'un nouveau venu a le plus de raisons de rejoindre. Les guildes complètes
- * restent listées — savoir qu'elles existent fait partie du paysage du serveur.
- */
-export async function listRpgGuilds(guildId: string, viewerId: string, limit = 25): Promise<GuildDirectoryEntry[]> {
-  const [profile, guilds] = await Promise.all([
-    prisma.rpgProfile.findUnique({
-      where: { guildId_userId: { guildId, userId: viewerId } },
-      select: { rpgGuildId: true },
-    }),
-    prisma.rpgGuild.findMany({
-      where: { guildId },
-      orderBy: [{ level: 'desc' }, { xp: 'desc' }],
-      take: limit,
-      include: { _count: { select: { members: true } } },
-    }),
-  ]);
-
-  return guilds.map((rpgGuild) => {
-    const capacity = guildMemberCapacity(rpgGuild.level);
-    return {
-      id: rpgGuild.id,
-      name: rpgGuild.name,
-      emoji: rpgGuild.emoji,
-      description: rpgGuild.description,
-      level: rpgGuild.level,
-      ownerId: rpgGuild.ownerId,
-      memberCount: rpgGuild._count.members,
-      capacity,
-      full: rpgGuild._count.members >= capacity,
-      isMine: profile?.rpgGuildId === rpgGuild.id,
-    };
-  });
-}
-
-export type GuildProfileView = GuildDirectoryEntry & {
-  xp: number;
-  xpNeeded: number;
-  /** Le trésor n'est chiffré que pour les membres : c'est une information interne. */
-  treasury: number | null;
-  members: { userId: string; level: number }[];
-  /** Village ouvert sur le serveur ; fermé, il n'accorde rien et ne s'affiche plus. */
-  villageOpen: boolean;
-  perks: GuildPerks;
-  builtCount: number;
-  /** `true` quand le lecteur peut rejoindre cette guilde tout de suite. */
-  canJoin: boolean;
-};
-
-/**
- * Fiche publique d'une guilde.
- *
- * Tout est visible sauf le montant du trésor, réservé aux membres : c'est la caisse
- * commune, l'exposer inviterait à cibler les guildes riches en guerre de clans.
- */
-export async function getGuildProfile(
-  guildId: string,
-  rpgGuildId: string,
-  viewerId: string,
-): Promise<GuildProfileView | null> {
-  const [profile, rpgGuild] = await Promise.all([
-    prisma.rpgProfile.findUnique({
-      where: { guildId_userId: { guildId, userId: viewerId } },
-      select: { rpgGuildId: true },
-    }),
-    prisma.rpgGuild.findUnique({
-      where: { id: rpgGuildId },
-      include: {
-        members: { select: { userId: true, level: true }, orderBy: { level: 'desc' }, take: 30 },
-        buildings: { select: { buildingId: true, level: true } },
-        _count: { select: { members: true } },
-      },
-    }),
-  ]);
-
-  // Une guilde d'un autre serveur Discord n'existe pas pour ce lecteur : on répond
-  // « introuvable » plutôt que d'en révéler l'existence.
-  if (!rpgGuild || rpgGuild.guildId !== guildId) return null;
-
-  const village = await getVillageSettings(guildId);
-  const capacity = guildMemberCapacity(rpgGuild.level);
-  const isMine = profile?.rpgGuildId === rpgGuild.id;
-  const full = rpgGuild._count.members >= capacity;
-
-  return {
-    id: rpgGuild.id,
-    name: rpgGuild.name,
-    emoji: rpgGuild.emoji,
-    description: rpgGuild.description,
-    level: rpgGuild.level,
-    ownerId: rpgGuild.ownerId,
-    memberCount: rpgGuild._count.members,
-    capacity,
-    full,
-    isMine,
-    xp: rpgGuild.xp,
-    xpNeeded: rpgGuildXpNeeded(rpgGuild.level),
-    treasury: isMine ? rpgGuild.treasury : null,
-    members: rpgGuild.members,
-    villageOpen: village.enabled,
-    perks: villagePerks(rpgGuild.buildings, village),
-    builtCount: rpgGuild.buildings.length,
-    canJoin: !isMine && !full && !profile?.rpgGuildId,
-  };
 }
 
 export type GuildEdit = {
@@ -224,29 +98,4 @@ export async function prepareGuildEdit(
   }
 
   return data;
-}
-
-/**
- * Modifie le nom, la description ou l'étendard de sa guilde.
- *
- * Réservé au chef : le nom et l'étendard sont l'identité commune, les laisser à n'importe
- * quel membre ferait de chaque départ fâché un renommage.
- */
-export async function editRpgGuild(guildId: string, userId: string, edit: GuildEdit) {
-  const profile = await prisma.rpgProfile.findUnique({
-    where: { guildId_userId: { guildId, userId } },
-    select: { rpgGuildId: true },
-  });
-  if (!profile?.rpgGuildId) throw new LocalizedError((locale) => m.rpg_err_guild_none({}, { locale }));
-
-  const rpgGuild = await prisma.rpgGuild.findUnique({ where: { id: profile.rpgGuildId } });
-  if (!rpgGuild) throw new LocalizedError((locale) => m.rpg_err_guild_missing({}, { locale }));
-  if (rpgGuild.ownerId !== userId) throw new LocalizedError((locale) => m.rpg_err_guild_edit_owner({}, { locale }));
-
-  const data = await prepareGuildEdit(guildId, rpgGuild, edit);
-  if (Object.keys(data).length === 0) {
-    throw new LocalizedError((locale) => m.rpg_err_guild_edit_empty({}, { locale }));
-  }
-
-  return prisma.rpgGuild.update({ where: { id: rpgGuild.id }, data });
 }

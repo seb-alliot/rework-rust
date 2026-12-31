@@ -11,8 +11,9 @@ use self::{
     readings::{Read, Reading},
     rules::Watched,
 };
-use super::{is_still_ours, servers_here};
+use super::servers_here;
 use crate::consent;
+use base_bot::presence;
 use base_database::db::now;
 use discord_shared::failures::Failed;
 use entities_measures::{
@@ -30,7 +31,7 @@ pub async fn weigh_everywhere(engine: &AEngine) -> Result<(), Failed> {
         if !here.contains(&rule.guild_id) {
             continue;
         }
-        if !is_still_ours() {
+        if presence::is_blocked() {
             return Ok(());
         }
         if let Err(error) = weigh(engine, &rule).await {

@@ -1,34 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import {
   hasModuleReward,
-  isBlackMarketEligible,
-  isShopItemAvailable,
   isShopItemUnlocked,
   normalizeRpgGuildLevel,
   rpgGuildXpNeeded,
 } from '../../services/features/economyPolicy.js';
 
 const ALL_MODULES = { levelingEnabled: true, clanPointsEnabled: true, raidEnabled: true };
-
-describe('economy shop item availability', () => {
-  test('accepts purchasable global and same-guild items', () => {
-    expect(isShopItemAvailable({ purchasable: true, guildId: null }, 'guild-a', ALL_MODULES)).toBe(true);
-    expect(isShopItemAvailable({ purchasable: true, guildId: 'guild-a' }, 'guild-a', ALL_MODULES)).toBe(true);
-  });
-
-  test('rejects non-purchasable items', () => {
-    expect(isShopItemAvailable({ purchasable: false, guildId: null }, 'guild-a', ALL_MODULES)).toBe(false);
-    expect(isShopItemAvailable({ purchasable: false, guildId: 'guild-a' }, 'guild-a', ALL_MODULES)).toBe(false);
-  });
-
-  test('rejects items owned by another guild', () => {
-    expect(isShopItemAvailable({ purchasable: true, guildId: 'guild-b' }, 'guild-a', ALL_MODULES)).toBe(false);
-  });
-
-  test('rejects a missing item', () => {
-    expect(isShopItemAvailable(null, 'guild-a', ALL_MODULES)).toBe(false);
-  });
-});
 
 describe('récompenses de modules en boutique', () => {
   test('un objet sans récompense de module reste vendable partout', () => {
@@ -55,28 +33,9 @@ describe('récompenses de modules en boutique', () => {
     expect(isShopItemUnlocked(mixed, { levelingEnabled: false, clanPointsEnabled: true, raidEnabled: true })).toBe(false);
     expect(isShopItemUnlocked(mixed, ALL_MODULES)).toBe(true);
   });
-
-  test('la disponibilité en boutique retire aussi ces objets', () => {
-    const scroll = { purchasable: true, guildId: null, levelXpReward: 500, clanPointsReward: 0 };
-    expect(isShopItemAvailable(scroll, 'guild-a', { levelingEnabled: false, clanPointsEnabled: true, raidEnabled: true })).toBe(false);
-  });
 });
 
 describe('tirage du marché noir', () => {
-  const item = { purchasable: true, guildId: null, levelXpReward: 0, clanPointsReward: 0 };
-
-  test('un objet ordinaire reste tirable', () => {
-    expect(isBlackMarketEligible(item, ALL_MODULES)).toBe(true);
-  });
-
-  test('un objet explicitement retiré ne sort jamais', () => {
-    expect(isBlackMarketEligible({ ...item, blackMarketEligible: false }, ALL_MODULES)).toBe(false);
-  });
-
-  test('un objet dont le module est éteint ne sort pas non plus', () => {
-    const scroll = { ...item, levelXpReward: 500 };
-    expect(isBlackMarketEligible(scroll, { levelingEnabled: false, clanPointsEnabled: true, raidEnabled: true })).toBe(false);
-  });
 
   test('une récompense de module se reconnaît quel que soit le module', () => {
     expect(hasModuleReward({ levelXpReward: 0, clanPointsReward: 0 })).toBe(false);
@@ -87,14 +46,6 @@ describe('tirage du marché noir', () => {
 });
 
 describe('potion d’assaut de raid', () => {
-  const potion = { purchasable: true, guildId: null, raidAssaultBonus: 2 };
-
-  // Sans raid, la potion ne rendrait jamais rien : elle sort de la vente comme un objet
-  // dont le module de récompense est éteint, plutôt que d'être vendue inerte.
-  test('sort de la vente quand le raid est éteint', () => {
-    expect(isShopItemAvailable(potion, 'guild-a', { ...ALL_MODULES, raidEnabled: false })).toBe(false);
-    expect(isShopItemAvailable(potion, 'guild-a', ALL_MODULES)).toBe(true);
-  });
 
   test('compte comme une récompense de module', () => {
     expect(hasModuleReward({ raidAssaultBonus: 2 })).toBe(true);

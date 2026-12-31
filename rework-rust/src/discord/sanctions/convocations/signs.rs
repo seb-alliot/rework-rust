@@ -6,9 +6,8 @@ use runique::{prelude::*, tokio::sync::Mutex};
 use twilight_model::{channel::message::EmojiReactionType, gateway::event::Event};
 
 use super::{ACKNOWLEDGED, ANSWERED, PENDING, mark_answered, shown};
-use crate::SANCTIONS;
 use base_database::db::now;
-use discord_shared::{failures::Failed, module::Heard, owner};
+use discord_shared::{failures::Failed, module::Heard};
 use entities_team::convocation::{ActiveModel, Column, Entity};
 use guild_core::language;
 
@@ -20,17 +19,15 @@ pub const THREAD_NAME: &str = "Convocation •";
 #[derive(Default)]
 struct Awaited {
     members: HashMap<String, String>,
-    /// Which time the bot had the module when they were read: see [`owner::times_taken`].
-    read_for: Option<u32>,
+    is_read: bool,
 }
 
 static AWAITED: LazyLock<Mutex<Awaited>> = LazyLock::new(Mutex::default);
 
 impl Awaited {
-    /// Reads them once, then again if the TypeScript bot had the module meanwhile.
+    /// Reads them once.
     async fn read(&mut self, db: &ADb) -> Result<(), DbErr> {
-        let taken = Some(owner::times_taken(SANCTIONS));
-        if self.read_for == taken {
+        if self.is_read {
             return Ok(());
         }
         let members: Vec<(String, String)> = search!(Entity => Status eq PENDING)
@@ -42,7 +39,7 @@ impl Awaited {
             .all(db)
             .await?;
         self.members = members.into_iter().collect();
-        self.read_for = taken;
+        self.is_read = true;
         Ok(())
     }
 }

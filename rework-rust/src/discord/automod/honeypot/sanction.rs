@@ -135,7 +135,10 @@ async fn learn_from(db: &ADb, caught: &Caught) {
             tell_bot(&guild_id, VISION_REVIEW);
         }
     });
-    if tokio::time::timeout(LONGEST_READING, learning).await.is_err() {
+    if tokio::time::timeout(LONGEST_READING, learning)
+        .await
+        .is_err()
+    {
         tracing::warn!("arnaque du salon piège longue à enregistrer");
     }
 }

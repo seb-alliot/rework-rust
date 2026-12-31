@@ -5,10 +5,11 @@ use runique::prelude::{serde_json::Value, *};
 use sea_query::extension::postgres::PgExpr;
 
 use super::{
-    content, conversations, is_ours,
+    content, conversations,
     status::{Purpose, Reading, State, Status},
 };
 use crate::waiting::Waiting;
+use base_bot::presence;
 use base_database::db::now;
 use base_writing::{format::iso_date, sent_values::date_in};
 use discord_shared::{failures::Failed, servers};
@@ -37,7 +38,7 @@ pub(super) async fn read_everywhere(engine: &AEngine, purpose: Purpose) -> Resul
         .all(&engine.db)
         .await?;
     for (guild_id, is_counted, has_messages, kept) in left {
-        if !is_ours() {
+        if presence::is_blocked() {
             return Ok(());
         }
         let Some(status) = Status::read(kept) else {

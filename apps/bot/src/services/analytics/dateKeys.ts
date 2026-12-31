@@ -38,13 +38,6 @@ export function dateKeyWeekday(dateKey: string): number {
   return Number.isNaN(ts) ? 0 : new Date(ts).getUTCDay();
 }
 
-/** Bornes `[début, fin[` d'une clé jour, en UTC. */
-export function dateKeyBounds(dateKey: string): { start: Date; end: Date } {
-  const start = new Date(`${dateKey}T00:00:00.000Z`);
-  const end = new Date(start.getTime() + 86_400_000);
-  return { start, end };
-}
-
 /** Liste ordonnée des `count` clés jour se terminant à `endKey` inclus. */
 export function dateKeyRange(endKey: string, count: number): string[] {
   const end = new Date(`${endKey}T00:00:00.000Z`);

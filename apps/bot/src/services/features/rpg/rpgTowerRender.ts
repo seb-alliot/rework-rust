@@ -27,8 +27,6 @@ import {
 } from './rpgTowerMap.js';
 import { encodeCanvas } from '../../../utils/canvasEncode.js';
 
-export const TOWER_IMAGE_FILENAME = 'tour.png';
-
 const C = {
   sky1: '#0d0a1a',
   sky2: '#221a3d',

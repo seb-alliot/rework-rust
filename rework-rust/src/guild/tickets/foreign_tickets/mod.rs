@@ -112,9 +112,9 @@ fn tell_bot(engine: AEngine, guild_id: String, channel_ids: Vec<String>) {
             LONGEST_WAIT,
         )
         .await;
-        // Without the module, or stopped, it remembers nothing.
+        // Stopped, it remembers nothing.
         if let Err(why) = told
-            && !matches!(why, Unanswered::NotTakenOver | Unanswered::NoBot)
+            && !matches!(why, Unanswered::NoBot)
         {
             tracing::warn!(?why, "salons repris non annoncés au bot");
         }

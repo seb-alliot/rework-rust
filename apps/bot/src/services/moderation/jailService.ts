@@ -13,7 +13,6 @@
 
 import {
   ChannelType,
-  GuildMemberFlags,
   PermissionFlagsBits,
   type Client,
   type Guild,
@@ -22,14 +21,13 @@ import {
   type Role,
 } from 'discord.js';
 import { SanctionStatus, SanctionType } from '@prisma/client';
-import type { RaidProtectionConfig } from '@prisma/client';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
 import { getRaidProtectionConfig, upsertRaidProtectionConfig } from './raidProtectionService.js';
 import { hasJailLock, lockedNickname } from './jailNickname.js';
 import { LocalizedError } from '../../utils/userFacingError.js';
 import * as m from '../../lib/paraglide/messages.js';
-import { resolveGuildLocale, type BotLocale } from '../../utils/i18n.js';
+import { resolveGuildLocale } from '../../utils/i18n.js';
 
 export type JailSource = 'MANUAL' | 'SERVER_TAG' | 'ACCOUNT_AGE' | 'DISCORD_QUARANTINE' | 'HONEYPOT' | 'VISION' | 'TAG_AUTOMOD' | 'LINKED_ACCOUNT';
 
@@ -315,108 +313,4 @@ export async function releaseJail(
     }
   }
   return true;
-}
-
-/** Lève les quarantaines arrivées à échéance. Appelé par le planificateur des sanctions. */
-export async function processJailReleases(client: Client): Promise<void> {
-  const due = await prisma.memberJail.findMany({
-    // Ce shard seul : les lignes de serveurs quittés, en tête du tri, bloqueraient le lot.
-    where: { releaseAt: { lte: new Date() }, guildId: { in: [...client.guilds.cache.keys()] } },
-    orderBy: { releaseAt: 'asc' },
-    take: 50,
-  });
-  for (const jail of due) {
-    // Le planificateur tourne sur chaque shard : chacun ne traite que ses serveurs.
-    if (!client.guilds.cache.has(jail.guildId)) continue;
-    const note = jail.source === 'ACCOUNT_AGE' ? 'Âge du compte atteint, quarantaine levée.' : 'Quarantaine expirée et levée automatiquement.';
-    await releaseJail(client, jail.guildId, jail.userId, { note }).catch((err) =>
-      logger.error('Jail', `Levée impossible pour ${jail.userId} (${jail.guildId})`, err)
-    );
-  }
-}
-
-/**
- * Un membre en quarantaine qui quitte puis revient ne doit pas en sortir pour
- * autant : le rôle lui est reposé à l'arrivée. Retourne true s'il était en jail.
- */
-export async function reapplyJailOnJoin(member: GuildMember): Promise<boolean> {
-  const jail = await prisma.memberJail.findUnique({
-    where: { guildId_userId: { guildId: member.guild.id, userId: member.id } },
-  });
-  if (!jail) return false;
-  if (jail.releaseAt && jail.releaseAt <= new Date()) return false;
-
-  const role = await getJailRole(member.guild);
-  if (!role) return false;
-  await member.roles.add(role, m.x7_jail_reason_rejoin({}, { locale: await resolveGuildLocale(member.guild.id, member.guild.preferredLocale) })).catch((err) =>
-    logger.warn('Jail', `Rôle Jail non reposé à ${member.id} (${member.guild.id}): ${String(err)}`)
-  );
-  // Le surnom est perdu au départ : le cadenas est reposé, le surnom d'avant reste celui noté.
-  if (jail.nickLocked && member.manageable) {
-    await member.setNickname(lockedNickname(member.displayName), 'Kotbo Jail : quarantaine toujours active au retour').catch(() => null);
-  }
-  return true;
-}
-
-/** Indique si Discord AutoMod a mis le profil du membre en quarantaine (pseudo, bio, tag). */
-export function isMemberDiscordQuarantined(member: GuildMember, locale: BotLocale = 'fr'): { quarantined: boolean; reasons: string[] } {
-  const o = { locale };
-  const reasons: string[] = [];
-  if (member.flags.has(GuildMemberFlags.AutomodQuarantinedUsernameOrGuildNickname)) {
-    reasons.push(m.x7_jail_quarantine_nick({}, o));
-  }
-  if (member.flags.has(GuildMemberFlags.AutomodQuarantinedBio)) {
-    reasons.push(m.x7_jail_quarantine_bio({}, o));
-  }
-  if (member.flags.has(GuildMemberFlags.AutoModQuarantinedGuildTag)) {
-    reasons.push(m.x7_jail_quarantine_tag({}, o));
-  }
-  return { quarantined: reasons.length > 0, reasons };
-}
-
-/**
- * Synchronise la quarantaine AutoMod native de Discord avec le rôle Jail Kotbo :
- * posé dès que Discord met le profil en quarantaine, levé dès que le membre a
- * corrigé son profil (sans toucher aux quarantaines d'une autre origine).
- */
-export async function syncDiscordQuarantine(member: GuildMember, config?: RaidProtectionConfig | null): Promise<void> {
-  if (member.user.bot || member.permissions.has(PermissionFlagsBits.Administrator)) return;
-  const cfg = config ?? (await getRaidProtectionConfig(member.guild.id));
-  if (!cfg) return;
-
-  const o = { locale: await resolveGuildLocale(member.guild.id, member.guild.preferredLocale) };
-  const { quarantined, reasons } = isMemberDiscordQuarantined(member, o.locale);
-  const active = cfg.discordQuarantineSyncEnabled && quarantined;
-  const jail = await getActiveJail(member.guild.id, member.id);
-
-  if (active && !jail) {
-    if (!(await isJailConfigured(member.guild))) {
-      logger.debug('Jail', `Quarantaine Discord sur ${member.guild.id} mais aucun rôle Jail configuré`);
-      return;
-    }
-    if (!member.manageable) return;
-    const reason = m.x7_jail_discord_quarantine_reason({ reasons: reasons.join(', ') }, o);
-    const { registerJailSanction } = await import('./sanctionService.js');
-    await registerJailSanction({
-      guildId: member.guild.id,
-      target: { id: member.id, tag: member.user.tag },
-      moderator: { id: member.client.user.id, tag: member.client.user.tag },
-      reason,
-      durationMs: null,
-      member,
-      source: 'DISCORD_QUARANTINE',
-      client: member.client,
-    }).catch((err) => logger.warn('Jail', `Quarantaine Discord non synchronisée (${member.id}): ${String(err)}`));
-    await member
-      .send(m.x7_jail_discord_quarantine_dm({ guild: member.guild.name, reasons: reasons.join(', ') }, o))
-      .catch(() => null);
-    return;
-  }
-
-  if (!active && jail?.source === 'DISCORD_QUARANTINE') {
-    await releaseJail(member.client, member.guild.id, member.id, {
-      note: 'Profil corrigé (quarantaine AutoMod Discord levée).',
-      onlySource: 'DISCORD_QUARANTINE',
-    });
-  }
 }

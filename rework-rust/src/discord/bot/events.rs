@@ -11,7 +11,7 @@ use super::{modules::MODULES, under_way};
 use base_bot::presence;
 use discord_shared::{
     module::{Heard, Listener},
-    owner, servers, voice,
+    servers, voice,
 };
 
 /// Handled at the same time, by connection: more would take every connection to the
@@ -33,7 +33,7 @@ fn listeners() -> impl Iterator<Item = (&'static str, &'static Listener)> {
     })
 }
 
-/// What the modules ask of Discord, taken over or not: it can only be asked when the
+/// What the modules ask of Discord: it can only be asked when the
 /// bot connects.
 pub fn intents() -> Intents {
     let asked = listeners().map(|(_, listener)| listener.intents);
@@ -66,13 +66,13 @@ impl Hearing {
         }
     }
 
-    /// Hands the event to the modules this bot took over, without waiting for them.
+    /// Hands the event to the modules that listen to it, without waiting for them.
     pub fn hear(&mut self, event: Event) {
         // Before anything is sorted out: the next events are read from it.
         let voice_before = voice::note(&event);
         let kind = event.kind();
         let listening: Vec<(&str, &Listener)> = listeners()
-            .filter(|(module, listener)| listener.events.contains(&kind) && owner::has(module))
+            .filter(|(_, listener)| listener.events.contains(&kind))
             .collect();
         if listening.is_empty() || presence::is_blocked() {
             return;

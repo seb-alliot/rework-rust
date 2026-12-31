@@ -50,7 +50,6 @@ for (const dbPath of ['../../utils/db.ts', '../../utils/db.js']) {
 
 const {
   giveRep,
-  getReputation,
   getReputationConfig,
   invalidateReputationConfigCache,
   recordVoteGains,
@@ -202,31 +201,6 @@ describe('giveRep', () => {
   test('aucun message d\'erreur en dur : les refus ne portent qu\'un code', async () => {
     const result = await giveRep('g', 'u1', 'u1');
     expect('error' in result).toBe(false);
-  });
-});
-
-describe('getReputation', () => {
-  test('le rang vaut le nombre de membres strictement devant, plus un', async () => {
-    receivedTotal = 12;
-    rankAbove = 4n;
-    const profile = await getReputation('g', 'u1');
-    expect(profile.totalRep).toBe(12);
-    expect(profile.rank).toBe(5);
-    expect(mockDb.$queryRaw).toHaveBeenCalledTimes(1);
-  });
-
-  test('ne charge plus tout le classement pour calculer le rang', async () => {
-    mockDb.reputationVote.groupBy.mockClear();
-    await getReputation('g', 'u1');
-    expect(mockDb.reputationVote.groupBy).not.toHaveBeenCalled();
-  });
-
-  test('les votes restants suivent la limite du serveur', async () => {
-    configRow = { dailyLimit: 2 };
-    votesCount = 2;
-    const profile = await getReputation('g', 'u1');
-    expect(profile.dailyLimit).toBe(2);
-    expect(profile.canVote).toBe(false);
   });
 });
 

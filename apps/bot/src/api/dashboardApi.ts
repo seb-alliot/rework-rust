@@ -361,7 +361,7 @@ export const startDashboardApi = async (client: Client) => {
           }
           if (!live.has(guildId)) return;
           ws.subscribe(liveTopic(guildId));
-          const snapshot = await readLiveSnapshot(client, guildId);
+          const snapshot = await readLiveSnapshot(guildId);
           if (snapshot && live.has(guildId)) ws.send(JSON.stringify(snapshot));
         } catch (err) {
           release();
@@ -430,7 +430,7 @@ export const startDashboardApi = async (client: Client) => {
 
   if (!started) throw new Error(`API dashboard : impossible d'écouter sur le port ${port}.`);
 
-  startLivePublisher(client, (topic, payload) => server.publish(topic, payload));
+  startLivePublisher((topic, payload) => server.publish(topic, payload));
 
   logger.success('DashboardAPI', `API dashboard à l'écoute sur le port ${port}.`);
 

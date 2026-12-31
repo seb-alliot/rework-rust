@@ -9,10 +9,8 @@ use super::{
     mass_pings::{Ping, Pings},
     turns::Turns,
 };
-use crate::ANALYTICS;
 use base_redis::shared_with_bot::{forget_key, keep_text, kept_as};
 use base_settings::SETTINGS;
-use discord_shared::owner;
 
 /// As long as the session: past it, Discord doesn't say what happened.
 const KEPT_SECONDS: u64 = 120;
@@ -23,9 +21,6 @@ pub(super) struct Memory {
     pub pings: Pings,
     /// When the bot began to follow the servers, in milliseconds.
     since: i64,
-    /// Which time the bot had the module: see [`owner::times_taken`].
-    #[serde(skip)]
-    taken: u32,
 }
 
 impl Memory {
@@ -34,7 +29,6 @@ impl Memory {
             turns: Turns::default(),
             pings: Pings::default(),
             since: Utc::now().timestamp_millis(),
-            taken: owner::times_taken(ANALYTICS),
         }
     }
 
@@ -50,13 +44,8 @@ fn key() -> String {
     format!("conversations-followed:{}", SETTINGS.discord_client_id)
 }
 
-/// Without what the TypeScript bot may have followed since.
 fn memory() -> MutexGuard<'static, Memory> {
-    let mut memory = MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
-    if memory.taken != owner::times_taken(ANALYTICS) {
-        *memory = Memory::starting();
-    }
-    memory
+    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Does `change` in one go, on what the last start left if it is the first time.
@@ -67,18 +56,17 @@ pub(super) async fn change<T>(engine: &AEngine, change: impl FnOnce(&mut Memory)
 
 async fn take_up(engine: &AEngine) {
     let key = key();
-    let Some(mut kept) = kept_as::<Memory>(engine, &key).await else {
+    let Some(kept) = kept_as::<Memory>(engine, &key).await else {
         return;
     };
     forget_key(engine, &key).await;
-    kept.taken = owner::times_taken(ANALYTICS);
     *memory() = kept;
 }
 
 /// To call when the bot stops, once nothing happens any more.
 pub async fn keep_for_next_start(engine: &AEngine) {
     // Never used, what is in Redis is still to be taken up.
-    if !IS_TAKEN_UP.initialized() || !owner::has(ANALYTICS) {
+    if !IS_TAKEN_UP.initialized() {
         return;
     }
     let kept = serde_json::to_string(&*memory());

@@ -24,43 +24,8 @@ import {
   type Recipe,
   type WorkflowGraph,
 } from '@kotbo/shared';
-import { RUN_INFO_KEY, runWorkflow, type WorkflowEffects } from '../../services/features/workflow/engine';
-import { matchesTriggerChannelFilter } from '../../services/features/workflow/channelFilter';
-import { matchesTriggerRoleFilter } from '../../services/features/workflow/roleFilter';
-import { matchesTriggerThreshold } from '../../services/features/workflow/thresholdFilter';
-import { matchesTriggerReactionFilter } from '../../services/features/workflow/reactionFilter';
-import { isMessageEdit } from '../../services/features/workflow/messageEdit';
-import { expectBotNickname, isBotNicknameEcho } from '../../services/features/workflow/nicknameEcho';
-import type { MemberValue } from '../../services/features/workflow/values';
 import { ticketGuildChannelId } from '../../services/features/ticketGuildChannel';
 import { labelFormAnswers } from '../../services/features/customFormAnswers';
-import { newTimeoutUntil, stoppedBoosting } from '../../events/memberUpdateReading';
-
-function makeEffects() {
-  const calls: string[] = [];
-  const effects: WorkflowEffects = {
-    getRole: async () => null,
-    getChannel: async (channelId) => (channelId ? { kind: 'Channel', id: channelId, name: 'salon', categoryName: null } : null),
-    getMember: async () => null,
-    getGuildInfo: async () => ({ name: 'Serveur test', memberCount: 42 }),
-    runAction: async (type) => {
-      calls.push(type);
-      return {};
-    },
-  };
-  return { effects, calls };
-}
-
-const member: MemberValue = {
-  kind: 'Member',
-  id: 'u1',
-  tag: 'Alice#0001',
-  displayName: 'Alice',
-  isBot: false,
-  roleIds: [],
-  accountCreatedAt: null,
-  joinedAt: null,
-};
 
 const limited: Recipe = {
   trigger: { type: 'OnMemberJoin' },
@@ -95,69 +60,13 @@ describe('limite de déclenchements par membre', () => {
     expect(availableConditions('OnSchedule').map((c) => c.key)).not.toContain('member.runsToday');
     expect(contextTokens('OnSchedule').map((t) => t.path)).not.toContain('run.memberToday');
   });
-
-  test('laisse passer tant que le compteur reste sous la limite', async () => {
-    const { effects, calls } = makeEffects();
-    const result = await runWorkflow({
-      graph: compileRecipe(limited),
-      effects,
-      triggerOutputs: { member, [RUN_INFO_KEY]: { memberToday: 3, memberThisHour: 1 } },
-    });
-    expect(result.status).toBe('COMPLETED');
-    expect(calls).toEqual(['SendMessage']);
-  });
-
-  test('bloque au-delà de la limite', async () => {
-    const { effects, calls } = makeEffects();
-    const result = await runWorkflow({
-      graph: compileRecipe(limited),
-      effects,
-      triggerOutputs: { member, [RUN_INFO_KEY]: { memberToday: 4, memberThisHour: 1 } },
-    });
-    expect(result.status).toBe('COMPLETED');
-    expect(calls).toEqual([]);
-  });
-
-  test('sans compteur transmis, le nœud vaut zéro plutôt que de faire échouer l\'exécution', async () => {
-    const { effects, calls } = makeEffects();
-    const result = await runWorkflow({ graph: compileRecipe(limited), effects, triggerOutputs: { member } });
-    expect(result.status).toBe('COMPLETED');
-    expect(calls).toEqual(['SendMessage']);
-  });
 });
 
 describe('filtre de salons du déclencheur', () => {
-  /** Catégorie `cat` > salon `general` > fil `thread` ; `other` hors catégorie. */
-  const guild = {
-    channels: {
-      cache: new Map<string, { parentId: string | null }>([
-        ['cat', { parentId: null }],
-        ['general', { parentId: 'cat' }],
-        ['thread', { parentId: 'general' }],
-        ['other', { parentId: null }],
-      ]),
-    },
-  };
 
   const filtered = (channelIds: unknown, type = 'OnMessageSend') => compileRecipe({
     trigger: { type, config: { channelIds } },
     steps: [],
-  });
-
-  test('sans salon choisi, tout passe', () => {
-    expect(matchesTriggerChannelFilter(guild, filtered([]), { channelId: 'other' })).toBe(true);
-    expect(matchesTriggerChannelFilter(guild, compileRecipe({ trigger: { type: 'OnMessageSend' }, steps: [] }), { channelId: 'other' })).toBe(true);
-  });
-
-  test('un salon retenu couvre ses fils, une catégorie ses salons', () => {
-    expect(matchesTriggerChannelFilter(guild, filtered(['general']), { channelId: 'general' })).toBe(true);
-    expect(matchesTriggerChannelFilter(guild, filtered(['general']), { channelId: 'thread' })).toBe(true);
-    expect(matchesTriggerChannelFilter(guild, filtered(['cat']), { channelId: 'thread' })).toBe(true);
-    expect(matchesTriggerChannelFilter(guild, filtered(['general']), { channelId: 'other' })).toBe(false);
-  });
-
-  test('un événement sans salon ne passe pas un filtre posé', () => {
-    expect(matchesTriggerChannelFilter(guild, filtered(['general']), {})).toBe(false);
   });
 
   test('une valeur restée d\'un autre déclencheur ne filtre rien', () => {
@@ -175,29 +84,6 @@ describe('filtre de salons du déclencheur', () => {
 });
 
 describe('filtre de rôles du déclencheur', () => {
-  const filtered = (roleIds: unknown, type = 'OnRoleAdded') => compileRecipe({
-    trigger: { type, config: { roleIds } },
-    steps: [],
-  });
-
-  test('sans rôle retenu, tous les rôles passent', () => {
-    expect(matchesTriggerRoleFilter(filtered([]), { roleId: 'vip' })).toBe(true);
-    expect(matchesTriggerRoleFilter(compileRecipe({ trigger: { type: 'OnRoleAdded' }, steps: [] }), { roleId: 'vip' })).toBe(true);
-  });
-
-  test('seuls les rôles retenus passent', () => {
-    expect(matchesTriggerRoleFilter(filtered(['vip']), { roleId: 'vip' })).toBe(true);
-    expect(matchesTriggerRoleFilter(filtered(['vip']), { roleId: 'membre' })).toBe(false);
-    expect(matchesTriggerRoleFilter(filtered(['vip'], 'OnRoleRemoved'), { roleId: 'membre' })).toBe(false);
-  });
-
-  test('un événement sans rôle ne passe pas un filtre posé', () => {
-    expect(matchesTriggerRoleFilter(filtered(['vip']), {})).toBe(false);
-  });
-
-  test('une valeur restée d\'un autre déclencheur ne filtre rien', () => {
-    expect(matchesTriggerRoleFilter(filtered(['vip'], 'OnMemberJoin'), {})).toBe(true);
-  });
 
   test('le filtre survit à l\'enregistrement et à la réouverture', () => {
     const recipe: Recipe = { trigger: { type: 'OnRoleAdded', config: { roleIds: ['vip'] } }, steps: [] };
@@ -232,84 +118,9 @@ describe('nouveaux déclencheurs', () => {
     expect(filterable('OnNicknameChanged')).toBe(false);
     expect(filterable('OnMemberBoost')).toBe(false);
   });
-
-  test('un salon supprimé garde son nom utilisable dans un texte', async () => {
-    const calls: { type: string; inputs: Record<string, unknown> }[] = [];
-    const effects: WorkflowEffects = {
-      ...makeEffects().effects,
-      runAction: async (type, inputs) => {
-        calls.push({ type, inputs });
-        return {};
-      },
-    };
-
-    const recipe: Recipe = {
-      trigger: { type: 'OnChannelDeleted' },
-      steps: [{
-        id: 'log', kind: 'action', action: 'SendLogMessage',
-        values: { text: { from: 'text', template: 'Salon supprimé : {channel.name}' } },
-      }],
-    };
-
-    const graph = compileRecipe(recipe);
-    expect(hasBlockingIssue(validateGraph(graph))).toBe(false);
-    expect(decompileGraph(graph)).toEqual(recipe);
-
-    const result = await runWorkflow({
-      graph,
-      effects,
-      triggerOutputs: { channel: { kind: 'Channel', id: 'c1', name: 'annonces', categoryName: null } },
-    });
-    expect(result.status).toBe('COMPLETED');
-    expect(calls[0]?.inputs.text).toBe('Salon supprimé : annonces');
-  });
 });
 
 describe('déclencheurs d\'invitation, d\'édition, de vocal, de fil, de surnom et de boost', () => {
-  const edit = (overrides: Partial<Parameters<typeof isMessageEdit>[0]>) => isMessageEdit({
-    guildId: 'g',
-    channelId: 'c',
-    authorId: 'u',
-    messageId: 'm',
-    oldContent: 'avant',
-    newContent: 'après',
-    editedTimestamp: 1_000_000,
-    timestamp: 1_000_500,
-    ...overrides,
-  });
-
-  test('une modification récente du texte est une édition', () => {
-    expect(edit({})).toBe(true);
-    expect(edit({ oldContent: null })).toBe(true);
-  });
-
-  test('un aperçu de lien ou un épinglage n\'est pas une édition', () => {
-    expect(edit({ oldContent: 'même', newContent: 'même' })).toBe(false);
-    expect(edit({ editedTimestamp: null })).toBe(false);
-    expect(edit({ editedTimestamp: undefined })).toBe(false);
-    expect(edit({ oldContent: null, editedTimestamp: 1_000_500 - 3_600_000 })).toBe(false);
-  });
-
-  test('une mise à jour sans auteur ou sans texte est ignorée', () => {
-    expect(edit({ authorId: null })).toBe(false);
-    expect(edit({ newContent: null })).toBe(false);
-  });
-
-  test('un surnom posé par le bot est ignoré une fois, pas celui du membre', () => {
-    expectBotNickname('g', 'u1', 'Alice [VIP]', 0);
-    expect(isBotNicknameEcho('g', 'u1', 'Autre', 10)).toBe(false);
-    expect(isBotNicknameEcho('g', 'u1', 'Alice [VIP]', 10)).toBe(true);
-    expect(isBotNicknameEcho('g', 'u1', 'Alice [VIP]', 20)).toBe(false);
-  });
-
-  test('un surnom annoncé expire ou s\'oublie après un échec', () => {
-    expectBotNickname('g', 'u2', null, 0);
-    expect(isBotNicknameEcho('g', 'u2', '', 60_000)).toBe(false);
-
-    const forget = expectBotNickname('g', 'u3', 'Bob', 0);
-    forget();
-    expect(isBotNicknameEcho('g', 'u3', 'Bob', 10)).toBe(false);
-  });
 
   test('chaque déclencheur expose ses valeurs dans les textes', () => {
     const paths = (type: string) => contextTokens(type).map((token) => token.path);
@@ -366,33 +177,6 @@ describe('déclencheurs d\'invitation, d\'édition, de vocal, de fil, de surnom 
     ));
     expect(withoutTestId(decompileGraph(graph))).toEqual(withoutTestId(invited));
   });
-
-  test('un auteur d\'invitation parti laisse un texte vide sans faire échouer', async () => {
-    const calls: { type: string; inputs: Record<string, unknown> }[] = [];
-    const effects: WorkflowEffects = {
-      ...makeEffects().effects,
-      runAction: async (type, inputs) => {
-        calls.push({ type, inputs });
-        return {};
-      },
-    };
-    const member: MemberValue = {
-      kind: 'Member', id: 'u1', tag: 'alice', displayName: 'Alice', isBot: false,
-      roleIds: [], accountCreatedAt: null, joinedAt: null,
-    };
-
-    const run = (inviteCode: string) => runWorkflow({
-      graph: compileRecipe(invited),
-      effects,
-      triggerOutputs: { member, inviter: null, inviteCode },
-    });
-
-    expect((await run('autre')).status).toBe('COMPLETED');
-    expect(calls).toEqual([]);
-
-    expect((await run('partenaire')).status).toBe('COMPLETED');
-    expect(calls[0]?.inputs.text).toBe('Alice invité par []');
-  });
 });
 
 describe('déclencheurs de ticket', () => {
@@ -417,48 +201,6 @@ describe('déclencheurs de ticket', () => {
     expect(keys('OnTicketClosed')).not.toContain('ticket.rating');
     expect(keys('OnTicketCreated')).toContain('ticket.type');
     expect(keys('OnTicketCreated')).not.toContain('ticket.rating');
-  });
-
-  const badReview: Recipe = {
-    trigger: { type: 'OnTicketRated' },
-    steps: [{
-      id: 'c', kind: 'condition', match: 'all',
-      tests: [{ id: 't', condition: 'ticket.rating', operator: 'lte', value: { from: 'number', value: 2 } }],
-      then: [{
-        id: 'log', kind: 'action', action: 'SendLogMessage',
-        values: { text: { from: 'text', template: '{rating}/5 pour [{staff.displayName}] sur {subject}' } },
-      }],
-      otherwise: [],
-    }],
-  };
-
-  test('une condition sur la note survit à la réouverture et filtre à l\'exécution', async () => {
-    const graph = compileRecipe(badReview);
-    expect(hasBlockingIssue(validateGraph(graph))).toBe(false);
-    const withoutTestId = (recipe: Recipe | null) => JSON.parse(JSON.stringify(recipe), (_key, value) => (
-      value && typeof value === 'object' && 'condition' in value ? { ...value, id: 'ID' } : value
-    ));
-    expect(withoutTestId(decompileGraph(graph))).toEqual(withoutTestId(badReview));
-
-    const calls: { type: string; inputs: Record<string, unknown> }[] = [];
-    const effects: WorkflowEffects = {
-      ...makeEffects().effects,
-      runAction: async (type, inputs) => {
-        calls.push({ type, inputs });
-        return {};
-      },
-    };
-    const run = (rating: number) => runWorkflow({
-      graph,
-      effects,
-      triggerOutputs: { member, staff: null, channel: null, rating, subject: 'Remboursement', ticketType: 'Support' },
-    });
-
-    expect((await run(4)).status).toBe('COMPLETED');
-    expect(calls).toEqual([]);
-
-    expect((await run(1)).status).toBe('COMPLETED');
-    expect(calls[0]?.inputs.text).toBe('1/5 pour [] sur Remboursement');
   });
 
   test('le salon annoncé est celui du serveur du ticket', () => {
@@ -507,58 +249,11 @@ describe('déclencheurs de sanction', () => {
     };
     expect(withoutTestId(decompileGraph(compileRecipe(legacy)))).toEqual(withoutTestId(legacy));
   });
-
-  test('« la sanction est un bannissement » survit à la réouverture et filtre à l\'exécution', async () => {
-    const recipe: Recipe = {
-      trigger: { type: 'OnSanctionApplied' },
-      steps: [{
-        id: 'c', kind: 'condition', match: 'all',
-        tests: [
-          { id: 't1', condition: 'sanction.isBan' },
-          { id: 't2', condition: 'sanction.isKick', negate: true },
-        ],
-        then: [{
-          id: 'log', kind: 'action', action: 'SendLogMessage',
-          values: { text: { from: 'text', template: '{typeLabel} ({minutes} min) par [{moderator.displayName}]' } },
-        }],
-        otherwise: [],
-      }],
-    };
-    const graph = compileRecipe(recipe);
-    expect(hasBlockingIssue(validateGraph(graph))).toBe(false);
-    expect(withoutTestId(decompileGraph(graph))).toEqual(withoutTestId(recipe));
-
-    const calls: { type: string; inputs: Record<string, unknown> }[] = [];
-    const effects: WorkflowEffects = {
-      ...makeEffects().effects,
-      runAction: async (type, inputs) => {
-        calls.push({ type, inputs });
-        return {};
-      },
-    };
-    const flags = { isWarn: false, isTimeout: false, isKick: false, isBan: false, isSoftban: false };
-    const run = (outputs: Record<string, unknown>) => runWorkflow({
-      graph,
-      effects,
-      triggerOutputs: { member, moderator: null, reason: 'Spam', minutes: 0, ...flags, ...outputs },
-    });
-
-    expect((await run({ type: 'KICK', typeLabel: 'Expulsion', isKick: true })).status).toBe('COMPLETED');
-    expect(calls).toEqual([]);
-
-    expect((await run({ type: 'TEMP_BAN', typeLabel: 'Bannissement temporaire', isBan: true, minutes: 1440 })).status).toBe('COMPLETED');
-    expect(calls[0]?.inputs.text).toBe('Bannissement temporaire (1440 min) par []');
-  });
 });
 
 describe('déclencheurs de réaction', () => {
   const MESSAGE = '1418000000000000001';
   const OTHER = '1418000000000000002';
-
-  const filtered = (config: Record<string, unknown>, type = 'OnReactionAdd') => compileRecipe({
-    trigger: { type, config },
-    steps: [],
-  });
 
   test('ajout et retrait exposent le message, son auteur et l\'émoji', () => {
     for (const type of ['OnReactionAdd', 'OnReactionRemove']) {
@@ -582,74 +277,11 @@ describe('déclencheurs de réaction', () => {
     expect(parseEmojiFilter('\u{1F44D}\u{1F3FD}')).toEqual(['\u{1F44D}\u{1F3FD}']);
     expect(normalizeEmoji('\u2764\uFE0F')).toBe(normalizeEmoji('\u2764'));
   });
-
-  test('sans filtre, toutes les réactions passent', () => {
-    expect(matchesTriggerReactionFilter(filtered({}), { messageId: OTHER, emoji: '\u{1F3AE}' })).toBe(true);
-    expect(matchesTriggerReactionFilter(filtered({ messages: '', emojis: '  ' }), { messageId: OTHER, emoji: '\u{1F3AE}' })).toBe(true);
-  });
-
-  test('seuls le message et les émojis retenus passent', () => {
-    const graph = filtered({ messages: `https://discord.com/channels/1/2/${MESSAGE}`, emojis: '\u2705 :kekw:' });
-    expect(matchesTriggerReactionFilter(graph, { messageId: MESSAGE, emoji: '\u2705' })).toBe(true);
-    expect(matchesTriggerReactionFilter(graph, { messageId: MESSAGE, emoji: 'kekw' })).toBe(true);
-    expect(matchesTriggerReactionFilter(graph, { messageId: MESSAGE, emoji: '\u{1F3AE}' })).toBe(false);
-    expect(matchesTriggerReactionFilter(graph, { messageId: OTHER, emoji: '\u2705' })).toBe(false);
-    expect(matchesTriggerReactionFilter(graph, {})).toBe(false);
-  });
-
-  test('le sélecteur de variante ne fait pas manquer un émoji', () => {
-    expect(matchesTriggerReactionFilter(filtered({ emojis: '\u2764\uFE0F' }), { emoji: '\u2764' })).toBe(true);
-    expect(matchesTriggerReactionFilter(filtered({ emojis: '\u2764' }), { emoji: '\u2764\uFE0F' })).toBe(true);
-  });
-
-  test('une valeur restée d\'un autre déclencheur ne filtre rien', () => {
-    expect(matchesTriggerReactionFilter(filtered({ messages: MESSAGE }, 'OnMessageSend'), { messageId: OTHER })).toBe(true);
-  });
-
-  test('un rôle-réaction complet survit à la réouverture et retire le rôle au retrait', async () => {
-    const recipe: Recipe = {
-      trigger: { type: 'OnReactionRemove', config: { messages: MESSAGE, emojis: '\u2705' } },
-      steps: [{
-        id: 'a', kind: 'action', action: 'RemoveRole',
-        values: { role: { from: 'role', roleId: 'r1' }, member: { from: 'context', path: 'member' } },
-      }],
-    };
-
-    const graph = compileRecipe(recipe);
-    expect(hasBlockingIssue(validateGraph(graph))).toBe(false);
-    expect(decompileGraph(graph)).toEqual(recipe);
-
-    const calls: { type: string; inputs: Record<string, unknown> }[] = [];
-    const result = await runWorkflow({
-      graph,
-      effects: {
-        ...makeEffects().effects,
-        getRole: async (roleId) => ({ kind: 'Role', id: roleId, name: 'Joueur' }),
-        runAction: async (type, inputs) => {
-          calls.push({ type, inputs });
-          return {};
-        },
-      },
-      triggerOutputs: {
-        member,
-        emoji: '\u2705',
-        channel: null,
-        message: { kind: 'Message', id: MESSAGE, content: '', channelId: 'c1', authorId: '' },
-        author: null,
-      },
-    });
-    expect(result.status).toBe('COMPLETED');
-    expect(calls.map((call) => call.type)).toEqual(['RemoveRole']);
-    expect((calls[0]?.inputs.member as MemberValue | undefined)?.id).toBe('u1');
-  });
 });
 
 describe('déclencheurs de formulaire et de suggestion', () => {
   const keys = (type: string) => availableConditions(type).map((condition) => condition.key);
   const paths = (type: string) => contextTokens(type).map((token) => token.path);
-  const withoutTestId = (recipe: Recipe | null) => JSON.parse(JSON.stringify(recipe), (_key, value) => (
-    value && typeof value === 'object' && 'condition' in value ? { ...value, id: 'ID' } : value
-  ));
 
   test('le formulaire expose son nom, les réponses et le nom indiqué', () => {
     expect(paths('OnFormSubmitted')).toEqual(expect.arrayContaining(['member', 'formName', 'answers', 'authorName']));
@@ -699,56 +331,6 @@ describe('déclencheurs de formulaire et de suggestion', () => {
     expect(paths('OnSuggestionThresholdReached')).toEqual(expect.arrayContaining([
       'member', 'content', 'title', 'category', 'upvotes', 'downvotes', 'threshold', 'message',
     ]));
-  });
-
-  test('« la suggestion est approuvée » survit à la réouverture et filtre à l\'exécution', async () => {
-    const recipe: Recipe = {
-      trigger: { type: 'OnSuggestionResolved' },
-      steps: [{
-        id: 'c', kind: 'condition', match: 'all',
-        tests: [{ id: 't', condition: 'suggestion.isApproved' }],
-        then: [{
-          id: 'dm', kind: 'action', action: 'SendDM',
-          values: {
-            text: { from: 'text', template: 'Suggestion {statusLabel} ({upvotes} votes pour)' },
-            member: { from: 'context', path: 'member' },
-          },
-        }],
-        otherwise: [],
-      }],
-    };
-
-    const graph = compileRecipe(recipe);
-    expect(hasBlockingIssue(validateGraph(graph))).toBe(false);
-    expect(withoutTestId(decompileGraph(graph))).toEqual(withoutTestId(recipe));
-
-    const run = async (outputs: Record<string, unknown>) => {
-      const calls: { type: string; inputs: Record<string, unknown> }[] = [];
-      const effects: WorkflowEffects = {
-        ...makeEffects().effects,
-        runAction: async (type, inputs) => {
-          calls.push({ type, inputs });
-          return {};
-        },
-      };
-      const result = await runWorkflow({
-        graph,
-        effects,
-        triggerOutputs: {
-          member, staff: null, content: 'Un salon musique', response: 'Bonne idée',
-          upvotes: 12, downvotes: 1, isApproved: false, isRejected: false, isImplemented: false,
-          ...outputs,
-        },
-      });
-      return { result, calls };
-    };
-
-    const approved = await run({ statusLabel: 'Approuvée', isApproved: true });
-    expect(approved.result.status).toBe('COMPLETED');
-    expect(approved.calls[0]?.inputs.text).toBe('Suggestion Approuvée (12 votes pour)');
-
-    const rejected = await run({ statusLabel: 'Refusée', isRejected: true });
-    expect(rejected.calls).toEqual([]);
   });
 });
 
@@ -975,23 +557,6 @@ describe('déclencheurs Discord : fin de boost, exclusion, épingle, invitation,
   });
 });
 
-describe('lecture des mises à jour de membre', () => {
-  const now = 1_000_000;
-  test('une exclusion posée part, une exclusion prolongée ou déjà échue non', () => {
-    expect(newTimeoutUntil(null, now + 60_000, now)).toBe(now + 60_000);
-    expect(newTimeoutUntil(now - 1, now + 60_000, now)).toBe(now + 60_000);
-    expect(newTimeoutUntil(now + 30_000, now + 60_000, now)).toBeNull();
-    expect(newTimeoutUntil(null, now - 1, now)).toBeNull();
-    expect(newTimeoutUntil(null, null, now)).toBeNull();
-  });
-
-  test('la fin de boost se lit à la disparition de la date de boost', () => {
-    expect(stoppedBoosting(new Date(now), null)).toBe(true);
-    expect(stoppedBoosting(null, null)).toBe(false);
-    expect(stoppedBoosting(new Date(now), new Date(now))).toBe(false);
-  });
-});
-
 describe('déclencheurs : santé des salons, paliers de messages et de vocal, raid et donjon', () => {
   const tokens = (type: string) => contextTokens(type).map((token) => token.path);
   const expected: Array<[type: string, event: string, paths: string[]]> = [
@@ -1037,18 +602,6 @@ describe('palier du déclencheur (N messages, N heures de vocal)', () => {
   test('un palier absent ou invalide revient à la valeur par défaut', () => {
     expect(readTriggerThreshold(graph(undefined))).toBe(getNodeDef('OnMessageMilestone')?.config?.find((f) => f.key === 'threshold')?.defaultValue as number);
     expect(readTriggerThreshold(graph(-5))).toBe(1);
-  });
-
-  test('ne part qu\'au franchissement du palier, une seule fois', () => {
-    expect(matchesTriggerThreshold(graph(100), { before: 99, after: 100 })).toBe(true);
-    expect(matchesTriggerThreshold(graph(100), { before: 95, after: 103 })).toBe(true);
-    expect(matchesTriggerThreshold(graph(100), { before: 100, after: 101 })).toBe(false);
-    expect(matchesTriggerThreshold(graph(100), { before: 50, after: 99 })).toBe(false);
-    expect(matchesTriggerThreshold(graph(100), {})).toBe(false);
-  });
-
-  test('un déclencheur sans palier laisse tout passer', () => {
-    expect(matchesTriggerThreshold(graph(100, 'OnMemberJoin'), {})).toBe(true);
   });
 
   test('un palier hors bornes bloque l\'enregistrement, un palier absent non', () => {

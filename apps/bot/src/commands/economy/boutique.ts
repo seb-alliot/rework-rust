@@ -1,7 +1,6 @@
-import { MessageFlags, SlashCommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
+import { SlashCommandBuilder } from 'discord.js';
 import type { SlashCommandDefinition } from '../../commands.js';
-import { buildShopHome } from '../../services/shop/shopPanel.js';
-import { getEffectiveLocale, localized } from '../../utils/i18n.js';
+import { localized } from '../../utils/i18n.js';
 
 /**
  * Boutique du serveur : rôles, objets, XP, abonnements et prestations, payés
@@ -9,11 +8,4 @@ import { getEffectiveLocale, localized } from '../../utils/i18n.js';
  */
 const data = localized(new SlashCommandBuilder(), 'shop_cmd');
 
-async function execute(interaction: ChatInputCommandInteraction) {
-  if (!interaction.guild) return;
-  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-  const locale = (await getEffectiveLocale(interaction)) === 'en' ? 'en' : 'fr';
-  await interaction.editReply(await buildShopHome(interaction.guild, interaction.user.id, locale));
-}
-
-export const boutiqueCommand = { data, execute } satisfies SlashCommandDefinition;
+export const boutiqueCommand = { data, } satisfies SlashCommandDefinition;

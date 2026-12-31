@@ -6,7 +6,7 @@ use runique::{prelude::*, tokio::task::AbortHandle};
 
 use crate::{AUTO_THREAD, failed};
 use base_bot::presence;
-use discord_shared::{failures::Failed, owner, servers};
+use discord_shared::{failures::Failed, servers};
 use guild_channels::management::pinned::{
     kept::{self, KeptSticky},
     of_channel,
@@ -77,11 +77,10 @@ impl Awaited {
         is_last
     }
 
-    /// Everything may have changed since: the bot that answers, the module, the message.
+    /// Everything may have changed since: the module, the message.
     async fn post(&self) -> Result<(), Failed> {
         let (engine, guild_id) = (&self.engine, self.guild_id.as_str());
-        let is_ours =
-            !presence::is_blocked() && owner::has(AUTO_THREAD) && servers::is_served_here(guild_id);
+        let is_ours = !presence::is_blocked() && servers::is_served_here(guild_id);
         if !is_ours || !servers::ran_lately(engine, guild_id, AUTO_THREAD).await? {
             return Ok(());
         }

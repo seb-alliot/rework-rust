@@ -10,19 +10,10 @@
  * actions à l'auteur, selon la configuration qui a ouvert le fil.
  */
 import type { SlashCommandDefinition } from '../../commands.js';
-import {
-  MessageFlags,
-  PermissionFlagsBits,
-  SlashCommandBuilder,
-  type ChatInputCommandInteraction,
-  type SlashCommandSubcommandBuilder,
-} from 'discord.js';
+import { SlashCommandBuilder, type SlashCommandSubcommandBuilder } from 'discord.js';
 import { THREAD_PANEL_SLOWMODE_SECONDS } from '@kotbo/shared';
-import { errorEmbed, successEmbed } from '../../utils/embeds.js';
-import { getCommandMetadata, getEffectiveLocale } from '../../utils/i18n.js';
-import { canRenameAutoThread } from '../../services/features/autoThreadService.js';
-import { getPanelThread, runThreadAction, type ThreadAction } from '../../services/features/threadPanelService.js';
-import { buildManageMenu } from '../../events/threadPanel.js';
+import { getCommandMetadata } from '../../utils/i18n.js';
+import { type ThreadAction } from '../../services/features/threadPanelService.js';
 import * as m from '../../lib/paraglide/messages.js';
 
 const meta = getCommandMetadata('b4_thread');
@@ -93,77 +84,4 @@ const data = new SlashCommandBuilder()
   );
 for (const def of PANEL_SUBCOMMANDS) data.addSubcommand((sub) => addPanelSubcommand(sub, def));
 
-async function execute(interaction: ChatInputCommandInteraction): Promise<void> {
-  const locale = await getEffectiveLocale(interaction);
-  const title = m.thread_rename_title({}, { locale });
-  const fail = (text: string) => interaction.reply({ embeds: [errorEmbed(title, text)], flags: [MessageFlags.Ephemeral] });
-
-  const thread = interaction.channel;
-  if (!interaction.inCachedGuild() || !thread?.isThread()) {
-    await fail(m.thread_rename_not_thread({}, { locale }));
-    return;
-  }
-
-  const subcommand = interaction.options.getSubcommand();
-  const record = await getPanelThread(thread.id);
-  const ctx = record ? { thread, member: interaction.member, record, locale } : null;
-
-  if (subcommand !== renameMeta.name) {
-    const def = PANEL_SUBCOMMANDS.find((d) => d.en === subcommand);
-    if (!def) return;
-    if (!ctx) {
-      await fail(locale === 'fr' ? 'Ce fil n’a pas été ouvert par un panneau de discussion.' : 'This thread wasn’t opened by a discussion panel.');
-      return;
-    }
-    if (def.action === 'manage') {
-      await interaction.reply({ ...(await buildManageMenu(ctx)), flags: [MessageFlags.Ephemeral] });
-      return;
-    }
-    const values = def.option === 'member'
-      ? [interaction.options.getUser('member', true).id]
-      : def.option === 'message'
-        ? [interaction.options.getString('message', true)]
-        : def.option === 'seconds' ? [String(interaction.options.getInteger('seconds', true))] : [];
-    // Fermer un fil peut prendre un instant : on accuse réception d'abord.
-    await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
-    const result = await runThreadAction(ctx, def.action, values);
-    await interaction.editReply({ embeds: [(result.ok ? successEmbed : errorEmbed)(`/${meta.name} ${subcommand}`, result.message)] });
-    return;
-  }
-
-  const name = interaction.options.getString('name', true).trim();
-  if (!name || name.length > 100) {
-    await fail(m.thread_rename_invalid({}, { locale }));
-    return;
-  }
-
-  if (ctx) {
-    const result = await runThreadAction(ctx, 'rename', [name]);
-    await interaction.reply({ embeds: [(result.ok ? successEmbed : errorEmbed)(title, result.message)], flags: [MessageFlags.Ephemeral] });
-    return;
-  }
-
-  const isModerator = interaction.member.permissionsIn(thread).has(PermissionFlagsBits.ManageThreads);
-  const refusal = await canRenameAutoThread(thread.id, interaction.user.id, isModerator);
-  if (refusal === 'not_auto_thread') {
-    await fail(m.thread_rename_not_auto({}, { locale }));
-    return;
-  }
-  if (refusal === 'not_allowed') {
-    await fail(m.thread_rename_not_allowed({}, { locale }));
-    return;
-  }
-
-  const renamed = await thread.setName(name, m.x1_thread_rename_reason({ user: interaction.user.tag }, { locale })).catch(() => null);
-  if (!renamed) {
-    await fail(m.thread_rename_failed({}, { locale }));
-    return;
-  }
-
-  await interaction.reply({
-    embeds: [successEmbed(title, m.thread_rename_done({ name }, { locale }))],
-    flags: [MessageFlags.Ephemeral],
-  });
-}
-
-export const threadCommand = { data, execute } satisfies SlashCommandDefinition;
+export const threadCommand = { data, } satisfies SlashCommandDefinition;

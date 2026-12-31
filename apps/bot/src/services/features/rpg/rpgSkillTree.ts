@@ -301,22 +301,6 @@ export const RPG_SKILL_NODES: SkillNode[] = [...WARRIOR_NODES, ...RANGER_NODES, 
 
 const NODE_BY_ID = new Map(RPG_SKILL_NODES.map((node) => [node.id, node]));
 
-export function getSkillNode(nodeId: string): SkillNode | null {
-  return NODE_BY_ID.get(nodeId) ?? null;
-}
-
-/** Nœuds d'une classe, rangés par branche puis par palier. */
-export function nodesForClass(classId: RpgClassId): SkillNode[] {
-  return RPG_SKILL_NODES
-    .filter((node) => node.classId === classId)
-    .sort((a, b) => a.branch.localeCompare(b.branch) || a.tier - b.tier);
-}
-
-/** Branches d'une classe, dans l'ordre d'affichage. */
-export function branchesForClass(classId: RpgClassId): string[] {
-  return [...new Set(nodesForClass(classId).map((node) => node.branch))];
-}
-
 /** Rang possédé sur un nœud, borné par le catalogue. */
 function effectiveRank(node: SkillNode, rank: number): number {
   // Un rang stocké hors bornes viendrait d'un catalogue modifié depuis l'achat : on le
@@ -350,12 +334,4 @@ export function skillsFromNodes(unlocks: { nodeId: string }[]): RpgSkill[] {
   return unlocks
     .map((unlock) => NODE_BY_ID.get(unlock.nodeId)?.grantsSkill)
     .filter((skill): skill is RpgSkill => Boolean(skill));
-}
-
-/** Total de points déjà investis, ce que rend une remise à zéro. */
-export function pointsSpent(unlocks: { nodeId: string; rank: number }[]): number {
-  return unlocks.reduce((total, unlock) => {
-    const node = NODE_BY_ID.get(unlock.nodeId);
-    return node ? total + node.cost * effectiveRank(node, unlock.rank) : total;
-  }, 0);
 }

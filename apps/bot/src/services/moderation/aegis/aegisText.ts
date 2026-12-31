@@ -60,9 +60,3 @@ export function chunkText(text: string, size = CHUNK_SIZE, maxChunks = MAX_CHUNK
 export function textFingerprint(text: string): string {
   return createHash('sha1').update(text.toLowerCase()).digest('base64url');
 }
-
-/** Extrait conservé dans une détection : assez pour juger, pas plus. */
-export function excerptOf(raw: string, max = 500): string {
-  const flat = raw.replace(/\s+/g, ' ').trim();
-  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
-}

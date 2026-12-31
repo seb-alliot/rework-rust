@@ -11,7 +11,7 @@ import { checkSharedRateLimit } from '../../api/shared/rateLimit.js';
 import { getGuildPlan } from '../system/planService.js';
 import type { BotLocale } from '../../utils/i18n.js';
 import * as m from '../../lib/paraglide/messages.js';
-import { AiProviderError, generateJson, generateText, type AiCredentials, type AiProvider, type AiRequest } from './providers.js';
+import { AiProviderError, generateJson, type AiCredentials, type AiProvider, type AiRequest } from './providers.js';
 
 export const AI_MODULES = ['tickets', 'analytics', 'level_import', 'moderation', 'management', 'writing'] as const;
 export type AiModule = (typeof AI_MODULES)[number];
@@ -90,9 +90,6 @@ function aiError(err: unknown, locale: BotLocale): UserFacingError {
   logger.warn('AI', 'Demande d’IA en échec', err);
   return new UserFacingError(m.ai_err_failed({}, { locale }));
 }
-
-export const askAiText = (access: AiAccess, request: AiRequest, locale: BotLocale): Promise<string> =>
-  generateText(access, request).catch((err: unknown) => { throw aiError(err, locale); });
 
 export const askAiJson = <T>(access: AiAccess, request: AiRequest, schema: z.ZodType<T>, locale: BotLocale): Promise<T> =>
   generateJson(access, request, schema).catch((err: unknown) => { throw aiError(err, locale); });

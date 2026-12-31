@@ -1,30 +1,5 @@
 /** Carnet de pêche : le catalogue des espèces croisé avec les prises d'un joueur. */
 
-export type FishSpecies = { name: string; emoji: string; rarity: string };
-
-export type FishBookEntry = FishSpecies & { caught: number };
-
-export type FishBook = {
-  entries: FishBookEntry[];
-  discovered: number;
-  total: number;
-  totalCaught: number;
-};
-
-/**
- * Les prises d'une espèce retirée du catalogue comptent dans le total mais n'ont pas de
- * ligne : le carnet montre ce qu'on peut encore pêcher, pas l'historique des versions.
- */
-export function buildFishBook(catalog: FishSpecies[], catches: Map<string, number>): FishBook {
-  const entries = catalog.map((species) => ({ ...species, caught: catches.get(species.name) ?? 0 }));
-  return {
-    entries,
-    discovered: entries.filter((entry) => entry.caught > 0).length,
-    total: entries.length,
-    totalCaught: [...catches.values()].reduce((sum, count) => sum + count, 0),
-  };
-}
-
 export const FISH_BOOK_TIERS = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'COMPLETE'] as const;
 export type FishBookTier = (typeof FISH_BOOK_TIERS)[number];
 
@@ -56,27 +31,6 @@ export const DEFAULT_FISH_BOOK_REWARDS: Record<FishBookTier, FishBookReward> = {
 export const FISH_BOOK_REWARD_RANGE = { min: 0, max: 1_000_000 } as const;
 /** Même plafond que les primes de clan du bestiaire. */
 export const FISH_BOOK_CLAN_POINTS_MAX = 100_000;
-
-export type FishBookTierProgress = { tier: FishBookTier; caught: number; total: number; complete: boolean };
-
-/**
- * Avancement de chaque palier. Une rareté sans aucune espèce active n'a pas de palier : le
- * serveur qui l'a vidée ne doit pas offrir une récompense gagnée sans lancer.
- */
-export function fishBookProgress(book: FishBook): FishBookTierProgress[] {
-  const tiers: FishBookTierProgress[] = [];
-  for (const tier of FISH_BOOK_TIERS) {
-    const entries = tier === 'COMPLETE' ? book.entries : book.entries.filter((entry) => entry.rarity === tier);
-    if (entries.length === 0) continue;
-    const caught = entries.filter((entry) => entry.caught > 0).length;
-    tiers.push({ tier, caught, total: entries.length, complete: caught === entries.length });
-  }
-  return tiers;
-}
-
-export function hasFishBookReward(reward: FishBookReward): boolean {
-  return reward.coinReward > 0 || reward.xpReward > 0 || reward.clanPoints > 0 || Boolean(reward.itemName) || Boolean(reward.roleId) || Boolean(reward.titleId);
-}
 
 export interface FishBookRewardInput {
   coinReward?: unknown;

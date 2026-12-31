@@ -1,11 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  FIRST_CHAPTER_ID,
   RPG_CAMPAIGN,
   chapterIndex,
-  completedStepCount,
   getChapter,
-  getStep,
   isCounterObjective,
   nextChapter,
   totalSteps,
@@ -94,10 +91,6 @@ describe('catalogue de campagne', () => {
 });
 
 describe('navigation dans la campagne', () => {
-  test('le premier chapitre est bien le premier du catalogue', () => {
-    expect(FIRST_CHAPTER_ID).toBe(RPG_CAMPAIGN[0].id);
-    expect(chapterIndex(FIRST_CHAPTER_ID)).toBe(0);
-  });
 
   test('chaque chapitre mène au suivant, sauf le dernier', () => {
     for (let i = 0; i < RPG_CAMPAIGN.length - 1; i++) {
@@ -112,31 +105,8 @@ describe('navigation dans la campagne', () => {
     expect(chapterIndex('chapitre_supprime')).toBe(-1);
   });
 
-  test('une étape hors bornes est nulle, pas une erreur', () => {
-    expect(getStep(FIRST_CHAPTER_ID, 999)).toBeNull();
-    expect(getStep('chapitre_supprime', 0)).toBeNull();
-  });
-
   test('le total d étapes est la somme des chapitres', () => {
     expect(totalSteps()).toBe(allSteps.length);
-  });
-});
-
-describe('completedStepCount', () => {
-  test('additionne les chapitres terminés et la position courante', () => {
-    const first = RPG_CAMPAIGN[0];
-    const second = RPG_CAMPAIGN[1];
-
-    expect(completedStepCount([first.id], second.id, 2)).toBe(first.steps.length + 2);
-  });
-
-  test('ignore un chapitre terminé qui n existe plus', () => {
-    // Le compter fausserait une progression qu'on ne peut plus expliquer.
-    expect(completedStepCount(['chapitre_supprime'], FIRST_CHAPTER_ID, 1)).toBe(1);
-  });
-
-  test('un chapitre courant inconnu ne compte aucune étape', () => {
-    expect(completedStepCount([], 'chapitre_supprime', 3)).toBe(0);
   });
 });
 

@@ -45,29 +45,6 @@ export function isSafeNickname(name: string): boolean {
   return KNOWN_SAFE_NICKNAMES.has(name.toLowerCase().trim());
 }
 
-// Fragments du pseudo de remplacement, dans toutes les langues : « pseudo non
-// conforme », « non-compliant nickname » et « automod ». Les decouper sur la
-// barre verticale evite de lister ces morceaux a la main, donc d'en oublier un
-// en ajoutant une langue.
-const RESERVED_FRAGMENTS: readonly string[] = [
-  ...new Set(
-    Object.values(SAFE_NICKNAMES)
-      .flatMap((nickname) => nickname.split('|'))
-      .map((fragment) => fragment.trim().toLowerCase())
-      .filter(Boolean),
-  ),
-];
-
-/**
- * Un mot banni recouvrant le pseudo de remplacement retournerait la moderation
- * contre elle-meme : le pseudo pose serait a son tour signale.
- */
-export function isReservedByNicknameModeration(word: string): boolean {
-  const normalized = word.trim().toLowerCase();
-  if (!normalized) return false;
-  return RESERVED_FRAGMENTS.some((fragment) => normalized.includes(fragment));
-}
-
 /**
  * Vérifie si un pseudo est non conforme.
  *

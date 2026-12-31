@@ -7,30 +7,23 @@ use std::sync::{Mutex, PoisonError};
 use runique::{chrono::TimeDelta, prelude::*, tokio::sync::Mutex as Turn};
 use twilight_model::guild::audit_log::AuditLogEventType::{MemberDisconnect, MemberMove};
 
-use crate::LOGS;
 use base_bot::told::voice_intents::VoiceAct;
 use base_database::db::now;
 use base_discord::{DiscordError, requests::api::as_bot, server_content::server::bot_id};
 use base_writing::format::created_at_of_id;
-use discord_shared::owner;
 
 /// Older and never seen, nothing tells what an entry counted since.
 const RECENT: TimeDelta = TimeDelta::seconds(12);
 
 /// What each entry counted when it was last read.
-#[derive(Default)]
-struct Reading {
-    counts: HashMap<String, u64>,
-    /// Which time the bot had the module: see [`owner::times_taken`].
-    taken: u32,
-}
+type Counts = HashMap<String, u64>;
 
 /// By server and act; one batch at a time.
-type Readings = HashMap<(u64, u16), Arc<Turn<Reading>>>;
+type Readings = HashMap<(u64, u16), Arc<Turn<Counts>>>;
 
 static READINGS: LazyLock<Mutex<Readings>> = LazyLock::new(Mutex::default);
 
-fn reading(guild: u64, act: VoiceAct) -> Arc<Turn<Reading>> {
+fn reading(guild: u64, act: VoiceAct) -> Arc<Turn<Counts>> {
     let mut readings = READINGS.lock().unwrap_or_else(PoisonError::into_inner);
     let key = (guild, number(act));
     readings.entry(key).or_default().clone()
@@ -45,7 +38,7 @@ pub fn number(act: VoiceAct) -> u16 {
 }
 
 pub async fn forget(guild: u64, act: VoiceAct) {
-    reading(guild, act).lock().await.counts.clear();
+    reading(guild, act).lock().await.clear();
 }
 
 #[derive(Deserialize)]
@@ -107,23 +100,16 @@ async fn read(guild: u64, act: VoiceAct) -> Result<(Vec<Entry>, String), Discord
 pub async fn judge(guild: u64, act: VoiceAct, channels: &[Option<u64>]) -> Vec<Option<u64>> {
     let reading = reading(guild, act);
     let mut reading = reading.lock().await;
-    let taken = owner::times_taken(LOGS);
-    if reading.taken != taken {
-        *reading = Reading {
-            taken,
-            ..Reading::default()
-        };
-    }
     let (entries, own_id) = match read(guild, act).await {
         Ok(read) => read,
         Err(error) => {
             tracing::debug!(%error, guild, "journal d'audit vocal illisible");
             // What these acts added will never be told apart.
-            reading.counts.clear();
+            reading.clear();
             return vec![None; channels.len()];
         }
     };
-    let known = &reading.counts;
+    let known = &*reading;
     let before: HashMap<String, u64> = entries
         .iter()
         .map(|entry| (entry.id.clone(), entry.known_count(known)))
@@ -158,7 +144,7 @@ pub async fn judge(guild: u64, act: VoiceAct, channels: &[Option<u64>]) -> Vec<O
         let alone = alone.filter(|_| moderators.len() == 1 && is_enough);
         authors.insert(*channel, alone.and_then(|id| id.parse().ok()));
     }
-    reading.counts = after;
+    *reading = after;
     let author_of = |channel: &Option<u64>| authors.get(channel).copied().flatten();
     channels.iter().map(author_of).collect()
 }

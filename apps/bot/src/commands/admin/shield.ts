@@ -1,23 +1,6 @@
-import {
-  ChannelType,
-  EmbedBuilder,
-  MessageFlags,
-  PermissionFlagsBits,
-  SlashCommandBuilder,
-  type ChatInputCommandInteraction,
-} from 'discord.js';
+import { ChannelType, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
 import type { SlashCommandDefinition } from '../../commands.js';
-import { errorEmbed, successEmbed } from '../../utils/embeds.js';
-import { getRaidProtectionConfig } from '../../services/moderation/raidProtectionService.js';
-import {
-  SHIELD_LEVELS,
-  isShieldLevel,
-  postShieldPanel,
-  setShieldLevel,
-  type ShieldLevel,
-} from '../../services/moderation/shieldService.js';
-import * as m from '../../lib/paraglide/messages.js';
-import { getEffectiveLocale } from '../../utils/i18n.js';
+import { SHIELD_LEVELS, type ShieldLevel } from '../../services/moderation/shieldService.js';
 
 const LEVEL_CHOICES = ([5, 4, 3, 2, 1] as ShieldLevel[]).map((level) => ({
   name: `${SHIELD_LEVELS[level].emoji} ${level} - ${SHIELD_LEVELS[level].name}`,
@@ -64,46 +47,4 @@ const data = new SlashCommandBuilder()
       .setDescription('Current level and what it applies')
       .setDescriptionLocalizations({ fr: 'Niveau actuel et ce qu\'il applique' }));
 
-async function execute(interaction: ChatInputCommandInteraction): Promise<void> {
-  if (!interaction.inCachedGuild()) return;
-  const guild = interaction.guild;
-  const locale = await getEffectiveLocale(interaction);
-  const sub = interaction.options.getSubcommand();
-
-  if (sub === 'set') {
-    const level = interaction.options.getInteger('level', true);
-    if (!isShieldLevel(level)) return;
-    await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
-    const result = await setShieldLevel(guild, level, interaction.user.id);
-    const meta = SHIELD_LEVELS[level];
-    const embed = successEmbed(`${meta.emoji} ${m.x1_shield_title({level, name: meta.name}, { locale })}`, meta.summary);
-    if (result.warnings.length) embed.addFields({ name: m.x1_shield_partial({}, { locale }), value: result.warnings.map((w) => `• ${w}`).join('\n').slice(0, 1024) });
-    await interaction.editReply({ embeds: [embed] });
-    return;
-  }
-
-  if (sub === 'panel') {
-    await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
-    const channel = interaction.options.getChannel('channel', true);
-    const result = await postShieldPanel(guild, channel.id);
-    await interaction.editReply({
-      embeds: [result.ok ? successEmbed(m.x1_shield_panel_ok_title({}, { locale }), m.x1_shield_panel_ok_body({id: channel.id}, { locale })) : errorEmbed(m.x1_shield_panel_fail_title({}, { locale }), result.reason)],
-    });
-    return;
-  }
-
-  const config = await getRaidProtectionConfig(guild.id);
-  const level = (isShieldLevel(config?.shieldLevel) ? config!.shieldLevel : 5) as ShieldLevel;
-  const meta = SHIELD_LEVELS[level];
-  const embed = new EmbedBuilder()
-    .setColor(meta.color)
-    .setTitle(`${meta.emoji} ${m.x1_shield_title({level, name: meta.name}, { locale })}`)
-    .setDescription(meta.summary)
-    .addFields(
-      { name: m.x1_shield_since({}, { locale }), value: config?.shieldChangedAt ? `<t:${Math.floor(new Date(config.shieldChangedAt).getTime() / 1000)}:R>${config.shieldChangedBy ? m.x1_shield_by({id: config.shieldChangedBy}, { locale }) : ''}` : m.x1_shield_always({}, { locale }), inline: true },
-      { name: m.x1_shield_panel({}, { locale }), value: config?.shieldPanelChannelId ? `<#${config.shieldPanelChannelId}>` : m.x1_shield_panel_none({}, { locale }), inline: true },
-    );
-  await interaction.reply({ embeds: [embed], flags: [MessageFlags.Ephemeral] });
-}
-
-export const shieldCommand: SlashCommandDefinition = { data, execute };
+export const shieldCommand: SlashCommandDefinition = { data, };

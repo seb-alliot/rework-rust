@@ -1,5 +1,5 @@
-//! The welcome, where the TypeScript bot still knows alone: who it turned away on arrival,
-//! how many members there are, the drawing of the cards, and the modules not ported yet.
+//! The welcome, where the TypeScript bot still knows alone: who is still
+//! there, how many members there are, the drawing of the cards, and the modules not ported yet.
 use runique::prelude::{Deserialize, Duration, Serialize, serde_json::json};
 
 /// The bot waits for its own checks, a few seconds, before it answers.
@@ -15,28 +15,11 @@ pub struct Counts {
     pub humans: i64,
 }
 
-#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub enum Verdict {
-    Admitted,
-    /// Kicked or banned on arrival.
-    Refused,
-    /// Left by themselves before the answer.
-    Gone,
-}
-
 #[derive(Deserialize)]
-pub struct Admission {
-    pub verdict: Verdict,
-    #[serde(flatten)]
-    pub counts: Counts,
-}
-
-#[derive(Deserialize)]
-pub struct Departure {
-    /// Whether it is the bot that turned them away on arrival.
-    #[serde(rename = "refused")]
-    pub is_refused: bool,
+pub struct Arrived {
+    /// `false` when they left before the answer.
+    #[serde(rename = "here")]
+    pub is_here: bool,
     #[serde(flatten)]
     pub counts: Counts,
 }
@@ -49,20 +32,16 @@ pub enum Card {
     Boost,
 }
 
-/// Whether who arrives stays, once the bot has checked them. `is_checked` when they were
-/// already let in: only whether they are still there is asked.
-pub async fn admission(
-    guild_id: &str,
-    user_id: &str,
-    is_checked: bool,
-) -> Result<Admission, String> {
-    let asked = json!({ "guildId": guild_id, "userId": user_id, "isChecked": is_checked });
-    super::ask("welcome/admission", &asked, LONGEST_WAIT).await
+/// Whether who arrived is still there, and the members counted with them.
+pub async fn arrived(guild_id: &str, user_id: &str) -> Result<Arrived, String> {
+    let asked = json!({ "guildId": guild_id, "userId": user_id });
+    super::ask("welcome/arrived", &asked, LONGEST_WAIT).await
 }
 
-pub async fn departure(guild_id: &str, user_id: &str) -> Result<Departure, String> {
+/// The members, counted once who left is out of them.
+pub async fn departed(guild_id: &str, user_id: &str) -> Result<Counts, String> {
     let asked = json!({ "guildId": guild_id, "userId": user_id });
-    super::ask("welcome/departure", &asked, LONGEST_WAIT).await
+    super::ask("welcome/departed", &asked, LONGEST_WAIT).await
 }
 
 pub async fn counts(guild_id: &str) -> Result<Counts, String> {

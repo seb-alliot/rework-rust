@@ -645,29 +645,6 @@ async function sendMemberDM(
   }
 }
 
-/**
- * Envoie au membre le lien public de l'appel de bannissement par DM, si la
- * configuration l'active. À appeler AVANT d'exécuter le ban Discord (une fois
- * banni, l'utilisateur peut ne plus partager de serveur avec le bot et le DM
- * échouera silencieusement selon ses réglages de confidentialité).
- */
-export async function sendBanAppealNotificationDM(client: Client, guildId: string, userId: string): Promise<boolean> {
-  const config = await getAppealConfig(guildId);
-  if (!config?.enabled || !config?.notifyOnBanDM) return false;
-
-  const guild = await fetchGuild(client, guildId);
-  const locale = await resolveGuildLocale(guildId, guild?.preferredLocale);
-  const serverName = guild?.name || m.y6_appeal_this_server({}, { locale });
-  const link = `${DASHBOARD_URL}/appeal/${guildId}`;
-
-  return sendMemberDM(
-    client,
-    userId,
-    m.y6_appeal_ban_dm({ server: serverName, link }, { locale }),
-    guildId, 'moderation.sanction_notice',
-  );
-}
-
 const PRE_ACTION_INTRO: Partial<Record<SanctionType, (server: string, locale: BotLocale) => string>> = {
   KICK: (server, locale) => m.y6_appeal_intro_kick({ server }, { locale }),
   BAN: (server, locale) => m.y6_appeal_intro_ban({ server }, { locale }),

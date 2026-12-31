@@ -5,14 +5,10 @@ import { autoAssignClanOnJoin, syncMemberClanFromDcLink } from '../../../service
 import { checkMemberCountTriggers } from '../../../services/core/ctfTriggerService.js';
 import { normalizeCardBackground, normalizeHexColor } from '../../../services/features/welcomeAppearance.js';
 import { generateWelcomeCard, getOrCreateWelcomeConfig } from '../../../services/features/welcomeGoodbyeService.js';
-import { admitJoiningMember, wasRefusedOnArrival } from '../../../services/moderation/joinAdmissionService.js';
 import { humanCount } from '../../../utils/placeholders.js';
 import { isDiscordId } from './afterRustWrite.js';
 
 type ReadJson = (c: Context) => Promise<Record<string, unknown>>;
-
-/** Durée de vie d'un verdict dans `joinAdmissionService`. */
-const VERDICT_TTL_MS = 60_000;
 
 /** Les deux bots reçoivent l'événement à quelques millisecondes près : 3 s au plus pour que le cache le montre. */
 async function until(isDone: () => boolean): Promise<void> {
@@ -40,35 +36,24 @@ export function registerWelcomeRoutes(router: Hono, client: Client, readJson: Re
     client.isReady() && isDiscordId(guildId) ? client.guilds.cache.get(guildId) ?? null : null;
   const unavailable = (c: Context) => c.json({ error: 'Serveur indisponible.' }, 503);
 
-  // { guildId, userId, isChecked? } : le verdict de l'arrivée, partagé avec `eventBusBridge`.
-  // `isChecked` : le bot Rust l'a déjà laissé entrer.
-  router.post('/api/internal/welcome/admission', async (c) => {
-    const { guildId, userId, isChecked } = await readJson(c);
+  // { guildId, userId } : est-il encore là ? Le bot Rust l'a déjà laissé entrer.
+  router.post('/api/internal/welcome/arrived', async (c) => {
+    const { guildId, userId } = await readJson(c);
     if (!isDiscordId(userId)) return c.json({ error: 'Membre illisible.' }, 400);
     const guild = served(guildId);
     if (!guild) return unavailable(c);
     await until(() => guild.members.cache.has(userId));
-    const member = await memberOf(guild, userId);
-    if (!member) {
-      const refused = await wasRefusedOnArrival(guild.id, userId);
-      return c.json({ verdict: refused ? 'refused' : 'gone', ...countsOf(guild) });
-    }
-    // Verdict oublié mais membre toujours là : il a été admis. Refaire les
-    // contrôles compterait son arrivée deux fois dans la détection de raid.
-    const joinedAt = member.joinedTimestamp ?? 0;
-    const isForgotten = Date.now() - joinedAt > VERDICT_TTL_MS && joinedAt >= (client.readyTimestamp ?? 0);
-    const admitted = isChecked === true || isForgotten || await admitJoiningMember(member);
-    return c.json({ verdict: admitted ? 'admitted' : 'refused', ...countsOf(guild) });
+    return c.json({ here: await memberOf(guild, userId) !== null, ...countsOf(guild) });
   });
 
-  // { guildId, userId }
-  router.post('/api/internal/welcome/departure', async (c) => {
+  // { guildId, userId } : les membres, une fois celui qui part décompté.
+  router.post('/api/internal/welcome/departed', async (c) => {
     const { guildId, userId } = await readJson(c);
     if (!isDiscordId(userId)) return c.json({ error: 'Membre illisible.' }, 400);
     const guild = served(guildId);
     if (!guild) return unavailable(c);
     await until(() => !guild.members.cache.has(userId));
-    return c.json({ refused: await wasRefusedOnArrival(guild.id, userId), ...countsOf(guild) });
+    return c.json(countsOf(guild));
   });
 
   // { guildId }

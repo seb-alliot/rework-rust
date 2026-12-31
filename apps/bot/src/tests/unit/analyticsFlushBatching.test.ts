@@ -1,4 +1,4 @@
-import { describe, expect, test, mock, beforeEach, setSystemTime } from 'bun:test';
+import { describe, expect, test, mock, beforeEach, } from 'bun:test';
 import path from 'node:path';
 
 /**
@@ -33,7 +33,6 @@ mock.module(dbPath, () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb
 mock.module(dbJsPath, () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb }));
 
 const { cache } = await import('../../utils/cache');
-const { trackMessage, flushAllAnalyticsStats } = await import('../../services/analytics/analyticsService');
 const { flushBulk } = await import('../../services/analytics/analyticsBulkFlush');
 
 const rawCallsFor = (table: string) =>
@@ -46,85 +45,6 @@ beforeEach(async () => {
   executeRawUnsafe.mockClear();
   transaction.mockClear();
   await cache.invalidateGuild('guild-flush');
-});
-
-describe('flush des statistiques serveur et salon', () => {
-  test('écrit chaque table en une instruction, sans upsert unitaire', async () => {
-    for (let i = 0; i < 40; i++) {
-      await trackMessage('guild-flush', `salon-${i}`, `membre-${i}`);
-    }
-
-    await flushAllAnalyticsStats();
-
-    expect(upsert).not.toHaveBeenCalled();
-    expect(rawCallsFor('guild_daily_stats')).toHaveLength(1);
-    expect(rawCallsFor('guild_hourly_stats')).toHaveLength(1);
-    expect(rawCallsFor('channel_daily_stats')).toHaveLength(1);
-    expect(rawCallsFor('member_daily_stats')).toHaveLength(1);
-  });
-
-  test('insère ou incrémente sur la clé primaire, sans transaction', async () => {
-    await trackMessage('guild-flush', 'salon-1', 'membre-1');
-    await flushAllAnalyticsStats();
-
-    const [sql] = rawCallsFor('member_daily_stats')[0]!;
-    expect(sql).toContain('INSERT INTO member_daily_stats AS m');
-    expect(sql).toContain('ON CONFLICT ON CONSTRAINT "member_daily_stats_pkey" DO UPDATE');
-    expect(sql).toContain('"updatedAt" = NOW()');
-    // Une seule instruction par lot : plus rien à attendre du pool en transaction.
-    expect(transaction).not.toHaveBeenCalled();
-  });
-
-  test('compte les auteurs uniques du salon sans les incrémenter', async () => {
-    await trackMessage('guild-flush', 'salon-1', 'membre-1');
-    await trackMessage('guild-flush', 'salon-1', 'membre-2');
-    await trackMessage('guild-flush', 'salon-1', 'membre-1');
-
-    await flushAllAnalyticsStats();
-
-    const [sql, ...params] = rawCallsFor('channel_daily_stats')[0]!;
-    expect(sql).toContain('"messagesCount" = m."messagesCount" + EXCLUDED."messagesCount"');
-    expect(sql).toContain('"uniqueAuthors" = GREATEST(m."uniqueAuthors", EXCLUDED."uniqueAuthors")');
-    // (guildId, channelId, dateKey), puis messagesCount, voiceMinutes, uniqueAuthors.
-    expect(params[3]).toBe(3);
-    expect(params[5]).toBe(2);
-  });
-
-  test('le premier flush après minuit UTC garde les auteurs uniques de la veille', async () => {
-    // Messages de la veille encore en tampon au passage de minuit : leurs
-    // auteurs ne doivent pas être oubliés avant d'avoir été écrits.
-    setSystemTime(new Date('2026-03-14T23:59:30Z'));
-    try {
-      await trackMessage('guild-flush', 'salon-minuit', 'membre-1');
-      await trackMessage('guild-flush', 'salon-minuit', 'membre-2');
-
-      setSystemTime(new Date('2026-03-15T00:00:30Z'));
-      await flushAllAnalyticsStats();
-    } finally {
-      setSystemTime();
-    }
-
-    const [, ...params] = rawCallsFor('channel_daily_stats')[0]!;
-    // (guildId, channelId, dateKey), puis messagesCount, voiceMinutes, uniqueAuthors.
-    expect(params).toEqual(['guild-flush', 'salon-minuit', '2026-03-14', 2, 0, 2]);
-  });
-
-  test('un flush déjà en vol est rejoint, pas doublé', async () => {
-    await trackMessage('guild-flush', 'salon-1', 'membre-1');
-
-    await Promise.all([flushAllAnalyticsStats(), flushAllAnalyticsStats()]);
-
-    expect(rawCallsFor('member_daily_stats')).toHaveLength(1);
-  });
-
-  test('une écriture en échec n\'arrête pas le bot ni les tables suivantes', async () => {
-    executeRawUnsafe.mockImplementationOnce(() => Promise.reject(new Error('P2028')));
-
-    await trackMessage('guild-flush', 'salon-1', 'membre-1');
-
-    await expect(flushAllAnalyticsStats()).resolves.toBeUndefined();
-    expect(rawCallsFor('member_daily_stats')).toHaveLength(1);
-  });
 });
 
 describe('flushBulk', () => {

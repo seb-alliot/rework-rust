@@ -23,8 +23,7 @@ import {
   isRpgItemType,
 } from '@kotbo/contracts';
 import { RPG_ITEMS } from '../../services/features/rpg/rpgContent.js';
-import { itemTypeIcon } from '../../services/features/rpg/rpgIcons.js';
-import { isEquipmentSlot, slotForItemType } from '../../services/features/rpg/rpgEquipment.js';
+import { slotForItemType } from '../../services/features/rpg/rpgEquipment.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../../../../..');
@@ -62,13 +61,6 @@ describe('types d objet RPG', () => {
     }
   });
 
-  test('chaque type a une icone qui lui est propre', () => {
-    // Un type sans entree retombait sur le sac : deux familles differentes
-    // portaient alors le meme glyphe, sans que rien ne le signale.
-    const icons = RPG_ITEM_TYPES.map((type) => itemTypeIcon(type));
-    expect(new Set(icons).size).toBe(RPG_ITEM_TYPES.length);
-  });
-
   test('les types equipables sont ceux qui ont un emplacement', () => {
     for (const type of RPG_ITEM_TYPES) {
       const slot = slotForItemType(type);
@@ -102,21 +94,5 @@ describe('types d objet RPG', () => {
     expect(isRpgItemType('weapon')).toBe(false);
     expect(isRpgItemType('')).toBe(false);
     expect(isRpgItemType(null)).toBe(false);
-  });
-});
-
-describe('emplacements d equipement', () => {
-  // Les accessoires 2 et 3 etaient refuses par la forge et l'autel, qui tenaient leur
-  // propre liste de trois emplacements.
-  test('reconnait les cinq emplacements', () => {
-    for (const slot of ['weapon', 'armor', 'accessory', 'accessory2', 'accessory3']) {
-      expect(isEquipmentSlot(slot)).toBe(true);
-    }
-  });
-
-  test('refuse les cles heritees et les valeurs inconnues', () => {
-    for (const value of ['constructor', 'toString', '__proto__', 'accessory4', '']) {
-      expect(isEquipmentSlot(value)).toBe(false);
-    }
   });
 });

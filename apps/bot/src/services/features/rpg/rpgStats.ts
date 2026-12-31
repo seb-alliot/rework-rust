@@ -105,7 +105,6 @@ export const NO_PERMANENT_BONUSES: PermanentBonuses = {
   critChance: 0, armorPiercing: 0, damageReduction: 0, lifesteal: 0, thorns: 0,
 };
 
-export const MAX_UPGRADE_LEVEL = 10;
 export const BASE_CRIT_CHANCE = 0.1;
 
 /** Chance de critique accordée par la rareté de l'arme équipée. */
@@ -213,22 +212,4 @@ export function getEffectiveStats(
     lifesteal: Math.min(EFFECT_CAPS.lifesteal, enchant.lifesteal + tree.lifesteal),
     thorns: Math.min(EFFECT_CAPS.thorns, enchant.thorns + tree.thorns),
   };
-}
-
-/**
- * Coût en pièces pour passer un objet du niveau d'amélioration `current` au suivant.
- * La courbe est volontairement exponentielle : c'est le principal puits à pièces du jeu.
- */
-export function upgradeCost(itemPrice: number, current: number): number {
-  const base = Math.max(50, Math.round(itemPrice * 0.3));
-  return Math.round(base * Math.pow(1.55, current));
-}
-
-/**
- * Probabilité de réussite d'une amélioration. Garantie jusqu'à +3, puis décroissante.
- * Un échec ne détruit ni ne rétrograde l'objet : seules les pièces sont perdues.
- */
-export function upgradeSuccessChance(current: number): number {
-  if (current < 3) return 1;
-  return Math.max(0.25, 1 - (current - 2) * 0.09);
 }

@@ -1,7 +1,6 @@
-//! The voice channels members opened, changed by the bot that has them: each may only be
-//! changed in its turn, and only that bot remembers it.
+//! The voice channels members opened, changed by the bot: each may only be
+//! changed in its turn, and only the bot remembers it.
 use runique::{
-    axum::http::Method,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
@@ -9,8 +8,8 @@ use runique::{
     },
 };
 
-use super::{ask, finish, in_path, said_by_the_bot};
-use crate::{Asked, PATH, Tab};
+use super::{finish, in_path, said_by_the_bot};
+use crate::{Asked, Tab};
 use base_bot::relay::Refusal;
 use base_redis::asked_of_bot::{self, Unanswered};
 use base_web::response::Failure;
@@ -22,7 +21,7 @@ use tools::{
     forms::htmx_forms::{check_action, refused, why_refused},
 };
 
-/// The module of the temporary channels, as the two bots share them.
+/// The module of the temporary channels.
 const AUTO_THREAD: &str = "auto_thread";
 /// The bot waits up to 2.5 seconds for a new name, and for what is under way on the
 /// channel before that.
@@ -81,8 +80,7 @@ pub async fn change_open_channel(
     .await
 }
 
-/// Has the bot do `name`: the Rust one when it took the module over, else the TypeScript
-/// one by its route, which reads the same `body`.
+/// Has the bot do `name`.
 async fn change_in_bot(
     engine: &AEngine,
     visit: &Visit,
@@ -91,7 +89,6 @@ async fn change_in_bot(
     mut body: Value,
 ) -> Result<(), Failure> {
     let session = &visit.member.session;
-    let route_body = body.clone();
     body["channelId"] = channel_id.into();
     body["user"] = session.username.as_str().into();
     body["userId"] = session.user_id.as_str().into();
@@ -99,13 +96,6 @@ async fn change_in_bot(
     let answer = asked_of_bot::ask(engine, AUTO_THREAD, name, guild_id, body, LONGEST).await;
     let why = match answer {
         Ok(answer) => return refusal_in(&answer).map_or(Ok(()), |refusal| Err(told(refusal))),
-        Err(Unanswered::NotTakenOver) => {
-            let id = runique::urlencoding::encode(channel_id);
-            let path = format!("{PATH}/temp-voice/channels/{id}");
-            return ask(visit, Method::PATCH, &path, route_body)
-                .await
-                .map(|_| ());
-        }
         Err(why) => why,
     };
     tracing::error!(
@@ -123,7 +113,7 @@ async fn change_in_bot(
     })
 }
 
-/// Why the Rust bot changed nothing, in its answer; `None` once it is done.
+/// Why the bot changed nothing, in its answer; `None` once it is done.
 fn refusal_in(answer: &Value) -> Option<Refusal> {
     let code = answer["code"].as_str()?.to_string();
     let status = answer["status"].as_u64();

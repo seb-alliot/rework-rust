@@ -34,23 +34,6 @@ export function rarityIcon(rarity: string | null | undefined): string {
   }
 }
 
-/** Icône de catégorie d'objet, alignée sur les types de `RpgItem.type`. */
-export function itemTypeIcon(type: string | null | undefined): string {
-  switch (type) {
-    case 'WEAPON': return icon('rpgSword');
-    case 'ARMOR': return icon('rpgArmor');
-    case 'ACCESSORY': return icon('rpgAccessory');
-    case 'POTION': return icon('rpgPotion');
-    case 'QUEST': return icon('rpgKey');
-    // Materiaux et parchemins retombaient sur le sac faute d'entree, alors que
-    // le catalogue de base en livre : l'artisanat et l'enchantement ont chacun
-    // deja leur glyphe.
-    case 'MATERIAL': return icon('rpgCraft');
-    case 'SCROLL': return icon('rpgEnchant');
-    default: return icon('rpgBag');
-  }
-}
-
 /**
  * Couleurs d'accent du module.
  *
@@ -76,74 +59,3 @@ export const RPG_COLORS = {
   /** Voyage, bestiaire : le dehors. */
   wild: 0x3fa66a,
 } as const;
-
-/** Ressource représentée par une jauge, et la teinte de ses segments. */
-export type RpgGauge = 'hp' | 'en' | 'xp';
-
-const GAUGE_SEGMENTS: Record<RpgGauge, [string, string, string]> = {
-  hp: ['rpgBarHpL', 'rpgBarHpM', 'rpgBarHpR'],
-  en: ['rpgBarEnL', 'rpgBarEnM', 'rpgBarEnR'],
-  xp: ['rpgBarXpL', 'rpgBarXpM', 'rpgBarXpR'],
-};
-
-const EMPTY_SEGMENTS: [string, string, string] = ['barEmptyL', 'barEmptyM', 'barEmptyR'];
-
-/**
- * Jauge d'une ressource, en segments.
- *
- * Les barres s'écrivaient en carrés Unicode répétés : dix ❤️ côte à côte
- * donnent une frise hachée, pas une jauge, et le rendu changeait d'un client à
- * l'autre. Trois segments - extrémité gauche, corps, extrémité droite -
- * composent une capsule continue, exactement comme `buildProgressBar` le fait
- * déjà ailleurs dans le bot, mais dans la teinte de la ressource.
- */
-function gaugeRatio(current: number, max: number): number {
-  return Math.max(0, Math.min(1, current / Math.max(1, max)));
-}
-
-/** Les segments seuls, sans chiffres : la brique commune aux deux jauges. */
-function gaugeSegments(ratio: number, gauge: RpgGauge, size: number): string {
-  // `round` afficherait une jauge pleine à 96 % et un segment allumé à 4 % :
-  // sur dix segments, seul l'arrondi vers le bas ne ment jamais sur l'état.
-  const filled = Math.floor(ratio * size);
-
-  let bar = '';
-  for (let index = 0; index < size; index += 1) {
-    const position = index === 0 ? 0 : index === size - 1 ? 2 : 1;
-    const keys = index < filled ? GAUGE_SEGMENTS[gauge] : EMPTY_SEGMENTS;
-    bar += icon(keys[position]);
-  }
-  return bar;
-}
-
-/**
- * Valeur d'une jauge, lisible même quand elle devient énorme : un serveur peut porter
- * l'énergie max à des millions, et « 1234567 / 2000100 » ne se lit plus d'un coup d'œil.
- * En dessous de 100 000, le nombre entier, groupé par milliers ; au-delà, « 123 k », « 1,2 M ».
- */
-export function gaugeNumber(value: number): string {
-  const n = Math.trunc(value);
-  const abs = Math.abs(n);
-  if (abs < 100_000) return n.toLocaleString('fr-FR').replace(/\s/g, ' ');
-  if (abs < 1_000_000) return `${Math.floor(n / 1000)} k`;
-  const millions = n / 1_000_000;
-  const shown = Math.abs(millions) < 10 ? Math.floor(millions * 10) / 10 : Math.floor(millions);
-  return `${shown.toLocaleString('fr-FR')} M`;
-}
-
-export function gaugeBar(current: number, max: number, gauge: RpgGauge, size = 10): string {
-  const ratio = gaugeRatio(current, max);
-  return `${gaugeSegments(ratio, gauge, size)} (${Math.round(ratio * 100)}%)`;
-}
-
-/**
- * Jauge de combat : mêmes segments, mais les points de vie chiffrés plutôt
- * qu'un pourcentage - en combat, ce qui compte est ce qu'il reste à entamer.
- *
- * Le combat affichait `[🟩🟩🟥🟥🟥]` : un rouge vif pour la part perdue, qui se
- * lisait comme des dégâts en cours plutôt que comme du vide.
- */
-export function combatHpBar(current: number, max: number, label = 'PV'): string {
-  const shown = Math.max(0, current);
-  return `${gaugeSegments(gaugeRatio(shown, max), 'hp', 10)} \`${shown}/${max} ${label}\``;
-}

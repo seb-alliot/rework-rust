@@ -5,7 +5,6 @@ import {
   RPG_MONSTERS,
   RPG_RECIPES,
 } from '../../services/features/rpg/rpgContent.js';
-import { RPG_CLASS_LIST } from '../../services/features/rpg/rpgClasses.js';
 import { RPG_ENCHANTMENTS, getEnchantment } from '../../services/features/rpg/rpgEnchantments.js';
 
 const itemNames = new Set(RPG_ITEMS.map((item) => item.name));
@@ -117,19 +116,6 @@ describe('catalogue RPG par défaut', () => {
       expect({ level, count: inRange.length }).toEqual({ level, count: inRange.length });
       expect(inRange.length).toBeGreaterThan(0);
     }
-  });
-});
-
-describe('classes', () => {
-  test('chaque classe débloque une compétence dès le niveau de déblocage', () => {
-    for (const rpgClass of RPG_CLASS_LIST) {
-      expect(rpgClass.skills.some((skill) => skill.levelRequired <= 5)).toBe(true);
-    }
-  });
-
-  test('les identifiants de compétences sont uniques toutes classes confondues', () => {
-    const ids = RPG_CLASS_LIST.flatMap((rpgClass) => rpgClass.skills.map((skill) => skill.id));
-    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 

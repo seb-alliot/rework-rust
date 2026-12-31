@@ -10,12 +10,8 @@ use runique::{
 };
 
 use super::security_verification::{DOUBLE_ACCOUNTS, SECURITY_VERIFICATION};
-use base_bot::told::after_write::{WORD_STATISTICS, tell_bot};
 use base_database::db::{read_column, set_if_present};
-use base_redis::{
-    asked_of_bot::{Unanswered, ask},
-    shared_with_bot::forget_server_at_once,
-};
+use base_redis::{asked_of_bot::ask, shared_with_bot::forget_server_at_once};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::cut_text;
 use entities_servers::guild;
@@ -162,10 +158,8 @@ fn index_kept_words(engine: &AEngine, guild_id: &str) {
             Value::Null,
             LONGEST_ANSWER,
         );
-        match asked.await {
-            Ok(_) => {}
-            Err(Unanswered::NotTakenOver) => tell_bot(&guild_id, WORD_STATISTICS),
-            Err(error) => tracing::warn!(?error, guild_id, "indexation des mots non lancée"),
+        if let Err(error) = asked.await {
+            tracing::warn!(?error, guild_id, "indexation des mots non lancée");
         }
     });
 }

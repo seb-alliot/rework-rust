@@ -17,7 +17,6 @@ const CALENDAR_MESSAGE_ID = '888888888888888888';
 
 /** 14 juillet 2027, midi à Paris. */
 const NOW = new Date('2027-07-14T10:00:00Z');
-const MINUTES = 60_000;
 
 type Row = { id: string; guildId: string; userId: string; day: number; month: number; lastCelebratedYear: number | null };
 type Celebration = { guildId: string; userId: string; year: number; announcedAt: Date | null; announceAttempts: number; createdAt: Date };
@@ -152,7 +151,7 @@ mockerModule('../../services/progression/xpBoostService', { createXpBoost });
 mockerModule('../../services/moderation/memberIdentityService', { getMemberIdentities: async () => new Map() });
 mockerModule('../../services/features/birthdayCalendarImage', { renderBirthdayCalendar: async () => Buffer.alloc(0) });
 
-const { celebrateBirthdays, refreshBirthdayCalendars } = await import('../../services/features/birthdayService.js');
+const { refreshBirthdayCalendars } = await import('../../services/features/birthdayService.js');
 
 function client(): Client {
   const calendarChannel = {
@@ -184,11 +183,6 @@ function client(): Client {
     channels: { fetch: channel },
   };
   return { guilds: { cache: new Map([[GUILD_ID, guild]]) }, channels: { fetch: channel } } as unknown as Client;
-}
-
-async function sweep(at: Date): Promise<void> {
-  clock = at;
-  await celebrateBirthdays(client(), at);
 }
 
 async function drawCalendars(at: Date): Promise<void> {
@@ -235,216 +229,6 @@ beforeEach(() => {
   creditBalance.mockClear();
   createXpBoost.mockClear();
   findMany.mockClear();
-});
-
-describe('celebrateBirthdays', () => {
-  test('fête le membre une seule fois, même balayé deux fois', async () => {
-    await sweep(NOW);
-    await sweep(new Date(NOW.getTime() + 5 * MINUTES));
-
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(creditBalance).toHaveBeenCalledTimes(1);
-    expect(rows[0].lastCelebratedYear).toBe(2027);
-    expect(celebrations[0].announcedAt).not.toBeNull();
-  });
-
-  test('rien avant l\'heure choisie dans le fuseau du serveur', async () => {
-    config.announceHour = 13;
-    await sweep(NOW);
-
-    expect(send).not.toHaveBeenCalled();
-    expect(rows[0].lastCelebratedYear).toBeNull();
-  });
-
-  test('rien quand le module est éteint', async () => {
-    moduleOn = false;
-    await sweep(NOW);
-
-    expect(send).not.toHaveBeenCalled();
-    expect(rows[0].lastCelebratedYear).toBeNull();
-  });
-
-  test('un membre parti voit sa date oubliée, sans annonce', async () => {
-    present = new Set();
-    await sweep(NOW);
-
-    expect(rows).toHaveLength(0);
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  test('une panne passagère de Discord garde la date pour le balayage suivant', async () => {
-    membersFail = true;
-    await sweep(NOW);
-
-    expect(rows).toHaveLength(1);
-    expect(rows[0].lastCelebratedYear).toBeNull();
-    expect(celebrations).toHaveLength(0);
-  });
-
-  test('une date effacée puis ressaisie n\'est ni annoncée ni récompensée deux fois', async () => {
-    await sweep(NOW);
-    // Date effacée puis ressaisie le jour même : la ligne repart de zéro.
-    rows = [{ id: 'b2', guildId: GUILD_ID, userId: USER_ID, day: 14, month: 7, lastCelebratedYear: null }];
-    await sweep(new Date(NOW.getTime() + 5 * MINUTES));
-
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(creditBalance).toHaveBeenCalledTimes(1);
-    // La copie est remise à jour : le balayage suivant écarte la ligne en base.
-    expect(rows[0].lastCelebratedYear).toBe(2027);
-  });
-
-  test('une date déplacée à un jour pas encore passé n\'est pas fêtée une seconde fois', async () => {
-    await sweep(NOW);
-    rows = [{ id: 'b1', guildId: GUILD_ID, userId: USER_ID, day: 20, month: 7, lastCelebratedYear: null }];
-    await sweep(new Date('2027-07-20T10:00:00Z'));
-
-    expect(send).toHaveBeenCalledTimes(1);
-  });
-
-  test('les dates déjà fêtées cette année sont écartées en base, sans perdre les jamais fêtées', async () => {
-    await sweep(NOW);
-    const where = JSON.stringify(findMany.mock.calls[0]?.[0]);
-
-    expect(where).toContain('"lastCelebratedYear":null');
-    expect(where).toContain('"lastCelebratedYear":{"not":2027}');
-  });
-
-  test('autour du 1er janvier, deux années coexistent : le tri reste au serveur', async () => {
-    rows = [];
-    await sweep(new Date('2027-12-31T20:00:00Z'));
-
-    expect(JSON.stringify((findMany.mock.calls[0]?.[0] as { where: unknown }).where)).not.toContain('lastCelebratedYear');
-  });
-
-  test('message privé : le texte par défaut, et des MP fermés n\'arrêtent rien', async () => {
-    config.dmEnabled = true;
-    dmClosed = true;
-    await sweep(NOW);
-
-    expect(dmSend).toHaveBeenCalledTimes(1);
-    expect(dmSend.mock.calls[0]?.[0].content).toContain('Atelier');
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(creditBalance).toHaveBeenCalledTimes(1);
-  });
-
-  test('sans réglage, aucun message privé', async () => {
-    await sweep(NOW);
-    expect(dmSend).not.toHaveBeenCalled();
-  });
-});
-
-describe('boost d\'XP offert', () => {
-  test('un boost personnel de 24 heures, sans annonce, offert une seule fois', async () => {
-    config.giftXpBoost = 2;
-    await sweep(NOW);
-    await sweep(new Date(NOW.getTime() + 5 * MINUTES));
-
-    expect(createXpBoost).toHaveBeenCalledTimes(1);
-    const [guildId, input] = createXpBoost.mock.calls[0]! as [string, { multiplier: number; startsAt: Date; endsAt: Date; userId: string; announceChannelId: string | null }, string];
-    expect(guildId).toBe(GUILD_ID);
-    expect(input.multiplier).toBe(2);
-    expect(input.userId).toBe(USER_ID);
-    expect(input.announceChannelId).toBeNull();
-    expect(input.endsAt.getTime() - input.startsAt.getTime()).toBe(24 * 60 * MINUTES);
-  });
-
-  test('sans réglage, aucun boost', async () => {
-    await sweep(NOW);
-    expect(createXpBoost).not.toHaveBeenCalled();
-  });
-});
-
-describe('annonce manquée', () => {
-  test('les cadeaux sont versés et le staff est prévenu une seule fois', async () => {
-    config.reminderChannelId = STAFF_CHANNEL_ID;
-    announceFails = true;
-    await sweep(NOW);
-    await sweep(new Date(NOW.getTime() + 5 * MINUTES));
-
-    expect(creditBalance).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledTimes(2);
-    expect(staffSend).toHaveBeenCalledTimes(1);
-    const warning = staffSend.mock.calls[0]?.[0];
-    expect(warning?.content).toContain(`<@${USER_ID}>`);
-    expect(warning?.content).toContain(`<#${CHANNEL_ID}>`);
-    expect(warning?.allowedMentions).toEqual({ parse: [] });
-    expect(celebrations[0]).toMatchObject({ announcedAt: null, announceAttempts: 2 });
-  });
-
-  test('reprise dans la journée une fois le salon réparé', async () => {
-    announceFails = true;
-    await sweep(NOW);
-    announceFails = false;
-    await sweep(new Date(NOW.getTime() + 5 * MINUTES));
-
-    expect(send).toHaveBeenCalledTimes(2);
-    expect(celebrations[0].announcedAt).not.toBeNull();
-    expect(creditBalance).toHaveBeenCalledTimes(1);
-  });
-
-  test('le lendemain, une annonce manquée n\'est plus publiée', async () => {
-    announceFails = true;
-    await sweep(NOW);
-    announceFails = false;
-    await sweep(new Date('2027-07-15T10:00:00Z'));
-
-    expect(send).toHaveBeenCalledTimes(1);
-  });
-
-  test('Discord injoignable à l\'annonce : elle reste en attente sans compter d\'échec', async () => {
-    await sweep(NOW);
-    celebrations[0].announcedAt = null;
-    membersFail = true;
-    await sweep(new Date(NOW.getTime() + 5 * MINUTES));
-
-    expect(celebrations[0]).toMatchObject({ announcedAt: null, announceAttempts: 0 });
-  });
-});
-
-describe('rappel de la veille', () => {
-  const LEFT = '444444444444444444';
-  const MOVED = '555555555555555555';
-
-  test('ne cite que les membres encore là et pas encore fêtés cette année', async () => {
-    config.reminderChannelId = STAFF_CHANNEL_ID;
-    rows = [
-      { id: 'b1', guildId: GUILD_ID, userId: USER_ID, day: 15, month: 7, lastCelebratedYear: null },
-      { id: 'b2', guildId: GUILD_ID, userId: LEFT, day: 15, month: 7, lastCelebratedYear: null },
-      // Déjà fêté le 3 juillet, puis date déplacée au lendemain.
-      { id: 'b3', guildId: GUILD_ID, userId: MOVED, day: 15, month: 7, lastCelebratedYear: 2027 },
-    ];
-    present = new Set([USER_ID, MOVED]);
-    celebrations.push({ guildId: GUILD_ID, userId: MOVED, year: 2027, announcedAt: NOW, announceAttempts: 0, createdAt: new Date('2027-07-03T10:00:00Z') });
-    await sweep(NOW);
-
-    expect(staffSend).toHaveBeenCalledTimes(1);
-    const content = staffSend.mock.calls[0]?.[0].content ?? '';
-    expect(content).toContain(`<@${USER_ID}>`);
-    expect(content).not.toContain(LEFT);
-    expect(content).not.toContain(MOVED);
-  });
-
-  test('plus de cent membres demain : Discord est interrogé par paquets de cent', async () => {
-    config.reminderChannelId = STAFF_CHANNEL_ID;
-    const ids = Array.from({ length: 150 }, (_, index) => String(100000000000000000n + BigInt(index)));
-    rows = ids.map((userId, index) => ({ id: `r${index}`, guildId: GUILD_ID, userId, day: 15, month: 7, lastCelebratedYear: null }));
-    present = new Set(ids.slice(1));
-    await sweep(NOW);
-
-    expect(memberBatches).toEqual([100, 50]);
-    const content = staffSend.mock.calls[0]?.[0].content ?? '';
-    expect(content).not.toContain(`<@${ids[0]}>`);
-    expect(content).toContain(`<@${ids[149]}>`);
-  });
-
-  test('personne à fêter demain : aucun rappel', async () => {
-    config.reminderChannelId = STAFF_CHANNEL_ID;
-    rows = [{ id: 'b3', guildId: GUILD_ID, userId: USER_ID, day: 15, month: 7, lastCelebratedYear: 2027 }];
-    celebrations.push({ guildId: GUILD_ID, userId: USER_ID, year: 2027, announcedAt: NOW, announceAttempts: 0, createdAt: new Date('2027-07-03T10:00:00Z') });
-    await sweep(NOW);
-
-    expect(staffSend).not.toHaveBeenCalled();
-  });
 });
 
 describe('calendrier du mois', () => {

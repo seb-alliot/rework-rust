@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 import { openSecret } from '../../utils/secretBox.js';
-import { buildIssueBody, parseGithubInput } from '../../services/features/ticketGithubService.js';
+import { parseGithubInput } from '../../services/features/ticketGithubService.js';
 
 const existing = { tokenEnc: 'sealed:existant' };
 const token = `ghp_${'a'.repeat(36)}`;
@@ -46,25 +46,5 @@ describe('réglage GitHub', () => {
   it('borne les étiquettes', () => {
     const parsed = parseGithubInput({ repo: 'a/b', labels: Array.from({ length: 30 }, (_, i) => `l${i}`) }, existing);
     expect('data' in parsed && parsed.data.labels).toHaveLength(10);
-  });
-});
-
-describe('corps de l\'issue', () => {
-  const ticket = { id: 'cl123', ticketTypeLabel: 'Bug', createdAt: new Date('2026-12-14T10:00:00Z') };
-
-  it('ne reprend que le résumé du staff, le type, le numéro et la date', () => {
-    const body = buildIssueBody(ticket, 'Le bouton de paiement échoue.', 'fr');
-    expect(body).toContain('Le bouton de paiement échoue.');
-    expect(body).toContain('cl123');
-    expect(body).toContain('Bug');
-    expect(body).toContain('2026-12-14');
-  });
-
-  it('un résumé vide ne laisse pas de ligne vide en tête', () => {
-    expect(buildIssueBody(ticket, '', 'fr').startsWith('---')).toBe(true);
-  });
-
-  it('borne le résumé', () => {
-    expect(buildIssueBody(ticket, 'x'.repeat(5000), 'fr').split('\n')[0]).toHaveLength(1500);
   });
 });

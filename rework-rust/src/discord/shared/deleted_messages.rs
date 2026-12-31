@@ -15,11 +15,6 @@ use runique::{
 
 use base_database::db::now;
 
-use crate::owner;
-
-/// The module that listens to them, as in the registry of the modules.
-const SANCTIONS: &str = "sanctions";
-
 const KEPT_FOR: TimeDelta = TimeDelta::minutes(30);
 const SWEPT_EVERY: TimeDelta = TimeDelta::minutes(1);
 const MOST_BY_CHANNEL: usize = 25;
@@ -52,8 +47,6 @@ struct Memory {
     /// Those of a channel, the latest first.
     channels: HashMap<u64, VecDeque<KeptMessage>>,
     swept_at: NaiveDateTime,
-    /// Which time the bot had the module: see [`owner::times_taken`].
-    taken: u32,
 }
 
 impl Memory {
@@ -67,18 +60,8 @@ impl Memory {
 
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
-/// Without what was kept before the TypeScript bot had the module: it may have been asked
-/// to forget some of it since.
 fn memory() -> MutexGuard<'static, Memory> {
-    let mut memory = MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
-    let taken = owner::times_taken(SANCTIONS);
-    if memory.taken != taken {
-        *memory = Memory {
-            taken,
-            ..Memory::default()
-        };
-    }
-    memory
+    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn is_fresh(message: &KeptMessage, now: NaiveDateTime) -> bool {

@@ -42,7 +42,7 @@ export const NO_GUILD_PERKS: GuildPerks = {
   maxHealthFlat: 0,
 };
 
-import { DEFAULT_RPG_RULES, RPG_RULE_RANGES, type RpgRules } from '@kotbo/shared';
+import { DEFAULT_RPG_RULES, type RpgRules } from '@kotbo/shared';
 import { isPlainMessageKey, plainMessage, type BotLocale } from '../../../utils/i18n.js';
 
 /** Plafonds des avantages cumulés, pour qu'une guilde ancienne ne rende pas le jeu trivial. */
@@ -60,9 +60,6 @@ export function guildPerkCapsOf(rules: Readonly<RpgRules>): GuildPerkCaps {
 
 /** Plafonds d'origine. */
 export const GUILD_PERK_CAPS: GuildPerkCaps = guildPerkCapsOf(DEFAULT_RPG_RULES);
-
-/** Remise la plus forte qu'un serveur puisse ouvrir, filet de `discountedPrice`. */
-export const SHOP_DISCOUNT_CEILING = RPG_RULE_RANGES.guildShopDiscountCapPct.max / 100;
 
 export type BuildingTier = {
   /** Niveau de guilde requis pour bâtir ce palier. */
@@ -161,42 +158,10 @@ export function buildingTierEffect(building: GuildBuilding, level: number, local
   return catalogText(`x5_gbuilding_${building.id}_effect_${level}`, building.tiers[level - 1]?.effect ?? '', locale);
 }
 
-/**
- * Prix d'un article une fois la remise du village appliquée.
- *
- * La remise arrive déjà bornée au plafond du serveur ; le plafond absolu des réglages
- * n'est qu'un filet. Le plancher à 1 pièce évite qu'une remise maximale ne rende gratuits
- * les objets les moins chers : une boutique qui donne n'est plus une boutique.
- */
-export function discountedPrice(price: number, discount: number): number {
-  if (discount <= 0) return price;
-  return Math.max(1, Math.round(price * (1 - Math.min(discount, SHOP_DISCOUNT_CEILING))));
-}
-
-/** Bâtiment dont les paliers coûtent `costPct` % du catalogue. Le catalogue n'est pas modifié. */
-export function scaleBuildingCosts(building: GuildBuilding, costPct: number): GuildBuilding {
-  return {
-    ...building,
-    tiers: building.tiers.map((tier) => ({ ...tier, cost: Math.max(1, Math.round((tier.cost * costPct) / 100)) })),
-  };
-}
-
 const BUILDING_BY_ID = new Map(RPG_GUILD_BUILDINGS.map((building) => [building.id, building]));
 
 export function getGuildBuilding(buildingId: string): GuildBuilding | null {
   return BUILDING_BY_ID.get(buildingId) ?? null;
-}
-
-export function maxBuildingLevel(building: GuildBuilding): number {
-  return building.tiers.length;
-}
-
-/**
- * Palier suivant d'un bâtiment, `null` quand il est déjà au maximum.
- * `currentLevel` vaut 0 quand rien n'est bâti.
- */
-export function nextTier(building: GuildBuilding, currentLevel: number): BuildingTier | null {
-  return building.tiers[currentLevel] ?? null;
 }
 
 /** Palier atteint, `null` quand rien n'est bâti. */

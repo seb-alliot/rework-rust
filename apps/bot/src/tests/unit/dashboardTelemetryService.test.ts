@@ -31,7 +31,6 @@ mock.module(dbJsPath, () => ({ default: mockDb, prisma: mockDb, prismaRead: mock
 const { sanitizeTelemetryEntry, latencyBucketFor } = await import('@kotbo/contracts');
 const {
   pruneDashboardTelemetry,
-  visitorHashFor,
 } = await import('../../services/analytics/dashboardTelemetryService');
 
 const GUILD = '123456789012345678';
@@ -91,14 +90,6 @@ describe('dashboardTelemetryService', () => {
     statCreateMany.mockClear();
     visitorCreateMany.mockClear();
     executeRawUnsafe.mockClear();
-  });
-
-  test('le hash visiteur est stable sur la journée et change le lendemain', async () => {
-    const a = await visitorHashFor(USER, '2026-09-28');
-    const b = await visitorHashFor(USER, '2026-09-28');
-    const c = await visitorHashFor(USER, '2026-09-29');
-    expect(a).toBe(b);
-    expect(a).not.toBe(c);
   });
 
   test('purge au-delà de 180 jours', async () => {

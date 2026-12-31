@@ -242,13 +242,6 @@ export function classifyFailure(err: unknown): Classification {
   );
 }
 
-/** Vrai pour une panne passagere : la meme action a une chance de passer plus tard. */
-export function isTransientFailure(err: unknown): boolean {
-  if ([429, 503, 504].includes(classifyFailure(err).status)) return true;
-  // `fetch` range la panne reseau dans `cause`.
-  return err instanceof Error && err.cause !== undefined && isTransientFailure(err.cause);
-}
-
 /** Message adresse a un utilisateur Discord pour un echec de commande. */
 export function interactionFailureMessage(err: unknown): string {
   const { code, message } = classifyFailure(err);

@@ -154,22 +154,6 @@ export function normalizeTemplateInput(input: GiveawayTemplateInput) {
   };
 }
 
-export async function listGiveawayTemplates(guildId: string): Promise<GiveawayTemplate[]> {
-  const rows = await prisma.giveawayTemplate.findMany({
-    where: { guildId },
-    orderBy: { name: 'asc' },
-  });
-  return rows.map((row) => toTemplate(row as unknown as TemplateRow));
-}
-
-/** Retrouve un modèle par son nom, saisi sans casse dans la commande Discord. */
-export async function findGiveawayTemplateByName(guildId: string, name: string): Promise<GiveawayTemplate | null> {
-  const row = await prisma.giveawayTemplate.findFirst({
-    where: { guildId, name: { equals: name.trim(), mode: 'insensitive' } },
-  });
-  return row ? toTemplate(row as unknown as TemplateRow) : null;
-}
-
 /**
  * Lance un concours tel que le modèle le décrit, sans retouche : c'est ce que
  * fait une tâche planifiée, qui n'a personne pour compléter la saisie.

@@ -18,11 +18,6 @@ const BETWEEN_LOOKS: Duration = Duration::from_millis(100);
 /// Below what a connection waits for an answer.
 const LISTENING_SECONDS: f64 = 1.0;
 
-/// The set of what the Rust bot took over from the TypeScript one.
-pub fn taken_over() -> String {
-    format!("discord-owner:{}", SETTINGS.discord_client_id)
-}
-
 fn waiting_list() -> String {
     format!("discord-asked:{}", SETTINGS.discord_client_id)
 }
@@ -52,9 +47,7 @@ impl AskedOfBot {
 /// Why there is no answer.
 #[derive(Debug)]
 pub enum Unanswered {
-    /// The module is still with the TypeScript bot, or Redis can't say.
-    NotTakenOver,
-    /// Nothing was done: the bot isn't running.
+    /// Nothing was done: the bot isn't running, or there is no Redis to ask it.
     NoBot,
     /// The bot took it, and may still do it.
     TooSlow,
@@ -79,16 +72,8 @@ pub async fn ask(
     longest: Duration,
 ) -> Result<Value, Unanswered> {
     let Some(mut redis) = shared_redis(engine) else {
-        return Err(Unanswered::NotTakenOver);
+        return Err(Unanswered::NoBot);
     };
-    // As both bots do, when the list can't be read: the TypeScript one has everything.
-    let is_taken_over: RedisResult<bool> = redis.sismember(taken_over(), module).await;
-    let is_taken_over = is_taken_over.inspect_err(|error| {
-        tracing::warn!(%error, "partage des deux bots illisible");
-    });
-    if !is_taken_over.unwrap_or(false) {
-        return Err(Unanswered::NotTakenOver);
-    }
     let wait = i64::try_from(longest.as_millis()).unwrap_or(i64::MAX);
     let asked = AskedOfBot {
         id: Uuid::now_v7().to_string(),

@@ -71,22 +71,11 @@ impl Deed {
             Self::Distribute => {
                 read_long_answer_or_why(distribution::distribute(engine, own)).await
             }
-            Self::ResetSeason => end_season(visit).await,
+            Self::ResetSeason => read_long_answer_or_why(seasons::reset_season(engine, own)).await,
             Self::ResetAll => read_long_answer_or_why(seasons::reset_all(engine, own)).await,
             Self::RollBackSeason => read_long_answer_or_why(seasons::roll_back(engine, own)).await,
         }
     }
-}
-
-/// The TypeScript bot does it while the clans fight a raid that only it can settle.
-async fn end_season(visit: &Visit) -> Result<Value, Refusal> {
-    let (Extension(engine), member) = (visit.engine(), &visit.member);
-    let ended = Box::pin(seasons::end_season(&engine, member)).await;
-    let Some(ended) = ended.transpose() else {
-        let path = format!("{PATH}/reset-season");
-        return visit.send_to_bot(Method::POST, &path, &json!({})).await;
-    };
-    read_long_answer_or_why(async { ended }).await
 }
 
 /// `POST /clans/deeds/{deed}`: what is done to all the clans.

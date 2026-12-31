@@ -5,24 +5,10 @@
  */
 import { describe, expect, test } from 'bun:test';
 import {
-  isAnnounceDue,
   joinMentions,
-  pickMessage,
   signupsByMonth,
 } from '../../services/features/birthdayAnnouncement';
-import { addDays, localHourIn } from '../../services/features/birthdayCalendar';
-
-describe('pickMessage', () => {
-  test('tire un message parmi ceux qui sont écrits', () => {
-    expect(pickMessage(['A', 'B', 'C'], () => 0)).toBe('A');
-    expect(pickMessage(['A', 'B', 'C'], () => 0.99)).toBe('C');
-  });
-
-  test('ignore les messages vides, et rend null sans message', () => {
-    expect(pickMessage([null, '  ', 'B'], () => 0)).toBe('B');
-    expect(pickMessage([null, ''], () => 0)).toBeNull();
-  });
-});
+import { localHourIn } from '../../services/features/birthdayCalendar';
 
 describe('joinMentions', () => {
   test('cite un seul membre tel quel', () => {
@@ -41,23 +27,6 @@ describe('localHourIn', () => {
     expect(localHourIn(instant, 'UTC')).toBe(7);
     expect(localHourIn(instant, 'Europe/Paris')).toBe(9);
     expect(localHourIn(new Date('2026-07-14T22:30:00Z'), 'Europe/Paris')).toBe(0);
-  });
-});
-
-describe('isAnnounceDue', () => {
-  test('attend l\'heure choisie, puis reste vraie le reste de la journée', () => {
-    expect(isAnnounceDue(8, 9)).toBe(false);
-    expect(isAnnounceDue(9, 9)).toBe(true);
-    expect(isAnnounceDue(23, 9)).toBe(true);
-    expect(isAnnounceDue(0, 0)).toBe(true);
-  });
-});
-
-describe('addDays', () => {
-  test('passe au lendemain, au mois et à l\'année suivants', () => {
-    expect(addDays({ year: 2026, month: 7, day: 14 }, 1)).toEqual({ year: 2026, month: 7, day: 15 });
-    expect(addDays({ year: 2026, month: 2, day: 28 }, 1)).toEqual({ year: 2026, month: 3, day: 1 });
-    expect(addDays({ year: 2026, month: 12, day: 31 }, 1)).toEqual({ year: 2027, month: 1, day: 1 });
   });
 });
 

@@ -22,7 +22,7 @@ use super::{
 use base_bot::presence;
 use base_discord::requests::api::as_bot;
 use base_settings::SETTINGS;
-use discord_shared::{counts, flags, latency, owner, servers, voice, voice_connection};
+use discord_shared::{counts, flags, latency, servers, voice, voice_connection};
 
 /// What is read of all that Discord sends, with what the modules listen to; the rest is
 /// passed over unread.
@@ -55,7 +55,6 @@ pub async fn run(engine: AEngine) -> Result<(), Box<dyn Error>> {
     );
     flags::keep_read(engine.db.clone()).await;
     presence::refresh().await;
-    owner::keep_read(engine.clone()).await;
     servers::keep_read(engine.db.clone()).await;
     counts::keep_writing(&engine.db);
 

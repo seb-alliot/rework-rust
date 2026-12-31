@@ -10,7 +10,7 @@ use base_redis::{
     asked_of_bot::{self, AskedOfBot},
     connection::connect_redis,
 };
-use discord_shared::{module::Request, owner, servers};
+use discord_shared::{module::Request, servers};
 
 const AFTER_A_CUT: Duration = Duration::from_secs(2);
 
@@ -56,13 +56,12 @@ async fn answer(engine: AEngine, asked: AskedOfBot) {
 
 async fn run(engine: &AEngine, asked: AskedOfBot) -> Result<serde_json::Value, String> {
     let declared = modules::one_of(|module| module.requests, |each| each.name == asked.name);
-    let Some((module, declared)) = declared.filter(|(module, _)| module.key == Some(&asked.module))
+    let Some((_, declared)) = declared.filter(|(module, _)| module.key == Some(&asked.module))
     else {
         return Err("demande inconnue du bot".to_string());
     };
-    let is_ours = owner::is_ours(engine, None, module.key).await;
-    if !is_ours || presence::is_blocked() || !servers::is_served_here(&asked.guild_id) {
-        return Err("ce serveur ou ce module n'est pas à ce bot".to_string());
+    if presence::is_blocked() || !servers::is_served_here(&asked.guild_id) {
+        return Err("ce serveur n'est pas à ce bot".to_string());
     }
     let request = Request {
         engine: engine.clone(),

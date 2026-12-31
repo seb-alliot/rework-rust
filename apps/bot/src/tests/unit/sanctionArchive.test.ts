@@ -56,7 +56,6 @@ const {
   archiveScoreFilter,
   archiveSanctions,
   deleteSanctions,
-  runWarnAutoArchive,
   setSanctionAppealLock,
 } = await import('../../services/moderation/sanctionArchiveService.js');
 
@@ -171,36 +170,5 @@ describe('deleteSanctions', () => {
       guildId, sanctionId: 'a', reportIds: ['r1'], evidenceFileIds: ['f1'],
       deletedByUserId: actor.userId, deletedByTag: actor.tag,
     });
-  });
-});
-
-describe('runWarnAutoArchive', () => {
-  test('ne fait rien sans guilde configurée', async () => {
-    expect(await runWarnAutoArchive()).toBe(0);
-    expect((prismaMock.sanction.findMany as unknown as { mock: { calls: unknown[] } }).mock.calls.length).toBe(0);
-  });
-
-  test('archive les warns au-delà du délai, avec un motif automatique', async () => {
-    prismaMock.guild.findMany = mock(async () => [{ id: guildId, warnAutoArchiveDays: 30 }]);
-    prismaMock.sanction.findMany = mock(async () => [{ id: 'w1' }, { id: 'w2' }]);
-    prismaMock.sanction.updateMany = mock(async () => ({ count: 2 }));
-
-    const archived = await runWarnAutoArchive();
-
-    expect(archived).toBe(2);
-    const findArgs = (prismaMock.sanction.findMany as unknown as { mock: { calls: FindManyArgs[][] } }).mock.calls[0][0];
-    expect(findArgs.where).toMatchObject({ guildId, type: 'WARN', archivedAt: null });
-    const cutoff = (findArgs.where?.createdAt as { lt: Date }).lt;
-    // 30 jours en arrière, à la seconde près pour rester insensible au temps d'exécution.
-    expect(Math.abs(cutoff.getTime() - (Date.now() - 30 * 24 * 60 * 60 * 1000))).toBeLessThan(5000);
-
-    const updateArgs = (prismaMock.sanction.updateMany as unknown as { mock: { calls: UpdateManyArgs[][] } }).mock.calls[0][0];
-    expect(updateArgs.data).toMatchObject({ archiveReason: 'Expiration automatique après 30 jours' });
-  });
-
-  test('saute une guilde dont le délai est nul', async () => {
-    prismaMock.guild.findMany = mock(async () => [{ id: guildId, warnAutoArchiveDays: 0 }]);
-    expect(await runWarnAutoArchive()).toBe(0);
-    expect((prismaMock.sanction.findMany as unknown as { mock: { calls: unknown[] } }).mock.calls.length).toBe(0);
   });
 });

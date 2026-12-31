@@ -11,9 +11,7 @@ use runique::prelude::*;
 use twilight_model::guild::Guild;
 
 use super::states::{ChannelState, MemberState, RoleState};
-use crate::LOGS;
 use base_discord::server_content::server;
-use discord_shared::owner;
 
 /// Beyond, all are forgotten. The channels and the roles need no such limit: Discord has
 /// its own by server, and a server left is forgotten.
@@ -46,23 +44,12 @@ struct Memory {
     servers: HashMap<u64, Server>,
     /// By server and member.
     members: States<(u64, u64), MemberState>,
-    /// Which time the bot had the module: see [`owner::times_taken`].
-    taken: u32,
 }
 
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
-/// Without what the TypeScript bot may have seen change since.
 fn memory() -> MutexGuard<'static, Memory> {
-    let mut memory = MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
-    let taken = owner::times_taken(LOGS);
-    if memory.taken != taken {
-        *memory = Memory {
-            taken,
-            ..Memory::default()
-        };
-    }
-    memory
+    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn replace<K: Eq + std::hash::Hash, T>(

@@ -2,15 +2,10 @@ import { describe, expect, test } from 'bun:test';
 import {
   GUILD_PERK_CAPS,
   RPG_GUILD_BUILDINGS,
-  SHOP_DISCOUNT_CEILING,
   aggregateGuildPerks,
   currentTier,
-  discountedPrice,
   getGuildBuilding,
-  maxBuildingLevel,
   guildPerkCapsOf,
-  nextTier,
-  scaleBuildingCosts,
 } from '../../services/features/rpg/rpgGuildBuildings.js';
 import { DEFAULT_RPG_RULES } from '@kotbo/shared';
 
@@ -72,20 +67,6 @@ describe('catalogue du village de guilde', () => {
 });
 
 describe('paliers', () => {
-  test('rien de bâti : pas de palier actif, le premier est le suivant', () => {
-    const market = getGuildBuilding('market')!;
-
-    expect(currentTier(market, 0)).toBeNull();
-    expect(nextTier(market, 0)).toBe(market.tiers[0]);
-  });
-
-  test('au maximum : plus de palier suivant', () => {
-    const market = getGuildBuilding('market')!;
-    const max = maxBuildingLevel(market);
-
-    expect(currentTier(market, max)).toBe(market.tiers[max - 1]);
-    expect(nextTier(market, max)).toBeNull();
-  });
 
   test('un niveau stocké au-delà du catalogue retombe sur le dernier palier', () => {
     // Le catalogue peut avoir été réduit depuis la construction : la ligne survit en
@@ -124,26 +105,6 @@ describe('aggregateGuildPerks', () => {
   });
 });
 
-describe('discountedPrice', () => {
-  test('sans remise, le prix ne bouge pas', () => {
-    expect(discountedPrice(250, 0)).toBe(250);
-  });
-
-  test('applique la remise et arrondit', () => {
-    expect(discountedPrice(200, 0.18)).toBe(164);
-  });
-
-  test('ne descend jamais sous une pièce', () => {
-    // Une boutique qui donne n'est plus une boutique.
-    expect(discountedPrice(1, GUILD_PERK_CAPS.shopDiscount)).toBe(1);
-  });
-
-  test('borne une remise au-delà du plafond absolu des réglages', () => {
-    const capped = discountedPrice(1000, 0.9);
-    expect(capped).toBe(discountedPrice(1000, SHOP_DISCOUNT_CEILING));
-  });
-});
-
 describe('réglages du village par serveur', () => {
   test('les plafonds d origine sont ceux d avant les réglages', () => {
     expect(guildPerkCapsOf(DEFAULT_RPG_RULES)).toEqual(GUILD_PERK_CAPS);
@@ -154,19 +115,5 @@ describe('réglages du village par serveur', () => {
     const perks = aggregateGuildPerks([{ buildingId: 'market', level: 3 }, { buildingId: 'tavern', level: 3 }], caps);
     expect(perks.shopDiscount).toBeCloseTo(0.1, 5);
     expect(perks.xpBonus).toBeCloseTo(0.22, 5);
-  });
-
-  test('le coût des paliers suit le pourcentage, jamais sous une pièce', () => {
-    const market = getGuildBuilding('market')!;
-    const half = scaleBuildingCosts(market, 50);
-    expect(half.tiers.map((tier) => tier.cost)).toEqual(market.tiers.map((tier) => Math.round(tier.cost / 2)));
-    expect(scaleBuildingCosts({ ...market, tiers: [{ ...market.tiers[0], cost: 1 }] }, 10).tiers[0].cost).toBe(1);
-  });
-
-  test('à 100 %, le bâtiment ne change pas, et le catalogue n est jamais modifié', () => {
-    const market = getGuildBuilding('market')!;
-    expect(scaleBuildingCosts(market, 100)).toEqual(market);
-    scaleBuildingCosts(market, 300);
-    expect(market.tiers[0].cost).toBe(2_000);
   });
 });

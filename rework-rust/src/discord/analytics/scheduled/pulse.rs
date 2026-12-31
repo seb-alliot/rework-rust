@@ -6,8 +6,9 @@ use runique::{
     prelude::*,
 };
 
-use super::{is_still_ours, servers_here};
+use super::servers_here;
 use crate::consent;
+use base_bot::presence;
 use discord_shared::failures::Failed;
 use entities_measures::pulse_snapshot::{Column, Entity};
 use guild_analytics::pulse::{MODEL_VERSION, score_days};
@@ -30,7 +31,7 @@ pub async fn score_everywhere(engine: &AEngine) -> Result<(), Failed> {
         HashMap::new()
     });
     for guild_id in servers_here() {
-        if !is_still_ours() {
+        if presence::is_blocked() {
             return Ok(());
         }
         if !consent::is_given(engine, &guild_id).await {

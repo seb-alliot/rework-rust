@@ -41,12 +41,3 @@ export async function syncRaidLog(config: RaidProtectionConfig): Promise<void> {
     logger.error('RaidLog', `Journal de raid non tenu pour ${guildId}`, err);
   }
 }
-
-/** Une arrivée expulsée ou bannie pendant l'épisode en cours, s'il y en a un. */
-export async function recordRaidRefusal(guildId: string): Promise<void> {
-  try {
-    await prisma.shieldRaidLog.updateMany({ where: { guildId, endedAt: null }, data: { refusedCount: { increment: 1 } } });
-  } catch (err) {
-    logger.error('RaidLog', `Refus non compté pour ${guildId}`, err);
-  }
-}

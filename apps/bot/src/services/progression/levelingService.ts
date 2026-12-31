@@ -13,9 +13,7 @@ import {
   RANK_CARD_WIDTH,
   DEFAULT_LEVEL_CURVE,
   MAX_XP,
-  clampXp,
   computeClanLevelUpPoints,
-  effectiveXpMultiplier,
   grantedWithinDailyCap,
   levelFromXp,
   normalizeLevelCurve,
@@ -38,7 +36,6 @@ import {
 import { creditRpFromXp } from './ranked/rankedService.js';
 import { visiblePresenceStatus } from '../core/presencePrivacyService.js';
 import { isModuleEnabled } from '../core/moduleGate.js';
-import { getMemberXpBoostMultiplier } from './xpBoostService.js';
 import { kotboEventBus } from '@kotbo/core';
 import prisma from '../../utils/db.js';
 import { upsertRetryingRace } from '../../utils/upsertRetry.js';
@@ -50,25 +47,6 @@ import * as m from '../../lib/paraglide/messages.js';
 import { trackMemberGain } from '../analytics/analyticsService.js';
 import { withoutCoinGain } from '../analytics/coinGainTracking.js';
 import { encodeCanvas } from '../../utils/canvasEncode.js';
-
-// Cooldown map: key is "guildId:userId", value is timestamp when cooldown expires
-const xpCooldowns = new Map<string, number>();
-const MAX_XP_COOLDOWNS = 100_000;
-let xpCooldownChecks = 0;
-
-function maintainXpCooldowns(now: number): void {
-  xpCooldownChecks++;
-  if (xpCooldownChecks % 2_048 !== 0 && xpCooldowns.size < MAX_XP_COOLDOWNS) return;
-
-  for (const [key, cooldownEnd] of xpCooldowns) {
-    if (cooldownEnd <= now) xpCooldowns.delete(key);
-  }
-  while (xpCooldowns.size >= MAX_XP_COOLDOWNS) {
-    const oldest = xpCooldowns.keys().next().value as string | undefined;
-    if (!oldest) break;
-    xpCooldowns.delete(oldest);
-  }
-}
 
 /**
  * Calcul l'XP nécessaire pour atteindre un niveau donné.
@@ -242,81 +220,6 @@ export interface CurveImpact {
  */
 export async function invalidateLevelConfigCache(guildId: string): Promise<void> {
   await cache.delete(`guild:${guildId}:level_config`);
-}
-
-/**
- * Calcule le facteur multiplicateur d'XP en fonction de la longueur du message.
- * Progression linéaire de 1.0 (message vide/court) jusqu'à `maxMultiplier`
- * atteint à `threshold` caractères, puis plafonné.
- */
-export function computeLengthBonusFactor(
-  messageLength: number,
-  enabled: boolean,
-  threshold: number,
-  maxMultiplier: number,
-): number {
-  if (!enabled) return 1;
-  if (!threshold || threshold <= 0) return 1;
-  if (!maxMultiplier || maxMultiplier <= 1) return 1;
-  const ratio = Math.min(1, Math.max(0, messageLength / threshold));
-  return 1 + ratio * (maxMultiplier - 1);
-}
-
-/**
- * Ajoute de l'XP à un utilisateur (Textuel)
- */
-export async function handleTextXp(guildId: string, userId: string, client: Client, channelId: string, messageLength = 0) {
-  try {
-    const config = await getOrCreateLevelConfig(guildId);
-    if (!config.enabled) return;
-
-    // Vérifier si le salon est exclu
-    if (config.ignoredChannels && config.ignoredChannels.includes(channelId)) {
-      return;
-    }
-
-    const cooldownKey = `${guildId}:${userId}`;
-    const now = Date.now();
-    maintainXpCooldowns(now);
-    const cooldownEnd = xpCooldowns.get(cooldownKey) || 0;
-    if (now < cooldownEnd) return;
-
-    // Récupérer le membre Discord pour valider ses rôles
-    const discordGuild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
-    if (!discordGuild) return;
-    const member = await discordGuild.members.fetch(userId).catch(() => null);
-    if (!member) return;
-
-    // Vérifier si le membre possède un rôle exclu
-    if (config.ignoredRoles && (config.ignoredRoles as string[]).some(roleId => member.roles.cache.has(roleId))) {
-      return;
-    }
-
-    // Définir le nouveau cooldown
-    xpCooldowns.delete(cooldownKey);
-    xpCooldowns.set(cooldownKey, now + (config.cooldownSeconds * 1000));
-
-    // Meilleur multiplicateur de rôle, multiplié par le boost d'XP en cours
-    const multiplier = effectiveXpMultiplier(member.roles.cache.keys(), config.xpMultipliers, await getMemberXpBoostMultiplier(guildId, userId).catch(() => 1));
-
-    // Bonus selon la longueur du message (plus le message est long, plus le gain est élevé)
-    const lengthFactor = computeLengthBonusFactor(
-      messageLength,
-      Boolean(config.lengthBonusEnabled),
-      Number(config.lengthBonusThreshold ?? 0),
-      Number(config.lengthBonusMaxMultiplier ?? 1),
-    );
-
-    // Assigner l'XP en appliquant le multiplicateur de rôle puis le bonus de longueur
-    const baseGain = Math.floor(Math.random() * (config.xpMax - config.xpMin + 1)) + config.xpMin;
-    const xpGain = Math.floor(baseGain * multiplier * lengthFactor);
-
-    if (xpGain > 0) {
-      await addXp(guildId, userId, xpGain, client, channelId, { applyDailyCap: true, rankedSource: 'text' });
-    }
-  } catch (err) {
-    logger.error('LevelingService', `Erreur lors de l'ajout d'XP texte pour ${userId} sur ${guildId}:`, err);
-  }
 }
 
 function utcDateKey(date: Date): string {
@@ -606,70 +509,6 @@ async function getLevelUpCoinReward(guildId: string, newLevel: number): Promise<
     logger.error('LevelingService', "Erreur lors du calcul du bonus d'économie pour le level up :", err);
     return null;
   }
-}
-
-/**
- * Fixe l'XP totale d'un utilisateur à une valeur donnée (au lieu de l'incrémenter)
- * et gère le passage/la perte de niveau qui en découle.
- */
-export async function setXp(guildId: string, userId: string, newXp: number, client: Client, channelId?: string) {
-  const clampedXp = clampXp(newXp);
-
-  const memberLevel = await prisma.memberLevel.upsert({
-    where: { guildId_userId: { guildId, userId } },
-    update: { xp: clampedXp },
-    create: {
-      guildId,
-      userId,
-      xp: clampedXp,
-      level: 0,
-    },
-  });
-
-  const previousLevel = memberLevel.level;
-  const curve = await getGuildLevelCurve(guildId);
-  const newLevel = getLevelFromXp(clampedXp, curve);
-
-  if (newLevel !== previousLevel) {
-    if (newLevel > previousLevel) {
-      // Voir addXp() : niveau et récompense en KotboCoins doivent être commis ensemble.
-      const coinReward = await getLevelUpCoinReward(guildId, newLevel);
-      await withoutCoinGain(() => prisma.$transaction(async (tx) => {
-        await tx.memberLevel.update({
-          where: { guildId_userId: { guildId, userId } },
-          data: { level: newLevel },
-        });
-        if (coinReward) {
-          await tx.rpgProfile.upsert({
-            where: { guildId_userId: { guildId, userId } },
-            update: { balance: { increment: coinReward.amount } },
-            create: {
-              guildId,
-              userId,
-              balance: coinReward.amount,
-              level: 1,
-              xp: 0,
-              health: 100,
-              maxHealth: 100,
-              energy: 100,
-              attack: 10,
-              defense: 10,
-              speed: 10,
-            },
-          });
-        }
-      }));
-      await processLevelUp(guildId, userId, previousLevel, newLevel, curve, client, { fallbackChannelId: channelId, coinReward, creditClanPoints: false });
-    } else {
-      await prisma.memberLevel.update({
-        where: { guildId_userId: { guildId, userId } },
-        data: { level: newLevel },
-      });
-      await updateMemberLevelRoles(guildId, userId, newLevel, client).catch(() => null);
-    }
-  }
-
-  return { xp: clampedXp, level: newLevel };
 }
 
 /**

@@ -28,13 +28,6 @@ export async function upsertPanelMessage(
   return (await channel.send(payload)).id;
 }
 
-/** Le salon existe-t-il sur ce serveur ? Valide un salon choisi au dashboard. */
-export async function isGuildChannel(guildId: string, channelId: string): Promise<boolean> {
-  if (!/^\d{15,25}$/.test(channelId)) return false;
-  const channel = await getClient().channels.fetch(channelId).catch(() => null);
-  return !!channel && 'guildId' in channel && channel.guildId === guildId;
-}
-
 /**
  * Salon d'un serveur précis, ou `null`. Résolu depuis le serveur et non par `client.channels` :
  * un identifiant de salon venu d'un réglage ne doit jamais atteindre un autre serveur.

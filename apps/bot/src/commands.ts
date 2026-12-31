@@ -106,20 +106,21 @@ import { nickCommand } from './commands/moderation/nick.js';
 import { dutyCommand } from './commands/moderation/duty.js';
 import { staffPanelCommand } from './commands/moderation/staffPanel.js';
 
+/** `execute` est absent des commandes que le bot Rust exécute : seule leur déclaration reste ici. */
 export type SlashCommandDefinition = {
   data: { name: string; description: string; toJSON: () => unknown };
-  execute: (interaction: ChatInputCommandInteraction) => Promise<unknown>;
+  execute?: (interaction: ChatInputCommandInteraction) => Promise<unknown>;
   autocomplete?: (interaction: AutocompleteInteraction) => Promise<unknown>;
 };
 
 export type UserContextCommandDefinition = {
   data: { name: string; toJSON: () => unknown };
-  execute: (interaction: UserContextMenuCommandInteraction) => Promise<unknown>;
+  execute?: (interaction: UserContextMenuCommandInteraction) => Promise<unknown>;
 };
 
 export type MessageContextCommandDefinition = {
   data: { name: string; toJSON: () => unknown };
-  execute: (interaction: MessageContextMenuCommandInteraction) => Promise<unknown>;
+  execute?: (interaction: MessageContextMenuCommandInteraction) => Promise<unknown>;
 };
 
 export type ApplicationCommandDefinition = SlashCommandDefinition | UserContextCommandDefinition | MessageContextCommandDefinition;

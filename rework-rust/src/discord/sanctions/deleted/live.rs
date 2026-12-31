@@ -4,8 +4,7 @@ use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
 use twilight_model::channel::Message;
 
-use crate::SANCTIONS;
-use discord_shared::{calls::tag_of, owner, recent_memory::RecentMemory};
+use discord_shared::{calls::tag_of, recent_memory::RecentMemory};
 
 #[derive(Clone)]
 pub struct Live {
@@ -32,32 +31,18 @@ impl Live {
     }
 }
 
-#[derive(Default)]
-struct Memory {
-    messages: RecentMemory<Live>,
-    /// Which time the bot had the module: see [`owner::times_taken`].
-    taken: u32,
-}
+type Memory = RecentMemory<Live>;
 
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
-/// Without the messages the TypeScript bot may have seen change since.
 fn memory() -> MutexGuard<'static, Memory> {
-    let mut memory = MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
-    let taken = owner::times_taken(SANCTIONS);
-    if memory.taken != taken {
-        *memory = Memory {
-            taken,
-            ..Memory::default()
-        };
-    }
-    memory
+    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 pub fn remember(message_id: u64, message: Live) {
-    memory().messages.insert(message_id, message);
+    memory().insert(message_id, message);
 }
 
 pub fn recall(message_id: u64) -> Option<Live> {
-    memory().messages.get(message_id).cloned()
+    memory().get(message_id).cloned()
 }

@@ -176,8 +176,3 @@ export async function unlockChannel(guild: Guild, channelId: string): Promise<Un
   await prisma.channelLockdown.delete({ where: key }).catch(() => null);
   return 'unlocked';
 }
-
-export async function listLockedChannelIds(guildId: string): Promise<string[]> {
-  const rows = await prisma.channelLockdown.findMany({ where: { guildId }, select: { channelId: true } });
-  return rows.map((row) => row.channelId);
-}

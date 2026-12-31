@@ -110,18 +110,6 @@ async function compatibleChat(cred: AiCredentials, request: AiRequest, schema?: 
   }));
 }
 
-export async function generateText(cred: AiCredentials, request: AiRequest): Promise<string> {
-  if (cred.provider !== 'anthropic') return (await compatibleChat(cred, request)).text;
-  // Tâches courtes et quelqu'un attend : un effort bas suffit.
-  const response = await anthropicClient(cred).beta.messages
-    .create({ ...anthropicParams(request), output_config: { effort: 'low' } })
-    .catch((err: unknown) => { throw anthropicError(err); });
-  if (response.stop_reason === 'refusal') throw new AiProviderError('refused');
-  const answer = response.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('').trim();
-  if (!answer) throw new AiProviderError('empty');
-  return answer;
-}
-
 /** Réponse contrainte par `schema`. */
 export async function generateJson<T>(cred: AiCredentials, request: AiRequest, schema: z.ZodType<T>): Promise<T> {
   if (cred.provider !== 'anthropic') {

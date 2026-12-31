@@ -580,7 +580,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | POST | `…/clans/clear` | in Rust only |
 | POST | `…/clans/rebalance` | in Rust only |
 | POST | `…/clans/rebalance/preview` | in Rust only |
-| POST | `…/clans/reset-season` | acts on Discord |
+| POST | `…/clans/reset-season` | in Rust only |
 | POST | `…/clans/reset-all` | in Rust only |
 | POST | `…/clans/rollback-season` | in Rust only |
 | GET | `…/clans/bets` | in Rust only |
@@ -1374,7 +1374,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | DELETE | `…/channels-management/sticky/:channelId` | in Rust only |
 | POST | `…/channels-management/sticky/:channelId/repost` | in Rust only |
 | GET | `…/channels-management/temp-voice/channels` | in Rust only |
-| PATCH | `…/channels-management/temp-voice/channels/:channelId` | acts on Discord |
+| PATCH | `…/channels-management/temp-voice/channels/:channelId` | in Rust only |
 | GET | `…/channels-management` | in Rust only |
 | PATCH | `…/channels-management` | acts on Discord |
 
@@ -1987,7 +1987,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `…/workflows/executions` | in Rust only |
 | GET | `…/workflows/executions/:executionId` | in Rust only |
 | POST | `…/workflows/validate` | in Rust only |
-| POST | `…/workflows/test` | acts on Discord |
+| POST | `…/workflows/test` | in Rust only |
 | GET | `…/workflows` | in Rust only |
 | POST | `…/workflows` | in Rust only |
 | GET | `…/workflows/:workflowId` | in Rust only |

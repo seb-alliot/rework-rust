@@ -630,8 +630,3 @@ export async function getMemberQuests(client: Client, guildId: string, userId: s
 
   return views;
 }
-
-/** Vrai si une quête active vise cet objectif : évite des calculs coûteux pour rien. */
-export async function guildHasQuestObjective(guildId: string, objective: RpgQuestObjective): Promise<boolean> {
-  return (await getActiveQuests(guildId)).some((quest) => quest.objective === objective);
-}

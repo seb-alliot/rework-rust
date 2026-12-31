@@ -20,11 +20,8 @@ pub type Answer<'a> = BoxFuture<'a, Result<(), Failed>>;
 pub type Run<C> = for<'a> fn(&'a C) -> Answer<'a>;
 
 pub struct Module {
-    /// As in the registry of the modules. Without one, only commands can be declared,
-    /// unless one of them leads the rest.
+    /// As in the registry of the modules. Without one, it can't listen to events.
     pub key: Option<&'static str>,
-    /// Without a key: the command (`/reminder`) that is taken over with all the rest.
-    pub led_by: Option<&'static str>,
     pub commands: &'static [Command],
     /// Exactly the `interactionPrefixes` the registry gives the module: only the
     /// components named so stop with it and are counted. The others are its own all the
@@ -49,7 +46,6 @@ impl Module {
     pub const fn of(key: Option<&'static str>) -> Self {
         Self {
             key,
-            led_by: None,
             commands: &[],
             registered_prefixes: &[],
             prefixes_of_others: &[],
@@ -60,20 +56,6 @@ impl Module {
             requests: &[],
             before_stop: None,
         }
-    }
-
-    /// The same, for what is in no module of the registry: it follows its `command`,
-    /// written with its slash.
-    pub const fn led_by(command: &'static str) -> Self {
-        Self {
-            led_by: Some(command),
-            ..Self::of(None)
-        }
-    }
-
-    /// The name that says which bot has all this, in what the two bots share.
-    pub fn shared_as(&self) -> Option<&'static str> {
-        self.key.or(self.led_by)
     }
 }
 
@@ -225,7 +207,7 @@ impl Listener {
 
 /// What a module does at set times, for all the servers at once.
 pub struct Task {
-    /// As in `apps/bot/src/events/crons.ts`: it sets the second the task starts at.
+    /// Unlike any other: it sets the second the task starts at.
     pub name: &'static str,
     /// Five cron fields, read on the clock of the machine as the TypeScript bot does.
     pub times: &'static str,

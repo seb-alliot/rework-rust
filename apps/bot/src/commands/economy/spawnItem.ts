@@ -1,11 +1,7 @@
 import type { SlashCommandDefinition } from '../../commands.js';
-import { SlashCommandBuilder, type ChatInputCommandInteraction, type AutocompleteInteraction, MessageFlags, PermissionFlagsBits } from 'discord.js';
-import prisma from '../../utils/db.js';
-import { adminSpawnItem } from '../../services/features/economyService.js';
-import { errorEmbed, successEmbed } from '../../utils/embeds.js';
-import { getEffectiveLocale, getCommandMetadata } from '../../utils/i18n.js';
+import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+import { getCommandMetadata } from '../../utils/i18n.js';
 import * as m from '../../lib/paraglide/messages.js';
-import { localizedErrorMessage } from '../../utils/publicError.js';
 
 const meta = getCommandMetadata('b3_spawnitem');
 
@@ -39,66 +35,4 @@ const data = new SlashCommandBuilder()
   )
   .setDefaultMemberPermissions(PermissionFlagsBits.Administrator);
 
-async function autocomplete(interaction: AutocompleteInteraction) {
-  const focusedValue = interaction.options.getFocused().toLowerCase();
-  const guildId = interaction.guildId!;
-
-  try {
-    const items = await prisma.rpgItem.findMany({
-      where: {
-        OR: [
-          { guildId: null },
-          { guildId }
-        ]
-      }
-    });
-
-    const choices = items
-      .filter(item => item.name.toLowerCase().includes(focusedValue))
-      .slice(0, 25)
-      .map(item => ({
-        name: `${item.emoji} ${item.name} (${item.type})`,
-        value: item.id
-      }));
-
-    await interaction.respond(choices);
-  } catch {
-    await interaction.respond([]);
-  }
-}
-
-async function execute(interaction: ChatInputCommandInteraction): Promise<void> {
-  const guildId = interaction.guildId!;
-  const targetUser = interaction.options.getUser('membre', true);
-  const itemId = interaction.options.getString('objet', true);
-  const quantity = interaction.options.getInteger('quantite') ?? 1;
-  const locale = await getEffectiveLocale(interaction);
-
-  if (targetUser.bot) {
-    await interaction.reply({
-      embeds: [errorEmbed(m.b3_error_title({}, { locale }), m.b3_spawnitem_bot_error({}, { locale }))],
-      flags: [MessageFlags.Ephemeral]
-    });
-    return;
-  }
-
-  try {
-    const result = await adminSpawnItem(guildId, targetUser.id, itemId, quantity);
-
-    await interaction.reply({
-      embeds: [
-        successEmbed(
-          m.b3_spawnitem_success_title({}, { locale }),
-          m.b3_spawnitem_success_desc({ quantity, itemEmoji: result.itemEmoji, itemName: result.itemName, userId: targetUser.id }, { locale })
-        )
-      ]
-    });
-  } catch (err: unknown) {
-    await interaction.reply({
-      embeds: [errorEmbed(m.b3_error_title({}, { locale }), localizedErrorMessage(err, locale, m.b3_spawnitem_error_desc({}, { locale })))],
-      flags: [MessageFlags.Ephemeral]
-    });
-  }
-}
-
-export const spawnItemCommand = { data, execute, autocomplete } satisfies SlashCommandDefinition;
+export const spawnItemCommand = { data, } satisfies SlashCommandDefinition;

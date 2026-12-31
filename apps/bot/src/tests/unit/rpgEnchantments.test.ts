@@ -14,8 +14,6 @@ import {
   type EquippedPiece,
   type StatProfile,
 } from '../../services/features/rpg/rpgStats.js';
-import { computeAttack } from '../../services/features/rpg/rpgCombatMath.js';
-import { enchantCost, enchantSuccessChance } from '../../services/features/rpg/rpgEnchantService.js';
 
 function profile(overrides: Partial<StatProfile> = {}): StatProfile {
   return { level: 10, attack: 20, defense: 20, speed: 20, maxHealth: 150, className: null, ...overrides };
@@ -141,30 +139,6 @@ describe('getEffectiveStats avec enchantements', () => {
   });
 });
 
-describe('computeAttack : vol de vie et épines', () => {
-  test('les PV rendus et renvoyés se calculent sur les dégâts réellement infligés', () => {
-    const result = computeAttack({
-      attack: 100,
-      targetDefense: 0,
-      speed: 3,
-      critChance: 0,
-      lifesteal: 0.25,
-      targetThorns: 0.1,
-      random: () => 0,
-    });
-
-    expect(result.healed).toBe(Math.floor(result.damage * 0.25));
-    expect(result.reflected).toBe(Math.floor(result.damage * 0.1));
-  });
-
-  test('sans enchantement, aucun soin ni renvoi', () => {
-    const result = computeAttack({ attack: 50, targetDefense: 10, speed: 3, critChance: 0, random: () => 0 });
-
-    expect(result.healed).toBe(0);
-    expect(result.reflected).toBe(0);
-  });
-});
-
 describe('règles de l autel', () => {
   test('la capacité d enchantement croît avec la rareté', () => {
     expect(enchantCapacity('COMMON')).toBe(1);
@@ -177,21 +151,5 @@ describe('règles de l autel', () => {
     expect(enchantmentsForSlot('weapon').length).toBeGreaterThan(0);
     expect(enchantmentsForSlot('armor').length).toBeGreaterThan(0);
     expect(enchantmentsForSlot('accessory').length).toBeGreaterThan(0);
-  });
-
-  test('le premier palier est garanti, les suivants ne le sont pas', () => {
-    expect(enchantSuccessChance(1)).toBe(1);
-    expect(enchantSuccessChance(2)).toBeLessThan(1);
-    expect(enchantSuccessChance(3)).toBeLessThan(enchantSuccessChance(2));
-    // Le palier maximal reste atteignable : une chance nulle bloquerait la progression.
-    expect(enchantSuccessChance(3)).toBeGreaterThan(0);
-  });
-
-  test('le coût croît avec le palier et avec la rareté', () => {
-    const flame = getEnchantment('flame')!;
-    const vampiric = getEnchantment('vampiric')!;
-
-    expect(enchantCost(flame, 2)).toBeGreaterThan(enchantCost(flame, 1));
-    expect(enchantCost(vampiric, 1)).toBeGreaterThan(enchantCost(flame, 1));
   });
 });

@@ -13,8 +13,7 @@ use sea_query::{
     WindowStatement,
 };
 
-use crate::ANALYTICS;
-use discord_shared::{failures::Failed, owner};
+use discord_shared::failures::Failed;
 use entities_measures::{
     channel_response_daily_stat, command_usage_daily_stat, content_item_daily_stat,
     guild_hourly_stat, guild_word_stat, member_interaction_daily_stat, message_content_daily_stat,
@@ -100,9 +99,6 @@ fn day_ago(days: i64) -> String {
 async fn erase_logged(db: &ADb, (name, table): Table, before: &str) -> u64 {
     let mut erased = 0;
     for _ in 0..MOST_BATCHES {
-        if !owner::has(ANALYTICS) {
-            break;
-        }
         match erase_batch(db, &table, before).await {
             Ok(lines) => {
                 erased += lines;

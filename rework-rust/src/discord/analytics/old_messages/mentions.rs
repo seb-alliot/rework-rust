@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use runique::prelude::*;
 use sea_query::CaseStatement;
 
-use super::is_ours;
+use base_bot::presence;
 use entities_measures::message_log::{Column, Entity};
 
 const PART: u64 = 1000;
@@ -18,7 +18,7 @@ pub(super) async fn fill(db: &ADb, guild_id: &str) -> Result<u64, DbErr> {
     let nobody = || Column::MentionedUserIds.eq(Vec::<String>::new());
     let mut filled = 0;
     let mut cursor: Option<String> = None;
-    while is_ours() {
+    while !presence::is_blocked() {
         // Those that only mention roles come back empty: the cursor goes past them.
         let mut found = search!(Entity => GuildId eq guild_id, Content contains "<@")
             .into_select()

@@ -21,9 +21,6 @@ export const CLAN_TOWER_RANGES = {
 export const CLAN_TOWER_NAME_MAX = 40;
 export const CLAN_TOWER_PODIUM_SIZE = 3;
 
-/** Une tentative par membre et par tranche de vingt-quatre heures depuis l'ouverture. */
-const ATTEMPT_MS = 24 * 60 * 60 * 1000;
-
 export type ClanTowerSettings = {
   enabled: boolean;
   name: string;
@@ -130,31 +127,6 @@ export function clanTowerBonus(totalFloors: number, milestones: readonly number[
   };
 }
 
-/** Stats d'entrée renforcées par les paliers du clan. */
-export function applyClanTowerBonus<T extends { attack: number; maxHealth: number }>(stats: T, bonus: ClanTowerBonus): T {
-  return {
-    ...stats,
-    attack: Math.round(stats.attack * (1 + bonus.attackPercent / 100)),
-    maxHealth: Math.round(stats.maxHealth * (1 + bonus.healthPercent / 100)),
-  };
-}
-
-/** Tentative en cours : la première journée depuis l'ouverture vaut 0, la suivante 1… */
-export function clanTowerAttemptIndex(startsAt: Date, now: Date = new Date()): number {
-  return Math.max(0, Math.floor((now.getTime() - startsAt.getTime()) / ATTEMPT_MS));
-}
-
-/** Clé d'une tentative, rangée dans `RpgTowerRun.dailyKey`. */
-export function clanTowerAttemptKey(eventId: string, startsAt: Date, now: Date = new Date()): string {
-  return `clan:${eventId}:${clanTowerAttemptIndex(startsAt, now)}`;
-}
-
-/** Prochaine tentative, ou `null` si l'événement ferme avant. */
-export function nextClanTowerAttempt(startsAt: Date, endsAt: Date, now: Date = new Date()): Date | null {
-  const next = new Date(startsAt.getTime() + (clanTowerAttemptIndex(startsAt, now) + 1) * ATTEMPT_MS);
-  return next.getTime() < endsAt.getTime() ? next : null;
-}
-
 export type ClanTowerConquestRow = { clanId: string; floor: number; userId: string; conqueredAt: Date };
 
 export type ClanTowerStanding = {
@@ -190,31 +162,4 @@ export function rankClanTower(conquests: readonly ClanTowerConquestRow[]): ClanT
   });
   standings.sort((a, b) => b.floors - a.floors || a.reachedAt.getTime() - b.reachedAt.getTime());
   return standings.map((standing, index) => ({ ...standing, rank: index + 1 }));
-}
-
-export type ClanTowerAward = {
-  clanId: string;
-  rank: number;
-  floors: number;
-  /** Étages conquis et points, par conquérant. */
-  climbers: { userId: string; floors: number; points: number }[];
-  /** Bonus du podium, versé au clan entier. */
-  podium: number;
-  total: number;
-};
-
-/** Ce que rapporte l'événement à chaque clan classé. */
-export function clanTowerAwards(standings: readonly ClanTowerStanding[], settings: Pick<ClanTowerSettings, 'pointsPerFloor' | 'podiumPoints'>): ClanTowerAward[] {
-  return standings.map((standing) => {
-    const climbers = standing.climbers.map((climber) => ({ ...climber, points: climber.floors * settings.pointsPerFloor }));
-    const podium = settings.podiumPoints[standing.rank - 1] ?? 0;
-    return {
-      clanId: standing.clanId,
-      rank: standing.rank,
-      floors: standing.floors,
-      climbers,
-      podium,
-      total: podium + climbers.reduce((sum, climber) => sum + climber.points, 0),
-    };
-  });
 }

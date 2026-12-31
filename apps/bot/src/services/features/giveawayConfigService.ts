@@ -7,7 +7,6 @@
  * porte la liste des rôles gestionnaires, les conditions de participation, et
  * l'apparence que prennent les concours du serveur.
  */
-import { PermissionFlagsBits, type GuildMember } from 'discord.js';
 import prisma from '../../utils/db.js';
 import {
   defaultAppearance,
@@ -183,23 +182,6 @@ export function bonusWeightFor(roleIds: string[], entries: GiveawayBonusEntry[])
     if (roleIds.includes(entry.roleId) && entry.weight > weight) weight = entry.weight;
   }
   return weight;
-}
-
-/**
- * Droit de piloter les concours : créer, clôturer, relancer, supprimer.
- *
- * Les rôles gestionnaires s'ajoutent aux accès historiques, ils ne les
- * remplacent pas : un serveur qui n'a rien configuré continue de fonctionner
- * exactement comme avant.
- */
-export async function canManageGiveaways(member: GuildMember | null, guildId: string): Promise<boolean> {
-  if (!member) return false;
-  if (member.permissions.has(PermissionFlagsBits.Administrator)) return true;
-  if (member.permissions.has(PermissionFlagsBits.ManageGuild)) return true;
-  if (member.permissions.has(PermissionFlagsBits.ManageMessages)) return true;
-
-  const config = await getGiveawayConfig(guildId);
-  return hasAnyRole([...member.roles.cache.keys()], config.managerRoleIds);
 }
 
 export type ParticipationCheck = { allowed: true } | { allowed: false; reason: string };

@@ -9,9 +9,8 @@ use twilight_model::{
     gateway::{event::Event, payload::incoming::GuildCreate},
 };
 
-use crate::LOGS;
 use base_discord::server_content::server;
-use discord_shared::{module::Heard, owner};
+use discord_shared::module::Heard;
 
 /// Past it, they are all forgotten, and learnt again.
 const MOST_CHANNELS: usize = 500_000;
@@ -26,8 +25,6 @@ pub struct KnownChannel {
 struct Names {
     servers: HashMap<u64, String>,
     channels: HashMap<u64, KnownChannel>,
-    /// Which time the bot had the module: see [`owner::times_taken`].
-    taken: u32,
 }
 
 impl Names {
@@ -41,17 +38,8 @@ impl Names {
 
 static NAMES: LazyLock<Mutex<Names>> = LazyLock::new(Mutex::default);
 
-/// Without the names the TypeScript bot may have seen change since.
 fn names() -> MutexGuard<'static, Names> {
-    let mut names = NAMES.lock().unwrap_or_else(PoisonError::into_inner);
-    let taken = owner::times_taken(LOGS);
-    if names.taken != taken {
-        *names = Names {
-            taken,
-            ..Names::default()
-        };
-    }
-    names
+    NAMES.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 pub async fn of_server(guild: u64) -> String {

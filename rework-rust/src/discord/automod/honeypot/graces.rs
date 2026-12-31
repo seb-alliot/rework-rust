@@ -2,7 +2,7 @@
 //! in Redis for what must be settled once: whoever removes it there decides.
 use std::sync::{
     Mutex, MutexGuard, PoisonError,
-    atomic::{AtomicU32, Ordering},
+    atomic::{AtomicBool, Ordering},
 };
 
 use runique::prelude::{AEngine, Duration, HashMap, LazyLock, Utc, tokio, tracing};
@@ -24,11 +24,11 @@ use base_discord::{
         post_or_why,
     },
 };
-use discord_shared::{failures::Failed, owner, servers, turns::wait_for_turn};
+use discord_shared::{failures::Failed, servers, turns::wait_for_turn};
 use guild_core::language;
 use guild_moderation::bot_texts::said;
 
-/// Past it, the TypeScript bot had the module in between: nobody is sanctioned that late.
+/// Past it, the bot was stopped too long: nobody is sanctioned that late.
 const TOO_LATE: i64 = 3_600_000;
 
 struct Waiting {
@@ -41,8 +41,7 @@ struct Waiting {
 /// By server and member.
 static WAITING: LazyLock<Mutex<HashMap<String, Waiting>>> = LazyLock::new(Mutex::default);
 
-/// How many times the module had been taken over when the delays were last taken up.
-static TAKEN_UP: AtomicU32 = AtomicU32::new(0);
+static TAKEN_UP: AtomicBool = AtomicBool::new(false);
 
 fn waiting() -> MutexGuard<'static, HashMap<String, Waiting>> {
     WAITING.lock().unwrap_or_else(PoisonError::into_inner)
@@ -177,8 +176,7 @@ fn end_on_time(engine: AEngine, key: String, grace: &Grace) {
     let delay = Duration::from_secs(grace.seconds.unsigned_abs());
     tokio::spawn(async move {
         tokio::time::sleep(delay).await;
-        // Given back meanwhile, the module is the TypeScript bot's.
-        if !owner::has(AUTOMOD) || !is_due_at(&key, due_at) {
+        if !is_due_at(&key, due_at) {
             return;
         }
         if let Err(failure) = end_by_sanction(&engine, &key, Some(due_at)).await {
@@ -234,10 +232,9 @@ async fn remove_notice(grace: &Grace) {
     }
 }
 
-/// Takes up the delays a bot stopped meanwhile left, once each time it has the module.
+/// Takes up the delays a bot stopped meanwhile left, once.
 pub async fn take_up(engine: &AEngine) -> Result<(), Failed> {
-    let times_taken = owner::times_taken(AUTOMOD);
-    if TAKEN_UP.swap(times_taken, Ordering::Relaxed) == times_taken {
+    if TAKEN_UP.swap(true, Ordering::Relaxed) {
         return Ok(());
     }
     let taken_up = async {
@@ -248,7 +245,7 @@ pub async fn take_up(engine: &AEngine) -> Result<(), Failed> {
     };
     let taken_up = taken_up.await;
     if taken_up.is_err() {
-        TAKEN_UP.store(0, Ordering::Relaxed);
+        TAKEN_UP.store(false, Ordering::Relaxed);
     }
     taken_up
 }

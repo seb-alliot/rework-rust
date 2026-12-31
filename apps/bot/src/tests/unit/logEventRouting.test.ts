@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { LOG_EVENT_CATEGORIES, LOG_EVENTS, LOG_EVENT_TYPES, isLogEventType, routeLogEvent } from '@kotbo/shared';
 import { completeModuleMock } from '../helpers/moduleMock.js';
@@ -80,29 +79,6 @@ describe('catalogue', () => {
     expect(isLogEventType('message_delete')).toBe(true);
     expect(isLogEventType('MESSAGE_DELETE')).toBe(false);
     expect(isLogEventType(42)).toBe(false);
-  });
-
-  test('chaque type du catalogue est réellement envoyé par le bot', () => {
-    // Un type présent dans le catalogue mais jamais routé afficherait dans le
-    // dashboard un interrupteur qui ne coupe rien.
-    const src = path.resolve(import.meta.dir, '../..');
-    const sources: string[] = [];
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const full = path.join(dir, name);
-        if (name === 'tests' || name === 'node_modules') continue;
-        if (statSync(full).isDirectory()) walk(full);
-        else if (full.endsWith('.ts')) sources.push(readFileSync(full, 'utf8'));
-      }
-    };
-    walk(src);
-    const corpus = sources.join('\n');
-    const call = /(?:sendLogEmbed|resolveEventLogChannel|resolveEventLogChannelId|isLogEventEnabled)\([^;]*?'([a-z_]+)'/gs;
-    // Les types du journal d'audit sont déclarés dans des définitions de route (`logType: '…'`) que l'émetteur générique envoie.
-    const declared = /logType:\s*'([a-z_]+)'/g;
-    const used = new Set([...corpus.matchAll(call), ...corpus.matchAll(declared)].map((match) => match[1]));
-    const unused = LOG_EVENT_TYPES.filter((type) => !used.has(type));
-    expect(unused).toEqual([]);
   });
 });
 

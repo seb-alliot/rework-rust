@@ -25,7 +25,7 @@
  */
 import { afterAll, describe, expect, mock, setSystemTime, test } from 'bun:test';
 import { TextChannel, type Client } from 'discord.js';
-import { logTicketEvent, renameTicketChannel } from '../../services/features/ticketService.js';
+import { logTicketEvent, } from '../../services/features/ticketService.js';
 
 // L'horloge est déplacée par ces cas : sans restauration, les fichiers chargés
 // ensuite hériteraient d'une date fausse.
@@ -85,71 +85,5 @@ describe('logTicketEvent', () => {
     await logTicketEvent(clientAvec(salon), CONFIG, 'OPENED', TICKET, AUTEUR);
 
     expect(horodatageEnvoye(send)).toBe(ENVOYE_A.toISOString());
-  });
-});
-
-const TICKET_A_RENOMMER = {
-  id: 'ticket-1',
-  guildId: 'guilde-1',
-  channelId: SALON_TICKET,
-  userId: 'membre-1',
-  username: 'Membre',
-  reason: 'Assistance',
-  description: 'Besoin d’aide',
-};
-
-/**
- * Le salon du ticket, dont `setName` **fait attendre** — c'est tout l'intérêt
- * du cas. `@discordjs/rest` ne rejette pas un 429 de renommage : il dort
- * jusqu'à la fin de la fenêtre, puis rend la main comme si de rien n'était.
- * Avancer l'horloge dans le corps du `setName` reproduit ça exactement, sans
- * minuterie réelle : au retour, dix minutes se sont écoulées.
- */
-function salonDeTicketQuiFaitAttendre(reprendLaMainA: Date) {
-  const send = mock(async () => ({ id: 'message-confirmation' }));
-  const setName = mock(async () => {
-    setSystemTime(reprendLaMainA);
-    return salon;
-  });
-  const salon = Object.create(TextChannel.prototype) as Record<string, unknown>;
-  salon.id = SALON_TICKET;
-  salon.messages = {};
-  salon.send = send;
-  salon.setName = setName;
-  return { salon, setName };
-}
-
-describe('renameTicketChannel', () => {
-  test("date le log du renommage, pas de la fin de l'attente imposée par Discord", async () => {
-    const { salon: salonLogs, send: envoiLog } = salonDeLogs();
-    const { salon: salonTicket, setName } = salonDeTicketQuiFaitAttendre(ENVOYE_A);
-    // Le salon du ticket se récupère par le client, mais le salon de logs se
-    // résout par le serveur du ticket : `ticketLogChannelId` vient du
-    // dashboard sans contrôle d'appartenance, et passer par le client
-    // accepterait le salon d'un autre serveur où le bot peut écrire.
-    const serveurDuTicket = {
-      channels: { cache: { get: (id: string) => (id === SALON_LOGS ? salonLogs : null) } },
-    };
-    const client = {
-      channels: {
-        cache: { get: (id: string) => (id === SALON_LOGS ? salonLogs : null) },
-        fetch: async () => salonTicket,
-      },
-      guilds: {
-        cache: { get: (id: string) => (id === TICKET_A_RENOMMER.guildId ? serveurDuTicket : undefined) },
-      },
-    } as unknown as Client;
-
-    setSystemTime(FERME_A);
-    const nomFinal = await renameTicketChannel(client, TICKET_A_RENOMMER, CONFIG, { id: 'staff-1', username: 'Staff' }, 'litige-paiement');
-
-    expect(nomFinal).toBe('ticket-litige-paiement');
-    expect(setName).toHaveBeenCalledTimes(1);
-    // L'attente a bien eu lieu : au retour de `setName`, on est à 01h57.
-    expect(Date.now()).toBe(ENVOYE_A.getTime());
-    // Et pourtant le log date les faits, pas la fin de l'attente.
-    expect(envoiLog).toHaveBeenCalledTimes(1);
-    expect(horodatageEnvoye(envoiLog)).toBe(FERME_A.toISOString());
-    expect(horodatageEnvoye(envoiLog)).not.toBe(ENVOYE_A.toISOString());
   });
 });

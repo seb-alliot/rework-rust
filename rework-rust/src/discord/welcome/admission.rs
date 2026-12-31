@@ -1,5 +1,5 @@
-//! Waiting for the TypeScript bot, which turns away the accounts a server refuses: without
-//! its answer nobody is greeted.
+//! Waiting for the TypeScript bot, which counts the members: without its answer nobody is
+//! greeted.
 use std::time::Instant;
 
 use runique::prelude::{Duration, tokio};

@@ -32,13 +32,6 @@ mock.module(dbJsPath, () => ({ default: mockDb, prisma: mockDb, prismaRead: mock
 
 const { isAnalyticsCollectionEnabled } = await import('../../services/analytics/analyticsConsent');
 const { cache } = await import('../../utils/cache');
-const {
-  trackMessage,
-  trackVoiceSession,
-  trackMemberJoin,
-  trackReaction,
-  flushAllAnalyticsStats,
-} = await import('../../services/analytics/analyticsService');
 
 beforeEach(async () => {
   guildRow = null;
@@ -66,35 +59,5 @@ describe('isAnalyticsCollectionEnabled', () => {
     // collecte sur un serveur qui l'a désactivée.
     guildRow = null;
     expect(await isAnalyticsCollectionEnabled('guild-analytics')).toBe(false);
-  });
-});
-
-describe('collecte désactivée', () => {
-  test('aucune statistique n\'est écrite, quel que soit le signal', async () => {
-    guildRow = { id: 'guild-analytics', analyticsEnabled: false };
-
-    await trackMessage('guild-analytics', 'salon-1', 'membre-1');
-    await trackVoiceSession('guild-analytics', 'membre-1', 42, 'vocal-1');
-    await trackMemberJoin('guild-analytics');
-    await trackReaction('guild-analytics', 'membre-1');
-
-    // Les `track*` bufferisent puis écrivent au flush : c'est donc après flush
-    // que l'absence d'écriture se constate.
-    await flushAllAnalyticsStats();
-
-    expect(upsert).not.toHaveBeenCalled();
-    expect(executeRawUnsafe).not.toHaveBeenCalled();
-    expect(mockDb.$transaction).not.toHaveBeenCalled();
-  });
-});
-
-describe('collecte activée', () => {
-  test('les statistiques repartent normalement', async () => {
-    guildRow = { id: 'guild-analytics', analyticsEnabled: true };
-
-    await trackMessage('guild-analytics', 'salon-1', 'membre-1');
-    await flushAllAnalyticsStats();
-
-    expect(executeRawUnsafe).toHaveBeenCalled();
   });
 });

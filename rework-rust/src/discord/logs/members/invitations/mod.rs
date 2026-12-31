@@ -11,7 +11,7 @@ use twilight_model::gateway::event::Event;
 pub use self::{invite::Invite, memory::used_by_newcomer};
 use crate::LOGS;
 use base_bot::presence;
-use discord_shared::{failures::Failed, module::Heard, owner, servers, voice};
+use discord_shared::{failures::Failed, module::Heard, servers, voice};
 
 pub async fn on_change(heard: &Heard) -> Result<(), Failed> {
     let db = &heard.engine.db;
@@ -36,7 +36,7 @@ pub async fn on_change(heard: &Heard) -> Result<(), Failed> {
 pub async fn read_new_servers(engine: &AEngine) -> Result<(), Failed> {
     let places = voice::kept(servers::is_served_here);
     for guild_id in places.into_keys() {
-        if !owner::has(LOGS) || presence::is_blocked() {
+        if presence::is_blocked() {
             return Ok(());
         }
         let Ok(guild) = guild_id.parse() else {

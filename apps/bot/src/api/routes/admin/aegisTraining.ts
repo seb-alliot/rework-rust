@@ -3,8 +3,6 @@
  * (`/api/admin/aegis/training*`). Réservé aux serveurs qui ont accepté le
  * partage. L'accès administrateur est vérifié en amont par `handleAdminRoutes`.
  */
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { Client } from 'discord.js';
 import type { Context } from 'hono';
 import { fail, readBody, requestIp, send } from '../../hono/dashboard/kit.js';
@@ -16,16 +14,12 @@ import { UserFacingError } from '../../../utils/userFacingError.js';
 import {
   isStale,
   readTrainingSync,
-  startAegisTrainingSync,
   type StartOutcome,
   type TrainingSyncState,
   type TrainingSyncStatus,
 } from '../../../services/moderation/aegis/aegisTrainingSync.js';
 import { collectGuildLabels } from '../../../services/analytics/adminInsightsService.js';
 import { recordAdminAudit } from '../../../services/system/adminAuditService.js';
-
-// Chemin absolu pour `broadcastEval` : le code s'exécute dans le shard, qui ne partage pas nos imports.
-const servicePathOf = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../services/moderation/aegis/aegisTrainingSync.js');
 
 const reply = (c: Context, status: number, data: unknown) => send(c, data, status);
 const SNOWFLAKE = /^\d{17,20}$/;
@@ -85,41 +79,13 @@ async function overview(client: Client) {
 
 const RUST_ANSWER_MS = 20_000;
 
-/** AutoMod repris par le bot Rust, c'est lui qui relit l'historique ; `null` sinon. */
-async function startInRust(guildId: string | undefined): Promise<StartOutcome | null> {
+/** Lance le renvoi : c'est le bot Rust qui relit l'historique, pour tous les serveurs qu'il voit. */
+async function startSync(guildId: string | undefined): Promise<StartOutcome> {
   const asked = await askRustBot('automod', 'aegis_training_sync', guildId ?? '', guildId ? { guildId } : {}, RUST_ANSWER_MS);
-  if (asked.state === 'notTakenOver') return null;
   if (asked.state === 'unanswered') throw new Error(asked.reason);
   const answer = asked.answer as StartOutcome | { refused: string };
   if ('refused' in answer) throw new UserFacingError(answer.refused);
   return answer;
-}
-
-/** Lance le renvoi sur chaque shard : chacun traite les serveurs qu'il porte. */
-async function startEverywhere(client: Client, guildId: string | undefined): Promise<StartOutcome> {
-  const inRust = await startInRust(guildId);
-  if (inRust) return inRust;
-  if (!client.shard) return startAegisTrainingSync(client, guildId);
-
-  const results = await client.shard.broadcastEval<
-    StartOutcome | { error: string },
-    { guildId: string | undefined; servicePath: string }
-  >(async (shardClient, context) => {
-    try {
-      const { startAegisTrainingSync: start } = await import(context.servicePath);
-      return await start(shardClient, context.guildId);
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) };
-    }
-  }, { context: { guildId, servicePath: servicePathOf } });
-
-  const failed = results.find((result): result is { error: string } => 'error' in result);
-  if (failed) throw new Error(failed.error);
-  const outcomes = results as StartOutcome[];
-  return {
-    started: outcomes.flatMap((outcome) => outcome.started),
-    alreadyRunning: outcomes.flatMap((outcome) => outcome.alreadyRunning),
-  };
 }
 
 export async function handleAdminAegisTrainingRoutes(
@@ -151,7 +117,7 @@ export async function handleAdminAegisTrainingRoutes(
         }
       }
 
-      const outcome = await startEverywhere(client, guildId);
+      const outcome = await startSync(guildId);
       await recordAdminAudit({
         actorId: user.userId,
         actorName: user.username,

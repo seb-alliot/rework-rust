@@ -105,7 +105,7 @@ async function handleSetLanguage(interaction: ChatInputCommandInteraction, guild
   });
   await cache.invalidateGuild(guildId);
   // Les panneaux vocaux déjà postés se réécrivent dans la nouvelle langue.
-  if (target !== avant) rafraichirPanneauxVocaux(interaction.client, guildId);
+  if (target !== avant) rafraichirPanneauxVocaux(guildId);
 
   await interaction.reply({
     embeds: [
@@ -129,7 +129,7 @@ async function handleAuto(interaction: ChatInputCommandInteraction, guildId: str
   await cache.invalidateGuild(guildId);
 
   const detected = normalizeLocale(interaction.guildLocale) ?? 'en';
-  if (detected !== avant) rafraichirPanneauxVocaux(interaction.client, guildId);
+  if (detected !== avant) rafraichirPanneauxVocaux(guildId);
 
   await interaction.reply({
     embeds: [

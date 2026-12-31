@@ -31,7 +31,7 @@ fn ask_for(engine: &AEngine, guild_id: &str, name: &'static str) {
         let asked = ask(&engine, AUTOMOD, name, &guild_id, Value::Null, LONGEST_COPY);
         match asked.await {
             // Slow, the bot still does it.
-            Ok(_) | Err(Unanswered::NotTakenOver | Unanswered::TooSlow) => {}
+            Ok(_) | Err(Unanswered::TooSlow) => {}
             Err(error) => tracing::warn!(?error, guild_id, name, "AutoMod de Discord non recopié"),
         }
     });

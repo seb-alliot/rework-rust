@@ -114,7 +114,7 @@ mockerModule('../../utils/cache', {
 mockerModule('../../services/core/moduleGate', { isModuleEnabled: async () => true });
 mockerModule('../../services/features/economyService', { checkLevelUp: async () => null });
 
-const { approveGiveawayWinners, endGiveaway, rerollGiveaway } = await import('../../services/features/giveawayService.js');
+const { endGiveaway, rerollGiveaway } = await import('../../services/features/giveawayService.js');
 
 /** Serveur où tous les participants sont encore présents, et son salon d'annonce. */
 function serveur() {
@@ -218,48 +218,6 @@ describe('clôture simultanée', () => {
   });
 });
 
-describe('validation simultanée', () => {
-  test('double clic sur « Valider » : les lots ne partent qu\'une fois', async () => {
-    concours = concoursDeBase({
-      ended: true,
-      needValidation: true,
-      validationStatus: 'PENDING',
-      pendingWinners: ['alice'],
-    });
-    const { client, messages } = serveur();
-
-    await Promise.all([approveGiveawayWinners(client, GIVEAWAY_ID), approveGiveawayWinners(client, GIVEAWAY_ID)]);
-
-    expect(concours.validationStatus).toBe('APPROVED');
-    expect(concours.winners).toEqual(['alice']);
-    expect(versements).toEqual(['alice']);
-    expect(messages).toHaveLength(1);
-  });
-
-  test('une relance entre la lecture et l\'écriture de « Valider » n\'est pas écrasée', async () => {
-    concours = concoursDeBase({
-      ended: true,
-      needValidation: true,
-      validationStatus: 'PENDING',
-      pendingWinners: ['alice'],
-    });
-    // La relance tire le dernier candidat restant, « chloe ».
-    tirages(0.99);
-    const { client } = serveur();
-    apresLecture = () => rerollGiveaway(client, GIVEAWAY_ID);
-
-    await approveGiveawayWinners(client, GIVEAWAY_ID);
-
-    expect(concours.pendingWinners).toContain('chloe');
-    expect(versements).toEqual([]);
-
-    await approveGiveawayWinners(client, GIVEAWAY_ID);
-
-    expect(concours.winners).toContain('chloe');
-    expect(versements).toEqual(concours.winners);
-  });
-});
-
 describe('relance simultanée', () => {
   const termine = () => concoursDeBase({ ended: true, validationStatus: 'APPROVED', winners: ['alice'] });
 
@@ -287,20 +245,5 @@ describe('relance simultanée', () => {
     expect(resultats).toEqual([true, true]);
     expect([...concours.winners].sort()).toEqual(['alice', 'bruno', 'chloe']);
     expect([...versements].sort()).toEqual(['bruno', 'chloe']);
-  });
-});
-
-describe('relance d\'un concours à validation', () => {
-  test('gagnants validés et en attente sont conservés, seuls les nouveaux reçoivent leur lot', async () => {
-    concours = concoursDeBase({ ended: true, needValidation: true, validationStatus: 'APPROVED', winners: ['alice'] });
-    tirages(0);
-    const { client } = serveur();
-
-    await rerollGiveaway(client, GIVEAWAY_ID);
-    await rerollGiveaway(client, GIVEAWAY_ID);
-    await approveGiveawayWinners(client, GIVEAWAY_ID);
-
-    expect(concours.winners).toEqual(['alice', 'bruno', 'chloe']);
-    expect(versements).toEqual(['bruno', 'chloe']);
   });
 });

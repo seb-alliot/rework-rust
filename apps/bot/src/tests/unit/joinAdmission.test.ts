@@ -1,23 +1,23 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
 import path from 'node:path';
+import type { RustAnswer } from '../../services/core/askRustBot.js';
+import { completeModuleMock } from '../helpers/moduleMock.js';
 
-let config: Record<string, unknown> | null;
-let youngAccount = false;
-const tracked: string[] = [];
+const ADMITTED: RustAnswer = { state: 'answered', answer: { admitted: true } };
+const REFUSED: RustAnswer = { state: 'answered', answer: { admitted: false } };
 
-const raid = {
-  getRaidProtectionConfig: mock(async () => config),
-  handleJoinDuringLock: mock(async () => false),
-  handleJoinDuringRaidKick: mock(async () => false),
-  trackJoinAndDetectRaid: mock(async (member: { id: string }) => { tracked.push(member.id); }),
+let answer: RustAnswer;
+const asked: string[] = [];
+
+const rust = {
+  askRustBot: mock(async (_module: string, _name: string, _guildId: string, body: { userId: string }) => {
+    asked.push(body.userId);
+    return answer;
+  }),
 };
-const ageGuard = { handleJoinAccountAgeGuard: mock(async () => youngAccount) };
-const raidLog = { recordRaidRefusal: mock(async (_guildId: string) => {}) };
-
 for (const ext of ['ts', 'js']) {
-  mock.module(path.resolve(import.meta.dir, `../../services/moderation/raidProtectionService.${ext}`), () => raid);
-  mock.module(path.resolve(import.meta.dir, `../../services/moderation/accountAgeGuardService.${ext}`), () => ageGuard);
-  mock.module(path.resolve(import.meta.dir, `../../services/moderation/raidLogService.${ext}`), () => raidLog);
+  const file = path.resolve(import.meta.dir, '../../services/core/askRustBot');
+  mock.module(`${file}.${ext}`, () => completeModuleMock(`${file}.ts`, rust));
 }
 
 const { admitJoiningMember, wasRefusedOnArrival } = await import('../../services/moderation/joinAdmissionService.js');
@@ -29,48 +29,45 @@ function member(id?: string, joinedTimestamp = Date.now()) {
 }
 
 beforeEach(() => {
-  config = { accountAgeGuardEnabled: true };
-  youngAccount = false;
-  tracked.length = 0;
-  raidLog.recordRaidRefusal.mockClear();
+  answer = ADMITTED;
+  asked.length = 0;
 });
 
 describe('admission des arrivées', () => {
-  test('un compte trop récent est refusé pour tous les écouteurs', async () => {
-    youngAccount = true;
+  test('un membre refusé l\'est pour tous les écouteurs', async () => {
+    answer = REFUSED;
     const newcomer = member();
     const verdicts = await Promise.all([admitJoiningMember(newcomer), admitJoiningMember(newcomer), admitJoiningMember(newcomer)]);
     expect(verdicts).toEqual([false, false, false]);
-    expect(raidLog.recordRaidRefusal).toHaveBeenCalledTimes(1);
+    expect(asked).toHaveLength(1);
   });
 
   test('les contrôles ne tournent qu\'une fois par arrivée', async () => {
     const newcomer = member();
     await Promise.all([admitJoiningMember(newcomer), admitJoiningMember(newcomer)]);
-    expect(tracked).toEqual([(newcomer as { id: string }).id]);
+    expect(asked).toEqual([(newcomer as { id: string }).id]);
   });
 
-  test('un compte ancien est admis', async () => {
+  test('un membre accepté est admis', async () => {
     expect(await admitJoiningMember(member())).toBe(true);
   });
 
-  test('sans configuration anti-raid, tout le monde entre', async () => {
-    config = null;
-    youngAccount = true;
+  test('sans réponse du bot Rust, le membre entre', async () => {
+    answer = { state: 'unanswered', status: 503, reason: 'bot arrêté' };
     expect(await admitJoiningMember(member())).toBe(true);
   });
 
   test('un membre refoulé qui revient aussitôt repasse les contrôles', async () => {
-    youngAccount = true;
+    answer = REFUSED;
     expect(await admitJoiningMember(member('revenant', 1_000))).toBe(false);
 
     // Il revient : cette fois il est refoulé à nouveau, et non laissé sans contrôle.
     expect(await admitJoiningMember(member('revenant', 2_000))).toBe(false);
-    expect(tracked.filter((id) => id === 'revenant')).toHaveLength(2);
+    expect(asked.filter((id) => id === 'revenant')).toHaveLength(2);
   });
 
   test('le départ d\'un compte refoulé est reconnu, même pendant les contrôles', async () => {
-    youngAccount = true;
+    answer = REFUSED;
     const newcomer = member('refoule');
     const verdict = admitJoiningMember(newcomer);
     // L'expulsion provoque le départ avant que le verdict ne soit rendu.

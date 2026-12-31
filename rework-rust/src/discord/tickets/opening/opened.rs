@@ -4,13 +4,13 @@ use runique::prelude::{serde_json::Value, *};
 
 use super::questions;
 use crate::outside::first_answer;
-use base_bot::told::after_write::TICKET_OPENED;
 use discord_auto_responses::tickets::on_opening;
 use discord_shared::{
     failures::Failed,
     module::{Request, Requested},
 };
 use entities_support::ticket::{Entity, Model};
+use guild_tickets::cycle::opening::TICKET_OPENED;
 
 /// `{ ticketId, asksQuestions }`.
 pub const OPENED: Requested = Requested {

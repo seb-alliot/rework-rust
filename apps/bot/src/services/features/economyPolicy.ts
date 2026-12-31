@@ -43,16 +43,6 @@ export function isShopItemUnlocked(
   return true;
 }
 
-export function isShopItemAvailable<T extends ShopItemAvailability>(
-  item: T | null,
-  guildId: string,
-  modules: ShopModuleState,
-): item is T {
-  if (!item?.purchasable) return false;
-  if (item.guildId !== null && item.guildId !== guildId) return false;
-  return isShopItemUnlocked(item, modules);
-}
-
 /** Un objet porte-t-il une récompense versée par un module voisin ? */
 export function hasModuleReward(
   item: Pick<ShopItemAvailability, 'levelXpReward' | 'clanPointsReward' | 'raidAssaultBonus'>,
@@ -60,21 +50,6 @@ export function hasModuleReward(
   return (item.levelXpReward ?? 0) > 0
     || (item.clanPointsReward ?? 0) > 0
     || (item.raidAssaultBonus ?? 0) > 0;
-}
-
-/**
- * Un objet peut-il être tiré au marché noir ?
- *
- * Le tirage brade de 20 à 50 %. L'exclusion se règle par objet via `blackMarketEligible`,
- * dont la valeur est posée à l'enregistrement : fausse par défaut pour ceux qui vendent une
- * récompense de module, leur prix étant justement l'équilibrage.
- */
-export function isBlackMarketEligible(
-  item: Pick<ShopItemAvailability, 'levelXpReward' | 'clanPointsReward' | 'raidAssaultBonus' | 'blackMarketEligible'>,
-  modules: ShopModuleState,
-): boolean {
-  if (item.blackMarketEligible === false) return false;
-  return isShopItemUnlocked(item, modules);
 }
 
 /** XP à franchir pour passer le niveau suivant, une guilde RPG ne connaissant pas de courbe. */

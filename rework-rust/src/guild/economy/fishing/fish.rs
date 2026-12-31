@@ -128,7 +128,10 @@ fn of_server(row: &rpg_fish::Model, replaces_shipped: bool, caught: i64) -> Show
 }
 
 /// The species that are fished: the shipped ones, then those the server created.
-pub fn species<'a>(rows: &'a [rpg_fish::Model], caught: &HashMap<String, i64>) -> Vec<ShownFish<'a>> {
+pub fn species<'a>(
+    rows: &'a [rpg_fish::Model],
+    caught: &HashMap<String, i64>,
+) -> Vec<ShownFish<'a>> {
     let caught = |name: &str| caught.get(name).copied().unwrap_or(0);
     let mut species: Vec<ShownFish<'_>> = Vec::with_capacity(SHIPPED.len() + rows.len());
     for (name, emoji, rarity, value, xp) in SHIPPED {

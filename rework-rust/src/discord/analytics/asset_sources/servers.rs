@@ -1,6 +1,5 @@
 //! What the servers of the bot own, as Discord tells it when the bot connects and at each
-//! change. While the TypeScript bot has the module nothing is heard: what was known before
-//! is then asked for again, once a server.
+//! change.
 use std::sync::{PoisonError, RwLock};
 
 use runique::prelude::*;
@@ -9,12 +8,11 @@ use twilight_model::{
     guild::{Emoji, PartialGuild},
 };
 
-use crate::ANALYTICS;
 use base_discord::{
     requests::recent::{Recent, STALE_TTL},
     server_content::previews,
 };
-use discord_shared::{module::Heard, owner};
+use discord_shared::module::Heard;
 
 #[derive(Clone)]
 pub struct Server {
@@ -24,8 +22,6 @@ pub struct Server {
     pub icon: Option<String>,
     emojis: Arc<HashSet<u64>>,
     stickers: Arc<HashSet<u64>>,
-    /// Which time the bot had the module: see [`owner::times_taken`].
-    taken: u32,
 }
 
 impl Server {
@@ -62,13 +58,11 @@ pub fn owner_of_emoji(id: &str) -> Option<Server> {
 /// What the server owns. `None` when Discord can't tell: its emojis then pass for those of
 /// another.
 pub async fn read(guild: u64) -> Option<Server> {
-    let taken = owner::times_taken(ANALYTICS);
-    if let Some(server) = known(guild).filter(|server| server.taken == taken) {
+    if let Some(server) = known(guild) {
         return Some(server);
     }
     let guild_id = guild.to_string();
-    let key = format!("{taken}:{guild_id}");
-    let answer = ASKED.get(&key, false, async {
+    let answer = ASKED.get(&guild_id, false, async {
         let preview = previews::read(&guild_id).await?;
         let server = preview.map(|preview| Server {
             id: guild,
@@ -86,7 +80,6 @@ pub async fn read(guild: u64) -> Option<Server> {
                     .iter()
                     .filter_map(|one| one.id.parse::<u64>().ok()),
             ),
-            taken,
         });
         if let Some(server) = &server {
             keep(server.clone());
@@ -133,7 +126,6 @@ pub fn on_change(heard: &Heard) {
                     icon: server.icon.as_ref().map(ToString::to_string),
                     emojis: emojis(&server.emojis),
                     stickers: numbers(server.stickers.iter().map(|one| one.id.get())),
-                    taken: owner::times_taken(ANALYTICS),
                 });
             }
         }

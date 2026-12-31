@@ -4,8 +4,8 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use runique::prelude::LazyLock;
 
-use crate::{ANALYTICS, waiting::Moment};
-use discord_shared::{owner, recent_memory::RecentMemory};
+use crate::waiting::Moment;
+use discord_shared::recent_memory::RecentMemory;
 
 /// The member who wrote a message, and when.
 #[derive(Clone, Copy)]
@@ -22,30 +22,12 @@ struct Known {
     is_edited: bool,
 }
 
-struct Memory {
-    messages: RecentMemory<Known>,
-    /// Which time the bot had the module: see [`owner::times_taken`].
-    taken: u32,
-}
+type Memory = RecentMemory<Known>;
 
-static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(|| {
-    Mutex::new(Memory {
-        messages: RecentMemory::default(),
-        taken: 0,
-    })
-});
+static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
-/// Without the messages the TypeScript bot may have followed since.
 fn memory() -> MutexGuard<'static, Memory> {
-    let mut memory = MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
-    let taken = owner::times_taken(ANALYTICS);
-    if memory.taken != taken {
-        *memory = Memory {
-            messages: RecentMemory::default(),
-            taken,
-        };
-    }
-    memory
+    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 pub(super) fn remember(message_id: u64, written: Written) {
@@ -55,13 +37,13 @@ pub(super) fn remember(message_id: u64, written: Written) {
         had_reaction: false,
         is_edited: false,
     };
-    memory().messages.insert(message_id, known);
+    memory().insert(message_id, known);
 }
 
 /// Counts one more reaction, and gives who wrote the message when it is its first.
 pub(super) fn add_reaction(message_id: u64) -> Option<Written> {
     let mut memory = memory();
-    let known = memory.messages.get_mut(message_id)?;
+    let known = memory.get_mut(message_id)?;
     known.reactions += 1;
     let is_first = known.reactions == 1 && !known.had_reaction;
     is_first.then_some(known.written)
@@ -69,19 +51,19 @@ pub(super) fn add_reaction(message_id: u64) -> Option<Written> {
 
 /// The first reaction was counted: another won't be.
 pub(super) fn mark_reaction(message_id: u64) {
-    if let Some(known) = memory().messages.get_mut(message_id) {
+    if let Some(known) = memory().get_mut(message_id) {
         known.had_reaction = true;
     }
 }
 
 pub(super) fn take_off_reaction(message_id: u64) {
-    if let Some(known) = memory().messages.get_mut(message_id) {
+    if let Some(known) = memory().get_mut(message_id) {
         known.reactions = Ord::max(known.reactions - 1, 0);
     }
 }
 
 pub(super) fn take_off_all(message_id: u64) {
-    if let Some(known) = memory().messages.get_mut(message_id) {
+    if let Some(known) = memory().get_mut(message_id) {
         known.reactions = 0;
     }
 }
@@ -89,7 +71,7 @@ pub(super) fn take_off_all(message_id: u64) {
 /// Who wrote the message, the first time it is changed.
 pub(super) fn first_edit(message_id: u64) -> Option<Written> {
     let mut memory = memory();
-    let known = memory.messages.get_mut(message_id)?;
+    let known = memory.get_mut(message_id)?;
     let is_first = !known.is_edited;
     known.is_edited = true;
     is_first.then_some(known.written)

@@ -21,7 +21,6 @@ use runique::{
 };
 
 use crate::threads::auto_threads::{Doing, enter};
-use base_bot::told::after_write::{STICKY_MESSAGE, tell_bot_about};
 use base_database::db::create_or_change;
 use base_discord::server_content::server;
 use base_redis::shared_with_bot::forget_server_at_once;
@@ -164,7 +163,7 @@ pub async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Sa
     } else if before.is_none_or(|before| shows_otherwise(&before, &sticky)) {
         outcome = post_again(engine, server, &mut sticky, Standing::Insists).await?;
     }
-    followed(engine, guild_id, channel_id, sticky.last_message_id.clone()).await;
+    forget_server_at_once(engine, guild_id).await;
 
     let state = if sticky.enabled {
         "actif"
@@ -210,7 +209,7 @@ pub async fn remove_from(
     take_away(&sticky).await;
     remove_webhook(db, &sticky).await;
     Entity::delete_by_id(sticky.id).exec(db).await?;
-    followed(engine, guild_id, channel_id, None).await;
+    forget_server_at_once(engine, guild_id).await;
 
     let entry = journal::Entry {
         module: JOURNAL,
@@ -246,7 +245,7 @@ pub async fn post_in(
         Posting::Missed => return Err(failed()),
         Posting::Rejected(why) => return Err(wrong_json(&why)),
     }
-    followed(engine, guild_id, channel_id, sticky.last_message_id.clone()).await;
+    forget_server_at_once(engine, guild_id).await;
     sticky.last_message_id.ok_or_else(failed)
 }
 
@@ -263,11 +262,4 @@ pub async fn of_channel(
 
 fn not_found(code: &str) -> Failure {
     Failure::named(StatusCode::NOT_FOUND, code, &[])
-}
-
-/// The bot counts anew from the message now shown, if any.
-async fn followed(engine: &AEngine, guild_id: &str, channel_id: &str, message_id: Option<String>) {
-    forget_server_at_once(engine, guild_id).await;
-    let about = json!({ "channelId": channel_id, "messageId": message_id });
-    tell_bot_about(guild_id, STICKY_MESSAGE, about);
 }

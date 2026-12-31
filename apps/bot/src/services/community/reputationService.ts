@@ -52,15 +52,6 @@ function defaultSettings(): ReputationSettings {
   return { ...DEFAULT_REPUTATION_SETTINGS, reactionEmojis: [], excludedRoleIds: [], excludedChannelIds: [], tiers: [] };
 }
 
-export interface ReputationProfile {
-  userId: string;
-  totalRep: number;
-  rank: number;
-  votesGivenToday: number;
-  dailyLimit: number;
-  canVote: boolean;
-}
-
 /** Motif d'un refus de vote. Traduit par l'appelant, dans la langue du serveur. */
 export type RepRefusalCode = 'SELF' | 'BOT' | 'DAILY_LIMIT' | 'ALREADY_TODAY' | 'COOLDOWN' | RepGuardCode;
 
@@ -129,13 +120,6 @@ export async function invalidateReputationConfigCache(guildId: string): Promise<
 
 async function currentRepDay(guildId: string): Promise<string> {
   return formatWallClockInTimezone(new Date(), await resolveGuildTimezone(guildId)).slice(0, 10);
-}
-
-export async function getVotesGivenToday(guildId: string, userId: string): Promise<number> {
-  const day = await currentRepDay(guildId);
-  return prismaRead.reputationVote.count({
-    where: { guildId, giverId: userId, day },
-  });
 }
 
 export async function giveRep(
@@ -241,24 +225,6 @@ async function rankOf(guildId: string, totalRep: number): Promise<number> {
       HAVING SUM("value") > ${totalRep}
     ) AS ahead`;
   return Number(rows[0]?.above ?? 0) + 1;
-}
-
-export async function getReputation(guildId: string, userId: string): Promise<ReputationProfile> {
-  const [totalRep, votesToday, { dailyLimit }] = await Promise.all([
-    receivedTotal(guildId, userId),
-    getVotesGivenToday(guildId, userId),
-    getReputationConfig(guildId),
-  ]);
-  const rank = await rankOf(guildId, totalRep);
-
-  return {
-    userId,
-    totalRep,
-    rank,
-    votesGivenToday: votesToday,
-    dailyLimit,
-    canVote: votesToday < dailyLimit,
-  };
 }
 
 /** Filtre de date d'une période, à fondre dans un `where`. */

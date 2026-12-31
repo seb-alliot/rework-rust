@@ -100,27 +100,6 @@ export async function getStarboardAuthorLeaderboard(
   return rows.map((row) => ({ authorId: row.authorId, count: row._count._all, bestScore: row._max.peakScore ?? 0 }));
 }
 
-/** Bilan d'un membre, depuis toujours : messages à la une, record, dernier passage. */
-export async function getStarboardAuthorSummary(guildId: string, authorId: string) {
-  const [aggregate, last] = await Promise.all([
-    prismaRead.starboardEntry.aggregate({
-      where: { guildId, authorId, blockedAt: null },
-      _count: { _all: true },
-      _max: { peakScore: true },
-    }),
-    prismaRead.starboardEntry.findFirst({
-      where: { guildId, authorId, blockedAt: null },
-      orderBy: { createdAt: 'desc' },
-      select: { createdAt: true, channelId: true, messageId: true },
-    }),
-  ]);
-  return {
-    count: aggregate._count._all,
-    bestScore: aggregate._max.peakScore ?? null,
-    last: last ? { at: last.createdAt, url: `https://discord.com/channels/${guildId}/${last.channelId}/${last.messageId}` } : null,
-  };
-}
-
 export interface StarboardListFilter {
   period: StarboardPeriod;
   sort: StarboardSort;

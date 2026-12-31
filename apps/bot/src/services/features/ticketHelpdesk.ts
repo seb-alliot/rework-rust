@@ -52,23 +52,6 @@ export function waitingOn(ticket: TurnFields): 'staff' | 'member' | null {
   return 'member';
 }
 
-/**
- * Le staff doit-il être relancé ? Le membre attend depuis sa dernière prise de
- * parole (depuis l'ouverture si personne du staff n'a encore répondu), et une
- * seule relance part par attente : un message du membre après la relance en
- * ouvre une nouvelle.
- */
-export function staffReminderDue(
-  ticket: TurnFields & { createdAt: Date; staffReminderSentAt: Date | null },
-  minutes: number,
-  now: Date,
-): boolean {
-  if (waitingOn(ticket) !== 'staff') return false;
-  const since = ticket.lastStaffMessageAt ? ticket.lastMemberMessageAt! : ticket.createdAt;
-  if (ticket.staffReminderSentAt && ticket.staffReminderSentAt >= since) return false;
-  return now.getTime() - since.getTime() >= minutes * 60_000;
-}
-
 // ── Objectifs de service ────────────────────────────────
 
 export interface SlaConfig {
@@ -133,41 +116,6 @@ export function computeSla(ticket: SlaFields, config: SlaConfig, now = new Date(
   return { firstResponse, resolution, worst };
 }
 
-export interface SlaAlert {
-  stage: 'warn' | 'breach';
-  kind: 'first_response' | 'resolution';
-}
-
-/** Un dépassement plus ancien n'est plus signalé : activer les alertes ne doit pas réveiller tout l'arriéré. */
-export const SLA_BREACH_ALERT_WINDOW_MS = 24 * 3_600_000;
-
-/**
- * Alerte à envoyer maintenant, ou `null`. Un palier ne part qu'une fois par ticket ;
- * un dépassement déjà constaté (réponse tardive) ne compte pas, seul celui qui court.
- */
-export function slaAlertDue(
-  sla: TicketSla,
-  ticket: { slaWarnedAt: Date | null; slaBreachedAt: Date | null },
-  now = new Date(),
-): SlaAlert | null {
-  if (ticket.slaBreachedAt) return null;
-  const clocks = [['first_response', sla.firstResponse], ['resolution', sla.resolution]] as const;
-  for (const [kind, c] of clocks) {
-    if (c?.status === 'breached' && !c.completedAt && now.getTime() - new Date(c.dueAt).getTime() <= SLA_BREACH_ALERT_WINDOW_MS) {
-      return { stage: 'breach', kind };
-    }
-  }
-  if (ticket.slaWarnedAt) return null;
-  for (const [kind, c] of clocks) if (c?.status === 'at_risk') return { stage: 'warn', kind };
-  return null;
-}
-
-/** Priorité au cran supérieur, plafonnée à URGENT. */
-export function raisePriority(priority: string): TicketPriority {
-  const index = TICKET_PRIORITIES.indexOf(normalizePriority(priority) ?? 'NORMAL');
-  return TICKET_PRIORITIES[Math.min(index + 1, TICKET_PRIORITIES.length - 1)]!;
-}
-
 /**
  * Celui qui a le moins de tickets en cours ; à charge égale, le tirage départage
  * pour ne pas toujours charger le même. `null` sans candidat.
@@ -185,11 +133,6 @@ export const APPROVALS_MAX = 3;
 export function normalizeApprovalsRequired(value: unknown): number {
   const n = Math.floor(Number(value));
   return Number.isFinite(n) ? Math.min(APPROVALS_MAX, Math.max(1, n)) : 1;
-}
-
-/** La demande a ses accords : des personnes distinctes, au moins autant que le serveur en exige. */
-export function approvalsComplete(approvedBy: string[], required: number): boolean {
-  return new Set(approvedBy).size >= normalizeApprovalsRequired(required);
 }
 
 // ── Vues de la boîte de réception ───────────────────────

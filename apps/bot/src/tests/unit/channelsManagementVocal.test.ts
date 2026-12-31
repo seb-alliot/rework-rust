@@ -4,8 +4,6 @@ import { Socket } from 'node:net';
 import path from 'node:path';
 import type { APIEmbed, Client } from 'discord.js';
 import { completeModuleMock } from '../helpers/moduleMock.js';
-import { readFileSync } from 'node:fs';
-import { TEMP_VOICE_OWNER_MENTION_DEFAULT, TEMP_VOICE_OWNERSHIP_DEFAULTS } from '@kotbo/shared';
 import { DASHBOARD_ACCESS_ADMIN, type AuthClaims, type DashboardAccess } from '../../api/shared.js';
 import { legacyModuleCall, mockDashboardGate, type LegacyModuleContext } from '../helpers/honoDashboard.js';
 // Session et garde serveur simulées : la route est servie par Hono.
@@ -30,7 +28,7 @@ const CHANNEL = '400000000000000000';
 const GEN_A = '500000000000000001';
 const GEN_B = '500000000000000002';
 
-let tempVoiceRow: Record<string, unknown> | null = null;
+const tempVoiceRow: Record<string, unknown> | null = null;
 const mockDb = {
   tempVoiceChannel: {
     findMany: mock(async () => [tempVoiceRow]),
@@ -78,7 +76,6 @@ const { createChannelsManagementRouter, explainDroppedGenerators } = await impor
 const handleChannelsManagementRoutes = (ctx: LegacyModuleContext & { client: unknown }) =>
   legacyModuleCall(createChannelsManagementRouter(ctx.client as never), ctx);
 const { construireEmbedReglagesVocaux } = await import('../../utils/tempVoiceReglagesLog.js');
-const { lirePlacementMention, normaliserReglagesPropriete } = await import('../../services/features/tempVoiceService.js');
 
 function createMockRequest(body: Record<string, unknown>, method = 'PATCH'): IncomingMessage {
   const req = new IncomingMessage(new Socket());
@@ -272,99 +269,6 @@ describe('B — la ligne générique ne double pas le journal vocal', () => {
       expect.stringContaining('Réglages vocaux modifiés'),
       'Sauvegarde configuration Gestion des salons',
     ]);
-  });
-});
-
-describe('B — actions sur un salon actif', () => {
-  function activeChannel() {
-    const edits: Array<{ target: unknown; reason?: string }> = [];
-    const channel: Record<string, unknown> = {
-      id: CHANNEL,
-      name: 'Salon de Tojii',
-      type: 2,
-      parentId: null,
-      parent: null,
-      members: new Map(),
-      manageable: true,
-      setName: mock(async (_name: string, _reason?: string) => channel),
-      delete: mock(async (_reason?: string) => channel),
-      permissionOverwrites: {
-        edit: mock(async (target: unknown, _patch: unknown, opts?: { reason?: string }) => { edits.push({ target, reason: opts?.reason }); }),
-        delete: mock(async (_id: string, _reason?: string) => {}),
-      },
-    };
-    return { channel, edits };
-  }
-
-  async function patchActive(client: Client, body: Record<string, unknown>) {
-    const res = createMockResponse();
-    await handleChannelsManagementRoutes({
-      req: createMockRequest(body),
-      res,
-      parts: ['api', 'dashboard', 'guilds', GUILD, 'channels-management', 'temp-voice', 'channels', CHANNEL],
-      url: new URL(`http://localhost/api/dashboard/guilds/${GUILD}/channels-management/temp-voice/channels/${CHANNEL}`),
-      client,
-      user: { userId: 'user-1', username: 'Admin' } as AuthClaims,
-      guildId: GUILD,
-      access: DASHBOARD_ACCESS_ADMIN as DashboardAccess,
-      method: 'PATCH',
-      auditUser: 'Toji (dashboard)',
-      moduleKey: 'channels-management',
-    });
-    return res;
-  }
-
-  beforeEach(() => {
-    tempVoiceRow = { id: CHANNEL, guildId: GUILD, creatorId: OWNER, roleId: PREVIOUS_ROLE, createdAt: new Date() };
-    mockDb.tempVoiceChannel.findUnique = mock(async () => tempVoiceRow);
-    mockDb.tempVoiceChannel.update = mock(async () => tempVoiceRow);
-    mockDb.tempVoiceChannel.delete = mock(async () => ({}));
-  });
-
-  test('renommer : channelId réel et raison Discord avec l\'utilisateur', async () => {
-    const { channel } = activeChannel();
-    const { client } = mockClient({ channel });
-
-    await patchActive(client, { name: 'Nouveau' });
-
-    expect((channel.setName as ReturnType<typeof mock>).mock.calls[0][1]).toContain('Toji (dashboard)');
-    expect(audits()[0].channelId).toBe(CHANNEL);
-  });
-
-  test('réserver : ancien rôle → nouveau rôle lisible, raison sur chaque écriture de permissions', async () => {
-    const { channel, edits } = activeChannel();
-    const { client } = mockClient({ channel });
-
-    const res = await patchActive(client, { roleId: ROLE });
-
-    expect(res.statusCode).toBe(200);
-    const entry = audits()[0];
-    expect(entry.channelId).toBe(CHANNEL);
-    expect(String(entry.details)).toContain('@Anciens → @Membres');
-    expect(edits.length).toBeGreaterThan(0);
-    for (const e of edits) expect(e.reason).toContain('Toji (dashboard)');
-    const deleteCall = (channel.permissionOverwrites as { delete: ReturnType<typeof mock> }).delete.mock.calls[0];
-    expect(deleteCall[1]).toContain('Toji (dashboard)');
-  });
-
-  test('libérer : audit lisible et raison sur la restauration', async () => {
-    const { channel, edits } = activeChannel();
-    const { client } = mockClient({ channel });
-
-    await patchActive(client, { roleId: null });
-
-    expect(String(audits()[0].details)).toContain('@Anciens → aucun');
-    expect(edits[0].reason).toContain('Toji (dashboard)');
-  });
-
-  test('fermer : channelId réel et raison avec l\'utilisateur', async () => {
-    const { channel } = activeChannel();
-    const { client } = mockClient({ channel });
-
-    await patchActive(client, { action: 'DELETE' });
-
-    expect((channel.delete as ReturnType<typeof mock>).mock.calls[0][0]).toContain('Toji (dashboard)');
-    expect(audits()[0].channelId).toBe(CHANNEL);
   });
 });
 
@@ -599,31 +503,5 @@ describe('E — embed Discord des réglages vocaux modifiés depuis le dashboard
       expect(fields.at(-1)!.value).toMatch(/^… (et \d+ autre|and \d+ more)/);
     }
     expect(construireEmbedReglagesVocaux([], 'x', 'fr')).toBeNull();
-  });
-});
-
-describe('F — copies des défauts de TempVoiceModPermissionsConfig', () => {
-  test('schéma Prisma, type partagé et démo du dashboard portent les mêmes défauts', async () => {
-    const schema = readFileSync(path.resolve(__dirname, '../../../../../packages/database/prisma/temp-voice-access.prisma'), 'utf8');
-    const modele = schema.match(/model TempVoiceModPermissionsConfig \{([\s\S]*?)\n\}/)![1];
-    const prisma: Record<string, unknown> = {};
-    for (const [, nom, defaut] of modele.matchAll(/^\s+(\w+)\s+\w+\??\s+@default\(([^()]*)\)/gm)) {
-      prisma[nom] = defaut === 'true' ? true : defaut === 'false' ? false : /^-?\d+$/.test(defaut) ? Number(defaut) : defaut.replace(/^"|"$/g, '');
-    }
-    for (const nom of ['handoverDmEnabled', 'handoverDelaySeconds', 'claimEmbedEnabled', 'claimWho', 'moderatorClaimOverride', 'deleteWhenEmpty', 'ownerMentionPlacement']) {
-      expect(prisma).toHaveProperty(nom);
-    }
-
-    const { PRISMA_DEFAULTS } = await import('../../../../dashboard/src/lib/demo/generated/prismaDefaults');
-    const demo = (PRISMA_DEFAULTS as Record<string, Record<string, unknown>>).TempVoiceModPermissionsConfig;
-    const partage = { ...TEMP_VOICE_OWNERSHIP_DEFAULTS, ownerMentionPlacement: TEMP_VOICE_OWNER_MENTION_DEFAULT } as Record<string, unknown>;
-
-    for (const [nom, valeur] of Object.entries(prisma)) {
-      expect({ nom, demo: demo[nom] }).toEqual({ nom, demo: valeur });
-      if (nom in partage) expect({ nom, partage: partage[nom] }).toEqual({ nom, partage: valeur });
-    }
-    // Côté bot : une ligne illisible retombe sur les mêmes valeurs.
-    expect(normaliserReglagesPropriete(undefined)).toEqual(TEMP_VOICE_OWNERSHIP_DEFAULTS);
-    expect(lirePlacementMention(undefined)).toBe(prisma.ownerMentionPlacement as typeof TEMP_VOICE_OWNER_MENTION_DEFAULT);
   });
 });

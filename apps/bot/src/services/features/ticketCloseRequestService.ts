@@ -8,13 +8,11 @@
  * - `/ticket pause` : suspend relance d'inactivité, rappel au staff et
  *   fermeture d'office, pour un délai ou sans échéance.
  */
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, type Client, MessageFlags, type ButtonInteraction } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, type Client } from 'discord.js';
 import type { Ticket } from '@prisma/client';
 import prisma from '../../utils/db.js';
-import { logger } from '../../utils/logger.js';
 import { UserFacingError } from '../../utils/userFacingError.js';
 import { ticketGuildChannelId } from './ticketGuildChannel.js';
-import { isModuleEnabled } from '../core/moduleGate.js';
 import { resolveGuildLocale } from '../../utils/i18n.js';
 import * as m from '../../lib/paraglide/messages.js';
 
@@ -37,30 +35,10 @@ export const PAUSE_DURATIONS: Record<string, number | null> = {
   indefinite: null,
 };
 
-type PauseState = Pick<Ticket, 'paused' | 'pausedUntil'>;
-type CloseRequestState = Pick<Ticket, 'status' | 'closeRequestedAt' | 'closeRequestAutoHours' | 'paused' | 'pausedUntil'>;
-
-export function isTicketPaused(ticket: PauseState, now = new Date()): boolean {
-  return ticket.paused && (!ticket.pausedUntil || ticket.pausedUntil > now);
-}
-
-/** Filtre Prisma : tickets dont les automatisations peuvent tourner (jamais en pause, ou pause échue). */
-export function notPausedWhere(now = new Date()) {
-  return { OR: [{ paused: false }, { pausedUntil: { lt: now } }] };
-}
-
 export function clampCloseRequestHours(value: unknown): number | null {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return null;
   return Math.min(CLOSE_REQUEST_MAX_HOURS, Math.max(CLOSE_REQUEST_MIN_HOURS, Math.floor(n)));
-}
-
-/** Vrai quand la demande a un délai, qu'il est écoulé et que le ticket n'est pas en pause. */
-export function closeRequestIsDue(ticket: CloseRequestState, now = new Date()): boolean {
-  if (!ticket.closeRequestedAt || !ticket.closeRequestAutoHours) return false;
-  if (ticket.status !== 'OPEN' && ticket.status !== 'CLAIMED') return false;
-  if (isTicketPaused(ticket, now)) return false;
-  return now.getTime() >= ticket.closeRequestedAt.getTime() + ticket.closeRequestAutoHours * 3_600_000;
 }
 
 export async function requestTicketClose(
@@ -127,94 +105,6 @@ export const RESET_AUTOMATIONS = {
   pausedUntil: null,
   pausedById: null,
 } as const;
-
-/** Boutons « Accepter et fermer » / « Garder ouvert » : seul l'auteur ou le staff peut répondre. */
-export async function handleCloseRequestButton(
-  client: Client,
-  interaction: ButtonInteraction,
-  action: 'closereq_accept' | 'closereq_keep',
-  ticket: Ticket,
-  isStaff: boolean,
-): Promise<void> {
-  const locale = await guildLocale(client, ticket.guildId);
-  if (ticket.userId !== interaction.user.id && !isStaff) {
-    await interaction.reply({ content: m.tkr_err_not_opener({}, { locale }), flags: [MessageFlags.Ephemeral] });
-    return;
-  }
-  if (!ticket.closeRequestedAt) {
-    await interaction.reply({ content: m.tkr_err_stale({}, { locale }), flags: [MessageFlags.Ephemeral] });
-    return;
-  }
-
-  await prisma.ticket.update({ where: { id: ticket.id }, data: CLEAR_CLOSE_REQUEST });
-  if (action === 'closereq_keep') {
-    await interaction.update({ content: m.tkr_kept({ user: `<@${interaction.user.id}>` }, { locale }), components: [], allowedMentions: { parse: [] } });
-    return;
-  }
-  await interaction.update({ content: m.tkr_accepted({ user: `<@${interaction.user.id}>` }, { locale }), components: [], allowedMentions: { parse: [] } });
-  const { closeTicket } = await import('./ticketService.js');
-  await closeTicket(client, ticket.id, interaction.user.id, interaction.user.username);
-}
-
-/** Ferme les tickets dont la demande de fermeture est arrivée à échéance sans réponse. */
-export async function processCloseRequests(client: Client): Promise<void> {
-  const candidates = await prisma.ticket.findMany({
-    where: {
-      closeRequestedAt: { not: null },
-      closeRequestAutoHours: { not: null },
-      status: { in: ['OPEN', 'CLAIMED'] },
-    },
-  });
-  const now = new Date();
-  for (const ticket of candidates) {
-    if (!closeRequestIsDue(ticket, now)) continue;
-    if (!(await isModuleEnabled(ticket.guildId, 'tickets'))) continue;
-    try {
-      await prisma.ticket.update({ where: { id: ticket.id }, data: CLEAR_CLOSE_REQUEST });
-      const { closeTicket } = await import('./ticketService.js');
-      await closeTicket(client, ticket.id, client.user?.id ?? 'system', m.tkr_autoclose_name({}, { locale: await guildLocale(client, ticket.guildId) }));
-    } catch (err) {
-      logger.error('Ticket', `Fermeture sur demande impossible (${ticket.id})`, err);
-    }
-  }
-}
-
-type InactivityCloseState = Pick<Ticket, 'status' | 'inactivityAlertSent' | 'inactivityAlertAt' | 'lastMemberMessageAt' | 'paused' | 'pausedUntil'>;
-
-/** Relancé, resté sans un mot de l'auteur depuis, hors pause, et le délai de grâce est écoulé. */
-export function inactivityCloseIsDue(ticket: InactivityCloseState, graceHours: number, now = new Date()): boolean {
-  if (!ticket.inactivityAlertSent || !ticket.inactivityAlertAt) return false;
-  if (ticket.status !== 'OPEN' && ticket.status !== 'CLAIMED') return false;
-  if (isTicketPaused(ticket, now)) return false;
-  if (ticket.lastMemberMessageAt && ticket.lastMemberMessageAt > ticket.inactivityAlertAt) return false;
-  return now.getTime() >= ticket.inactivityAlertAt.getTime() + graceHours * 3_600_000;
-}
-
-/** Ferme les tickets relancés pour inactivité qui n'ont reçu aucune réponse dans le délai de grâce du serveur. */
-export async function processInactivityClosures(client: Client): Promise<void> {
-  const guilds = await prisma.guild.findMany({
-    where: { ticketInactivityEnabled: true, ticketInactivityCloseEnabled: true, id: { in: [...client.guilds.cache.keys()] } },
-    select: { id: true, ticketInactivityCloseHours: true },
-  });
-  const now = new Date();
-  for (const guild of guilds) {
-    if (!(await isModuleEnabled(guild.id, 'tickets'))) continue;
-    const tickets = await prisma.ticket.findMany({
-      where: { guildId: guild.id, status: { in: ['OPEN', 'CLAIMED'] }, inactivityAlertSent: true, inactivityAlertAt: { not: null } },
-    });
-    const due = tickets.filter((ticket) => inactivityCloseIsDue(ticket, guild.ticketInactivityCloseHours, now));
-    if (due.length === 0) continue;
-    const closer = m.tkr_autoclose_name({}, { locale: await guildLocale(client, guild.id) });
-    const { closeTicket } = await import('./ticketService.js');
-    for (const ticket of due) {
-      try {
-        await closeTicket(client, ticket.id, client.user?.id ?? 'system', closer);
-      } catch (err) {
-        logger.error('Ticket', `Fermeture sur inactivité impossible (${ticket.id})`, err);
-      }
-    }
-  }
-}
 
 export async function pauseTicket(ticketId: string, durationKey: string, actorId: string): Promise<Date | null> {
   if (!(durationKey in PAUSE_DURATIONS)) throw new UserFacingError(m.tkr_err_unknown_duration({}));

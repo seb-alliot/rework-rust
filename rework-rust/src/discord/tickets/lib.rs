@@ -147,9 +147,10 @@ pub static MODULE: Module = Module {
     ],
     forms: &[
         // Before the next one, whose prefix it starts with.
-        SentForm::new(CustomId::StartsWith("modal:ticket:open:dm_direct:"), |call| {
-            Box::pin(opening::direct::sent(call))
-        }),
+        SentForm::new(
+            CustomId::StartsWith("modal:ticket:open:dm_direct:"),
+            |call| Box::pin(opening::direct::sent(call)),
+        ),
         SentForm::new(CustomId::StartsWith("modal:ticket:open"), |call| {
             Box::pin(opening::sent::sent(call))
         }),

@@ -34,25 +34,15 @@ pub const AUTO_RESPONSES: &str = "auto_responses";
 pub const SCHEDULE: &str = "schedule";
 /// A scheduled task is to be done now. Told with `scheduleId`.
 pub const SCHEDULE_RUN: &str = "schedule_run";
-/// The message kept at the bottom of a channel was posted or removed. Told
-/// with `channelId` and `messageId`, null when there is none left.
-pub const STICKY_MESSAGE: &str = "sticky_message";
 /// A block of the community site changed: its visitors read it again. Told
 /// with `channel`, one of those of the bot's `siteLive.ts`.
 pub const SITE: &str = "site";
 /// A version of a page of the website is its draft again: the bot closes the shared editing
 /// of the page, which starts from that draft. Told with `pageId`.
 pub const SITE_PAGE_RESTORED: &str = "site_page_restored";
-/// A ticket was opened: the bot applies the automatic answers of the tickets,
-/// and asks in the ticket the questions of its type that wait for an answer.
-/// Told with `ticketId` and `asksQuestions`.
-pub const TICKET_OPENED: &str = "ticket_opened";
 /// Someone signed in answered a form: the bot applies the automatic answers that wait for
 /// it. Told with `userId`, `formId` and `answers`.
 pub const FORM_ANSWERED: &str = "form_answered";
-/// The staff let a message back on the starboard: the bot counts its votes again and
-/// posts it if they are enough. Told with `channelId` and `messageId`.
-pub const STARBOARD_ENTRY: &str = "starboard_entry";
 
 /// A tournament under way, or that just stopped, changed: the bot brings its message, its
 /// votes and its live draw to what it is now, and settles the bets on the matches played.
@@ -73,22 +63,15 @@ pub const ADMIN_LOCK: &str = "admin_lock";
 pub const ADMIN_LOCK_SETTINGS: &str = "admin_lock_settings";
 /// What Discord's own AutoMod does changed: the bot writes its rules there again.
 pub const NATIVE_AUTOMOD: &str = "native_automod";
-/// Which changes of the server are kept: the bot holds these settings in memory.
-pub const KEPT_CHANGES: &str = "kept_changes";
 /// The recording of the messages changed. Told with `startsReading`, for the bot to read
 /// what is already on Discord, and `forgetsDeleted`, for it to forget the deleted and
 /// edited messages it holds.
 pub const MESSAGE_RECORDING: &str = "message_recording";
-/// The word statistics were turned on: the bot goes through the messages it kept.
-pub const WORD_STATISTICS: &str = "word_statistics";
 /// The raid mode was turned off by hand: the bot forgets the arrivals it was counting.
 pub const RAID_MODE: &str = "raid_mode";
 /// The level of Shield went back above the one that holds the newcomers: the bot sends its
 /// captcha to those who wait for it.
 pub const HELD_NEWCOMERS: &str = "held_newcomers";
-/// What each signal of the anti-spam weighs was worked out again: the bot keeps it in
-/// memory.
-pub const SPAM_WEIGHTS: &str = "spam_weights";
 /// The images a server refuses changed: the bot reads its catalogue again.
 pub const VISION_REVIEW: &str = "vision_review";
 /// The channels whose name counts the members or who is online were laid out: the bot

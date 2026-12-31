@@ -12,7 +12,6 @@ use runique::{
 use sea_query::{OnConflict, extension::postgres::PgExpr};
 
 use super::spam_settings::{JUDGED_SAMPLES_TO_TUNE, check_write};
-use base_bot::told::after_write::{SPAM_WEIGHTS, tell_bot};
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use entities_protection::{spam_detection_sample as sample, spam_signal_weight as weight};
@@ -72,12 +71,10 @@ pub async fn judge(
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     }
 
-    let (db, guild_id) = (db.clone(), member.guild_id.clone());
+    let db = db.clone();
     tokio::spawn(async move {
-        match weigh_signals(&db, &data_id).await {
-            Ok(true) => tell_bot(&guild_id, SPAM_WEIGHTS),
-            Ok(false) => {}
-            Err(error) => tracing::error!(%error, data_id, "poids de l'anti-spam non recalculés"),
+        if let Err(error) = weigh_signals(&db, &data_id).await {
+            tracing::error!(%error, data_id, "poids de l'anti-spam non recalculés");
         }
     });
 
@@ -91,9 +88,9 @@ pub async fn judge(
     Ok(())
 }
 
-/// Weighs each signal by how much more often it fires on spam than on the rest. `false`
-/// while too few messages were judged.
-async fn weigh_signals(db: &ADb, data_id: &str) -> Result<bool, DbErr> {
+/// Weighs each signal by how much more often it fires on spam than on the rest,
+/// once enough messages were judged.
+async fn weigh_signals(db: &ADb, data_id: &str) -> Result<(), DbErr> {
     let judged: Vec<(Option<String>, Option<Value>)> =
         search!(sample::Entity => GuildId eq data_id, Label in ([SPAM, FINE]), desc CreatedAt)
             .into_select()
@@ -111,7 +108,7 @@ async fn weigh_signals(db: &ADb, data_id: &str) -> Result<bool, DbErr> {
     let spam = judged.iter().filter(|(label, _)| is_spam(label)).count();
     let fine = judged.len() - spam;
     if judged.len() < JUDGED_SAMPLES_TO_TUNE || spam == 0 || fine == 0 {
-        return Ok(false);
+        return Ok(());
     }
 
     // How often each signal fired, on spam and on the rest.
@@ -124,7 +121,7 @@ async fn weigh_signals(db: &ADb, data_id: &str) -> Result<bool, DbErr> {
         }
     }
     if fired.is_empty() {
-        return Ok(false);
+        return Ok(());
     }
     let part = |count: u32, of: usize| f64::from(count) / of as f64;
     let weights = fired.into_iter().map(|(signal, (on_spam, on_fine))| {
@@ -150,5 +147,5 @@ async fn weigh_signals(db: &ADb, data_id: &str) -> Result<bool, DbErr> {
         .on_conflict(is_known)
         .exec_without_returning(db)
         .await?;
-    Ok(true)
+    Ok(())
 }

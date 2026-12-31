@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { closedUntil, formatSupportHours, outOfHoursNotice, outOfHoursRefusal, sanitizeSupportHours, supportStatus } from '../../services/features/ticketSupportHours.js';
+import { closedUntil, formatSupportHours, sanitizeSupportHours, supportStatus } from '../../services/features/ticketSupportHours.js';
 
 const PARIS = 'Europe/Paris';
 // Lundi 14 décembre 2026 : Paris est à UTC+1.
@@ -47,32 +47,11 @@ describe('horaires du support', () => {
     expect(formatSupportHours({ ticketSupportHours: [], timezone: PARIS }, 'fr')).toBeNull();
   });
 
-  it('ne refuse que si le serveur a choisi de bloquer', () => {
-    const config = { ticketSupportHours: week, timezone: PARIS };
-    const night = at('2026-12-14T22:00:00Z');
-    expect(outOfHoursRefusal({ ...config, ticketOutOfHoursMode: 'NOTICE' }, 'fr', night)).toBeNull();
-    expect(outOfHoursRefusal({ ...config, ticketOutOfHoursMode: 'BLOCK' }, 'fr', night)).toContain('<t:');
-    expect(outOfHoursRefusal({ ...config, ticketOutOfHoursMode: 'BLOCK' }, 'fr', at('2026-12-14T10:00:00Z'))).toBeNull();
-  });
-
   it('affiche chaque jour ouvert, lundi d\'abord, en horodatages Discord', () => {
     const text = formatSupportHours({ ticketSupportHours: [...week].reverse(), timezone: PARIS }, 'fr', at('2026-12-14T07:00:00Z'))!;
     const lines = text.split('\n').slice(1);
     expect(lines).toHaveLength(5);
     expect(lines[0]).toStartWith('**Lundi** : <t:');
     expect(lines[4]).toStartWith('**Vendredi** : <t:');
-  });
-
-  it('utilise le message du serveur, {next} et {relative} remplacés', () => {
-    const night = at('2026-12-14T22:00:00Z');
-    const config = { ticketSupportHours: week, timezone: PARIS, ticketOutOfHoursMessage: '  Fermé, retour {next} ({relative}).  ' };
-    const notice = outOfHoursNotice(config, 'fr', night)!;
-    expect(notice).toStartWith('Fermé, retour <t:');
-    expect(notice).not.toContain('{next}');
-    expect(outOfHoursRefusal({ ...config, ticketOutOfHoursMode: 'BLOCK' }, 'fr', night)).toStartWith('Fermé, retour <t:');
-    // Message vide : le texte par défaut du bot reprend la main.
-    expect(outOfHoursNotice({ ...config, ticketOutOfHoursMessage: '   ' }, 'fr', night)).not.toStartWith('Fermé');
-    // Ouvert : aucun message, même personnalisé.
-    expect(outOfHoursNotice(config, 'fr', at('2026-12-14T10:00:00Z'))).toBeNull();
   });
 });

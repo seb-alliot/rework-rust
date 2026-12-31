@@ -3,29 +3,7 @@
  * l'année, et date du jour lue dans le fuseau du serveur.
  */
 import { describe, expect, test } from 'bun:test';
-import { daysUntilBirthday, isValidBirthday, localDateIn, monthsToScan, storedDatesCelebratedOn } from '../../services/features/birthdayCalendar';
-
-describe('isValidBirthday', () => {
-  test('accepte une date ordinaire', () => {
-    expect(isValidBirthday(14, 7)).toBe(true);
-  });
-
-  test('accepte le 29 février, fêté même les années non bissextiles', () => {
-    expect(isValidBirthday(29, 2)).toBe(true);
-  });
-
-  test('refuse un jour qui n\'existe pas dans le mois', () => {
-    expect(isValidBirthday(30, 2)).toBe(false);
-    expect(isValidBirthday(31, 4)).toBe(false);
-  });
-
-  test('refuse les valeurs hors bornes ou non entières', () => {
-    expect(isValidBirthday(0, 5)).toBe(false);
-    expect(isValidBirthday(5, 0)).toBe(false);
-    expect(isValidBirthday(5, 13)).toBe(false);
-    expect(isValidBirthday(1.5, 5)).toBe(false);
-  });
-});
+import { daysUntilBirthday, localDateIn, monthsToScan, storedDatesCelebratedOn } from '../../services/features/birthdayCalendar';
 
 describe('storedDatesCelebratedOn', () => {
   test('un jour ordinaire ne fête que sa propre date', () => {

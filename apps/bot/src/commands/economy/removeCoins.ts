@@ -1,10 +1,7 @@
 import type { SlashCommandDefinition } from '../../commands.js';
-import { SlashCommandBuilder, type ChatInputCommandInteraction, MessageFlags, PermissionFlagsBits } from 'discord.js';
-import { adminRemoveCoins, getOrCreateEconomyConfig } from '../../services/features/economyService.js';
-import { errorEmbed, successEmbed } from '../../utils/embeds.js';
-import { getEffectiveLocale, getCommandMetadata } from '../../utils/i18n.js';
+import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+import { getCommandMetadata } from '../../utils/i18n.js';
 import * as m from '../../lib/paraglide/messages.js';
-import { localizedErrorMessage } from '../../utils/publicError.js';
 
 const meta = getCommandMetadata('b5_removecoins');
 
@@ -30,38 +27,4 @@ const data = new SlashCommandBuilder()
   )
   .setDefaultMemberPermissions(PermissionFlagsBits.Administrator);
 
-async function execute(interaction: ChatInputCommandInteraction): Promise<void> {
-  const guildId = interaction.guildId!;
-  const targetUser = interaction.options.getUser('membre', true);
-  const amount = interaction.options.getInteger('montant', true);
-  const locale = await getEffectiveLocale(interaction);
-
-  if (targetUser.bot) {
-    await interaction.reply({
-      embeds: [errorEmbed(m.b5_err_title({}, { locale }), m.b5_removecoins_bot_target({}, { locale }))],
-      flags: [MessageFlags.Ephemeral]
-    });
-    return;
-  }
-
-  try {
-    const result = await adminRemoveCoins(guildId, targetUser.id, amount);
-    const config = await getOrCreateEconomyConfig(guildId);
-
-    await interaction.reply({
-      embeds: [
-        successEmbed(
-          m.b5_removecoins_success_title({}, { locale }),
-          m.b5_removecoins_success_desc({ amount, emoji: config.currencyEmoji, user: `<@${targetUser.id}>`, newBalance: result.newBalance }, { locale })
-        )
-      ]
-    });
-  } catch (err: unknown) {
-    await interaction.reply({
-      embeds: [errorEmbed(m.b5_err_title({}, { locale }), localizedErrorMessage(err, locale, m.b5_removecoins_error({}, { locale })))],
-      flags: [MessageFlags.Ephemeral]
-    });
-  }
-}
-
-export const removeCoinsCommand = { data, execute } satisfies SlashCommandDefinition;
+export const removeCoinsCommand = { data, } satisfies SlashCommandDefinition;

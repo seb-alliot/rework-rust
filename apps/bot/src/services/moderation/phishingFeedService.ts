@@ -11,8 +11,6 @@
  */
 
 import { domainToASCII, domainToUnicode } from 'node:url';
-import * as m from '../../lib/paraglide/messages.js';
-import type { BotLocale } from '../../utils/i18n.js';
 import type { RaidProtectionConfig } from '@prisma/client';
 import { fetchExternal } from '../../utils/http.js';
 import { logger } from '../../utils/logger.js';
@@ -24,7 +22,6 @@ import {
   looksLikeRecruitmentScam,
   registrableDomain,
 } from './scamHeuristics.js';
-import { findKnownScamDomain, findKnownScamText } from './scamDatasetService.js';
 
 const CONFIRMED_FEEDS = [
   'https://raw.githubusercontent.com/Discord-Anti-Scam/scam-links/main/list.json',
@@ -472,62 +469,4 @@ export function detectScam(content: string, config: RaidProtectionConfig, fromOc
   }
 
   return { matched: false };
-}
-
-/**
- * Contrôles qui interrogent le jeu de données (alimenté par le honeypot et l'OCR) :
- * domaine déjà vu dans une arnaque, texte copié-collé d'une arnaque connue.
- */
-export async function detectKnownScam(
-  guildId: string,
-  content: string,
-  config: RaidProtectionConfig
-): Promise<ScamDetection> {
-  const whitelist = new Set(config.scamFilterWhitelist.map((d) => d.toLowerCase()));
-
-  const domain = await findKnownScamDomain(guildId, content);
-  if (domain && !whitelist.has(domain)) {
-    return { matched: true, domain, pattern: 'known_scam_domain' };
-  }
-
-  if (await findKnownScamText(guildId, content)) {
-    return { matched: true, pattern: 'known_scam_text' };
-  }
-
-  return { matched: false };
-}
-
-/** Contrôles appliqués au texte lu dans une image (OCR). */
-export async function detectInImageText(
-  guildId: string,
-  text: string,
-  config: RaidProtectionConfig
-): Promise<ScamDetection> {
-  const direct = detectScam(text, config, true);
-  if (direct.matched) return direct;
-  return detectKnownScam(guildId, text, config);
-}
-
-export function reasonForScamDetection(detection: ScamDetection, locale: BotLocale = 'fr'): string {
-  if (!detection.matched) return '';
-  if (detection.pattern.startsWith('fake_giveaway')) {
-    return m.y3_scam_giveaway({}, { locale });
-  }
-  if (detection.pattern.startsWith('recruitment_scam')) {
-    return m.y3_scam_recruitment({}, { locale });
-  }
-  if (detection.pattern === 'known_scam_text') {
-    return m.y3_scam_known_text({}, { locale });
-  }
-  if (detection.pattern === 'known_scam_domain') {
-    return m.y3_scam_known_domain({ domain: detection.domain ? ` (${detection.domain})` : '' }, { locale });
-  }
-  if (detection.pattern === 'github_phishing_feed' || detection.pattern === 'github_suspicious_feed') {
-    return m.y3_scam_feed_domain({ domain: detection.domain ?? m.y3_scam_unknown({}, { locale }) }, { locale });
-  }
-  if (detection.pattern.startsWith('lookalike:')) {
-    const brand = detection.pattern.split(':')[1] ?? m.y3_scam_brand({}, { locale });
-    return m.y3_scam_lookalike({ brand, domain: detection.domain ?? m.y3_scam_typosquatting({}, { locale }) }, { locale });
-  }
-  return m.y3_scam_link({ domain: detection.domain ? ` (${detection.domain})` : '' }, { locale });
 }

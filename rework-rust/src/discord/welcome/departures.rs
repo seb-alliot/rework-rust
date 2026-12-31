@@ -9,7 +9,7 @@ use super::{
     newcomer::{Newcomer, departed},
     texts,
 };
-use base_bot::told::welcome::{self, Card, Departure};
+use base_bot::told::welcome::{self, Card, Counts};
 use base_discord::{
     requests::{
         attached_files::AttachedFile,
@@ -63,8 +63,8 @@ pub async fn follow(heard: &Heard) -> Result<(), Failed> {
         member: Arc::new(member),
         settings,
     };
-    match welcome::departure(&leaving.guild_id, &user_id).await {
-        Ok(departure) => leaving.say_goodbye(departure).await,
+    match welcome::departed(&leaving.guild_id, &user_id).await {
+        Ok(counts) => leaving.say_goodbye(counts).await,
         Err(why) => {
             tracing::warn!(
                 guild_id = leaving.guild_id,
@@ -81,17 +81,17 @@ pub async fn follow(heard: &Heard) -> Result<(), Failed> {
 impl Leaving {
     async fn wait_for_answer(self) {
         let (guild_id, user_id) = (self.guild_id.as_str(), self.member.id());
-        match ask_again(|| welcome::departure(guild_id, user_id)).await {
-            Some(departure) => self.say_goodbye(departure).await,
+        match ask_again(|| welcome::departed(guild_id, user_id)).await {
+            Some(counts) => self.say_goodbye(counts).await,
             None => tracing::error!(guild_id, user_id, "bot TypeScript muet, départ non salué"),
         }
     }
 
-    async fn say_goodbye(&self, departure: Departure) {
+    async fn say_goodbye(&self, counts: Counts) {
         let (engine, guild_id) = (&self.engine, self.guild_id.as_str());
         let user_id = self.member.id();
         // Their arrival may have been refused while the answer was waited for.
-        if departure.is_refused || marks::was_refused(engine, guild_id, user_id).await {
+        if marks::was_refused(engine, guild_id, user_id).await {
             return;
         }
         let Some(leaver) = Newcomer::on(engine, guild_id, &self.member).await else {
@@ -105,7 +105,7 @@ impl Leaving {
         }
         // The date of the account isn't said any more, as in the TypeScript bot.
         let text = self.settings.leave_message.replace("{user.created}", "");
-        let text = texts::filled(&text, leaver.server(), &self.member, Some(departure.counts));
+        let text = texts::filled(&text, leaver.server(), &self.member, Some(counts));
         let mut message = Message::text(text).notifying(Mentions::AsWritten);
         if self.settings.leave_image_enabled {
             let name = &self.member.user.username;

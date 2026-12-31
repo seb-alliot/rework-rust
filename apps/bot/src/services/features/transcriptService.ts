@@ -251,32 +251,6 @@ export function embedToApiShape(embed: Embed, guild?: Guild): ParsedTranscriptEm
   };
 }
 
-/** Transcrit l'historique d'un salon (ou la part que `keep` retient) et l'enregistre en base. */
-export async function generateTranscript(
-  channel: TextChannel,
-  keep?: (message: Message) => boolean,
-  kind: 'messages' | 'ticket' = 'messages',
-): Promise<{ id: string; url: string; count: number }> {
-  logger.info('Transcript', `Génération de la transcription pour #${channel.name} (${channel.id})...`);
-  
-  // 1. Fetch ALL messages in chronological order
-  const allMessages: Message[] = [];
-  let lastId: string | undefined;
-
-  for (;;) {
-    const options = { limit: 100, before: lastId };
-    const messages = await channel.messages.fetch(options);
-    if (messages.size === 0) break;
-    allMessages.push(...messages.values());
-    lastId = messages.last()?.id;
-  }
-
-  // Reverse so they are in chronological order (oldest to newest)
-  allMessages.reverse();
-
-  return generateTranscriptFromMessages(channel, keep ? allMessages.filter(keep) : allMessages, [], kind);
-}
-
 /**
  * Enregistre la transcription JSON (`TranscriptDataV1`) d'une suite de
  * messages, dans l'ordre donné, complétée des messages supprimés relus dans

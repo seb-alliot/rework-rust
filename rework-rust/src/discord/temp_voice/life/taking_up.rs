@@ -7,7 +7,7 @@ use std::{
 use runique::prelude::{AEngine, Duration, HashMap, LazyLock, tracing};
 
 use base_discord::server_content::server::{self, kind};
-use discord_shared::{failures::Failed, language::said, owner, voice};
+use discord_shared::{failures::Failed, language::said, voice};
 use guild_temp_voice::{
     open::{self, TempChannel},
     settings::ModuleSettings,
@@ -18,7 +18,6 @@ use super::{
     of_discord,
 };
 use crate::{
-    AUTO_THREAD,
     around::Around,
     ownership, turns,
     writing::{category, presence},
@@ -28,10 +27,7 @@ use crate::{
 const PAUSE_AFTER_FAILURE: Duration = Duration::from_secs(30);
 
 enum State {
-    /// Since the bot took the module over for this time.
-    TakenUp {
-        times_taken: u32,
-    },
+    TakenUp,
     FailedAt(Instant),
 }
 
@@ -45,16 +41,12 @@ fn states() -> MutexGuard<'static, HashMap<String, State>> {
 /// `None` when it is to be tried.
 fn known(guild_id: &str) -> Option<bool> {
     match states().get(guild_id)? {
-        State::TakenUp { times_taken } => {
-            let is_current = *times_taken == owner::times_taken(AUTO_THREAD);
-            is_current.then_some(true)
-        }
+        State::TakenUp => Some(true),
         State::FailedAt(at) => (at.elapsed() < PAUSE_AFTER_FAILURE).then_some(false),
     }
 }
 
-/// Whether what is remembered of the channels can be relied on: not when the TypeScript
-/// bot had them since.
+/// Whether what is remembered of the channels can be relied on.
 pub fn is_done(guild_id: &str) -> bool {
     known(guild_id) == Some(true)
 }
@@ -88,7 +80,6 @@ pub async fn again(engine: &AEngine, guild_id: &str) {
 }
 
 async fn try_to_take_up(engine: &AEngine, guild_id: &str, was_known: bool) -> bool {
-    let times_taken = owner::times_taken(AUTO_THREAD);
     let is_done = take_up(engine, guild_id, was_known).await;
     let is_done = is_done.unwrap_or_else(|failure| {
         tracing::error!(guild_id, %failure, "vocaux temporaires non repris");
@@ -97,7 +88,7 @@ async fn try_to_take_up(engine: &AEngine, guild_id: &str, was_known: bool) -> bo
     // What was known before a failure still is.
     if is_done || !was_known {
         let state = if is_done {
-            State::TakenUp { times_taken }
+            State::TakenUp
         } else {
             State::FailedAt(Instant::now())
         };

@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { evaluatePureNode } from '../../services/features/workflow/engine';
 import {
   availableActions,
   availableConditions,
@@ -491,30 +490,5 @@ describe('message exactement égal', () => {
 
     expect(graph.nodes.some((node) => node.type === 'TextEquals')).toBeTrue();
     expect(graph.nodes.some((node) => node.type === 'TextContains')).toBeFalse();
-  });
-
-  test('ignore les majuscules, comme les autres conditions de texte', async () => {
-    const run = (a: string, b: string) => evaluatePureNode('TextEquals', { a, b }, {}, {} as never, 0);
-    expect(await run('!Regles', '!regles')).toEqual({ result: true });
-    expect(await run('lis les !regles', '!regles')).toEqual({ result: false });
-  });
-});
-
-describe('nouveaux nœuds de condition', () => {
-  const run = (type: string, inputs: Record<string, unknown>) => evaluatePureNode(type, inputs, {}, {} as never, 0);
-  const member = { kind: 'Member', roleIds: ['2'] };
-
-  test('au moins un des rôles', async () => {
-    expect((await run('HasAnyRole', { member, roles: '1,2' })).result).toBe(true);
-    expect((await run('HasAnyRole', { member, roles: '3' })).result).toBe(false);
-    expect((await run('HasAnyRole', { member, roles: '' })).result).toBe(false);
-  });
-
-  test('lien, mention, pièce jointe et début de message', async () => {
-    const message = { content: 'voir https://kotbo.fr <@123>', attachmentCount: 1 };
-    expect(await run('MessageInfo', { message })).toMatchObject({ hasLink: true, hasMention: true, hasAttachment: true });
-    expect(await run('MessageInfo', { message: { content: 'rien' } })).toMatchObject({ hasLink: false, hasMention: false, hasAttachment: false });
-    expect((await run('TextStartsWith', { text: 'Salut toi', search: 'salut' })).result).toBe(true);
-    expect((await run('TextStartsWith', { text: 'Salut', search: '' })).result).toBe(false);
   });
 });

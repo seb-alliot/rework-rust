@@ -3,9 +3,8 @@ use std::collections::BTreeMap;
 
 use runique::{chrono::TimeDelta, prelude::*};
 
-use crate::LOGS;
 use base_database::db::now;
-use discord_shared::{failures::Failed, owner};
+use discord_shared::failures::Failed;
 use entities_measures::{audit_event, audit_logger_config, message_log};
 use entities_servers::guild;
 
@@ -28,9 +27,6 @@ pub async fn erase_messages(engine: &AEngine) -> Result<(), Failed> {
         by_days.entry(days).or_default().push(guild_id);
     }
     for (days, guild_ids) in by_days {
-        if !owner::has(LOGS) {
-            break;
-        }
         let servers = guild_ids.len();
         let erased = message_log::Entity::delete_many()
             .filter(message_log::Column::GuildId.is_in(guild_ids))
@@ -61,9 +57,6 @@ pub async fn erase_changes(engine: &AEngine) -> Result<(), Failed> {
             .all(db)
             .await?;
     for (guild_id, days) in servers {
-        if !owner::has(LOGS) {
-            break;
-        }
         let erased = audit_event::Entity::delete_many()
             .filter(audit_event::Column::GuildId.eq(guild_id.as_str()))
             .filter(audit_event::Column::CreatedAt.lt(days_ago(days)))

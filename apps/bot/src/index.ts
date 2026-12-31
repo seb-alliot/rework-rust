@@ -67,17 +67,7 @@ import { registerAdvancedLogsListener } from './events/advancedLogs.js';
 import { registerCloseSourceWarningListener } from './events/closeSourceWarning.js';
 import { registerNicknameModerationListener } from './events/nicknameModeration.js';
 import { registerTagAutomodListener } from './events/tagAutomod.js';
-import { registerTempVoiceListener } from './events/tempVoice.js';
-import { registerThreadPanelListener } from './events/threadPanel.js';
-import { registerHoneypotListener } from './events/honeypot.js';
-import { registerMessageLoggingListener } from './events/messageLogging.js';
-import { registerMessageSnipeListener } from './events/messageSnipe.js';
-import { registerAuditEventsListener } from './events/auditEvents.js';
-import { registerAnalyticsTrackers } from './events/analyticsTrackers.js';
-import { registerStatsChannelListener } from './events/stats.js';
-import { registerActivityRoleScheduler } from './services/progression/activityRoleService.js';
 import { registerFunEventsListener } from './events/funEvents.js';
-import { registerGiveawayEventsListener } from './events/giveawayEvents.js';
 import { registerMeetingEvents } from './events/meetingEvents.js';
 import { checkTranslationProviderHealth } from './services/integrations/translationService.js';
 import {
@@ -94,46 +84,27 @@ import { initRedis, assertRedisConnection } from './infra/redis.js';
 import { claimTick } from './infra/singleRun.js';
 import { startBackgroundQueueWorker } from './infra/queues/backgroundQueue.js';
 import botPackageJson from '../package.json';
-import { registerLevelingListener } from './events/levelingEvents.js';
-import { startVoiceCoPresenceSampling } from './services/analytics/voiceCoPresenceService.js';
 import { registerSecurityVerificationListener } from './events/securityVerificationEvents.js';
-import { registerAutoResponseListener } from './events/autoResponseEvents.js';
-import { registerBumpReminderListener } from './events/bumpReminderEvents.js';
 import { registerRichLinkListener } from './events/richLinkEvents.js';
 import { registerSiteListeners } from './events/siteEvents.js';
 import { registerChannelLinkListener } from './events/channelLinkEvents.js';
-import { registerStarboardListener } from './events/starboardEvents.js';
-import { registerReputationListener } from './events/reputationEvents.js';
-import { registerReactionRoleListener } from './events/reactionRoleEvents.js';
-import { registerConvocationListener } from './events/convocationEvents.js';
 import { registerStaffServerListener } from './events/staffServerEvents.js';
 import { registerAbsenceMentionListener } from './events/absenceMentionEvents.js';
-import { registerRaidProtectionListener } from './events/raidProtection.js';
 import { registerServerTagRoleListener } from './events/serverTagRole.js';
 import { registerBoostTracker } from './events/boostTracker.js';
 import { registerMemberDirectory } from './events/memberDirectory.js';
 import { registerClanListener } from './events/clanEvents.js';
 import { registerEventBusBridge } from './events/eventBusBridge.js';
-import { registerAnalyticsBusSubscribers } from './modules/analytics.module.js';
+import { scheduleScamDatasetBackfill } from './services/moderation/scamBackfillService.js';
 import { registerWorkflowBusSubscribers } from './modules/workflow.module.js';
 import { registerOutgoingWebhookSubscribers } from './services/integrations/outgoingWebhookService.js';
-import { registerLevelingBusSubscribers } from './modules/leveling.module.js';
 import { registerQuestsBusSubscribers } from './modules/quests.module.js';
 import { registerRankedBusSubscribers } from './modules/ranked.module.js';
-import { registerAutoModBusSubscribers } from './modules/autoMod.module.js';
-import { registerAegisModule } from './modules/aegis.module.js';
-import { registerAdminLockModule } from './modules/adminLock.module.js';
-import { registerAutoThreadBusSubscribers } from './modules/autoThread.module.js';
-import { registerStickyMessageBusSubscribers } from './modules/stickyMessage.module.js';
-import { registerWelcomeGoodbyeBusSubscribers } from './modules/welcomeGoodbye.module.js';
-import { registerBirthdayBusSubscribers } from './modules/birthdays.module.js';
 import { registerDashboardAccessBusSubscribers } from './modules/dashboardAccess.module.js';
-import { registerModerationBusSubscribers } from './modules/moderation.module.js';
 import { registerLinkedAccountsBusSubscribers } from './modules/linkedAccounts.module.js';
 import { registerModTransparencySubscribers } from './services/moderation/modTransparencyService.js';
 import { registerWellbeingRoleWatch } from './events/wellbeingRoleWatch.js';
 import { registerWellbeingWatch } from './events/wellbeingWatch.js';
-import { registerTicketsBusSubscribers } from './modules/tickets.module.js';
 import { ensureGuildRows, registerGuildArrival } from './utils/activation.js';
 import { resolveEventGuildId } from './utils/eventGuild.js';
 import { errorContext, resolveEventUserId } from './utils/errorContext.js';
@@ -150,7 +121,7 @@ import { getModuleDefinition, getModuleForCustomId } from '@kotbo/contracts';
 import { isModuleEnabled } from './services/core/moduleGate.js';
 import { isProgressionBlocked, PROGRESSION_MODULES } from './services/progression/progressionBlacklist.js';
 import { scopeClientToModule } from './services/core/moduleScope.js';
-import { isLeftToRust, isOwnedByRust, startRustOwnershipSync } from './services/core/rustOwnership.js';
+import { isLeftToRust } from './services/core/rustOwnership.js';
 import { reconcileGuildCommands } from './services/core/commandDeployment.js';
 
 installErrorCapture();
@@ -240,7 +211,6 @@ const PASSTHROUGH_EVENTS = new Set<string | symbol>([
 ]);
 // Avant la connexion : aucun événement ne doit passer avant de savoir qui sert quoi.
 await startGuildOwnershipSync();
-await startRustOwnershipSync();
 
 const originalEmit = client.emit;
 client.emit = function (eventName: string | symbol, ...args: unknown[]) {
@@ -420,7 +390,6 @@ async function enforceProgressionBlacklist(interaction: Interaction): Promise<bo
   return false;
 }
 
-
 client.once(Events.ClientReady, async (c) => {
   logger.success('Bot', `Connecté en tant que ${c.user.tag}`);
   const currentInstance = getCurrentInstance();
@@ -519,27 +488,11 @@ client.once(Events.ClientReady, async (c) => {
   client.on(Events.UserUpdate, (oldUser, newUser) => {
     void handleUserTagUpdate(client, oldUser, newUser);
   });
-
-  // ── Bus-based modules (decoupled, error-isolated) ─────────
-  // Les abonnés au bus filtrent eux-mêmes via `subscribeForModule`. Ceux qui
-  // sont restés sur `client.on()` reçoivent la vue filtrée du client.
-  registerAnalyticsBusSubscribers();
   registerWorkflowBusSubscribers(client);
   registerOutgoingWebhookSubscribers();
-  registerLevelingBusSubscribers(client);
   registerQuestsBusSubscribers(client);
   registerRankedBusSubscribers(client);
-  registerAutoModBusSubscribers(scopeClientToModule(client, 'automod'));
-  registerAdminLockModule(scopeClientToModule(client, 'automod'));
-  // Kotbo × AegisAI : sous-module d'AutoMod, allumé par sa propre config.
-  void registerAegisModule(client, scopeClientToModule(client, 'automod'))
-    .catch((error) => logger.error('Modules', 'Module AegisAI non démarré :', error));
-  registerAutoThreadBusSubscribers(client);
-  registerStickyMessageBusSubscribers(client);
-  registerWelcomeGoodbyeBusSubscribers(client);
-  registerBirthdayBusSubscribers();
   registerDashboardAccessBusSubscribers();
-  registerModerationBusSubscribers(scopeClientToModule(client, 'sanctions'));
   // Comptes liés : sécurité, jamais coupée par un module ni par l'offre.
   registerLinkedAccountsBusSubscribers(client);
   // Modlog public et fermeture des incidents de signalement : hors module, la modération n'est jamais coupée.
@@ -548,9 +501,6 @@ client.once(Events.ClientReady, async (c) => {
   registerWellbeingRoleWatch(scopeClientToModule(client, 'wellbeing'));
   // Signal aux modérateurs et repérage des mots de détresse, si la cellule les active.
   registerWellbeingWatch(scopeClientToModule(client, 'wellbeing'));
-  // Vue filtrée : le module garde quelques `client.on()` (fils supprimés ou
-  // archivés, messages des fils) qui ne passent pas par le bus.
-  registerTicketsBusSubscribers(scopeClientToModule(client, 'tickets'));
 
   // ── Direct listeners (not yet migrated to the bus) ────────
   //
@@ -564,48 +514,21 @@ client.once(Events.ClientReady, async (c) => {
   registerNicknameModerationListener(scopeClientToModule(client, 'nickname_moderation'));
   // Pas de module : l'automod des tags a son propre interrupteur.
   registerTagAutomodListener(client);
-  registerTempVoiceListener(scopeClientToModule(client, 'auto_thread'));
-  registerThreadPanelListener(scopeClientToModule(client, 'auto_thread'));
-  registerStarboardListener(scopeClientToModule(client, 'starboard'));
-  registerReputationListener(scopeClientToModule(client, 'reputation'));
-  registerReactionRoleListener(scopeClientToModule(client, 'reaction_roles'));
-  registerActivityRoleScheduler(client);
-  registerConvocationListener(scopeClientToModule(client, 'sanctions'));
-  registerHoneypotListener(scopeClientToModule(client, 'automod'));
-  registerMessageLoggingListener(scopeClientToModule(client, 'logs'));
-  registerMessageSnipeListener(scopeClientToModule(client, 'sanctions'));
-  registerAuditEventsListener(scopeClientToModule(client, 'logs'));
-  registerAnalyticsTrackers(scopeClientToModule(client, 'analytics'));
-  registerStatsChannelListener(scopeClientToModule(client, 'analytics'));
   // Pas de scopeClientToModule : sa vérification asynchrone passe avant la file
   // par salon et peut inverser deux messages. Le module est testé dans la file.
   registerFunEventsListener(client);
-  registerGiveawayEventsListener(scopeClientToModule(client, 'giveaways'));
   registerMeetingEvents(scopeClientToModule(client, 'meetings'));
-  registerLevelingListener(scopeClientToModule(client, 'leveling')); // XP vocale uniquement (boucle de polling)
-  startVoiceCoPresenceSampling(client);
   registerSecurityVerificationListener(scopeClientToModule(client, 'security_verification'));
-  registerAutoResponseListener(scopeClientToModule(client, 'auto_responses'));
-  registerBumpReminderListener(scopeClientToModule(client, 'bump_reminder'));
   registerRichLinkListener(scopeClientToModule(client, 'rich_links'));
+  scheduleScamDatasetBackfill(client.shard?.ids);
   registerSiteListeners(scopeClientToModule(client, 'site'));
   registerChannelLinkListener(scopeClientToModule(client, 'channel_links'));
   registerStaffServerListener(scopeClientToModule(client, 'staff_server'));
   registerAbsenceMentionListener(scopeClientToModule(client, 'absences'));
-  registerRaidProtectionListener(scopeClientToModule(client, 'raid_protection'));
   registerServerTagRoleListener(client);
   registerBoostTracker(client);
   registerMemberDirectory(client);
   registerClanListener(scopeClientToModule(client, 'clans'));
-
-  // Un arrêt en plein tour de captcha vocal laisse des autorisations
-  // individuelles sur le salon, qui l'ouvriraient pendant le tour d'un autre.
-  // Le bot Rust fait ce ménage lui-même : ici, il couperait le tour en cours.
-  if (!isOwnedByRust('raid_protection')) {
-    void import('./services/moderation/voiceCaptchaService.js')
-      .then(({ sweepStaleOverwrites }) => sweepStaleOverwrites(client))
-      .catch((error) => logger.error('System', 'Nettoyage du captcha vocal impossible', error));
-  }
 
   // Les commandes sont publiées par serveur, en fonction des modules allumés.
   // Cette réconciliation rattrape ce qui a changé pendant que le bot était
@@ -890,7 +813,7 @@ async function announceBotGuildChange(guildId: string, change: 'joined' | 'left'
 
 client.on(Events.InteractionCreate, async (interaction) => {
   // Avant le moindre effet : le bot Rust compte et journalise ce qu'il a repris.
-  if (await isLeftToRust(interaction, interactionModuleKey(interaction))) return;
+  if (isLeftToRust(interaction, interactionModuleKey(interaction))) return;
 
   logger.info('Interactions', `Interaction reçue: ${interaction.type} - ${interaction.id}`);
   let moduleTracking: ReturnType<typeof startModuleTracking> = null;
@@ -993,7 +916,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         });
       }
 
-      await cmd.execute(interaction);
+      await cmd.execute?.(interaction);
       if (interaction.guildId && (interaction.commandName === 'admin' || interaction.commandName === 'config' || interaction.commandName === 'setup')) {
         await cache.invalidateGuild(interaction.guildId);
       }
@@ -1029,7 +952,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
             details: `Commande de menu contextuel "${interaction.commandName}" exécutée sur l'utilisateur <@${interaction.targetId}> (${interaction.targetId}).`,
           });
         }
-        await cmd.execute(interaction);
+        await cmd.execute?.(interaction);
       }
     }
 
@@ -1048,7 +971,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
             details: `Commande de menu contextuel de message "${interaction.commandName}" exécutée sur le message ${interaction.targetId}.`,
           });
         }
-        await cmd.execute(interaction);
+        await cmd.execute?.(interaction);
       }
     }
 
@@ -1204,20 +1127,10 @@ function flushAndStop(exitCode = 0): Promise<void> {
   stopping ??= (async () => {
     clearInterval(flushInterval);
     try {
-      // Plus de réalignement des salons vocaux « Hérité » pendant l'arrêt.
-      (await import('./events/tempVoice.js')).arreterBalayageEcriture();
       await flushIndexBuffers();
-      // Kotbo × AegisAI : compteurs de la dernière minute, et le worker de la
-      // file rend ses jobs en cours à Redis plutôt que de les laisser bloqués.
-      // Rôles-boutons : les clics de la dernière minute comptent dans Analytics.
       // Ponts : le trafic de la dernière minute.
-      const [{ flushAegisStats }, { stopAegisQueue }, { flushReactionRoleStats }, { flushChannelLinkStats }] = await Promise.all([
-        import('./services/moderation/aegis/aegisStats.js'),
-        import('./services/moderation/aegis/aegisQueue.js'),
-        import('./services/analytics/reactionRoleStatsService.js'),
-        import('./services/features/channelLinkStatsService.js'),
-      ]);
-      await Promise.allSettled([flushAegisStats(), stopAegisQueue(), flushReactionRoleStats(), flushChannelLinkStats()]);
+      const { flushChannelLinkStats } = await import('./services/features/channelLinkStatsService.js');
+      await flushChannelLinkStats().catch((error) => logger.warn('System', 'Trafic des ponts non écrit :', error));
     } finally {
       process.exit(exitCode);
     }

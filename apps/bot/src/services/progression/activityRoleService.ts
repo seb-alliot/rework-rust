@@ -2,16 +2,12 @@
  * Rôles d'activité : un rôle suit les membres qui dépassent un seuil de messages
  * ou de minutes vocales sur les N derniers jours.
  */
-import { Events, PermissionFlagsBits, type Client, type Guild, type Role } from 'discord.js';
+import { type Guild, type Role } from 'discord.js';
 import prisma from '../../utils/db.js';
-import { logger } from '../../utils/logger.js';
 import { fetchAllMembers } from '../../utils/discord.js';
 import { dangerousIn } from '../moderation/dangerousPermissions.js';
 import { isAnalyticsCollectionEnabled } from '../analytics/analyticsConsent.js';
 import { shiftDateKey } from '../analytics/dateKeys.js';
-import { isModuleEnabled } from '../core/moduleGate.js';
-import { isOwnedByRust } from '../core/rustOwnership.js';
-import { isInstanceBlocked } from '../system/instanceBlock.js';
 
 export type ActivityMetric = 'messages' | 'voice';
 export interface ActivityRule {
@@ -23,10 +19,6 @@ export interface ActivityRule {
 }
 
 export const MAX_ACTIVITY_ROLES = 25;
-const INTERVAL_MS = 3 * 60 * 60 * 1000;
-// shortcut: 300 changements par rôle et par passage (le reste au suivant) ; une file dédiée si un très grand serveur traîne.
-const MAX_CHANGES = 300;
-
 export function diffActivityRole(
   members: { id: string; bot: boolean; hasRole: boolean }[],
   qualified: ReadonlySet<string>,
@@ -72,41 +64,4 @@ export async function computeActivityRole(guild: Guild, rule: ActivityRule) {
     qualified,
     canRemove,
   );
-}
-
-export async function runActivityRoles(guild: Guild): Promise<void> {
-  if (!(await isModuleEnabled(guild.id, 'reaction_roles'))) return;
-  const rules = await prisma.activityRole.findMany({ where: { guildId: guild.id } });
-  if (!rules.length || !guild.members.me?.permissions.has(PermissionFlagsBits.ManageRoles)) return;
-  for (const rule of rules) {
-    const role = guild.roles.cache.get(rule.roleId);
-    if (!role || !isSafeActivityRole(role)) continue;
-    const { add, remove } = await computeActivityRole(guild, { ...rule, metric: rule.metric as ActivityMetric });
-    const changes = [...add.map((id) => ['add', id] as const), ...remove.map((id) => ['remove', id] as const)];
-    for (const [action, userId] of changes.slice(0, MAX_CHANGES)) {
-      await guild.members[action === 'add' ? 'addRole' : 'removeRole']({ user: userId, role, reason: 'Kotbo : rôle d’activité' })
-        .catch((err: unknown) => logger.warn('ActivityRoles', `Rôle ${role.id} non mis à jour pour ${userId} (${guild.id}) :`, err));
-    }
-  }
-}
-
-export function registerActivityRoleScheduler(client: Client): void {
-  let running = false;
-  const pass = async () => {
-    if (running || isInstanceBlocked() || isOwnedByRust('reaction_roles')) return;
-    running = true;
-    try {
-      const rows = await prisma.activityRole.findMany({ distinct: ['guildId'], select: { guildId: true } });
-      for (const { guildId } of rows) {
-        const guild = client.guilds.cache.get(guildId);
-        if (!guild) continue;
-        await runActivityRoles(guild).catch((err) => logger.error('ActivityRoles', `Passage en échec (${guildId}) :`, err));
-      }
-    } finally {
-      running = false;
-    }
-  };
-  client.on(Events.ClientReady, () => {
-    setInterval(() => void pass(), INTERVAL_MS).unref();
-  });
 }

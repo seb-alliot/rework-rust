@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test';
+import { beforeEach, expect, mock, test } from 'bun:test';
 import path from 'node:path';
 
 type Profile = { id: string; guildId: string; userId: string; balance: number; rpgGuildId: string | null };
@@ -81,7 +81,7 @@ for (const file of ['../../utils/db.ts', '../../utils/db.js']) {
   mock.module(path.resolve(import.meta.dir, file), () => ({ default: mockDb, prisma: mockDb, prismaRead: mockDb, upsertRetryingRace: (upsert: () => Promise<unknown>) => upsert() }));
 }
 
-const { takeBet, creditBalance, removeBalanceFloored, depositToRpgGuildTreasury } = await import('../../services/features/economyService.js');
+const { creditBalance } = await import('../../services/features/economyService.js');
 
 beforeEach(() => {
   profile = { id: 'p1', guildId: 'g1', userId: 'u1', balance: 100, rpgGuildId: 'rpg-guild' };
@@ -89,39 +89,8 @@ beforeEach(() => {
   queue = Promise.resolve();
 });
 
-describe('mises des jeux d\'argent', () => {
-  test('deux mises simultanées ne passent que si le solde couvre les deux', async () => {
-    const results = await Promise.all([takeBet('p1', 80), takeBet('p1', 80)]);
-    expect(results.filter(Boolean)).toHaveLength(1);
-    expect(profile.balance).toBe(20);
-  });
-
-  test('le gain s\'ajoute au solde courant, sans effacer ce qui a bougé entre-temps', async () => {
-    await takeBet('p1', 50);
-    // Un transfert sortant pendant la partie :
-    profile.balance -= 30;
-    expect(await creditBalance('p1', 100)).toBe(120);
-  });
-});
-
-describe('retrait borné à zéro', () => {
-  test('retire le montant quand le solde le couvre', async () => {
-    expect(await removeBalanceFloored('p1', 40)).toBe(60);
-  });
-
-  test('ramène à zéro un solde trop court, jamais en négatif', async () => {
-    expect(await removeBalanceFloored('p1', 500)).toBe(0);
-  });
-});
-
-describe('don au trésor de guilde', () => {
-  test('deux dons simultanés ne dépassent jamais le solde', async () => {
-    const results = await Promise.allSettled([
-      depositToRpgGuildTreasury('g1', 'u1', 80),
-      depositToRpgGuildTreasury('g1', 'u1', 80),
-    ]);
-    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
-    expect(profile.balance).toBe(20);
-    expect(treasury).toBe(80);
-  });
+test("un gain s'ajoute au solde courant, sans effacer ce qui a bougé entre-temps", async () => {
+  // Un transfert sortant pendant la partie :
+  profile.balance -= 30;
+  expect(await creditBalance('p1', 100)).toBe(170);
 });

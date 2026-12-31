@@ -1,50 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import {
   cardPalette,
-  normalizeButtonEmoji,
   normalizeHexColor,
-  parseWelcomeButtons,
-  pickWelcomeText,
 } from '../../services/features/welcomeAppearance.js';
-
-describe('tirage du texte de bienvenue', () => {
-  test('tire parmi le texte principal et les variantes', () => {
-    expect(pickWelcomeText('a', ['b', 'c'], () => 0)).toBe('a');
-    expect(pickWelcomeText('a', ['b', 'c'], () => 0.5)).toBe('b');
-    expect(pickWelcomeText('a', ['b', 'c'], () => 0.99)).toBe('c');
-  });
-
-  test('écarte les textes vides, carte seule si aucun texte', () => {
-    expect(pickWelcomeText('', ['  ', 'x'], () => 0.9)).toBe('x');
-    expect(pickWelcomeText('', [], () => 0.3)).toBe('');
-  });
-});
-
-describe('boutons de bienvenue', () => {
-  test('garde les liens valides avec leur emoji, jette le reste', () => {
-    const buttons = parseWelcomeButtons([
-      { label: 'Règlement', url: 'https://exemple.fr/regles', emoji: '📜' },
-      { label: 'Sans lien', url: 'javascript:alert(1)' },
-      { label: '', url: 'https://exemple.fr' },
-      { label: 'Perso', url: 'https://exemple.fr', emoji: '<:kotbo:123456789012345678>' },
-      { label: 'Emoji faux', url: 'https://exemple.fr', emoji: 'bonjour' },
-    ]);
-    expect(buttons.map((b) => b.label)).toEqual(['Règlement', 'Perso', 'Emoji faux']);
-    expect(buttons[0].emoji).toBe('📜');
-    expect(buttons[2].emoji).toBeNull();
-  });
-
-  test('plafonne à 5 boutons', () => {
-    const many = Array.from({ length: 9 }, (_, i) => ({ label: `b${i}`, url: 'https://exemple.fr' }));
-    expect(parseWelcomeButtons(many)).toHaveLength(5);
-  });
-
-  test('emoji : unicode ou personnalisé seulement', () => {
-    expect(normalizeButtonEmoji('🎉')).toBe('🎉');
-    expect(normalizeButtonEmoji('<a:wave:123456789012345678>')).toBe('<a:wave:123456789012345678>');
-    expect(normalizeButtonEmoji('abc')).toBeNull();
-  });
-});
 
 describe('fond de la carte', () => {
   test('couleur personnalisée : #rrggbb seulement', () => {

@@ -9,7 +9,6 @@ use runique::{
 
 use super::refused;
 use crate::LOGS;
-use base_bot::told::after_write::{KEPT_CHANGES, tell_bot};
 use base_database::{
     db::{create_or_change, set_if_present},
     whole_row::whole_row,
@@ -68,7 +67,6 @@ pub async fn save(db: &ADb, member: &InGuild, sent: &Value) -> Result<Model, Fai
     };
     let saved = create_or_change(db, row, &[Column::GuildId]).await?;
 
-    tell_bot(guild_id, KEPT_CHANGES);
     let details = format!(
         "Actif: {}, rétention: {} jour(s).",
         saved.enabled, saved.retention_days

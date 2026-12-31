@@ -2565,7 +2565,6 @@ dependencies = [
  "entities_servers",
  "entities_settings",
  "guild_core",
- "redis",
  "runique",
  "serde",
  "songbird",

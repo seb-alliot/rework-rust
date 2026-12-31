@@ -12,16 +12,12 @@
  * sanctionnés selon `reportsAbuseAction`.
  */
 import {
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
   EmbedBuilder,
   type Client,
   type Guild,
   type GuildTextBasedChannel,
-  type User,
 } from 'discord.js';
-import type { MemberReport, RaidProtectionConfig, ReportIncident } from '@prisma/client';
+import type { RaidProtectionConfig, ReportIncident } from '@prisma/client';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
 import { COLORS, truncate } from '../../utils/embeds.js';
@@ -29,141 +25,22 @@ import { resolveGuildLocale, type BotLocale } from '../../utils/i18n.js';
 import * as m from '../../lib/paraglide/messages.js';
 import { notify } from '../notifications/notifyService.js';
 import { getRaidProtectionConfig } from './raidProtectionService.js';
-import { getChannelSnipes } from './messageSnipeCache.js';
 import {
   ABUSE_ACTIONS,
-  GROUPING_MODES,
   NOTIFY_LEVELS,
-  PREVENTIVE_TIMEOUT_MS,
   REFUSAL_NOTE_MAX,
-  REPORT_CATEGORIES,
   cleanReason,
-  pickIncidentToMerge,
   pickOne,
-  planLegacyDecision,
   reporterAbuseVerdict,
-  type ReportCategory,
 } from './reportIncidentPolicy.js';
 
 /** Préfixe des raisons de timeout préventif : la fermeture auto et le modlog public l'ignorent. */
 export const PREVENTIVE_REASON_PREFIX = '[Signalement]';
 
-const reportCooldowns = new Map<string, number>(); // `${guildId}:${userId}` -> timestamp du dernier report
-const CONTEXT_MESSAGES = 8;
+// `${guildId}:${userId}` -> timestamp du dernier report
 const ABUSE_TIMEOUT_MS = 3600 * 1000;
 
-export type CreateReportResult =
-  | { ok: true; report: MemberReport; incident: ReportIncident; merged: boolean; preventive: boolean }
-  | { ok: false; error: 'DISABLED' | 'NO_CHANNEL' | 'COOLDOWN' | 'SELF_REPORT' | 'BLOCKED'; retryInSec?: number };
-
 type Outcome = 'ACCEPTED' | 'REFUSED' | 'CLOSED';
-
-/** Vrai si le membre a le rôle de confiance des signalements. */
-export async function isTrustedReporter(guild: Guild, userId: string, config: RaidProtectionConfig | null): Promise<boolean> {
-  if (!config?.reportsTrustedRoleId) return false;
-  const member = await guild.members.fetch(userId).catch(() => null);
-  return member?.roles.cache.has(config.reportsTrustedRoleId) ?? false;
-}
-
-export async function createMemberReport(params: {
-  client: Client;
-  guild: Guild;
-  reporter: User;
-  targetId: string;
-  reason: string;
-  category?: ReportCategory;
-  urgent?: boolean;
-  preventive?: boolean;
-  channelId?: string;
-  messageId?: string;
-  messageContent?: string;
-}): Promise<CreateReportResult> {
-  const { client, guild, reporter, targetId } = params;
-
-  const config = await getRaidProtectionConfig(guild.id);
-  if (!config?.reportsEnabled) return { ok: false, error: 'DISABLED' };
-  if (!config.reportsChannelId) return { ok: false, error: 'NO_CHANNEL' };
-  if (targetId === reporter.id) return { ok: false, error: 'SELF_REPORT' };
-
-  const flag = await prisma.reportReporterFlag.findUnique({ where: { guildId_userId: { guildId: guild.id, userId: reporter.id } } });
-  if (flag?.blocked) return { ok: false, error: 'BLOCKED' };
-
-  // Anti-abus : cooldown par membre
-  const cooldownKey = `${guild.id}:${reporter.id}`;
-  const last = reportCooldowns.get(cooldownKey) ?? 0;
-  const elapsed = (Date.now() - last) / 1000;
-  if (elapsed < config.reportsCooldownSec) {
-    return { ok: false, error: 'COOLDOWN', retryInSec: Math.ceil(config.reportsCooldownSec - elapsed) };
-  }
-  reportCooldowns.set(cooldownKey, Date.now());
-
-  // Urgence et timeout préventif : réservés au rôle de confiance, vérifié ici et non au formulaire.
-  const trusted = (params.urgent || params.preventive) && (await isTrustedReporter(guild, reporter.id, config));
-  const preventive = Boolean(trusted && params.preventive);
-  const urgent = Boolean(trusted && (params.urgent || preventive));
-  const category = params.messageId ? 'MESSAGE' : pickOne(REPORT_CATEGORIES, params.category, 'OTHER');
-  const reason = cleanReason(params.reason) || '-';
-  const now = new Date();
-
-  const candidates = await prisma.reportIncident.findMany({ where: { guildId: guild.id, targetId, status: 'OPEN' } });
-  const existing = pickIncidentToMerge(pickOne(GROUPING_MODES, config.reportsGrouping, 'TARGET'), config.reportsGroupingWindowH, candidates, now);
-
-  const incident = existing
-    ? await prisma.reportIncident.update({ where: { id: existing.id }, data: { lastReportAt: now, urgent: existing.urgent || urgent } })
-    : await prisma.reportIncident.create({ data: { guildId: guild.id, targetId, urgent, lastReportAt: now } });
-
-  const report = await prisma.memberReport.create({
-    data: {
-      guildId: guild.id,
-      reporterId: reporter.id,
-      targetId,
-      reason,
-      category,
-      urgent,
-      incidentId: incident.id,
-      channelId: params.channelId ?? null,
-      messageId: params.messageId ?? null,
-      messageContent: params.messageContent ? truncate(params.messageContent, 1000) : null,
-    },
-  });
-
-  let appliedPreventive = false;
-  if (preventive && !incident.preventiveSanctionId) {
-    appliedPreventive = await applyPreventiveTimeout(client, guild, incident.id, targetId, reporter, reason);
-  }
-
-  const locale = await resolveGuildLocale(guild.id, guild.preferredLocale);
-  await publishIncident(client, guild, config, incident.id, report, !existing, locale).catch((err) =>
-    logger.error('Reports', `Impossible de publier l'incident ${incident.id}`, err),
-  );
-
-  return { ok: true, report, incident, merged: Boolean(existing), preventive: appliedPreventive };
-}
-
-async function applyPreventiveTimeout(client: Client, guild: Guild, incidentId: string, targetId: string, reporter: User, reason: string): Promise<boolean> {
-  const member = await guild.members.fetch(targetId).catch(() => null);
-  if (!member?.moderatable) return false;
-  try {
-    const { registerTimeoutSanction } = await import('./sanctionService.js');
-    const sanction = await registerTimeoutSanction({
-      guildId: guild.id,
-      target: { id: targetId, tag: member.user.tag },
-      // Posé au nom du bot : le membre de confiance n'est pas modérateur et ne doit
-      // pas recevoir le rappel de rapport de sanction ; il reste nommé dans la raison.
-      moderator: { id: client.user!.id, tag: client.user!.tag },
-      reason: `${PREVENTIVE_REASON_PREFIX} @${reporter.username} : ${truncate(reason, 300)}`,
-      durationMs: PREVENTIVE_TIMEOUT_MS,
-      member,
-      client,
-      isSync: true,
-    });
-    await prisma.reportIncident.update({ where: { id: incidentId }, data: { preventiveSanctionId: sanction.id } });
-    return true;
-  } catch (err) {
-    logger.warn('Reports', `Timeout préventif impossible sur ${targetId}: ${String(err)}`);
-    return false;
-  }
-}
 
 const CATEGORY_LABEL: Record<string, (locale: BotLocale) => string> = {
   MESSAGE: (locale) => m.rpi_cat_message({}, { locale }),
@@ -217,129 +94,10 @@ async function buildIncidentEmbed(incident: ReportIncident, anonymous: boolean, 
   return embed;
 }
 
-function decisionRow(incidentId: string, locale: BotLocale) {
-  return new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder().setCustomId(`rprot:incident_accept:${incidentId}`).setLabel(m.rpi_btn_accept({}, { locale })).setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId(`rprot:incident_refuse:${incidentId}`).setLabel(m.rpi_btn_refuse({}, { locale })).setStyle(ButtonStyle.Secondary),
-  );
-}
-
 async function fetchTextChannel(guild: Guild, channelId: string | null): Promise<GuildTextBasedChannel | null> {
   if (!channelId) return null;
   const channel = await guild.channels.fetch(channelId).catch(() => null);
   return channel?.isTextBased() ? channel : null;
-}
-
-async function publishIncident(
-  client: Client,
-  guild: Guild,
-  config: RaidProtectionConfig,
-  incidentId: string,
-  report: MemberReport,
-  isNew: boolean,
-  locale: BotLocale,
-): Promise<void> {
-  const incident = await prisma.reportIncident.findUnique({ where: { id: incidentId } });
-  if (!incident) return;
-  const embed = await buildIncidentEmbed(incident, config.reportsAnonymous, locale);
-  const pingRole = report.urgent && config.reportsModRoleId ? config.reportsModRoleId : null;
-  const ping = pingRole ? { content: `<@&${pingRole}> ${m.rpi_urgent_ping({}, { locale })}`, allowedMentions: { roles: [pingRole] } } : null;
-
-  let thread = incident.threadId ? await fetchTextChannel(guild, incident.threadId) : null;
-
-  if (isNew || !incident.messageId) {
-    const channel = await fetchTextChannel(guild, config.reportsChannelId);
-    if (!channel) return;
-    const message = await channel.send({
-      content: ping?.content,
-      embeds: [embed],
-      components: [decisionRow(incident.id, locale)],
-      allowedMentions: ping?.allowedMentions ?? { parse: [] },
-    });
-    let threadId: string | null = null;
-    if (config.reportsThreads) {
-      const target = await client.users.fetch(incident.targetId).catch(() => null);
-      const created = await message
-        .startThread({ name: truncate(m.rpi_thread_name({ user: target?.username ?? incident.targetId }, { locale }), 100), autoArchiveDuration: 10080 })
-        .catch(() => null);
-      if (created) {
-        threadId = created.id;
-        thread = created;
-        await created.send({ embeds: [await buildMemberCard(client, guild, incident.targetId, locale)], allowedMentions: { parse: [] } }).catch(() => null);
-      }
-    }
-    await prisma.reportIncident.update({ where: { id: incident.id }, data: { channelId: channel.id, messageId: message.id, threadId } });
-  } else {
-    const channel = await fetchTextChannel(guild, incident.channelId);
-    const message = channel ? await channel.messages.fetch(incident.messageId).catch(() => null) : null;
-    await message?.edit({ embeds: [embed] }).catch(() => null);
-    // Signalement urgent sur un incident existant : le rôle de modération est re-mentionné.
-    if (ping) await (thread ?? channel)?.send({ ...ping }).catch(() => null);
-  }
-
-  if (thread) {
-    await thread.send({ content: await reportHeader(report, config.reportsAnonymous, locale), allowedMentions: { parse: [] } }).catch(() => null);
-    const context = await contextLines(guild, report, locale);
-    if (context) await thread.send({ content: context, allowedMentions: { parse: [] } }).catch(() => null);
-  }
-}
-
-async function reportHeader(report: MemberReport, anonymous: boolean, locale: BotLocale): Promise<string> {
-  const who = anonymous ? m.rpi_someone({}, { locale }) : `<@${report.reporterId}>`;
-  const urgent = report.urgent ? ' 🚨' : '';
-  return truncate(`### ${m.rpi_header({ who, category: categoryLabel(report.category, locale) }, { locale })}${urgent}\n> ${truncate(report.reason, 900)}`, 2000);
-}
-
-/**
- * Derniers messages du salon signalé (supprimés compris si le journal des
- * messages est actif), ou du membre signalé pour un signalement de profil.
- */
-async function contextLines(guild: Guild, report: MemberReport, locale: BotLocale): Promise<string | null> {
-  const where = report.channelId
-    ? { guildId: guild.id, channelId: report.channelId, createdAt: { lte: report.createdAt } }
-    : { guildId: guild.id, authorId: report.targetId };
-  const logged = await prisma.messageLog
-    .findMany({ where, orderBy: { createdAt: 'desc' }, take: CONTEXT_MESSAGES, select: { authorName: true, content: true, createdAt: true, deletedAt: true } })
-    .catch(() => []);
-
-  let lines = logged.reverse().map((row) => ({ author: row.authorName, content: row.content, at: row.createdAt, deleted: Boolean(row.deletedAt) }));
-  if (lines.length === 0 && report.channelId) {
-    // Sans journal, seuls les messages encore présents sont lisibles.
-    const channel = await fetchTextChannel(guild, report.channelId);
-    const live = channel ? await channel.messages.fetch({ limit: CONTEXT_MESSAGES }).catch(() => null) : null;
-    lines = live ? [...live.values()].reverse().map((msg) => ({ author: msg.author.username, content: msg.content, at: msg.createdAt, deleted: false })) : [];
-    // Le cache en mémoire (opt-in) garde les messages supprimés des 30 dernières minutes.
-    const deleted = getChannelSnipes(report.channelId, 'deleted').map((e) => ({ author: e.authorTag, content: e.content, at: new Date(e.at), deleted: true }));
-    lines = [...lines, ...deleted].sort((a, b) => a.at.getTime() - b.at.getTime()).slice(-CONTEXT_MESSAGES);
-  }
-  if (lines.length === 0) return null;
-
-  const body = lines
-    .map((line) => `${line.deleted ? '🗑️ ' : ''}<t:${Math.floor(line.at.getTime() / 1000)}:t> **${truncate(line.author, 32)}** : ${truncate(line.content.replace(/\s+/g, ' '), 160) || '*…*'}`)
-    .join('\n');
-  return truncate(`**${report.channelId ? m.rpi_context_channel({}, { locale }) : m.rpi_context_member({}, { locale })}**\n${body}`, 2000);
-}
-
-async function buildMemberCard(client: Client, guild: Guild, targetId: string, locale: BotLocale): Promise<EmbedBuilder> {
-  const [user, member, sanctions, pastIncidents] = await Promise.all([
-    client.users.fetch(targetId).catch(() => null),
-    guild.members.fetch(targetId).catch(() => null),
-    prisma.sanction.count({ where: { guildId: guild.id, targetUserId: targetId, archivedAt: null } }),
-    prisma.reportIncident.count({ where: { guildId: guild.id, targetId, status: { in: ['ACCEPTED', 'CLOSED'] } } }),
-  ]);
-  const ts = (d: Date | null | undefined) => (d ? `<t:${Math.floor(d.getTime() / 1000)}:R>` : '-');
-  const embed = new EmbedBuilder()
-    .setColor(COLORS.info)
-    .setTitle(m.rpi_card_title({}, { locale }))
-    .setDescription(`<@${targetId}> · ${user ? `@${user.username}` : targetId}`)
-    .addFields(
-      { name: m.rpi_card_created({}, { locale }), value: ts(user?.createdAt), inline: true },
-      { name: m.rpi_card_joined({}, { locale }), value: member ? ts(member.joinedAt) : m.rpi_card_left({}, { locale }), inline: true },
-      { name: m.rpi_card_sanctions({}, { locale }), value: String(sanctions), inline: true },
-      { name: m.rpi_card_past({}, { locale }), value: String(pastIncidents), inline: true },
-    );
-  if (user) embed.setThumbnail(user.displayAvatarURL({ size: 128 }));
-  return embed;
 }
 
 /**
@@ -542,54 +300,4 @@ export async function closeIncidentsOnSanction(
       sanctionId: payload.sanctionId ?? undefined,
     });
   }
-}
-
-/**
- * Ancien bouton par signalement : règle l'incident qui le contient, comme les
- * boutons de l'incident (tous ses signalements en attente suivent). Sans incident
- * (signalement d'avant les incidents), seul le signalement est mis à jour.
- * Rend null si le signalement ou son incident était déjà traité.
- */
-export async function handleReportDecision(
-  client: Client,
-  guildId: string,
-  reportId: string,
-  moderator: { id: string; tag: string },
-  resolved: boolean,
-): Promise<MemberReport | null> {
-  const report = await prisma.memberReport.findFirst({ where: { id: reportId, guildId } });
-  if (!report) return null;
-  const plan = planLegacyDecision(report, resolved);
-  if (plan.kind === 'SKIP') return null;
-
-  if (plan.kind === 'INCIDENT') {
-    const incident = await settleIncident({ client, guildId, incidentId: report.incidentId!, outcome: plan.outcome, moderator });
-    if (!incident) return null;
-    return prisma.memberReport.findFirst({ where: { id: reportId, guildId } });
-  }
-
-  const handledById = moderator.id;
-  return prisma.memberReport.update({
-    where: { id: reportId },
-    data: {
-      status: resolved ? 'RESOLVED' : 'DISMISSED',
-      handledById,
-      handledAt: new Date(),
-    },
-  });
-}
-
-/** Statistiques rapides pour l'affichage staff. */
-export async function getReportStats(guildId: string): Promise<{ pending: number; resolved: number; dismissed: number }> {
-  const grouped = await prisma.memberReport.groupBy({
-    by: ['status'],
-    where: { guildId },
-    _count: { _all: true },
-  });
-  const byStatus = Object.fromEntries(grouped.map((g) => [g.status, g._count._all]));
-  return {
-    pending: byStatus.PENDING ?? 0,
-    resolved: byStatus.RESOLVED ?? 0,
-    dismissed: byStatus.DISMISSED ?? 0,
-  };
 }

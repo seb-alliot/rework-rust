@@ -57,17 +57,3 @@ export async function getAegisConfig(guildId: string): Promise<AegisRuntimeConfi
   const config = await readPlanAwareConfig(guildId);
   return config?.enabled ? config : null;
 }
-
-/**
- * Configuration des messages à envoyer : module allumé, ou éteint mais
- * partage pour l'entraînement accepté (le message part alors sans rien
- * déclencher). null : rien ne part.
- */
-export async function getAegisSendConfig(guildId: string): Promise<AegisRuntimeConfig | null> {
-  const config = await readPlanAwareConfig(guildId);
-  return config && (config.enabled || config.trainingConsent === true) ? config : null;
-}
-
-export async function invalidateAegisConfig(guildId: string): Promise<void> {
-  await cache.delete(configKey(guildId));
-}

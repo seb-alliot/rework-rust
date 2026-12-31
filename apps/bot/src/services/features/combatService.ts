@@ -1,18 +1,11 @@
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
-import { checkLevelUp, getRpgRules } from './economyService.js';
-import { getAvailableSkills, type RpgSkill } from './rpg/rpgClasses.js';
 import { loadSkillTreeEffects } from './rpg/rpgSkillTreeService.js';
 import { loadActiveTitleBonuses } from './rpg/rpgTitleService.js';
-import { listGuildMonsters } from './rpg/rpgBestiaryService.js';
-import { pickDuelSkill, rollMonsterLoot, simulateDuel, type DuelTurn } from './rpg/rpgDuel.js';
-import { applyFirstWinBonus } from './rpg/rpgDailyBonusPolicy.js';
-import { isFirstWinToday } from './rpg/rpgDailyBonusService.js';
 import { getEffectiveStats, type EffectiveStats, type EquippedPiece, type Equipment, type PermanentBonuses, type StatItem } from './rpg/rpgStats.js';
 import { loadGuildPerks } from './rpg/rpgGuildBuildingService.js';
 import { NO_GUILD_PERKS } from './rpg/rpgGuildBuildings.js';
 import { parseEnchants } from './rpg/rpgEnchantments.js';
-import { addInventoryQuantity, lockRpgProfile } from './rpg/rpgInventoryWrites.js';
 import {
   equippedItemIds,
   itemIdInSlot,
@@ -23,26 +16,6 @@ import {
 // ============================================================================
 // TYPES
 // ============================================================================
-
-export type BattleResult = {
-  won: boolean;
-  turns: BattleTurn[];
-  totalDamageDealt: number;
-  totalDamageTaken: number;
-  xpEarned: number;
-  coinsEarned: number;
-  itemDropped: string | null;
-  itemDropEmoji: string | null;
-  /** Vrai quand la victoire était la première du jour et a été majorée. */
-  firstWinBonus: boolean;
-  /** Majoration appliquée, en %, réglée par le serveur (0 sans bonus). */
-  firstWinBonusPercent: number;
-  playerHpRemaining: number;
-  monsterHpRemaining: number;
-  levelUp: number | null;
-};
-
-type BattleTurn = DuelTurn;
 
 /** Profil minimal nécessaire au calcul des statistiques effectives. */
 type EquippableProfile = SlottedProfile & {
@@ -94,21 +67,6 @@ export async function loadEffectiveStats(
 }
 
 /**
- * Competences actives reellement utilisables : celles de la classe, acquises au niveau,
- * plus celles accordees par les noeuds d'arbre achetes.
- *
- * L'arbre s'ajoute a la classe et ne la remplace pas : un personnage qui n'a jamais
- * touche a l'arbre garde exactement les compétences qu'il avait avant son arrivee.
- */
-export async function loadAvailableSkills(profile: { id: string; className: string | null; level: number }): Promise<RpgSkill[]> {
-  const tree = await loadSkillTreeEffects(profile.id);
-  return [
-    ...getAvailableSkills(profile.className, profile.level),
-    ...tree.skills.filter((skill) => profile.level >= skill.levelRequired),
-  ];
-}
-
-/**
  * Équipement porté, chaque pièce accompagnée de la progression de l'exemplaire possédé.
  * Exporté parce que le panneau en a besoin pour afficher forge et enchantements sur la fiche.
  */
@@ -150,36 +108,6 @@ export async function loadEquipment(profile: EquippableProfile): Promise<Equipme
     accessories: openAccessorySlots.map((slot) => piece(itemIdInSlot(profile, slot))),
   };
 }
-
-type ProfileForCombat = SlottedProfile & {
-  id: string;
-  guildId: string;
-  userId: string;
-  rpgGuildId: string | null;
-  level: number;
-  health: number;
-  maxHealth: number;
-  energy: number;
-  attack: number;
-  defense: number;
-  speed: number;
-  className: string | null;
-};
-
-type MonsterForCombat = {
-  id: string;
-  name: string;
-  emoji: string;
-  level: number;
-  health: number;
-  attack: number;
-  defense: number;
-  speed: number;
-  xpReward: number;
-  coinReward: number;
-  drops: unknown;
-  isBoss: boolean;
-};
 
 // ============================================================================
 // SEED DEFAULT MONSTERS
@@ -239,49 +167,6 @@ async function runSeedDefaultMonsters(): Promise<void> {
 // FIND MONSTERS
 // ============================================================================
 
-/**
- * Fenêtre de niveaux dans laquelle on tire une créature.
- *
- * Elle penche vers le haut : une bête de son niveau ou un peu au-dessus fait un combat,
- * une bête de trois niveaux en dessous fait une formalité. La borne basse existe quand
- * même, pour que le bestiaire garde de la variété.
- */
-const ENCOUNTER_LEVELS_BELOW = 2;
-const ENCOUNTER_LEVELS_ABOVE = 3;
-
-export async function findRandomMonster(guildId: string, playerLevel: number) {
-  await seedDefaultMonsters();
-
-  const bestiary = await listGuildMonsters(guildId, { isBoss: false });
-  if (bestiary.length === 0) return null;
-
-  const monsters = bestiary.filter((monster) =>
-    monster.level >= playerLevel - ENCOUNTER_LEVELS_BELOW
-    && monster.level <= playerLevel + ENCOUNTER_LEVELS_ABOVE);
-
-  if (monsters.length > 0) {
-    return monsters[Math.floor(Math.random() * monsters.length)];
-  }
-
-  // Aucune créature dans la fenêtre : on prend les PLUS PROCHES en niveau, pas les
-  // premières de la liste. `listGuildMonsters` trie par niveau croissant, si bien que
-  // l'ancien `slice(0, 5)` renvoyait les cinq bêtes les plus faibles du serveur — un
-  // personnage au-delà du dernier palier du bestiaire ne croisait donc plus que des
-  // slimes, pour le restant de sa carrière.
-  const closest = [...bestiary].sort((a, b) =>
-    Math.abs(a.level - playerLevel) - Math.abs(b.level - playerLevel));
-  const pool = closest.filter((monster) =>
-    Math.abs(monster.level - playerLevel) === Math.abs(closest[0].level - playerLevel));
-
-  return pool[Math.floor(Math.random() * pool.length)];
-}
-
-export async function listBosses(guildId: string) {
-  await seedDefaultMonsters();
-
-  return listGuildMonsters(guildId, { isBoss: true });
-}
-
 export async function listDiscoveredMonsters(guildId: string, userId: string) {
   const battles = await prisma.rpgBattle.findMany({
     where: { guildId, userId },
@@ -296,118 +181,4 @@ export async function listDiscoveredMonsters(guildId: string, userId: string) {
     where: { id: { in: monsterIds } },
     orderBy: { level: 'asc' }
   });
-}
-
-// ============================================================================
-// COMBAT SIMULATION
-// ============================================================================
-
-export async function simulateBattle(
-  profile: ProfileForCombat,
-  monster: MonsterForCombat
-): Promise<BattleResult> {
-  const stats = await loadEffectiveStats(profile);
-  const duel = simulateDuel({
-    stats,
-    skill: pickDuelSkill(await loadAvailableSkills(profile)),
-    playerHp: profile.health,
-    monster,
-  });
-
-  const { won, turns, totalDamageDealt, totalDamageTaken, playerHp, monsterHp } = duel;
-
-  let xpEarned = 0;
-  let coinsEarned = 0;
-  let itemDropped: string | null = null;
-  let itemDropEmoji: string | null = null;
-  let droppedItemId: string | null = null;
-
-  if (won) {
-    const loot = rollMonsterLoot(monster);
-    xpEarned = loot.xp;
-    coinsEarned = loot.coins;
-
-    if (loot.drop) {
-      itemDropped = loot.drop.itemName;
-      itemDropEmoji = loot.drop.emoji ?? null;
-
-      // Le butin était annoncé dans l'embed mais jamais versé : les boss, qui passent
-      // tous par cette simulation, ne rapportaient donc aucun objet.
-      const dropItem = await prisma.rpgItem.findFirst({
-        where: { OR: [{ guildId: null }, { guildId: profile.guildId }], name: loot.drop.itemName },
-        select: { id: true },
-      });
-      droppedItemId = dropItem?.id ?? null;
-    }
-  } else {
-    xpEarned = Math.floor(monster.xpReward * 0.15);
-  }
-
-  // Un bonus réglé à 0 est retiré : inutile alors de consulter le journal des combats.
-  const { firstWinBonusPct } = await getRpgRules(profile.guildId);
-  const firstWinBonus = won && firstWinBonusPct > 0 && await isFirstWinToday(profile.guildId, profile.userId);
-  if (firstWinBonus) {
-    const boosted = applyFirstWinBonus(xpEarned, coinsEarned, firstWinBonusPct / 100);
-    xpEarned = boosted.xp;
-    coinsEarned = boosted.coins;
-  }
-
-  // Butin, gains et journal s'écrivent ensemble : l'appelant rend l'énergie quand cette
-  // fonction échoue, et un butin déjà versé resterait alors acquis pour rien.
-  await prisma.$transaction(async (tx) => {
-    await lockRpgProfile(tx, profile.id);
-    if (droppedItemId) await addInventoryQuantity(tx, profile.id, droppedItemId, 1);
-
-    await tx.rpgProfile.update({
-      where: { guildId_userId: { guildId: profile.guildId, userId: profile.userId } },
-      data: {
-        health: Math.max(1, playerHp),
-        balance: { increment: coinsEarned },
-        xp: { increment: xpEarned },
-        totalMonstersKilled: won && !monster.isBoss ? { increment: 1 } : undefined,
-        totalBossesKilled: won && monster.isBoss ? { increment: 1 } : undefined,
-        ...(monster.isBoss ? { lastBossBattle: new Date() } : { lastBattle: new Date() })
-      }
-    });
-
-    await tx.rpgBattle.create({
-      data: {
-        guildId: profile.guildId,
-        userId: profile.userId,
-        monsterId: monster.id,
-        monsterName: monster.name,
-        won,
-        damageDealt: totalDamageDealt,
-        damageTaken: totalDamageTaken,
-        xpEarned,
-        coinsEarned,
-        itemDropped
-      }
-    });
-  });
-
-  let levelUp: number | null = null;
-  if (won) {
-    const before = await prisma.rpgProfile.findUnique({ where: { guildId_userId: { guildId: profile.guildId, userId: profile.userId } } });
-    const beforeLevel = before?.level ?? profile.level;
-    await checkLevelUp(profile.guildId, profile.userId);
-    const after = await prisma.rpgProfile.findUnique({ where: { guildId_userId: { guildId: profile.guildId, userId: profile.userId } } });
-    if (after && after.level > beforeLevel) levelUp = after.level;
-  }
-
-  return {
-    won,
-    turns,
-    totalDamageDealt,
-    totalDamageTaken,
-    xpEarned,
-    coinsEarned,
-    itemDropped,
-    itemDropEmoji,
-    firstWinBonus,
-    firstWinBonusPercent: firstWinBonus ? firstWinBonusPct : 0,
-    playerHpRemaining: Math.max(0, playerHp),
-    monsterHpRemaining: Math.max(0, monsterHp),
-    levelUp
-  };
 }

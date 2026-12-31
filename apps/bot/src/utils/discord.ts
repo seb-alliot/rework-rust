@@ -52,39 +52,3 @@ export async function fetchAllMembers(guild: Guild): Promise<Collection<string, 
   
   return guild.members.cache;
 }
-
-/**
- * Résultat d'un appel Discord borné dans le temps : `done` (a abouti), `failed` (refusé, définitif)
- * ou `pending` (rien reçu dans le délai) - les confondre annonce une attente là où il y a un refus.
- */
-export type Settled<T> = { status: 'done'; value: T } | { status: 'failed'; error: unknown } | { status: 'pending' };
-
-/**
- * Attend un appel Discord sans s'y suspendre indéfiniment et rapporte laquelle des trois issues de `Settled`
- * s'est produite. Contrat différent des trois `withTimeout` du dépôt (qui rejettent, rendent `null` ou
- * créent un signal d'abandon) : celui-ci ne tranche rien, il rapporte - nécessaire car `@discordjs/rest`
- * n'a pas `rejectOnRateLimit` et ne rejette donc jamais sur une limite de débit, il attend la fenêtre
- * (parfois plusieurs minutes) puis rejoue, si bien qu'un `.catch` ne voit jamais ce cas : c'est
- * l'interaction Discord ou la requête HTTP du dashboard qui expire en premier.
- */
-export async function settleWithin<T>(promise: Promise<T>, timeoutMs: number): Promise<Settled<T>> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const pending = new Promise<Settled<T>>((resolve) => {
-    timer = setTimeout(() => resolve({ status: 'pending' }), timeoutMs);
-  });
-
-  try {
-    return await Promise.race([
-      promise.then(
-        (value) => ({ status: 'done', value } as const),
-        (error: unknown) => ({ status: 'failed', error } as const),
-      ),
-      pending,
-    ]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
-
-/** Au-delà, mieux vaut dire que Discord temporise que faire attendre. */
-export const RENAME_TIMEOUT_MS = 2_500;

@@ -15,21 +15,17 @@ use crate::{
     },
     described, failed, kept_roles, member_changes, settings,
 };
-use discord_shared::{failures::Failed, module::Heard, owner, servers};
+use discord_shared::{failures::Failed, module::Heard, servers};
 use guild_moderation::applied_sanctions::jail;
 use guild_raid_protection::arrivals::admitted;
 
 /// Heard even where the module is off: the server closed and the accounts too recent don't
-/// depend on it, and the TypeScript bot leaves them to this one.
+/// depend on it.
 pub async fn on_arrival(heard: &Heard) -> Result<(), Failed> {
     let Event::MemberAdd(add) = &heard.event else {
         return Ok(());
     };
     let (engine, guild_id) = (&heard.engine, add.guild_id.to_string());
-    // Just given back, the module is the other bot's: both would count the same arrival.
-    if !owner::is_ours(engine, None, Some(RAID_PROTECTION)).await {
-        return Ok(());
-    }
     let Some(member) = described(&add.member) else {
         return Err(Failed::Undelivered("membre arrivé illisible"));
     };

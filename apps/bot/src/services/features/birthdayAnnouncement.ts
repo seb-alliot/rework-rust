@@ -4,28 +4,9 @@
  */
 import type { BotLocale } from '../../utils/i18n.js';
 
-/**
- * Tire un message parmi ceux qui sont écrits. Plusieurs variantes évitent de
- * répéter la même phrase à chaque anniversaire. `null` : aucun message écrit,
- * l'appelant prend le texte par défaut.
- */
-export function pickMessage(templates: Array<string | null>, random: () => number = Math.random): string | null {
-  const written = templates.filter((template): template is string => !!template?.trim());
-  if (written.length === 0) return null;
-  return written[Math.min(written.length - 1, Math.floor(random() * written.length))];
-}
-
 /** Mentions reliées dans la langue du serveur : « <@1>, <@2> et <@3> ». */
 export function joinMentions(userIds: string[], locale: BotLocale): string {
   return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(userIds.map((id) => `<@${id}>`));
-}
-
-/**
- * L'annonce part à l'heure choisie, puis reste due le reste de la journée :
- * un bot redémarré à 10 h fête encore ceux de 9 h.
- */
-export function isAnnounceDue(localHour: number, announceHour: number): boolean {
-  return localHour >= announceHour;
 }
 
 /** Inscriptions des `months` derniers mois (UTC), du plus ancien au mois en cours, mois vides compris. */

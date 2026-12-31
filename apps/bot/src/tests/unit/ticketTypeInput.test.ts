@@ -1,21 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { customFormFields, fieldVisible } from '../../services/features/ticketTypeInput.js';
+import { customFormFields, } from '../../services/features/ticketTypeInput.js';
 
 const menu = { id: 'kind', label: 'Type de demande', style: 'SELECT', choices: ['Bug', 'Achat'] };
 
 describe('questions conditionnelles', () => {
-  test('une question sans condition est toujours posée', () => {
-    expect(fieldVisible({}, {})).toBe(true);
-    expect(fieldVisible({ showIf: null }, {})).toBe(true);
-  });
-
-  test('posée seulement si la réponse attendue a été donnée', () => {
-    const field = { showIf: { fieldId: 'kind', equals: ['Bug'] } };
-    expect(fieldVisible(field, { kind: 'Bug' })).toBe(true);
-    expect(fieldVisible(field, { kind: 'Achat' })).toBe(false);
-    // Question de départ sautée ou sans réponse : celle-ci l'est aussi.
-    expect(fieldVisible(field, {})).toBe(false);
-  });
 
   test('le nettoyage garde une condition qui vise un menu placé plus haut', () => {
     const [, second] = customFormFields([menu, { id: 'detail', label: 'Détail', style: 'RADIO', choices: ['a'], showIf: { fieldId: 'kind', equals: [' Bug ', ''] } }])!;

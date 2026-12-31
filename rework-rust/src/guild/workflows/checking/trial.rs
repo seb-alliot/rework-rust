@@ -1,19 +1,15 @@
 //! `POST /workflows/test`: the graph being drawn, tried without doing anything. What the
 //! engine reads of the server is held by the bot, which runs the trial.
 // Bot: api/routes/dashboard/workflows.ts.
-use runique::{
-    axum::{body::Body, http},
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
 };
 
 use super::{graph_of, runnable};
 use crate::{Doing, WORKFLOWS, engine::dry_run::Source, enter, refused, sent_workflow::graph_in};
-use base_bot::relay::forward_to_bot;
 use base_redis::asked_of_bot::{Unanswered, ask};
-use base_web::{request::json_and_request, response::Failure};
+use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::is_discord_id;
 use guild_core::access::{InGuild, Own};
 
@@ -52,22 +48,13 @@ pub enum TrialAnswer {
 pub async fn test(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
-    request: http::Request<Body>,
-) -> Result<Response, Response> {
-    let (sent, request) = json_and_request(request).await?;
-    let tried = by_bot(&engine, &member, &sent).await;
-    match tried.map_err(IntoResponse::into_response)? {
-        Some(result) => Ok(Json(json!({ "test": result })).into_response()),
-        None => Ok(forward_to_bot(request).await),
-    }
+    JsonBody(sent): JsonBody,
+) -> Result<Response, Failure> {
+    let result = by_bot(&engine, &member, &sent).await?;
+    Ok(Json(json!({ "test": result })).into_response())
 }
 
-/// `None` while the workflows are still with the TypeScript bot, which has its own trial.
-async fn by_bot(
-    engine: &AEngine,
-    member: &InGuild,
-    sent: &Value,
-) -> Result<Option<Value>, Failure> {
+async fn by_bot(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Value, Failure> {
     enter(&engine.db, member, Doing::Writing).await?;
     let graph = graph_in(sent)
         .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.workflow_graph_invalid"))?;
@@ -99,8 +86,7 @@ async fn by_bot(
     )
     .await;
     let why = match answered {
-        Ok(answer) => return result_in(answer, guild_id).map(Some),
-        Err(Unanswered::NotTakenOver) => return Ok(None),
+        Ok(answer) => return result_in(answer, guild_id),
         Err(why) => why,
     };
     tracing::error!(?why, guild_id, "essai d'une automatisation sans réponse");

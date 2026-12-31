@@ -3,7 +3,6 @@ import { DiscordAPIError, GuildScheduledEventStatus, RESTJSONErrorCodes, type Gu
 import { syncMirrorEvent } from '../../services/features/mirrorEvent.js';
 import {
   customMirrorEvent,
-  lotteryMirrorEvent,
   planMirrorEvent,
   tournamentMirrorEvent,
   type MirrorEvent,
@@ -22,33 +21,6 @@ const event = (over: Partial<MirrorEvent> = {}): MirrorEvent => ({
   endsAt: at(28),
   live: false,
   ...over,
-});
-
-describe('événement voulu par une loterie', () => {
-  const lottery = { guildId: 'g', channelId: 'c', messageId: 'm', title: 'Noël', description: 'Des lots', status: 'OPEN', endsAt: at(48) };
-
-  test('ouverte : au moment du tirage, avec le lien du message', () => {
-    const wanted = lotteryMirrorEvent(lottery, 'loterie')!;
-    expect(wanted.name).toBe('Noël');
-    expect(wanted.startsAt).toEqual(at(48));
-    expect(wanted.description).toBe(`Des lots\n\n${LINK}`);
-    expect(wanted.location).toBe('#loterie');
-    expect(wanted.live).toBe(false);
-  });
-
-  test('brouillon, tirée ou annulée : aucun', () => {
-    for (const status of ['DRAFT', 'DRAWN', 'CANCELLED']) {
-      expect(lotteryMirrorEvent({ ...lottery, status }, 'loterie')).toBeNull();
-    }
-  });
-
-  test('reste dans les limites de Discord sans couper le lien', () => {
-    const wanted = lotteryMirrorEvent({ ...lottery, title: 'x'.repeat(200), description: 'y'.repeat(3000) }, 's'.repeat(150))!;
-    expect(wanted.name.length).toBe(100);
-    expect(wanted.description.length).toBe(1000);
-    expect(wanted.description.endsWith(LINK)).toBe(true);
-    expect(wanted.location.length).toBe(100);
-  });
 });
 
 describe('événement voulu par un tournoi', () => {

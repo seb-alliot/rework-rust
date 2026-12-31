@@ -24,7 +24,6 @@ guild_core.workspace = true
 
 runique.workspace = true
 serde.workspace = true
-redis.workspace = true
 songbird.workspace = true
 # Unnamed in the code: it makes songbird read the Ogg files.
 symphonia.workspace = true

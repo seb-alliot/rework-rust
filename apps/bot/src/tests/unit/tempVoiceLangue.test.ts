@@ -8,7 +8,7 @@ import { completeModuleMock } from '../helpers/moduleMock.js';
  */
 
 let langueEnBase: 'fr' | 'en' | null = 'fr';
-const rafraichir = mock((_client: unknown, _guildId: string) => 1);
+const rafraichir = mock((_guildId: string) => undefined);
 
 const prismaMock = {
   guild: {
@@ -60,7 +60,7 @@ describe('C1 — un changement de langue réécrit les panneaux vocaux', () => {
   test('/languages lang fr → en : réécriture demandée pour ce serveur', async () => {
     await execute(commande('lang', 'en'));
     expect(rafraichir).toHaveBeenCalledTimes(1);
-    expect(rafraichir.mock.calls[0]).toEqual([client, GUILD]);
+    expect(rafraichir.mock.calls[0]).toEqual([GUILD]);
   });
 
   test('/languages lang dans la langue déjà en place : rien à réécrire', async () => {

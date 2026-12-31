@@ -103,41 +103,6 @@ const keepExistingGrade = (
   return newLevel <= existing.level;
 };
 
-const resolveHierarchyMembershipsFromDiscordRoles = async (guildId: string, userId: string) => {
-  const client = getClient();
-  const discordGuild = client.guilds.cache.get(guildId) ?? await client.guilds.fetch(guildId).catch(() => null);
-  const none = { memberships: [] as { hierarchyId: string; grade: string }[], roleIds: new Set<string>() };
-  if (!discordGuild) return none;
-
-  const discordMember = await discordGuild.members.fetch(userId).catch(() => null);
-  if (!discordMember) return none;
-
-  const roleIds = new Set(discordMember.roles.cache.map((role) => role.id));
-  if (roleIds.size === 0) return none;
-
-  const staffRoles = await prisma.staffRole.findMany({
-    where: {
-      guildId,
-      enabled: true,
-      hierarchyId: { not: null },
-      discordRoleId: { not: null },
-    },
-    orderBy: [{ level: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
-    select: { hierarchyId: true, name: true, discordRoleId: true },
-  });
-
-  const membershipsByHierarchy = new Map<string, string>();
-  for (const staffRole of staffRoles) {
-    if (!staffRole.hierarchyId || !staffRole.discordRoleId) continue;
-    if (!roleIds.has(staffRole.discordRoleId)) continue;
-    if (!membershipsByHierarchy.has(staffRole.hierarchyId)) {
-      membershipsByHierarchy.set(staffRole.hierarchyId, staffRole.name);
-    }
-  }
-
-  return { memberships: [...membershipsByHierarchy.entries()].map(([hierarchyId, grade]) => ({ hierarchyId, grade })), roleIds };
-};
-
 const resolveHierarchyAssignmentForGrade = async (guildId: string, grade: string, hierarchyId?: string | null, hierarchyGrade?: string | null) => {
   const normalizedHierarchyId = hierarchyId?.trim() || null;
   const normalizedHierarchyGrade = hierarchyGrade?.trim() || null;
@@ -165,48 +130,6 @@ const resolveHierarchyAssignmentForGrade = async (guildId: string, grade: string
   }
 
   return null;
-};
-
-export const syncStaffHierarchyMembership = async (guildId: string, userId: string) => {
-  const [staffMember, { memberships, roleIds }] = await Promise.all([
-    prisma.staffMember.findUnique({
-      where: { guildId_userId: { guildId, userId } },
-      select: { id: true },
-    }),
-    resolveHierarchyMembershipsFromDiscordRoles(guildId, userId),
-  ]);
-
-  if (!staffMember || memberships.length === 0) {
-    return { updated: 0 };
-  }
-
-  const existingGrades = await prisma.staffMemberHierarchyGrade.findMany({
-    where: { staffMemberId: staffMember.id, hierarchyId: { in: memberships.map((m) => m.hierarchyId) } },
-    select: { hierarchyId: true, grade: true },
-  });
-  const existingGradeMap = new Map(existingGrades.map((g) => [g.hierarchyId, g.grade]));
-
-  const staffRoles = await prisma.staffRole.findMany({
-    where: { guildId, enabled: true, hierarchyId: { in: memberships.map((m) => m.hierarchyId) } },
-    select: { name: true, hierarchyId: true, level: true, discordRoleId: true },
-  });
-  const roleMap = new Map(staffRoles.map((r) => [`${r.hierarchyId}:${r.name}`, r]));
-
-  let updated = 0;
-  await Promise.all(memberships.map(async (membership) => {
-    const existingGrade = existingGradeMap.get(membership.hierarchyId);
-    if (existingGrade) {
-      const existing = roleMap.get(`${membership.hierarchyId}:${existingGrade}`);
-      const newLevel = roleMap.get(`${membership.hierarchyId}:${membership.grade}`)?.level ?? 0;
-      // Ne pas écraser un grade manuellement défini qui est supérieur au grade Discord
-      if (keepExistingGrade(existing && { level: existing.level, discordRoleId: existing.discordRoleId }, newLevel, roleIds)) return;
-    }
-
-    await upsertHierarchyGradeRow(staffMember.id, membership.hierarchyId, membership.grade);
-    updated++;
-  }));
-
-  return { updated };
 };
 
 /**
@@ -764,45 +687,6 @@ export const verifyAPIKey = async (keyHash: string, guildId: string) => {
   });
 
   return key;
-};
-
-export const recordStaffActivity = async (
-  guildId: string,
-  staffUserId: string,
-  activityDate: Date,
-  messageCount: number = 0,
-  voiceMinutes: number = 0
-) => {
-  const resolvedStaffMemberId = await resolveStaffMemberId(guildId, staffUserId);
-
-  // Les activités de non-staff sont ignorées sans erreur.
-  if (!resolvedStaffMemberId) {
-    return null;
-  }
-
-  const dateKey = activityDate.toISOString().split('T')[0];
-  const date = new Date(`${dateKey}T00:00:00Z`);
-
-  return prisma.staffActivity.upsert({
-    where: {
-      guildId_staffUserId_activityDate: {
-        guildId,
-        staffUserId: resolvedStaffMemberId,
-        activityDate: date,
-      },
-    },
-    create: {
-      guildId,
-      staffUserId: resolvedStaffMemberId,
-      activityDate: date,
-      messageCount,
-      voiceMinutes,
-    },
-    update: {
-      messageCount: { increment: messageCount },
-      voiceMinutes: { increment: voiceMinutes },
-    },
-  });
 };
 
 // ============================================================================
@@ -1367,4 +1251,3 @@ export const updateStaffRole = async (
 
   return updated;
 };
-

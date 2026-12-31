@@ -4,7 +4,7 @@ use runique::sea_orm::Condition;
 use sea_query::extension::postgres::PgExpr;
 
 use super::{
-    fill_mentions, is_ours,
+    fill_mentions,
     status::{Purpose, Reading, State, Status},
 };
 use crate::{
@@ -12,6 +12,7 @@ use crate::{
     waiting::{Moment, Waiting},
     words::tokens::words_of,
 };
+use base_bot::presence;
 use base_database::db::now;
 use base_writing::{format::iso_date, sent_values::date_in};
 use discord_shared::{failures::Failed, servers};
@@ -111,7 +112,7 @@ pub(super) async fn go_on_everywhere(engine: &AEngine) -> Result<(), DbErr> {
     .all(&engine.db)
     .await?;
     for guild_id in guild_ids {
-        if !is_ours() {
+        if presence::is_blocked() {
             return Ok(());
         }
         if !servers::is_served_here(&guild_id) {
@@ -184,7 +185,7 @@ async fn index(reading: &mut Reading<'_>, cutoff: NaiveDateTime) -> Result<(), D
     let mut counted = Waiting::default();
     let mut since_written = 0;
     loop {
-        if !is_ours() {
+        if presence::is_blocked() {
             return Ok(());
         }
         let mut part = messages(guild_id, cutoff);

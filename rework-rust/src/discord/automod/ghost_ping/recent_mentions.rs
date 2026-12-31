@@ -8,9 +8,7 @@ use twilight_model::channel::Message;
 
 use base_database::db::now;
 use base_writing::{format::created_at_of_id, sent_values::cut_text};
-use discord_shared::{calls::tag_of, owner, recent_memory::RecentMemory};
-
-use crate::AUTOMOD;
+use discord_shared::{calls::tag_of, recent_memory::RecentMemory};
 
 /// In each of the two halves of the memory, all servers together.
 const MOST_KEPT: usize = 10_000;
@@ -87,46 +85,28 @@ impl Mentioning {
     }
 }
 
-struct Memory {
-    /// `None` once the message mentions nobody any more.
-    messages: RecentMemory<Option<Arc<Mentioning>>>,
-    /// Which time the bot had the module: see [`owner::times_taken`].
-    taken: u32,
-}
+/// `None` once the message mentions nobody any more.
+type Memory = RecentMemory<Option<Arc<Mentioning>>>;
 
-impl Memory {
-    fn empty(taken: u32) -> Self {
-        Self {
-            messages: RecentMemory::keeping(MOST_KEPT),
-            taken,
-        }
-    }
-}
+static MEMORY: LazyLock<Mutex<Memory>> =
+    LazyLock::new(|| Mutex::new(RecentMemory::keeping(MOST_KEPT)));
 
-static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(|| Mutex::new(Memory::empty(0)));
-
-/// Without the messages the TypeScript bot may have seen change since.
 fn memory() -> MutexGuard<'static, Memory> {
-    let mut memory = MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
-    let taken = owner::times_taken(AUTOMOD);
-    if memory.taken != taken {
-        *memory = Memory::empty(taken);
-    }
-    memory
+    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 pub fn remember(message_id: u64, message: Arc<Mentioning>) {
-    memory().messages.insert(message_id, Some(message));
+    memory().insert(message_id, Some(message));
 }
 
 pub fn of(message_id: u64) -> Option<Arc<Mentioning>> {
-    memory().messages.get(message_id)?.clone()
+    memory().get(message_id)?.clone()
 }
 
 /// The message as it was, `now` taking its place; `None` for one that isn't known, which
 /// stays so.
 pub fn replace(message_id: u64, now: Option<Arc<Mentioning>>) -> Option<Arc<Mentioning>> {
     let mut memory = memory();
-    let known = memory.messages.get_mut(message_id)?;
+    let known = memory.get_mut(message_id)?;
     std::mem::replace(known, now)
 }

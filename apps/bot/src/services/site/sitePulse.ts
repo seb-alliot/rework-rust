@@ -145,7 +145,7 @@ export async function getSitePulse(ctx: BlockContext): Promise<PulseData> {
       guild ? getGuildCounts(ctx).catch(() => null) : Promise.resolve(null),
       loadHourly(ctx.site.guildId, now).catch(() => [] as HourStat[]),
       ctx.moduleStates.events === false ? Promise.resolve([]) : loadEvents(ctx, 6).catch(() => []),
-      readLiveSummary(ctx.site.guildId, now.getTime()),
+      readLiveSummary(ctx.site.guildId),
     ]);
     const { day, joins24h, baseline } = summarizeHourly(hourly, now);
 

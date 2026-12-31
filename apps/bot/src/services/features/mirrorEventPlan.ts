@@ -9,8 +9,6 @@ const MAX_DESCRIPTION = 1000;
 /** Discord refuse un début dans le passé : marge pour la latence de l'appel. */
 export const START_MARGIN_MS = 60_000;
 const HOUR_MS = 60 * 60_000;
-/** Un événement externe exige une fin ; celui d'un tournoi ou d'une loterie est retiré avant s'il finit plus tôt. */
-const LOTTERY_DURATION_MS = HOUR_MS;
 const TOURNAMENT_DURATION_MS = 4 * HOUR_MS;
 /** Durée d'un événement personnalisé dont la fin n'est pas précisée. */
 const CUSTOM_DURATION_MS = 2 * HOUR_MS;
@@ -47,12 +45,6 @@ export function mirrorEventText(source: MirrorSource, channelName: string): Pick
 }
 
 const span = (startsAt: Date, durationMs: number) => ({ startsAt, endsAt: new Date(startsAt.getTime() + durationMs) });
-
-/** Une loterie ouverte : l'événement commence au tirage. */
-export function lotteryMirrorEvent(lottery: MirrorSource & { status: string; endsAt: Date }, channelName: string): MirrorEvent | null {
-  if (lottery.status !== 'OPEN') return null;
-  return { ...mirrorEventText(lottery, channelName), ...span(lottery.endsAt, LOTTERY_DURATION_MS), live: false };
-}
 
 /**
  * Un tournoi publié qui a un début prévu, jusqu'à sa fin. Une fois lancé, la fin reste

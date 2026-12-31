@@ -9,48 +9,6 @@ import {
   validateGraph,
   type Recipe,
 } from '@kotbo/shared';
-import {
-  MEMBER_NOTE_MAX_LENGTH,
-  appendAutomaticNoteLine,
-  formatAutomaticNoteLine,
-} from '../../services/features/workflow/memberNote.js';
-
-const DAY = new Date('2026-09-17T10:00:00Z');
-
-describe('note automatique du membre', () => {
-  test('crée la note quand le membre n\'en a pas', () => {
-    const line = formatAutomaticNoteLine('Spam détecté', DAY);
-    expect(appendAutomaticNoteLine(null, line)).toBe('[Auto 2026-09-17] Spam détecté');
-  });
-
-  test('ajoute en fin de note sans toucher au texte du staff', () => {
-    const line = formatAutomaticNoteLine('Spam détecté', DAY);
-    expect(appendAutomaticNoteLine('Surveillé depuis mars.', line)).toBe(`Surveillé depuis mars.\n${line}`);
-  });
-
-  test('retire les lignes automatiques les plus anciennes pour tenir dans le plafond', () => {
-    const staff = 'Note du staff.';
-    const old = formatAutomaticNoteLine('a'.repeat(400), new Date('2026-01-01T00:00:00Z'));
-    const recent = formatAutomaticNoteLine('b'.repeat(400), new Date('2026-02-01T00:00:00Z'));
-    const added = formatAutomaticNoteLine('c'.repeat(300), DAY);
-
-    const note = appendAutomaticNoteLine([staff, old, recent].join('\n'), added);
-    expect(note).toBe([staff, recent, added].join('\n'));
-    expect(note!.length).toBeLessThanOrEqual(MEMBER_NOTE_MAX_LENGTH);
-  });
-
-  test('refuse plutôt que d\'effacer une note écrite par le staff', () => {
-    const staff = 'x'.repeat(900);
-    const added = formatAutomaticNoteLine('y'.repeat(200), DAY);
-    expect(appendAutomaticNoteLine(staff, added)).toBeNull();
-  });
-
-  test('une ligne qui imite la marque sans la date n\'est pas prise pour automatique', () => {
-    const fake = `[Auto] ${'z'.repeat(900)}`;
-    const added = formatAutomaticNoteLine('y'.repeat(200), DAY);
-    expect(appendAutomaticNoteLine(fake, added)).toBeNull();
-  });
-});
 
 describe('actions de la bibliothèque', () => {
   /**

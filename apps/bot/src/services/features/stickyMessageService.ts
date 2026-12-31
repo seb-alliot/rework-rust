@@ -27,82 +27,12 @@ import type { StickyMessage } from '@prisma/client';
 import * as m from '../../lib/paraglide/messages.js';
 import prisma from '../../utils/db.js';
 import { resolveGuildLocale } from '../../utils/i18n.js';
-import { cache } from '../../utils/cache.js';
 import { logger } from '../../utils/logger.js';
 import { resolvePlaceholders } from '../../utils/placeholders.js';
 import { openSecret, sealSecret } from '../../utils/secretBox.js';
-import { isOwnedByRust } from '../core/rustOwnership.js';
 
-/** TTL du cache de configuration. Invalidé explicitement par le dashboard. */
-const CONFIG_TTL_SECONDS = 300;
-
-/** Compteur de messages depuis le dernier envoi, par salon. */
-const pendingCounts = new Map<string, number>();
-/**
- * Renvoi après inactivité, par salon : chaque message réarme le minuteur.
- * shortcut: perdu au redémarrage (comme le compteur), le prochain message le réarme.
- */
-const idleTimers = new Map<string, ReturnType<typeof setTimeout>>();
 /** Salons dont un renvoi est en cours : évite les doublons sur les rafales. */
 const reposting = new Set<string>();
-/**
- * Envoi sticky en place, par salon, pour que l'autothread ne lui ouvre pas de
- * fil : le sticky remonte à chaque seuil, chaque renvoi laisserait sinon un fil
- * vide derrière lui.
- *
- * Indexé par salon et non par message : un salon n'a qu'un sticky à la fois, et
- * un ensemble d'identifiants grossissait à chaque renvoi sans jamais se vider.
- */
-const stickyMessageByChannel = new Map<string, string>();
-
-function trackStickyMessage(channelId: string, messageId: string | null): void {
-  if (messageId) stickyMessageByChannel.set(channelId, messageId);
-  else stickyMessageByChannel.delete(channelId);
-}
-
-/**
- * Ce message est-il le sticky actuellement affiché dans son salon ?
- *
- * La carte mémoire n'est celle que du processus qui a posté. En mode distribué
- * l'autothread peut tourner ailleurs, d'où le repli sur la configuration
- * persistée, qui porte `lastMessageId`. Ce repli a du retard le temps que
- * l'écriture et l'invalidation du cache se propagent : c'est la même course que
- * celle déjà admise entre l'envoi et l'événement `message:new`.
- */
-export async function isStickyMessage(
-  guildId: string,
-  channelId: string,
-  messageId: string,
-): Promise<boolean> {
-  if (stickyMessageByChannel.get(channelId) === messageId) return true;
-
-  const stickies = await getGuildStickies(guildId);
-  return stickies.some((sticky) => sticky.channelId === channelId && sticky.lastMessageId === messageId);
-}
-
-function cacheKey(guildId: string): string {
-  return `guild:${guildId}:sticky`;
-}
-
-/** Configurations sticky d'une guilde, indexées par salon. */
-async function getGuildStickies(guildId: string): Promise<StickyMessage[]> {
-  const cached = await cache.get<StickyMessage[]>(cacheKey(guildId));
-  if (cached) return cached;
-
-  const rows = await prisma.stickyMessage.findMany({ where: { guildId } }).catch((err) => {
-    logger.error('Sticky', `Lecture des sticky de ${guildId} impossible`, err);
-    return null;
-  });
-  if (!rows) return [];
-
-  await cache.set(cacheKey(guildId), rows, CONFIG_TTL_SECONDS);
-  return rows;
-}
-
-/** Date de fin dépassée ? Le cache Redis rend les dates en chaîne, d'où le passage par `Date`. */
-export function isStickyExpired(sticky: Pick<StickyMessage, 'expiresAt'>, now = new Date()): boolean {
-  return !!sticky.expiresAt && new Date(sticky.expiresAt) <= now;
-}
 
 /**
  * Lit la date de fin saisie. Une date passée n'est refusée que si le message
@@ -117,28 +47,6 @@ export function parseStickyExpiry(
   const expiresAt = new Date(value);
   if (Number.isNaN(expiresAt.getTime()) || (enabled && expiresAt <= now)) return { ok: false };
   return { ok: true, expiresAt };
-}
-
-/** À appeler après toute écriture depuis le dashboard ou une commande. */
-export async function invalidateStickyCache(guildId: string): Promise<void> {
-  await cache.delete(cacheKey(guildId));
-}
-
-/**
- * Suit un sticky que le serveur Rust vient de poster ou de retirer (`null`) :
- * même remise à jour qu'après un envoi fait ici.
- */
-export async function followStickyMessage(guildId: string, channelId: string, messageId: string | null): Promise<void> {
-  trackStickyMessage(channelId, messageId);
-  resetStickyCounter(channelId);
-  await invalidateStickyCache(guildId);
-}
-
-/** Remet à zéro le compteur mémoire d'un salon (suppression, renvoi manuel). */
-export function resetStickyCounter(channelId: string): void {
-  pendingCounts.delete(channelId);
-  clearTimeout(idleTimers.get(channelId));
-  idleTimers.delete(channelId);
 }
 
 // ── Payload JSON Discord ────────────────────────────────────────────────────
@@ -357,73 +265,15 @@ export async function repostSticky(
     if (sent) await deletePreviousSticky(channel, sticky, webhook);
     webhook?.destroy();
     if (!sent) return null;
-    trackStickyMessage(sticky.channelId, sent.id);
 
     await prisma.stickyMessage.update({
       where: { id: sticky.id },
       data: { lastMessageId: sent.id, lastPostedAt: new Date() },
     }).catch(() => null);
-    await invalidateStickyCache(sticky.guildId);
 
-    pendingCounts.delete(sticky.channelId);
     return sent.id;
   } finally {
     reposting.delete(sticky.channelId);
-  }
-}
-
-/**
- * Compte un message dans le salon et déclenche le renvoi au franchissement du
- * seuil. Appelé pour chaque message de guilde, hors messages du bot lui-même.
- */
-export async function handleStickyMessage(
-  client: Client,
-  guildId: string,
-  channelId: string,
-  authorId: string,
-): Promise<void> {
-  // Ne jamais compter nos propres envois : le sticky se relancerait lui-même.
-  if (authorId === client.user?.id) return;
-
-  const stickies = await getGuildStickies(guildId);
-  if (stickies.length === 0) return;
-
-  const sticky = stickies.find((s) => s.channelId === channelId);
-  if (!sticky || !sticky.enabled || isStickyExpired(sticky)) return;
-  if (!(sticky.jsonEnabled ? sticky.jsonPayload?.trim() : sticky.content.trim())) return;
-  // Un message de webhook a pour auteur le webhook : sans ce garde-fou, chaque
-  // renvoi du sticky compterait comme un message et le relancerait.
-  if (sticky.webhookId && authorId === sticky.webhookId) return;
-
-  if (sticky.idleRepostMinutes > 0) {
-    clearTimeout(idleTimers.get(channelId));
-    idleTimers.set(channelId, setTimeout(() => {
-      idleTimers.delete(channelId);
-      void repostAfterIdle(client, guildId, channelId);
-    }, sticky.idleRepostMinutes * 60_000));
-    return;
-  }
-
-  const count = (pendingCounts.get(channelId) ?? 0) + 1;
-  pendingCounts.set(channelId, count);
-  if (count < Math.max(1, sticky.messageThreshold)) return;
-
-  await repostSticky(client, sticky);
-}
-
-/**
- * Fin du délai d'inactivité : relit la configuration, qui a pu changer depuis
- * l'armement. Le délai espace déjà les renvois, d'où le `force`.
- */
-async function repostAfterIdle(client: Client, guildId: string, channelId: string): Promise<void> {
-  // Minuteur armé avant la reprise par le bot Rust, qui a le sien.
-  if (isOwnedByRust('auto_thread')) return;
-  try {
-    const sticky = (await getGuildStickies(guildId)).find((s) => s.channelId === channelId);
-    if (!sticky?.enabled || isStickyExpired(sticky) || sticky.idleRepostMinutes <= 0) return;
-    await repostSticky(client, sticky, { force: true });
-  } catch (err) {
-    logger.error('Sticky', `Renvoi après inactivité impossible dans ${channelId}`, err);
   }
 }
 
@@ -439,8 +289,6 @@ function storedWebhook(sticky: StickyMessage): WebhookClient | null {
  * de la configuration depuis le dashboard).
  */
 export async function clearStickyMessage(client: Client, sticky: StickyMessage): Promise<void> {
-  resetStickyCounter(sticky.channelId);
-  trackStickyMessage(sticky.channelId, null);
   if (!sticky.lastMessageId) return;
 
   const channel = resolveChannel(client, sticky.channelId);
@@ -449,32 +297,6 @@ export async function clearStickyMessage(client: Client, sticky: StickyMessage):
   const webhook = storedWebhook(sticky);
   await deletePreviousSticky(channel, sticky, webhook);
   webhook?.destroy();
-}
-
-/**
- * Retire les messages collants arrivés à leur date de fin, pour les serveurs
- * que ce processus voit. Appelé chaque minute. La configuration reste, inactive.
- */
-export async function expireStickies(client: Client, now = new Date()): Promise<void> {
-  const expired = await prisma.stickyMessage.findMany({
-    where: { guildId: { in: [...client.guilds.cache.keys()] }, enabled: true, expiresAt: { lte: now } },
-  });
-  for (const sticky of expired) {
-    try {
-      // Réservé avant de retirer : une date repoussée entre-temps par le staff l'emporte.
-      const { count } = await prisma.stickyMessage.updateMany({
-        where: { id: sticky.id, enabled: true, expiresAt: { lte: now } },
-        data: { enabled: false },
-      });
-      if (!count) continue;
-      await invalidateStickyCache(sticky.guildId);
-      await clearStickyMessage(client, sticky);
-      await prisma.stickyMessage.update({ where: { id: sticky.id }, data: { lastMessageId: null } });
-      await invalidateStickyCache(sticky.guildId);
-    } catch (err) {
-      logger.error('Sticky', `Retrait du sticky terminé de ${sticky.channelId} impossible`, err);
-    }
-  }
 }
 
 /**
@@ -604,9 +426,6 @@ export async function saveSticky(client: Client, guildId: string, body: StickyIn
     });
   }
 
-  await invalidateStickyCache(guildId);
-  resetStickyCounter(channelId);
-
   let posted = true;
   let rejection = '';
   if (!current.enabled) {
@@ -616,7 +435,6 @@ export async function saveSticky(client: Client, guildId: string, body: StickyIn
       where: { id: current.id },
       data: { lastMessageId: null },
     }).catch(() => null);
-    await invalidateStickyCache(guildId);
   } else {
     // Publication immédiate : sans ça, rien n'apparaît avant le prochain
     // franchissement de seuil, ce qui donne l'impression d'un module cassé.
@@ -645,5 +463,4 @@ export async function removeSticky(client: Client, sticky: StickyMessage): Promi
   await clearStickyMessage(client, sticky);
   await deleteStickyWebhook(sticky);
   await prisma.stickyMessage.delete({ where: { id: sticky.id } });
-  await invalidateStickyCache(sticky.guildId);
 }

@@ -21,17 +21,6 @@ function isLeapYear(year: number): boolean {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 }
 
-/** Nombre de jours du mois, une année bissextile servant de référence pour accepter le 29 février. */
-function daysInMonth(month: number): number {
-  return new Date(Date.UTC(2000, month, 0)).getUTCDate();
-}
-
-export function isValidBirthday(day: number, month: number): boolean {
-  if (!Number.isInteger(day) || !Number.isInteger(month)) return false;
-  if (month < 1 || month > 12) return false;
-  return day >= 1 && day <= daysInMonth(month);
-}
-
 /** Dates enregistrées qui se fêtent le jour donné. */
 export function storedDatesCelebratedOn(today: CalendarDate): BirthdayDate[] {
   const dates: BirthdayDate[] = [{ day: today.day, month: today.month }];
@@ -74,12 +63,6 @@ export function localHourIn(instant: Date, timeZone: string): number {
     .formatToParts(instant)
     .find((part) => part.type === 'hour')?.value;
   return Number(hour) % 24;
-}
-
-/** Date du calendrier décalée de `days` jours. */
-export function addDays(date: CalendarDate, days: number): CalendarDate {
-  const shifted = new Date(Date.UTC(date.year, date.month - 1, date.day + days));
-  return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth() + 1, day: shifted.getUTCDate() };
 }
 
 /**

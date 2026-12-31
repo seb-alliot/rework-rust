@@ -10,41 +10,32 @@ use runique::{chrono::TimeDelta, prelude::*};
 use twilight_model::{channel::message::MessageType, gateway::event::Event};
 
 use self::window::{MINUTES, Summary, Window};
-use crate::{ANALYTICS, consent};
+use crate::consent;
 use base_database::db::now;
-use discord_shared::{failures::Failed, module::Heard, owner, places};
+use discord_shared::{failures::Failed, module::Heard, places};
 
 /// The windows of the servers, by their number.
 struct Memory {
     windows: HashMap<u64, Window>,
-    /// Which time this bot has the module: what it saw the time before has a hole.
-    turn: u32,
     since: NaiveDateTime,
     tidied_in: i64,
 }
 
 impl Memory {
-    fn starting(turn: u32) -> Self {
+    fn starting() -> Self {
         let since = now();
         Self {
             windows: HashMap::new(),
-            turn,
             since,
             tidied_in: minute_of(since),
         }
     }
 }
 
-static MEMORY: LazyLock<Mutex<Memory>> =
-    LazyLock::new(|| Mutex::new(Memory::starting(owner::times_taken(ANALYTICS))));
+static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(|| Mutex::new(Memory::starting()));
 
 fn memory() -> MutexGuard<'static, Memory> {
-    let mut memory = MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
-    let turn = owner::times_taken(ANALYTICS);
-    if memory.turn != turn {
-        *memory = Memory::starting(turn);
-    }
-    memory
+    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// The minutes since 1970.

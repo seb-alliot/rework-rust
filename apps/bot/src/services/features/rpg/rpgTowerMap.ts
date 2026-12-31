@@ -48,13 +48,6 @@ export function isWarpRoom(type: TowerRoomType): boolean {
   return type === 'WARP_A' || type === 'WARP_B';
 }
 
-/**
- * Salles piégées : elles se font passer pour autre chose (coffre, couloir). Le guide des salles
- * ne les dévoile qu'au joueur qui est tombé dessus.
- */
-export const TOWER_HIDDEN_ROOMS = ['MIMIC', 'AMBUSH', 'WANDERER'] as const;
-export type TowerHiddenRoom = (typeof TOWER_HIDDEN_ROOMS)[number];
-
 /** Salles qui peuvent porter une clé de l'escalier scellé. */
 export function canHoldKey(type: TowerRoomType): boolean {
   return type === 'ELITE' || type === 'CHEST' || type === 'TRIAL';
@@ -100,34 +93,6 @@ export const TOWER_WANDER_RADIUS = { min: 1, max: 6, default: 3 } as const;
 /** Ce que rend le captif d'une salle de prisonnier une fois libéré. */
 export const TOWER_CAPTIVE_KINDS = ['RANDOM', 'GOLD', 'POTION', 'ALLY'] as const;
 export type TowerCaptiveKind = (typeof TOWER_CAPTIVE_KINDS)[number];
-
-/**
- * Cases où un monstre errant peut passer : les couloirs et les salles de combat déjà faites.
- * Jamais une entrée, une sortie, un PNJ, un coffre ni une salle encore à résoudre : il ne
- * vole le contenu de personne et ne bloque aucun passage obligé.
- */
-export function canWanderInto(room: TowerRoom, cleared: readonly string[]): boolean {
-  if (room.type === 'EMPTY' || room.type === 'WANDERER') return true;
-  const fought = room.type === 'MONSTER' || room.type === 'ELITE' || room.type === 'AMBUSH' || room.type === 'TRAP';
-  return fought && cleared.includes(room.id);
-}
-
-/** Salles de la zone de patrouille d'un monstre errant : à `radius` salles au plus de sa case. */
-export function wanderZone(layout: TowerLayout, spawnId: string, radius: number): Set<string> {
-  const cells = occupancy(layout);
-  const distances = new Map<string, number>([[spawnId, 0]]);
-  const queue = [spawnId];
-  while (queue.length > 0) {
-    const current = queue.shift()!;
-    if (distances.get(current)! >= radius) continue;
-    for (const { room, direction } of roomNeighbors(layout, current, cells)) {
-      if (direction === 'WARP' || distances.has(room.id)) continue;
-      distances.set(room.id, distances.get(current)! + 1);
-      queue.push(room.id);
-    }
-  }
-  return new Set(distances.keys());
-}
 
 /**
  * Entrées d'un étage, d'une seule sorte à la fois : un départ fixe, des puits (on tombe dans
@@ -323,57 +288,11 @@ export function distancesFromStart(layout: TowerLayout): Map<string, number> {
   return distances;
 }
 
-/** Plus court chemin d'une salle à une autre, salles d'arrivée comprises ; `null` si injoignable. */
-export function pathBetween(layout: TowerLayout, fromId: string, toId: string): string[] | null {
-  const cells = occupancy(layout);
-  const previous = new Map<string, string | null>([[fromId, null]]);
-  const queue = [fromId];
-  while (queue.length > 0) {
-    const current = queue.shift()!;
-    if (current === toId) {
-      const path: string[] = [];
-      for (let step: string | null = current; step !== null && step !== fromId; step = previous.get(step) ?? null) path.unshift(step);
-      return path;
-    }
-    for (const { room } of roomNeighbors(layout, current, cells)) {
-      if (previous.has(room.id)) continue;
-      previous.set(room.id, current);
-      queue.push(room.id);
-    }
-  }
-  return null;
-}
-
-/** Salles à franchir d'une salle à une autre, en passant par l'étage ; `null` si injoignable. */
-export function roomDistance(layout: TowerLayout, fromId: string, toId: string): number | null {
-  return pathBetween(layout, fromId, toId)?.length ?? null;
-}
-
 /** Plus court chemin du départ jusqu'à la sortie de l'étage, en salles franchies. */
 export function shortestPathToExit(layout: TowerLayout): number | null {
   const distances = distancesFromStart(layout);
   const reachable = layout.rooms.filter((room) => isExitRoom(room.type) && distances.has(room.id)).map((room) => distances.get(room.id)!);
   return reachable.length > 0 ? Math.min(...reachable) : null;
-}
-
-/** Sortie de l'étage : la salle qui le ferme. */
-export function exitRoom(layout: TowerLayout): TowerRoom | null {
-  return layout.rooms.find((room) => isExitRoom(room.type)) ?? null;
-}
-
-/**
- * Ce qu'il manque pour ouvrir la sortie : clés trouvées pour l'escalier, sceaux allumés pour
- * le portail. Une clé ou un sceau compte dès que sa salle est résolue.
- */
-export function exitLocks(layout: TowerLayout, cleared: readonly string[]) {
-  const keyRooms = layout.rooms.filter((room) => room.key && canHoldKey(room.type));
-  const sealRooms = layout.rooms.filter((room) => room.type === 'SEAL');
-  return {
-    keysFound: keyRooms.filter((room) => cleared.includes(room.id)).length,
-    keysNeeded: keyRooms.length,
-    sealsLit: sealRooms.filter((room) => cleared.includes(room.id)).length,
-    sealsNeeded: sealRooms.length,
-  };
 }
 
 export type TowerLayoutResult = { ok: true; value: TowerLayout } | { ok: false; error: string };

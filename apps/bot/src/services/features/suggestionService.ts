@@ -1,4 +1,4 @@
-import { Client, MessageFlags, PermissionFlagsBits, ThreadAutoArchiveDuration, type ButtonInteraction, type Guild, type Message } from 'discord.js';
+import { Client, PermissionFlagsBits, ThreadAutoArchiveDuration, type Guild, type Message } from 'discord.js';
 import { kotboEventBus } from '@kotbo/core';
 import type { Suggestion } from '@prisma/client';
 import {
@@ -18,8 +18,7 @@ import { publishGuildSignal } from '../site/siteLive.js';
 import { logger } from '../../utils/logger.js';
 import { UserFacingError } from '../../utils/userFacingError.js';
 import { broadcastDashboardStateChange } from '../../api/shared/sharding.js';
-import { getEffectiveLocale, resolveGuildLocale } from '../../utils/i18n.js';
-import * as m from '../../lib/paraglide/messages.js';
+import { resolveGuildLocale } from '../../utils/i18n.js';
 import { buildSuggestionMessage, buildSuggestionNotice, isSuggestionMessageFor } from './suggestionMessage.js';
 import { suggestionMessageLabels, suggestionNoticeLabels, suggestionRefusalMessage } from './suggestionMessageLabels.js';
 import { getSuggestionSettings, SUGGESTIONS_REALTIME_REASON, type SuggestionSettings } from './suggestionSettings.js';
@@ -136,47 +135,6 @@ async function findStoredSuggestionMessage(client: Client, suggestion: Renderabl
   if (!suggestion.channelId) return null;
   const channel = await client.channels.fetch(suggestion.channelId).catch(() => null);
   return channel ? findSuggestionMessageInChannel(channel, suggestion.id, suggestion.messageId) : null;
-}
-
-async function findSuggestionMessage(
-  interaction: ButtonInteraction,
-  suggestion: { id: string; channelId: string | null; messageId: string | null }
-): Promise<Message | null> {
-  if (isSuggestionMessageFor(interaction.message, suggestion.id)) {
-    return interaction.message;
-  }
-
-  const candidateChannelIds = new Set<string>();
-  if (suggestion.channelId) candidateChannelIds.add(suggestion.channelId);
-  candidateChannelIds.add(interaction.channelId);
-
-  const interactionChannel = interaction.channel;
-  if (interactionChannel?.isThread()) {
-    const starterMessage = await interactionChannel.fetchStarterMessage().catch(() => null);
-    if (starterMessage && isSuggestionMessageFor(starterMessage, suggestion.id)) {
-      return starterMessage;
-    }
-    if (interactionChannel.parentId) candidateChannelIds.add(interactionChannel.parentId);
-  }
-
-  for (const channelId of candidateChannelIds) {
-    const channel = interaction.guild?.channels.cache.get(channelId)
-      ?? await interaction.client.channels.fetch(channelId).catch(() => null);
-
-    if (!channel) {
-      logger.warn('Suggestions', `Channel ${channelId} introuvable pour la suggestion ${suggestion.id}`);
-      continue;
-    }
-
-    const message = await findSuggestionMessageInChannel(channel, suggestion.id, suggestion.messageId);
-    if (message) return message;
-
-    if (channel.isThread() && channel.parentId && !candidateChannelIds.has(channel.parentId)) {
-      candidateChannelIds.add(channel.parentId);
-    }
-  }
-
-  return null;
 }
 
 type RefreshOutcome = 'edited' | 'failed' | 'missing';
@@ -457,36 +415,6 @@ async function publishVote(
     await message.pin().catch((e: unknown) => logger.warn('Suggestions', `Épinglage de la suggestion ${vote.suggestion.id} impossible:`, e));
   }
   return outcome;
-}
-
-/**
- * Traite les votes sur une suggestion (Upvote / Downvote)
- */
-export async function handleSuggestionVote(interaction: ButtonInteraction, type: 'up' | 'down') {
-  const suggestionId = interaction.customId.split(':')[1];
-  await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
-  const locale = await getEffectiveLocale(interaction);
-  const o = { locale };
-
-  const vote = interaction.guildId
-    ? await applySuggestionVote(interaction.guildId, suggestionId, interaction.user.id, type)
-    : { ok: false as const, reason: 'not_found' as const };
-  if (!vote.ok) {
-    return interaction.editReply({
-      content: vote.reason === 'closed' ? m.b5_suggestion_vote_closed({}, o) : m.b5_suggestion_vote_not_found({}, o),
-    });
-  }
-
-  const message = await findSuggestionMessage(interaction, vote.suggestion);
-  if (!message) {
-    logger.warn('Suggestions', `Message public introuvable pour la suggestion ${suggestionId} (interaction message: ${interaction.message.id})`);
-    return interaction.editReply({ content: m.b5_suggestion_vote_ok_no_message({}, o) });
-  }
-
-  const outcome = await publishVote(interaction.client, vote, message);
-  return interaction.editReply({
-    content: outcome === 'edited' ? m.b5_suggestion_vote_ok({}, o) : m.b5_suggestion_vote_ok_not_refreshed({}, o),
-  });
 }
 
 /** Seuil de votes franchi : annoncé une fois, pour les workflows et les webhooks sortants. */

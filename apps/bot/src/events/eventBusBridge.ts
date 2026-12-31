@@ -9,13 +9,10 @@
  * only see plain typed objects, making them portable to a multi-process setup.
  */
 
-import { Events, MessageFlags, MessageType, type Client, type Message, type PartialMessage, type VoiceState, type GuildMember } from 'discord.js';
+import { Events, MessageFlags, type Client, type Message, type GuildMember } from 'discord.js';
 import { kotboEventBus } from '@kotbo/core';
 import { logger } from '../utils/logger.js';
 import { admitJoiningMember, wasRefusedOnArrival } from '../services/moderation/joinAdmissionService.js';
-import { newTimeoutUntil, stoppedBoosting } from './memberUpdateReading.js';
-
-const voiceJoinTimestamps = new Map<string, number>();
 
 /**
  * Bannissements récents, par `serveur:membre`. Un softban (bannir pour effacer
@@ -25,13 +22,6 @@ const voiceJoinTimestamps = new Map<string, number>();
  */
 const recentBans = new Map<string, number>();
 const SOFTBAN_WINDOW_MS = 60_000;
-
-/**
- * Auteurs des messages hors cache réagis : Discord ne les donne qu'à l'ajout. Sans
- * cette mémoire, le retrait ne serait pas déduit et ajouter/retirer en boucle
- * gonflerait le compteur. La clé est l'objet message, libéré avec le cache.
- */
-const reactionAuthors = new WeakMap<object, string>();
 
 function pruneRecentBans(now: number): void {
   for (const [key, bannedAt] of recentBans) {
@@ -58,104 +48,6 @@ export function registerEventBusBridge(client: Client): void {
       isInteraction: !!message.interaction || !!message.interactionMetadata || message.flags.has(MessageFlags.Ephemeral),
       timestamp: message.createdTimestamp,
     });
-
-    // Avis d'épingle : son auteur est celui qui épingle, sa référence le message
-    // épinglé. Une épingle posée par un bot ne compte pas.
-    const pinnedId = message.reference?.messageId;
-    if (message.type === MessageType.ChannelPinnedMessage && pinnedId && !message.author.bot) {
-      kotboEventBus.publish('message:pinned', {
-        guildId: message.guildId,
-        channelId: message.channelId,
-        messageId: pinnedId,
-        userId: message.author.id,
-        timestamp: message.createdTimestamp,
-      });
-    }
-  });
-
-  // ── MessageDelete ─────────────────────────────────────────────
-  client.on(Events.MessageDelete, (message: Message | PartialMessage) => {
-    if (!message.guildId) return;
-
-    kotboEventBus.publish('message:delete', {
-      guildId: message.guildId,
-      channelId: message.channelId,
-      authorId: message.author?.id ?? null,
-      authorTag: message.author?.tag ?? null,
-      messageId: message.id,
-      content: message.content ?? null,
-      timestamp: Date.now(),
-    });
-  });
-
-  // ── MessageUpdate ─────────────────────────────────────────────
-  client.on(Events.MessageUpdate, (oldMessage: Message | PartialMessage, newMessage: Message | PartialMessage) => {
-    if (!newMessage.guildId) return;
-
-    kotboEventBus.publish('message:update', {
-      guildId: newMessage.guildId,
-      channelId: newMessage.channelId,
-      authorId: newMessage.author?.id ?? null,
-      messageId: newMessage.id,
-      oldContent: oldMessage.content ?? null,
-      newContent: newMessage.content ?? null,
-      editedTimestamp: newMessage.editedTimestamp ?? null,
-      timestamp: Date.now(),
-    });
-  });
-
-  // ── VoiceStateUpdate ──────────────────────────────────────────
-  client.on(Events.VoiceStateUpdate, (oldState: VoiceState, newState: VoiceState) => {
-    if (!newState.guild) return;
-    if (newState.member?.user.bot) return;
-
-    const guildId = newState.guild.id;
-    const userId = newState.id;
-    const sessionKey = `${guildId}-${userId}`;
-    const now = Date.now();
-
-    const joinedVoice = !oldState.channelId && newState.channelId;
-    const leftVoice = oldState.channelId && !newState.channelId;
-    const movedVoice = oldState.channelId && newState.channelId && oldState.channelId !== newState.channelId;
-
-    if (joinedVoice) {
-      voiceJoinTimestamps.set(sessionKey, now);
-
-      kotboEventBus.publish('voice:join', {
-        guildId,
-        userId,
-        channelId: newState.channelId!,
-        channelName: newState.channel?.name ?? null,
-        timestamp: now,
-      });
-    } else if (leftVoice) {
-      const joinTime = voiceJoinTimestamps.get(sessionKey) ?? null;
-      voiceJoinTimestamps.delete(sessionKey);
-
-      kotboEventBus.publish('voice:leave', {
-        guildId,
-        userId,
-        channelId: oldState.channelId!,
-        channelName: oldState.channel?.name ?? null,
-        durationMs: joinTime ? now - joinTime : null,
-        joinTimestamp: joinTime,
-        timestamp: now,
-      });
-    } else if (movedVoice) {
-      const joinTime = voiceJoinTimestamps.get(sessionKey) ?? null;
-      voiceJoinTimestamps.set(sessionKey, now);
-
-      kotboEventBus.publish('voice:move', {
-        guildId,
-        userId,
-        fromChannelId: oldState.channelId!,
-        fromChannelName: oldState.channel?.name ?? null,
-        toChannelId: newState.channelId!,
-        toChannelName: newState.channel?.name ?? null,
-        joinTimestamp: joinTime,
-        timestamp: now,
-      });
-    }
   });
 
   // ── GuildMemberAdd ────────────────────────────────────────────
@@ -203,24 +95,6 @@ export function registerEventBusBridge(client: Client): void {
         sanctionId: null,
         timestamp: Date.now(),
       });
-    }
-
-    const timeoutUntil = newTimeoutUntil(
-      oldMember.communicationDisabledUntilTimestamp,
-      newMember.communicationDisabledUntilTimestamp,
-      Date.now(),
-    );
-    if (timeoutUntil !== null) {
-      kotboEventBus.publish('member:timeout', {
-        guildId: newMember.guild.id,
-        userId: newMember.id,
-        until: timeoutUntil,
-        timestamp: Date.now(),
-      });
-    }
-
-    if (stoppedBoosting(oldMember.premiumSince, newMember.premiumSince)) {
-      kotboEventBus.publish('member:unboost', { guildId: newMember.guild.id, userId: newMember.id, timestamp: Date.now() });
     }
 
     const addedRoles = newMember.roles.cache
@@ -276,76 +150,18 @@ export function registerEventBusBridge(client: Client): void {
   });
 
   // ── MessageReactionAdd ────────────────────────────────────────
-  const reactionAuthor = (message: Message | PartialMessage) => {
-    const id = message.author?.id ?? reactionAuthors.get(message);
-    // Auteur inconnu du cache : supposé humain, pour ne pas appeler l'API.
-    const bot = message.author?.bot ?? (id ? client.users.cache.get(id)?.bot : false) ?? false;
-    return { messageAuthorId: id, messageAuthorIsBot: bot };
-  };
-
-  client.on(Events.MessageReactionAdd, (reaction, user, details) => {
+  client.on(Events.MessageReactionAdd, (reaction, user) => {
     if (!reaction.message.guildId) return;
     if (user.bot) return;
-    if (!reaction.message.author && details.messageAuthorId) reactionAuthors.set(reaction.message, details.messageAuthorId);
 
     kotboEventBus.publish('reaction:add', {
       guildId: reaction.message.guildId,
       channelId: reaction.message.channelId,
       userId: user.id,
       messageId: reaction.message.id,
-      ...reactionAuthor(reaction.message),
       emoji: reaction.emoji.name ?? reaction.emoji.id ?? '?',
       // Discord compte déjà la réaction ajoutée.
       ...(typeof reaction.count === 'number' ? { before: reaction.count - 1, after: reaction.count } : {}),
-      timestamp: Date.now(),
-    });
-  });
-
-  // ── MessageReactionRemove ─────────────────────────────────────
-  client.on(Events.MessageReactionRemove, (reaction, user) => {
-    if (!reaction.message.guildId) return;
-    if (user.bot) return;
-
-    kotboEventBus.publish('reaction:remove', {
-      guildId: reaction.message.guildId,
-      channelId: reaction.message.channelId,
-      userId: user.id,
-      messageId: reaction.message.id,
-      ...reactionAuthor(reaction.message),
-      emoji: reaction.emoji.name ?? reaction.emoji.id ?? '?',
-      timestamp: Date.now(),
-    });
-  });
-
-  // ── ThreadCreate ──────────────────────────────────────────────
-  // `newlyCreated` est faux quand le bot est seulement ajouté à un fil
-  // existant : ce n'est pas une création.
-  client.on(Events.ThreadCreate, (thread, newlyCreated) => {
-    if (!thread.guildId || !newlyCreated) return;
-
-    kotboEventBus.publish('thread:create', {
-      guildId: thread.guildId,
-      channelId: thread.parentId ?? thread.id,
-      threadId: thread.id,
-      creatorId: thread.ownerId ?? null,
-      timestamp: Date.now(),
-    });
-  });
-
-  // ── InviteCreate ──────────────────────────────────────────────
-  // Les invitations créées par un bot (Kotbo compris) ne sont pas publiées.
-  client.on(Events.InviteCreate, (invite) => {
-    const guildId = invite.guild?.id;
-    const inviterId = invite.inviterId ?? invite.inviter?.id;
-    if (!guildId || !inviterId || invite.inviter?.bot) return;
-
-    kotboEventBus.publish('invite:create', {
-      guildId,
-      channelId: invite.channelId ?? null,
-      code: invite.code,
-      inviterId,
-      maxUses: invite.maxUses ?? 0,
-      maxAge: invite.maxAge ?? 0,
       timestamp: Date.now(),
     });
   });

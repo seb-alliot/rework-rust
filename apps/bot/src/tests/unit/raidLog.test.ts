@@ -27,7 +27,7 @@ for (const dbPath of ['../../utils/db.ts', '../../utils/db.js']) {
 }
 
 const { cache } = await import('../../utils/cache.js');
-const { syncRaidLog, recordRaidRefusal } = await import('../../services/moderation/raidLogService.js');
+const { syncRaidLog, } = await import('../../services/moderation/raidLogService.js');
 
 const config = (raidModeActive: boolean, shieldLevel = 5) =>
   ({ guildId: 'g', raidModeActive, raidModeManual: false, shieldLevel, antiRaidAction: 'KICK' }) as never;
@@ -39,20 +39,6 @@ beforeEach(async () => {
 });
 
 describe('journal des raids', () => {
-  test('un seul épisode, du mode raid à la dernière retombée', async () => {
-    await recordRaidRefusal('g');
-    await syncRaidLog(config(true));
-    await recordRaidRefusal('g');
-    await syncRaidLog(config(true, 1));
-    // Mode raid coupé mais Shield encore au niveau 2 : l'épisode continue.
-    await syncRaidLog(config(false, 2));
-    await recordRaidRefusal('g');
-    expect(logs).toHaveLength(1);
-    expect(logs[0]).toMatchObject({ reason: 'AUTO', shieldLevel: 1, refusedCount: 2, endedAt: null });
-
-    await syncRaidLog(config(false, 4));
-    expect(logs[0]!.endedAt).toBeInstanceOf(Date);
-  });
 
   test('Shield 2 seul ouvre un épisode, le niveau 3 non', async () => {
     await syncRaidLog(config(false, 3));

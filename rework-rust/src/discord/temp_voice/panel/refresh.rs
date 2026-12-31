@@ -7,11 +7,9 @@ use runique::{
     tokio::{sync::Semaphore, time::sleep},
 };
 
-use discord_shared::owner;
 use guild_temp_voice::open;
 
 use super::posting;
-use crate::AUTO_THREAD;
 
 /// Discord takes five changes in five seconds in a channel.
 const SPACING: Duration = Duration::from_secs(1);
@@ -54,10 +52,6 @@ impl Writing {
         let _place = PLACES.acquire().await;
         // From here on, a change may be missed.
         under_way().insert(channel_id.to_string(), false);
-        // Given back meanwhile, the panel is the TypeScript bot's to write.
-        if !owner::has(AUTO_THREAD) {
-            return;
-        }
         if let Err(error) = posting::rewrite(engine, guild_id, channel_id).await {
             tracing::warn!(%error, channel_id, "panneau du salon vocal non mis à jour");
         }

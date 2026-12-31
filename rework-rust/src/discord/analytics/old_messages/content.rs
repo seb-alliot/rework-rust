@@ -4,7 +4,6 @@ use runique::prelude::{serde_json::Value, *};
 use runique::sea_orm::DerivePartialModel;
 
 use super::{
-    is_ours,
     servers::messages,
     status::{Reading, State, Status},
 };
@@ -16,6 +15,7 @@ use crate::{
     },
     waiting::{Moment, Place, Waiting},
 };
+use base_bot::presence;
 use base_discord::server_content::server::{self, Server};
 use entities_measures::message_log;
 
@@ -48,7 +48,7 @@ pub(super) async fn read(
         return Ok(());
     };
     loop {
-        if !is_ours() {
+        if presence::is_blocked() {
             return Ok(());
         }
         let mut part = messages(guild_id, cutoff);

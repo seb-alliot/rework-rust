@@ -9,37 +9,21 @@ mod servers;
 mod status;
 mod words;
 
-use std::sync::atomic::{AtomicU32, Ordering};
-
 use runique::{
     prelude::{serde_json::Value, *},
     tokio::sync::Mutex,
 };
 
 use self::status::Purpose;
-use crate::ANALYTICS;
-use base_bot::presence;
-use discord_shared::{failures::Failed, module::Request, owner};
+use discord_shared::{failures::Failed, module::Request};
 
 /// One server at a time for each.
 static CONTENT: Mutex<()> = Mutex::const_new(());
 static CONVERSATIONS: Mutex<()> = Mutex::const_new(());
 static WORDS: Mutex<()> = Mutex::const_new(());
 
-/// Whether this bot is still the one that counts: asked before each part.
-fn is_ours() -> bool {
-    !presence::is_blocked() && owner::has(ANALYTICS)
-}
-
 /// Goes on with what is left to read. It may take hours: the task doesn't wait for it.
 pub async fn go_on(engine: &AEngine) -> Result<(), Failed> {
-    static SEEN: AtomicU32 = AtomicU32::new(0);
-
-    // Just taken over: the TypeScript bot may still be writing its last part.
-    let taken = owner::times_taken(ANALYTICS);
-    if SEEN.swap(taken, Ordering::Relaxed) != taken {
-        return Ok(());
-    }
     for (turn, purpose) in [
         (&CONTENT, Purpose::Content),
         (&CONVERSATIONS, Purpose::Conversations),

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { chunkText, excerptOf, prepareText, textFingerprint } from '../../services/moderation/aegis/aegisText';
+import { chunkText, prepareText, textFingerprint } from '../../services/moderation/aegis/aegisText';
 
 describe('prepareText', () => {
   test('retire mentions, emojis maison, liens et horodatages', () => {
@@ -45,12 +45,5 @@ describe('textFingerprint', () => {
   test('ignore la casse', () => {
     expect(textFingerprint('Connard')).toBe(textFingerprint('connard'));
     expect(textFingerprint('a')).not.toBe(textFingerprint('b'));
-  });
-});
-
-describe('excerptOf', () => {
-  test('aplatit et tronque', () => {
-    expect(excerptOf('a\n\nb')).toBe('a b');
-    expect(excerptOf('x'.repeat(600), 10)).toBe(`${'x'.repeat(9)}…`);
   });
 });

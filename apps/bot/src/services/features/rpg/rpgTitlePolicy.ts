@@ -78,20 +78,3 @@ export function normalizeTitleInput(input: TitleInput): NormalizeTitleResult {
     },
   };
 }
-
-/** Bonus d'un titre, en une ligne lisible. Vide quand le titre est purement décoratif. */
-export function titleBonusParts(title: {
-  attackBonus: number;
-  defenseBonus: number;
-  speedBonus: number;
-  healthBonus: number;
-  critBonus: number;
-}): { stat: 'atk' | 'def' | 'spd' | 'hp' | 'crit'; value: number }[] {
-  return [
-    { stat: 'atk' as const, value: title.attackBonus },
-    { stat: 'def' as const, value: title.defenseBonus },
-    { stat: 'spd' as const, value: title.speedBonus },
-    { stat: 'hp' as const, value: title.healthBonus },
-    { stat: 'crit' as const, value: title.critBonus },
-  ].filter((part) => part.value > 0);
-}

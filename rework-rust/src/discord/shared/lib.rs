@@ -15,7 +15,6 @@ pub mod latency;
 pub mod member_case;
 pub mod moderators;
 pub mod module;
-pub mod owner;
 pub mod panels;
 pub mod places;
 pub mod progression;

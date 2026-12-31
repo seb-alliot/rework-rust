@@ -131,7 +131,10 @@ fn cover(picture: &[u8], width: u32, height: u32, quality: u8) -> Option<Vec<u8>
 fn thumbnail(picture: &[u8], longest_side: u32, quality: u8) -> Option<Vec<u8>> {
     let image = read(picture)?;
     let (width, height) = within(image.width(), image.height(), longest_side);
-    jpeg(image.resize_exact(width, height, FilterType::CatmullRom), quality)
+    jpeg(
+        image.resize_exact(width, height, FilterType::CatmullRom),
+        quality,
+    )
 }
 
 fn jpeg(image: DynamicImage, quality: u8) -> Option<Vec<u8>> {

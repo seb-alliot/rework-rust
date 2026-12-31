@@ -187,8 +187,7 @@ pub async fn on_channel_removed(heard: &Heard) -> Result<(), Failed> {
     Ok(())
 }
 
-/// Every five minutes: a change of category the bot missed. It also finds again the
-/// channels of the servers this bot has just taken over.
+/// Every five minutes: a change of category the bot missed.
 pub async fn realign_all(engine: &AEngine) -> Result<(), Failed> {
     let guild_ids = servers_with_channels(engine).await?;
     for guild_id in guild_ids {

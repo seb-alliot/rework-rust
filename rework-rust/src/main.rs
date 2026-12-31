@@ -28,8 +28,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let db_config = DatabaseConfig::from_env()?.build();
     let db = db_config.connect().await?;
 
-    let mut arguments = std::env::args().skip(1);
-    let order = arguments.next().unwrap_or_default();
+    let order = std::env::args().nth(1).unwrap_or_default();
     if order == "seed" {
         return seed::run(&db).await;
     }
@@ -123,10 +122,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     match order.as_str() {
         "" => {}
         "bot" => return discord_bot::run(app.engine.clone()).await,
-        "bot-takes" | "bot-leaves" => {
-            let names: Vec<String> = arguments.collect();
-            return discord_bot::share(&app.engine, &names, order == "bot-takes").await;
-        }
         _ => return Err(format!("{order} : ordre inconnu").into()),
     }
 

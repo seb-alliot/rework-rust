@@ -1,17 +1,16 @@
 /**
- * Événements métier des automatisations, confiés au bot Rust quand il a repris le module.
+ * Événements métier des automatisations, confiés au bot Rust.
  *
  * Ce sont ceux que Discord n'envoie pas : ils naissent ici, ou arrivent du dashboard par
- * `/api/internal/events/announce`, et n'ont que ce chemin. Ceux de Discord restent dans
- * `workflow.module.ts` et ne sont jamais confiés : le bot Rust les entend lui-même, ils
- * partiraient deux fois.
+ * `/api/internal/events/announce`, et n'ont que ce chemin. Ceux de Discord ne sont
+ * jamais confiés : le bot Rust les entend lui-même, ils partiraient deux fois.
  */
 import { randomUUID } from 'node:crypto';
 import type { Client } from 'discord.js';
 import { currentCascadeDepth, kotboEventBus, type KotboEventName } from '@kotbo/core';
 import { tellRustBotEvent } from '../../core/askRustBot.js';
 import { isModuleEnabled } from '../../core/moduleGate.js';
-import { activeTriggerEvents, dispatchEvent } from './workflowService.js';
+import { activeTriggerEvents } from './workflowService.js';
 
 // Un module éteint ne publie rien : aucune de ces lignes n'a à le vérifier. `fun:game-won` ne
 // vient que des salons fun actifs, `suggestion:threshold-reached` part une fois par suggestion.
@@ -42,7 +41,6 @@ export function forwardBusinessEvents(client: Client, busModuleName: string): vo
   }
 }
 
-/** Un seul des deux bots lance les automatisations de l'événement. */
 async function handOver(
   client: Client,
   event: string,
@@ -56,6 +54,5 @@ async function handOver(
 
   // `id` : le bot Rust ne prend qu'une fois chaque événement.
   const told = { id: randomUUID(), event, payload, cascade: currentCascadeDepth() };
-  if (await tellRustBotEvent('workflows', 'workflow_event', guildId, told)) return;
-  await dispatchEvent(client, guildId, event, payload);
+  await tellRustBotEvent('workflows', 'workflow_event', guildId, told);
 }

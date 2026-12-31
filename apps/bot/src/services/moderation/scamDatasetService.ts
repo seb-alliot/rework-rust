@@ -13,7 +13,6 @@
 
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
-import visionSeed from '../../data/visionSeed.json';
 import { compareFingerprints, parseFingerprint } from './imageForensics.js';
 import {
   MIN_FINGERPRINT_LENGTH,
@@ -215,44 +214,6 @@ export async function promoteImageIfWidespread(
   } catch (err) {
     if (!isUniqueViolation(err)) throw err;
   }
-}
-
-// ── Catalogue d'amorce ──────────────────────────────────────────────────────
-
-type SeedEntry = { h: string; f: string; s: string };
-
-/**
- * Verse dans le catalogue global les empreintes livrées avec le bot (collection
- * publique d'images d'arnaque et captures remontées par les serveurs, cf.
- * scripts/build-vision-seed.ts) : un serveur est protégé dès l'installation,
- * sans attendre que trois honeypots aient vu passer la campagne.
- *
- * Rejouable à chaque démarrage : seules les empreintes absentes sont ajoutées.
- * Pour retirer une entrée d'amorce, la passer en ALLOWED plutôt que la
- * supprimer, sinon elle reviendrait au démarrage suivant.
- */
-export async function seedVisionCatalog(entries: SeedEntry[] = visionSeed): Promise<number> {
-  const rows = await prisma.scamImageHash.findMany({ where: { guildId: null }, select: { hash: true } });
-  const known = new Set(rows.map((r) => r.hash));
-  const missing = entries.filter((e) => !known.has(e.h));
-  if (missing.length === 0) return 0;
-  await prisma.scamImageHash.createMany({
-    data: missing.map((e) => ({ guildId: null, hash: e.h, fingerprint: e.f, filename: e.s, source: 'SEED' })),
-  });
-  logger.info('ScamDataset', `Catalogue d'amorce : ${missing.length} empreinte(s) d'image ajoutée(s)`);
-  return missing.length;
-}
-
-let seedScheduled = false;
-
-/** Programme l'amorce peu après le démarrage, une fois pour toute l'instance. */
-export function scheduleVisionSeed(shardIds: readonly number[] | undefined): void {
-  if (seedScheduled) return;
-  seedScheduled = true;
-  if (shardIds && !shardIds.includes(0)) return;
-  setTimeout(() => {
-    void seedVisionCatalog().catch((err) => logger.error('ScamDataset', "Catalogue d'amorce non chargé :", err));
-  }, 30_000).unref?.();
 }
 
 // ── Enregistrement ──────────────────────────────────────────────────────────

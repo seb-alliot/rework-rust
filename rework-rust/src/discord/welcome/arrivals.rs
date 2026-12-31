@@ -10,10 +10,10 @@ use super::{
     newcomer::{Newcomer, described},
     thread,
 };
-use base_bot::told::welcome::{self, Admission, Verdict};
+use base_bot::told::welcome::{self, Arrived};
 use base_discord::server_content::server::Member;
-use discord_shared::{failures::Failed, module::Heard, owner, turns};
-use guild_raid_protection::{RAID_PROTECTION, arrivals::admitted};
+use discord_shared::{failures::Failed, module::Heard, turns};
+use guild_raid_protection::arrivals::admitted;
 use guild_welcome::messages;
 use guild_welcome_experiments::version_for;
 
@@ -21,8 +21,6 @@ struct Arrival {
     engine: AEngine,
     guild_id: String,
     member: Arc<Member>,
-    /// Whether this bot made the checks that may turn them away, and let them in.
-    is_checked: bool,
 }
 
 pub async fn follow(heard: &Heard) -> Result<(), Failed> {
@@ -32,22 +30,18 @@ pub async fn follow(heard: &Heard) -> Result<(), Failed> {
     let Some(member) = described(&add.member) else {
         return Err(Failed::Undelivered("membre arrivé illisible"));
     };
-    let mut arrival = Arrival {
+    let arrival = Arrival {
         engine: heard.engine.clone(),
         guild_id: add.guild_id.to_string(),
         member: Arc::new(member),
-        is_checked: false,
     };
     let (engine, guild_id) = (&arrival.engine, arrival.guild_id.as_str());
-    if owner::is_ours(engine, None, Some(RAID_PROTECTION)).await {
-        if !admitted(engine, guild_id, &arrival.member).await {
-            marks::remember_refusal(engine, guild_id, arrival.member.id()).await;
-            return Ok(());
-        }
-        arrival.is_checked = true;
+    if !admitted(engine, guild_id, &arrival.member).await {
+        marks::remember_refusal(engine, guild_id, arrival.member.id()).await;
+        return Ok(());
     }
     match arrival.ask().await {
-        Ok(admission) => Box::pin(arrival.go_on(admission)).await,
+        Ok(arrived) => Box::pin(arrival.go_on(arrived)).await,
         Err(why) => {
             tracing::warn!(
                 guild_id = arrival.guild_id,
@@ -63,14 +57,14 @@ pub async fn follow(heard: &Heard) -> Result<(), Failed> {
 }
 
 impl Arrival {
-    async fn ask(&self) -> Result<Admission, String> {
-        welcome::admission(&self.guild_id, self.member.id(), self.is_checked).await
+    async fn ask(&self) -> Result<Arrived, String> {
+        welcome::arrived(&self.guild_id, self.member.id()).await
     }
 
     async fn wait_for_answer(self) {
         let (guild_id, user_id) = (self.guild_id.as_str(), self.member.id());
         match ask_again(|| self.ask()).await {
-            Some(admission) => Box::pin(self.go_on(admission)).await,
+            Some(arrived) => Box::pin(self.go_on(arrived)).await,
             None => {
                 tracing::error!(
                     guild_id,
@@ -81,17 +75,12 @@ impl Arrival {
         }
     }
 
-    async fn go_on(&self, admission: Admission) {
+    async fn go_on(&self, arrived: Arrived) {
+        if !arrived.is_here {
+            return;
+        }
         let (engine, guild_id) = (&self.engine, self.guild_id.as_str());
         let user_id = self.member.id();
-        match admission.verdict {
-            Verdict::Admitted => {}
-            Verdict::Refused => {
-                marks::remember_refusal(engine, guild_id, user_id).await;
-                return;
-            }
-            Verdict::Gone => return,
-        }
         let turn = turns::wait_for_turn(format!("welcome:{guild_id}:{user_id}")).await;
         marks::forget_last_stay(engine, guild_id, user_id).await;
         let joined_at = self.member.joined_at.as_deref().unwrap_or("0");
@@ -124,7 +113,7 @@ impl Arrival {
             // Only for who is greeted: the test would count the others.
             let version = version_for(&engine.db, guild_id, user_id).await;
             if let Some(settings) = &settings {
-                greet(newcomer, settings, version.as_ref(), admission.counts).await;
+                greet(newcomer, settings, version.as_ref(), arrived.counts).await;
             }
             // A goodbye waits for the message only, not for what follows.
             drop(turn);

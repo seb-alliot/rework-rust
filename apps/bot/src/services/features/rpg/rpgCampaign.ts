@@ -253,8 +253,6 @@ export const RPG_CAMPAIGN: CampaignChapter[] = [
 
 const CHAPTER_BY_ID = new Map(RPG_CAMPAIGN.map((chapter) => [chapter.id, chapter]));
 
-export const FIRST_CHAPTER_ID = RPG_CAMPAIGN[0].id;
-
 export function getChapter(chapterId: string): CampaignChapter | null {
   return CHAPTER_BY_ID.get(chapterId) ?? null;
 }
@@ -277,21 +275,6 @@ export function getStep(chapterId: string, stepIndex: number): CampaignStep | nu
 /** Nombre total d'étapes de la campagne, pour afficher une progression globale. */
 export function totalSteps(): number {
   return RPG_CAMPAIGN.reduce((total, chapter) => total + chapter.steps.length, 0);
-}
-
-/**
- * Étapes déjà bouclées, d'après les chapitres terminés et la position courante.
- *
- * Un chapitre terminé absent du catalogue est ignoré : il a été retiré d'une version à
- * l'autre, et le compter fausserait une progression qu'on ne peut plus expliquer.
- */
-export function completedStepCount(completedChapters: string[], chapterId: string, stepIndex: number): number {
-  const fromChapters = completedChapters.reduce(
-    (total, id) => total + (CHAPTER_BY_ID.get(id)?.steps.length ?? 0),
-    0,
-  );
-
-  return fromChapters + (CHAPTER_BY_ID.has(chapterId) ? stepIndex : 0);
 }
 
 /**

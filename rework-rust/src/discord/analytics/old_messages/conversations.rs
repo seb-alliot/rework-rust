@@ -5,7 +5,6 @@ use runique::sea_orm::{Condition, DerivePartialModel};
 use runique::{chrono::TimeDelta, prelude::*};
 
 use super::{
-    is_ours,
     servers::messages,
     status::{Reading, State, Status},
 };
@@ -14,6 +13,7 @@ use crate::{
     members::bots,
     waiting::{Moment, Waiting},
 };
+use base_bot::presence;
 use base_discord::server_content::server::{self, Server};
 use base_writing::{format::iso_date, sent_values::date_in};
 use entities_measures::message_log::{self, Column};
@@ -97,7 +97,7 @@ pub(super) async fn read(
         turns = open_at(db, (guild_id, guild), cursor, server).await?;
     }
     loop {
-        if !is_ours() {
+        if presence::is_blocked() {
             return Ok(());
         }
         let part = read_part(db, guild_id, cutoff, cursor.as_ref()).await?;

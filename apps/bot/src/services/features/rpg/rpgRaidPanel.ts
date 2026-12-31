@@ -11,7 +11,6 @@ import {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  DiscordAPIError,
   EmbedBuilder,
   type Client,
 } from 'discord.js';
@@ -20,18 +19,10 @@ import { logger } from '../../../utils/logger.js';
 import { COLORS, joinFieldEntries } from '../../../utils/embeds.js';
 import { resolveGuildLocale, type BotLocale } from '../../../utils/i18n.js';
 import * as m from '../../../lib/paraglide/messages.js';
-import { getOrCreateEconomyConfig } from '../economyService.js';
-import type { RaidAttackOutcome, RaidRefusal } from './rpgRaidService.js';
 
 export const RAID_ATTACK_BUTTON = 'rpg_raid_attack';
 
 const BAR_WIDTH = 14;
-
-/** La liste des vainqueurs part dans la description, qui doit rester loin de sa limite. */
-const WINNERS_MAX = 1500;
-
-/** « Unknown Message » : le message n'existe plus, aucun nouvel essai ne le ramènera. */
-const UNKNOWN_MESSAGE = 10008;
 
 /** Durée après l'ouverture pendant laquelle une annonce manquée est retentée. */
 const ANNOUNCE_RETRY_MS = 10 * 60 * 1000;
@@ -176,180 +167,4 @@ export async function announceOpenRaid(client: Client, raid: RaidLike, announce:
   }
 
   await prisma.rpgRaid.update({ where: { id: raid.id }, data: { announceMessageId: message.id } });
-}
-
-/** Réécrit le message d'annonce avec l'avancement des équipes. */
-export async function refreshRaidMessage(client: Client, raid: RaidLike, teams: RpgRaidTeamLike[]): Promise<void> {
-  if (!raid.announceChannelId || !raid.announceMessageId) return;
-
-  const channel = await client.channels.fetch(raid.announceChannelId).catch(() => null);
-  if (!channel?.isTextBased()) return;
-
-  // Seul « message inconnu » atteste d'une suppression. Sur une erreur passagère, republier
-  // laisserait deux annonces dans le salon, dont une au bouton mort.
-  let deleted = false;
-  const message = await channel.messages.fetch(raid.announceMessageId).catch((error: unknown) => {
-    deleted = error instanceof DiscordAPIError && error.code === UNKNOWN_MESSAGE;
-    return null;
-  });
-
-  if (deleted) {
-    // Le bouton d'assaut ne vit que sur ce message : sans republication, le raid resterait
-    // ouvert jusqu'au bout sans que personne ne puisse plus frapper. Effacer les marqueurs
-    // suffit, le tour suivant du cycle réannonce et les équipes gardent leur avancement.
-    logger.warn('RpgRaid', `Annonce du raid supprimée sur ${raid.guildId} : republication.`);
-    await prisma.rpgRaid.updateMany({
-      where: { id: raid.id, status: 'OPEN' },
-      data: { announcedAt: null, announceMessageId: null },
-    });
-    return;
-  }
-  if (!message) return;
-
-  const locale: BotLocale = await resolveGuildLocale(raid.guildId);
-  await message.edit({
-    embeds: [buildRaidEmbed(raid, teams, locale)],
-    components: [attackRow(locale)],
-  }).catch((error: unknown) => {
-    logger.error('RpgRaid', `Rafraîchissement impossible pour ${raid.guildId}:`, error);
-  });
-}
-
-/** Publie le bilan de fin et retire le bouton, le raid n'acceptant plus d'assaut. */
-export async function publishRaidSummary(
-  client: Client,
-  raid: RaidLike,
-  teams: RpgRaidTeamLike[],
-  earlyReason: 'SEASON' | null = null,
-): Promise<void> {
-  if (!raid.announceChannelId) return;
-
-  const channel = await client.channels.fetch(raid.announceChannelId).catch(() => null);
-  if (!channel?.isTextBased() || !channel.isSendable()) return;
-
-  const locale: BotLocale = await resolveGuildLocale(raid.guildId);
-  const winners = teams.filter((team) => team.remainingHealth <= 0);
-
-  const embed = new EmbedBuilder()
-    .setTitle(m.rpg_raid_closed_title({ emoji: raid.bossEmoji, boss: raid.bossName }, { locale }))
-    .setDescription(winners.length > 0
-      ? m.rpg_raid_closed_winners({
-        teams: joinFieldEntries(winners.map((team) => team.teamName), {
-          separator: ', ',
-          max: WINNERS_MAX,
-          more: (count) => m.rpg_raid_teams_more({ count }, { locale }),
-        }),
-      }, { locale })
-      : m.rpg_raid_closed_survivor({ emoji: raid.bossEmoji, boss: raid.bossName }, { locale }))
-    .setColor(winners.length > 0 ? COLORS.success : COLORS.dark);
-
-  if (teams.length > 0) {
-    embed.addFields({ name: m.rpg_raid_field_teams({}, { locale }), value: teamLines(teams, locale) });
-  }
-
-  // Une fenêtre écourtée doit dire pourquoi : sans un mot, le raid s'arrête des heures
-  // avant l'heure annoncée et personne ne comprend ce qui s'est passé.
-  if (earlyReason === 'SEASON') {
-    embed.addFields({
-      name: m.rpg_raid_closed_early_title({}, { locale }),
-      value: m.rpg_raid_closed_early_season({}, { locale }),
-    });
-  }
-
-  if (raid.announceMessageId) {
-    const previous = await channel.messages.fetch(raid.announceMessageId).catch(() => null);
-    await previous?.edit({ components: [] }).catch(() => null);
-  }
-
-  await channel.send({ embeds: [embed], allowedMentions: { parse: [] } }).catch((error: unknown) => {
-    logger.error('RpgRaid', `Bilan impossible pour ${raid.guildId}:`, error);
-  });
-}
-
-/**
- * Compte rendu d'un assaut, montré au seul joueur qui vient de frapper.
- *
- * Seuls les derniers échanges sont repris : un assaut peut durer trente tours, dont la
- * lecture intégrale n'apprend rien de plus que les six derniers et la réserve qui reste.
- */
-export async function buildAssaultEmbed(guildId: string, outcome: RaidAttackOutcome): Promise<EmbedBuilder> {
-  const locale: BotLocale = await resolveGuildLocale(guildId);
-  const config = await getOrCreateEconomyConfig(guildId);
-  const raid = outcome.raid;
-  const team = outcome.team;
-
-  const turns = outcome.result.turns.slice(-6).map((turn) => {
-    if (turn.attacker === 'player') {
-      return turn.damage === 0
-        ? m.rpg_raid_turn_stunned({}, { locale })
-        : m.rpg_raid_turn_player({ dmg: turn.damage }, { locale });
-    }
-    if (!turn.spellName) return m.rpg_raid_turn_boss({ dmg: turn.damage }, { locale });
-
-    // Carapace, rugissement, écailles : ces sorts ne frappent pas. Annoncer « pour 0 »
-    // laisserait croire à un coup manqué plutôt qu'à un effet posé.
-    return turn.damage > 0
-      ? m.rpg_raid_turn_spell({ emoji: turn.spellEmoji ?? '✨', spell: turn.spellName, dmg: turn.damage }, { locale })
-      : m.rpg_raid_turn_spell_effect({ emoji: turn.spellEmoji ?? '✨', spell: turn.spellName }, { locale });
-  });
-
-  const embed = new EmbedBuilder()
-    .setTitle(m.rpg_raid_assault_title({ emoji: raid?.bossEmoji ?? '🐲', boss: raid?.bossName ?? '' }, { locale }))
-    .setDescription([
-      m.rpg_raid_assault_damage({ damage: outcome.result.damageDealt.toLocaleString('fr-FR') }, { locale }),
-      m.rpg_raid_assault_progress({
-        team: team.name,
-        bar: healthBar(team.remainingHealth, team.totalHealth),
-        remaining: team.remainingHealth.toLocaleString('fr-FR'),
-        total: team.totalHealth.toLocaleString('fr-FR'),
-      }, { locale }),
-      outcome.result.survived ? '' : m.rpg_raid_assault_ko({}, { locale }),
-    ].filter(Boolean).join('\n'))
-    .setColor(outcome.killingBlow ? COLORS.success : COLORS.danger);
-
-  if (turns.length > 0) {
-    embed.addFields({ name: m.rpg_raid_field_turns({}, { locale }), value: turns.join('\n') });
-  }
-
-  if (outcome.killingBlow) {
-    embed.addFields({
-      name: m.rpg_raid_killed_title({}, { locale }),
-      value: m.rpg_raid_killed_desc({ emoji: raid?.bossEmoji ?? '🐲', boss: raid?.bossName ?? '', team: team.name }, { locale }),
-    });
-  }
-
-  if (outcome.rewards) {
-    const lines = [m.rpg_raid_rewards_line({
-      xp: outcome.rewards.xp,
-      coins: outcome.rewards.coins,
-      currency: config.currencyEmoji,
-    }, { locale })];
-    if (outcome.rewards.teamPoints > 0) {
-      // Le même réglage crédite un clan ou une guilde du jeu selon le mode : annoncer des
-      // « points de clan » à un serveur qui joue en guildes RPG désignerait un compteur
-      // que le joueur ne trouverait nulle part.
-      lines.push(raid?.teamMode === 'RPG_GUILD'
-        ? m.rpg_raid_rewards_guild_xp({ points: outcome.rewards.teamPoints }, { locale })
-        : m.rpg_raid_rewards_points({ points: outcome.rewards.teamPoints }, { locale }));
-    }
-    embed.addFields({ name: m.rpg_raid_field_rewards({}, { locale }), value: lines.join('\n') });
-  }
-
-  embed.setFooter({ text: m.rpg_raid_assault_left({ left: outcome.assaultsLeft }, { locale }) });
-  return embed;
-}
-
-export function raidRefusalText(refusal: RaidRefusal, locale: BotLocale): string {
-  switch (refusal.kind) {
-    case 'disabled': return m.rpg_raid_panel_disabled({}, { locale });
-    case 'none': return m.rpg_raid_refused_none({}, { locale });
-    case 'closed': return m.rpg_raid_refused_closed({}, { locale });
-    case 'no_clan': return m.rpg_raid_panel_no_clan({}, { locale });
-    case 'no_guild': return m.rpg_raid_panel_no_guild({}, { locale });
-    case 'quota': return m.rpg_raid_refused_quota({ assaults: refusal.assaults }, { locale });
-    case 'quota_bought': return m.rpg_raid_refused_quota_bought({ assaults: refusal.assaults }, { locale });
-    case 'defeated': return m.rpg_raid_refused_defeated({}, { locale });
-    case 'team_quota': return m.rpg_raid_refused_team_quota({}, { locale });
-    case 'energy': return m.rpg_raid_refused_energy({ cost: refusal.cost }, { locale });
-  }
 }

@@ -8,7 +8,6 @@ import { Hono } from 'hono';
 import type { Client } from 'discord.js';
 import { createGeneralistModulesRouter } from '../../routes/dashboard/generalistModules.js';
 import { createEconomyRouter } from '../../routes/dashboard/economy.js';
-import { createClansRouter } from '../../routes/dashboard/clans.js';
 import { createAnalyticsRouter } from '../../routes/dashboard/analytics.js';
 import { createGeneralRouter, createGuildGeneralRouter } from '../../routes/dashboard/general.js';
 import { createCustomBotRouter } from '../../routes/dashboard/customBot.js';
@@ -21,7 +20,6 @@ import { createTranscriptsRouter } from '../../routes/dashboard/transcripts.js';
 import { createSocialFollowsRouter } from '../../routes/dashboard/modules/social-follows.js';
 import { createArchipelagoRouter } from '../../routes/dashboard/archipelago.js';
 import { createBirthdaysRouter } from '../../routes/dashboard/birthdays.js';
-import { createWorkflowsRouter } from '../../routes/dashboard/workflows.js';
 import { createBackupsRouter } from '../../routes/dashboard/backups.js';
 import { createMemberProfileRouter } from '../../routes/dashboard/memberProfile.js';
 import { createAutomodSimulationRouter } from '../../routes/dashboard/automodSimulation.js';
@@ -39,7 +37,6 @@ export function createDashboardRouter(client: Client) {
   router.route('/', createAutomodSimulationRouter(client));
   router.route('/', createMemberProfileRouter(client));
   router.route('/', createBackupsRouter(client));
-  router.route('/', createWorkflowsRouter(client));
   router.route('/', createBirthdaysRouter(client));
   router.route('/', createArchipelagoRouter(client));
   router.route('/', createSocialFollowsRouter(client));
@@ -54,7 +51,6 @@ export function createDashboardRouter(client: Client) {
   router.route('/', createGuildGeneralRouter(client));
   router.route('/', createGeneralistModulesRouter(client));
   router.route('/', createEconomyRouter(client));
-  router.route('/', createClansRouter(client));
   router.route('/', createAnalyticsRouter(client));
   return router;
 }
