@@ -85,7 +85,7 @@ export function createHonoApp(client: Client): OpenAPIHono {
   app.route('/', createPublicStatsRouter(client));
   app.route('/', createPublicWidgetDataRouter(client));
   app.route('/', createChangelogRouter());
-  // Avant le routeur OG : il prend les chemins /w/... que le proxy envoie sur /api/og/preview.
+  // Avant le routeur OG : il prend les chemins /w/... que le serveur Rust envoie sur /api/og/preview.
   app.route('/', createOgWrappedRouter(client));
   app.route('/', createOgRouter(client));
   app.route('/', createBillingRouter(client));

@@ -25,7 +25,7 @@ import { resolveApiOrigin, resolveDashboardOrigin } from './og.js';
 //   GET /api/og/wrapped/:jeton/card/:n.png              carte carrée 1080 (n = 0..3), mosaïque
 //   GET /api/og/wrapped/:jeton/slide/:n.png|recap.png   image 1080x1920 par slide, et récap
 //   GET /api/og/wrapped/server/:serveur.png (+ /card, /slide)   idem pour le Wrapped serveur public
-//   GET /w/:jeton, /w/s/:serveur                        page Open Graph pour les robots, redirige les humains
+//   GET /api/og/preview?path=/w/...                     page Open Graph pour les robots, quand le serveur Rust la demande
 //
 // Sans authentification : tout passe par les lectures publiques du Wrapped. Un jeton privé, révoqué ou
 // inconnu, comme un serveur non public, obtient la MÊME carte générique en 200, pour ne rien révéler.
@@ -157,9 +157,6 @@ export function createOgWrappedRouter(client: Client) {
     return c.body(html);
   }
 
-  router.get('/w/:token', (c) => servePage(c, { type: 'token', token: c.req.param('token') }, c.req.query('layout') === 'mosaic', langOf(c)));
-  router.get('/w/s/:guildId', (c) => servePage(c, { type: 'server', guildId: c.req.param('guildId') }, c.req.query('layout') === 'mosaic', langOf(c)));
-
   /** `/wrapped[?guild=…&lang=…]`, le lien que les membres collent dans Discord. `null` pour tout autre chemin. */
   function launchInput(c: Context, raw: string | undefined): SharePageInput | null {
     const url = URL.parse(raw ?? '', 'http://x');
@@ -212,6 +209,6 @@ export function createOgWrappedRouter(client: Client) {
     return c.json(shareOembed(launch ?? await pageInput(c, parsed!.target, parsed!.mosaic, parsed!.lang)));
   });
 
-  logger.debug('WrappedShare', 'Routes /api/og/wrapped/* et /w/* enregistrées');
+  logger.debug('WrappedShare', 'Routes /api/og/wrapped/* enregistrées');
   return router;
 }

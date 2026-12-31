@@ -231,6 +231,9 @@ describe('page de partage', () => {
   });
 });
 
+/** L'aperçu du lien, tel que le serveur Rust le demande. */
+const preview = (path: string) => `/api/og/preview?path=${encodeURIComponent(path)}`;
+
 describe('routes publiques', () => {
   const app = new Hono();
   app.route('/', createOgWrappedRouter({} as never));
@@ -260,11 +263,11 @@ describe('routes publiques', () => {
     expect(out.status).toBe(200);
   });
 
-  test('page /w/:jeton pour un robot, et page générique pour un jeton révoqué', async () => {
-    const res = await get(`/w/${SHARED_TOKEN}`);
+  test('aperçu de /w/:jeton pour un robot, et page générique pour un jeton révoqué', async () => {
+    const res = await get(preview(`/w/${SHARED_TOKEN}`));
     expect(res.status).toBe(200);
     expect(await res.text()).toContain('Le Wrapped 2026 de Klay');
-    const gone = await (await get(`/w/${REVOKED_TOKEN}`)).text();
+    const gone = await (await get(preview(`/w/${REVOKED_TOKEN}`))).text();
     expect(gone).not.toContain('Klay');
   });
 
@@ -327,14 +330,14 @@ describe('langue des images et pages de partage', () => {
     expect(generic.summary).toBe('This Wrapped is private. Start yours from your Discord server.');
   });
 
-  test('page /w/ en anglais : lang, og:locale, bouton et images portent la langue', async () => {
-    const html = await (await get(`/w/${SHARED_TOKEN}?lang=en`)).text();
+  test('aperçu de /w/ en anglais : lang, og:locale, bouton et images portent la langue', async () => {
+    const html = await (await get(preview(`/w/${SHARED_TOKEN}?lang=en`))).text();
     expect(html).toContain('<html lang="en">');
     expect(html).toContain('content="en_US"');
     expect(html).toContain('Klay’s 2026 Wrapped');
     expect(html).toContain('View the Wrapped');
     expect(html).toContain('&amp;lang=en');
-    const fr = await (await get(`/w/${SHARED_TOKEN}`)).text();
+    const fr = await (await get(preview(`/w/${SHARED_TOKEN}`))).text();
     expect(fr).toContain('<html lang="fr">');
     expect(fr).not.toContain('lang=en');
   });
