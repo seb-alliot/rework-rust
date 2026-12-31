@@ -286,6 +286,7 @@
   {"file":"shared/look/labeled.js","name":"labeled","pages":["dashboard","member","public"]},
   {"file":"shared/look/place_by_button.js","name":"place","pages":["dashboard","member","public"]},
   {"file":"shared/messages/notices.js","name":"notices","pages":["administration","dashboard","member","public","wrapped"]},
+  {"file":"shared/navigation/page_ahead.js","name":"page-ahead","pages":["administration","dashboard","member","public"]},
   {"file":"shared/navigation/page_files.js","name":"page-files","pages":["administration","dashboard","member","public"]},
   {"file":"shared/navigation/page_visits.js","name":"page","pages":["administration","dashboard","member","public","wrapped"]},
   {"file":"shared/navigation/show_part.js","name":"show","pages":["administration","dashboard","member","public"]},

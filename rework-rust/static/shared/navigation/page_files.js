@@ -52,6 +52,12 @@ export async function prepareStyles(page) {
   };
 }
 
+/** The styles and the scripts of `page` this one hasn't. */
+export function filesToCome(page) {
+  const here = new Set([...filesOf(document, 'link[rel="stylesheet"]', 'href'), ...filesOf(document, 'script[src]', 'src')]);
+  return [...stylesOf(page).links.map(({ href }) => href), ...filesOf(page, 'script[type="module"][src]', 'src')].filter((file) => !here.has(file));
+}
+
 /** What the modules of `page` import by name. */
 const namesOf = (page) => Object.keys(JSON.parse(page.querySelector('script[type="importmap"]').textContent).imports);
 

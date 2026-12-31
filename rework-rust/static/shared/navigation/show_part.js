@@ -11,6 +11,7 @@
 //   data-follows-page="…"  a part of the frame that depends on the page: drawn again
 //                          with it
 import { guardNew } from 'kotbo/actions';
+import { readAhead, takeAhead } from 'kotbo/page-ahead';
 import { loadScripts, prepareStyles } from 'kotbo/page-files';
 import { leavePage, startPage } from 'kotbo/page';
 import { read } from 'kotbo/read';
@@ -178,7 +179,7 @@ async function open(url, how, load) {
   const since = performance.now();
   let styles;
   try {
-    const page = await readPage(url, mine.signal);
+    const page = (how === 'link' && await takeAhead(url.href, mine.signal)) || await readPage(url, mine.signal);
     [styles] = await Promise.all([prepareStyles(page), loadScripts(page)]);
     // Another page was asked for, or something was written here, meanwhile.
     if (asking !== mine) return styles.drop();
@@ -206,6 +207,8 @@ export function openPage(address, { replaces = false } = {}) {
 export const openAgain = () => open(new URL(location.href), 'reload', () => location.reload());
 
 // ---- what leads to a page
+
+if (isHere) readAhead(opensInPlace, readPage);
 
 // After the scripts of the page, which may keep a click for themselves.
 addEventListener('click', (event) => {
