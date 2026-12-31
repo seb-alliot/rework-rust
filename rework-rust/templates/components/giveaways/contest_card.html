@@ -3,9 +3,9 @@
    form `giveaway-deeds`, `address` being the one of the page. #}
 {% component giveaway_card(card, address: string, may_manage: bool, text) %}
 <article class="giveaway-card">
-    <div class="giveaway-card__content">
+    <div class="column-lg">
         <div class="giveaway-card__top">
-            <div class="giveaway-card__marks">
+            <div class="row-wrap">
                 <span class="giveaway-card__status{% if not card.is_over %} giveaway-card__status--running{% endif %}">
                     {% if card.is_over %}
                         {{ text.giv_status_ended }}

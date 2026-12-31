@@ -18,7 +18,7 @@
                     data-confirms-label="{{ level.confirm_label }}"
                     data-confirms-tone="danger"
                     {% if level.confirm %}data-confirms="{{ level.confirm }}"{% endif %}>
-                <span class="shield-level__title">{{ level.title }}</span>
+                <span class="text-strong">{{ level.title }}</span>
                 <span class="shield-level__name">{{ level.name }}</span>
                 <span class="shield-level__summary">{{ level.summary }}</span>
             </button>
@@ -27,8 +27,8 @@
     {% if not shield.has_captcha %}{{ <callout text={text.shd_no_captcha} /> }}{% endif %}
     <div class="shield-tools">
         <div class="shield-tool">
-            <p class="shield-tool__title">{{ text.shd_panel }}</p>
-            <p class="shield-tool__text">{{ shield.panel }}</p>
+            <p class="text-medium">{{ text.shd_panel }}</p>
+            <p class="text-soft-xs">{{ shield.panel }}</p>
             <form class="shield-tool__row"
                   method="post"
                   action="{{ page }}/shield/panel"
@@ -59,8 +59,8 @@
             </form>
         </div>
         <div class="shield-tool">
-            <p class="shield-tool__title">{{ text.shd_status }}</p>
-            <p class="shield-tool__text">{{ text.shd_status_desc }}</p>
+            <p class="text-medium">{{ text.shd_status }}</p>
+            <p class="text-soft-xs">{{ text.shd_status_desc }}</p>
             <div class="shield-tool__row">
                 <button class="btn btn-secondary btn-sm"
                         type="submit"

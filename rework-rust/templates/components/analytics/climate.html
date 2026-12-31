@@ -15,7 +15,7 @@
             {% if climate.card %}{{ <chart_card card={climate.card} text={text} /> }}{% endif %}
             {{ <figures figures={climate.figures} compared_to={text.anx_delta_title} /> }}
             {% <section_card title={text.aegis_heatmap_title} description={text.aegis_heatmap_desc}> %}
-            <div class="climate__hm-wrap">
+            <div class="scrolls-x">
                 <table class="climate__hm" data-on-phone="as-is">
                     <caption class="sr-only">{{ text.aegis_heatmap_title }}</caption>
                     <thead>
@@ -46,7 +46,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.aegis_channels_title} description={text.aegis_channels_desc} flush={true}> %}
-            <div class="climate__wrap">
+            <div class="scrolls-x">
                 <table class="climate__table">
                     <thead>
                         <tr>
@@ -67,7 +67,7 @@
                                     <span class="climate__channel-bar" aria-hidden="true"><span data-style="width: {{ channel.bar }}%;"></span></span>
                                 </th>
                                 <td class="climate__num">
-                                    {{ channel.toxic }} <span class="climate__quiet">/ {{ channel.analyzed }}</span>
+                                    {{ channel.toxic }} <span class="text-soft">/ {{ channel.analyzed }}</span>
                                 </td>
                                 <td class="climate__num{% if channel.is_high %} climate__num--high{% endif %}">{{ channel.rate }}</td>
                                 <td class="climate__num">{{ channel.average }}</td>
@@ -89,7 +89,7 @@
                         {% for row in climate.members %}
                             <li class="climate__user">
                                 <span class="climate__rank">{{ row.rank }}</span>
-                                <span class="climate__who">{{ <linked_user member={row.member} /> }}</span>
+                                <span class="fills">{{ <linked_user member={row.member} /> }}</span>
                                 <span class="climate__meta">{{ row.rate }}</span>
                                 <span class="climate__value">{{ row.toxic }}</span>
                             </li>
@@ -132,7 +132,7 @@
                 {% </section_card> %}
             </div>
             {% <section_card title={text.aegis_channels_title} flush={true}> %}
-            <div class="climate__wrap">
+            <div class="scrolls-x">
                 <table class="climate__table">
                     <thead>
                         <tr>
@@ -161,7 +161,7 @@
         <div class="anx-stack climate__view climate__view--topics">
             {% <section_card title={text.aegis_topics_title} description={text.aegis_topics_desc} flush={true}> %}
             {% if climate.topics %}
-                <div class="climate__wrap">
+                <div class="scrolls-x">
                     <table class="climate__table">
                         <thead>
                             <tr>
@@ -196,7 +196,7 @@
             {% endif %}
             {% </section_card> %}
             {% <section_card title={text.aegis_channels_title} flush={true}> %}
-            <div class="climate__wrap">
+            <div class="scrolls-x">
                 <table class="climate__table">
                     <thead>
                         <tr>

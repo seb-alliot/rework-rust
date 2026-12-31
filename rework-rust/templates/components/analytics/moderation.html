@@ -2,7 +2,7 @@
    `pages/dashboard/general/server_analytics/moderation.rs`; `text`: the texts
    of the page. The whole lists open in dialogs `detail_list.js` drives. #}
 {% component moderation_counted(lines, first_lines, tone, subtitle, empty) %}
-<ul class="mod-audit__lines">
+<ul class="column-list">
     {% for line in lines %}
         {% if loop.index <= first_lines %}
             <li class="mod-audit__line">
@@ -41,7 +41,7 @@
             {{ <series_chart chart={trends.by_type} /> }}
             {% </section_card> %}
         {% endif %}
-        <div class="mod-trends__grid">
+        <div class="grid-fit-24">
             {% <section_card title={text.anx_modt_moderators} description={text.anx_modt_moderators_desc} flush={true}> %}
             <div class="mod-trends__wrap">
                 <table class="mod-trends__table">
@@ -152,7 +152,7 @@
     </div>
     <div class="mod-audit__halves">
         <div class="mod-audit__card">
-            <div class="mod-audit__head">
+            <div class="row-apart">
                 <h3 class="mod-audit__title mod-audit__title--large">
                     <span class="mod-audit__title-icon">{{ <icon name="shield-check" size={20} /> }}</span>{{ text.d4_top_moderators }}
                 </h3>
@@ -169,7 +169,7 @@
             /> }}
         </div>
         <div class="mod-audit__card">
-            <div class="mod-audit__head">
+            <div class="row-apart">
                 <h3 class="mod-audit__title mod-audit__title--large">
                     <span class="mod-audit__title-icon mod-audit__title-icon--error">{{ <icon
                         name="scan-face"
@@ -190,7 +190,7 @@
         </div>
     </div>
     <div class="mod-audit__card">
-        <div class="mod-audit__head">
+        <div class="row-apart">
             <div class="mod-audit__heading">
                 <span class="mod-audit__title-icon mod-audit__title-icon--error mod-audit__title-icon--large">{{ <icon name="gavel" size={24} /> }}</span>
                 <div>
@@ -203,7 +203,7 @@
                     data-opens="mod-all-recent">{{ text.d4_see_more }}</button>
         </div>
         {% if audit.recent %}
-            <ul class="mod-audit__lines">
+            <ul class="column-list">
                 {% for sanction in audit.recent %}
                     {% if loop.index <= audit.first_lines %}
                         <li class="mod-audit__sanction">

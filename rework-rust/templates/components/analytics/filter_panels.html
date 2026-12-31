@@ -7,7 +7,7 @@
     {{ <icon name="calendar" size={15} /> }}{{ panels.period_label }}{{ <icon name="chevron-down" size={14} /> }}
 </button>
 <div class="menu anx-pop anx-filters" id="anx-period" popover>
-    <div class="anx-filters__row">
+    <div class="row-wrap">
         <nav class="anx-pills" aria-label="{{ text.anx_filter_period_label }}">
             {% for pill in panels.periods %}
                 <a class="anx-pill"
@@ -67,7 +67,7 @@
         </p>
     {% else %}
         {% set scope = panels.scope %}
-        <form class="anx-filters__scope"
+        <form class="column-md"
               method="get"
               action="{{ scope.action }}"
               data-submits-on-change>

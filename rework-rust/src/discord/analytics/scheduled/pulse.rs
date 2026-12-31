@@ -9,7 +9,7 @@ use runique::{
 use super::servers_here;
 use crate::consent;
 use base_bot::presence;
-use discord_shared::failures::Failed;
+use discord_shared::checks::failures::Failed;
 use entities_measures::pulse_snapshot::{Column, Entity};
 use guild_analytics::pulse::{MODEL_VERSION, score_days};
 

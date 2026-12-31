@@ -11,7 +11,6 @@
 }
 .network-team h2 { font-size: 0.875rem; font-weight: 600; }
 .network-team__error { color: var(--error-color); font-size: 0.875rem; }
-.network-team__none { color: var(--on-surface-variant); font-size: 0.8125rem; }
 .network-team__members form { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; font-size: 0.875rem; }
 .network-team__members form + form { border-top: 1px solid var(--outline-variant); }
 .network-team__members span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

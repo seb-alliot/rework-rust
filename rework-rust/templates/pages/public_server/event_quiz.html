@@ -35,7 +35,7 @@
                 {% if shown.counter %}<span class="event-pill event-pill--primary">{{ shown.counter }}</span>{% endif %}
                 {% </event_page_header> %}
                 {% if shown.playing_as %}
-                    <p class="event-quiet">{{ shown.playing_as }}</p>
+                    <p class="text-soft-sm">{{ shown.playing_as }}</p>
                 {% elif shown.sign_in %}
                     <div class="section-card quiz-sign-in">
                         <p>
@@ -71,7 +71,7 @@
                                     {% endfor %}
                                 </div>
                                 {% if question.is_answered and not quiz.is_presentation %}
-                                    <p class="event-quiet">{{ text.qz_answer_saved }}</p>
+                                    <p class="text-soft-sm">{{ text.qz_answer_saved }}</p>
                                 {% endif %}
                             </section>
                         {% elif not shown.is_over %}
@@ -97,12 +97,12 @@
                                         {% endfor %}
                                     </ol>
                                 {% else %}
-                                    <p class="event-quiet">{{ text.qz_ranking_empty }}</p>
+                                    <p class="text-soft-sm">{{ text.qz_ranking_empty }}</p>
                                 {% endif %}
                             </section>
                             {% if shown.join %}
                                 <section class="section-card quiz-join">
-                                    <p class="event-quiet">{{ text.qz_join_hint }}</p>
+                                    <p class="text-soft-sm">{{ text.qz_join_hint }}</p>
                                     <p>{{ shown.join }}</p>
                                 </section>
                             {% endif %}

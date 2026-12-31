@@ -5,7 +5,7 @@
 <div class="st-settings">
     {% if writing.wiki %}
         <fieldset class="st-editors">
-            <legend class="st-strong">{{ text.ste_editors_wiki }}</legend>
+            <legend class="text-strong">{{ text.ste_editors_wiki }}</legend>
             <div class="st-editors__list">
                 {% for role in writing.wiki.editors %}
                     {% if role.is_gone %}
@@ -31,7 +31,7 @@
     {% endif %}
     {% if writing.blog %}
         <fieldset class="st-editors">
-            <legend class="st-strong">{{ text.ste_editors_blog }}</legend>
+            <legend class="text-strong">{{ text.ste_editors_blog }}</legend>
             <div class="st-editors__list">
                 {% for role in writing.blog.editors %}
                     {% if role.is_gone %}

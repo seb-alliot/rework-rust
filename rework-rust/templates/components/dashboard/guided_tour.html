@@ -3,7 +3,7 @@
 {% component tour_row(icon: string, label: string, description: string) %}
 <li class="tour__row">
     <span class="tour__icon" aria-hidden="true">{{ <icon name={icon} size={16} /> }}</span>
-    <span class="tour__text">
+    <span class="may-shrink">
         <span class="tour__label">{{ label }}</span>
         <span class="tour__description">{{ description }}</span>
     </span>

@@ -22,7 +22,7 @@
 }
 .channel-select__button > span, .channel-select__chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .channel-select__button.is-empty > span, .channel-select__button .icon { color: var(--on-surface-variant); }
-.channel-select__button:disabled, .channel-select__chip:disabled { opacity: 0.5; cursor: not-allowed; }
+.channel-select__button:disabled, .channel-select__chip:disabled, .channel-select__option[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .channel-select__chip {
   display: inline-flex;
   align-items: center;
@@ -103,7 +103,6 @@
   cursor: pointer;
 }
 .channel-select__option.is-active { background: var(--surface-container); }
-.channel-select__option[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 .channel-select__option[aria-selected="true"] { font-weight: 600; }
 .channel-select__option > i { width: 0.75rem; color: var(--on-surface-variant); font-style: normal; }
 .channel-select__option > b { flex: 1; overflow: hidden; font-weight: inherit; text-overflow: ellipsis; white-space: nowrap; }

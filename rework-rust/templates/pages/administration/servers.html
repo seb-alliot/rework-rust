@@ -25,7 +25,7 @@
             {% if servers.failure %}{{ <callout level="danger" text={servers.failure} /> }}{% endif %}
             {{ <admin_tiles tiles={servers.tiles} /> }}
         </div>
-        <div class="server-tools">
+        <div class="row-wrap-md">
             <label class="server-tools__search">
                 {{ <icon name="search" size={15} /> }}
                 <input id="server-search"

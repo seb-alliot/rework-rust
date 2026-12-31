@@ -24,13 +24,13 @@
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="plan-side__empty">{{ text.pln_c_todo_empty }}</p>
+                <p class="note-sm">{{ text.pln_c_todo_empty }}</p>
             {% endif %}
         </section>
         <section>
             <h3>{{ text.pln_c_requests_title }}</h3>
             {% for request in side.requests %}{{ <plan_request request={request} /> }}{% endfor %}
-            {% if not side.requests %}<p class="plan-side__empty">{{ text.pln_c_requests_empty }}</p>{% endif %}
+            {% if not side.requests %}<p class="note-sm">{{ text.pln_c_requests_empty }}</p>{% endif %}
         </section>
     {% endif %}
 </aside>
@@ -90,7 +90,7 @@
             {% endfor %}
         </ul>
     {% else %}
-        <p class="plan-side__empty">{{ text.planning_today_empty }}</p>
+        <p class="note-sm">{{ text.planning_today_empty }}</p>
     {% endif %}
 </section>
 {% if day.absents %}
@@ -118,7 +118,7 @@
             {% for task in day.tasks %}{{ <plan_task task={task} text={text} /> }}{% endfor %}
         </ul>
     {% else %}
-        <p class="plan-side__empty">{{ text.planning_no_task }}</p>
+        <p class="note-sm">{{ text.planning_no_task }}</p>
     {% endif %}
     {% if day.done %}
         <details>

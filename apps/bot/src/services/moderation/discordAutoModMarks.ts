@@ -1,6 +1,6 @@
 /**
  * Ce que l'AutoMod de Discord a déjà fait à un membre, noté dans Redis par le bot Rust
- * (`rework-rust/src/discord/automod/discord_filters/marks.rs`) : même clé, mêmes champs.
+ * (`rework-rust/src/discord/safety/automod/discord_filters/marks.rs`) : même clé, mêmes champs.
  *
  * Si Discord a déjà averti ou mis en timeout le membre, un filtre de Kotbo ne sanctionne
  * que s'il va plus loin.

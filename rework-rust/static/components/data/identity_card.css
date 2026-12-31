@@ -16,7 +16,6 @@
 .identity-card__picture--next img { width: 2.75rem; height: 2.75rem; }
 .identity-card__heading h2 { font-family: var(--font-headline); font-size: 1.25rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .identity-card__heading p { color: var(--on-surface-variant); font-size: 0.75rem; overflow-wrap: anywhere; }
-.identity-card__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
 .identity-card__facts > div { display: flex; min-height: 2.25rem; align-items: center; justify-content: space-between; gap: 0.75rem; border-top: 1px solid var(--outline-variant); }
 .identity-card__facts dt { color: var(--on-surface-variant); font-size: 0.75rem; }
 .identity-card__facts dd, .identity-card__facts dd a { display: inline-flex; min-width: 0; align-items: center; justify-content: flex-end; gap: 0.375rem; font-size: 0.8125rem; text-align: right; overflow-wrap: anywhere; }

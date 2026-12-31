@@ -28,7 +28,7 @@
             {% endfor %}
         </nav>
         {% if content.kind == "everyone" %}<p class="sim-hint">{{ text.sim_everyone_hint }}</p>{% endif %}
-        <div class="sim-fields{% if content.paired %} sim-fields--2{% endif %}">
+        <div class="grid-lg{% if content.paired %} sim-fields--2{% endif %}">
             {% for field in content.fields %}
                 <div class="field">
                     <label class="field__label" for="sim-{{ field.name }}">{{ field.label }}</label>
@@ -83,7 +83,7 @@
                 {% endif %}
             </small></span>
         </label>
-        <div class="sim-buttons">
+        <div class="wrap-sm">
             <button class="btn btn-primary" type="submit">
                 {{ <icon name="play" size={15} /> }}{{ text.sim_run }}
             </button>

@@ -4,12 +4,12 @@
 {% component staff_roles(roles, panels, here: string, text, @csrf_token: string) %}
 <div class="stack staff-roles"
      data-order="{{ roles.order }}">
-    <div class="staff-roles__toolbar">
-        <p class="staff-toolbar__text">
+    <div class="row-apart-wrap">
+        <p class="note-md">
             {{ roles.summary }} <span class="staff-roles__saving" data-saving hidden><span class="btn-spinner" aria-hidden="true"></span>{{ text.sm_saving_order }}</span>
         </p>
         {% if roles.edits %}
-            <div class="staff-roles__actions" hx-boost="true">
+            <div class="row-wrap" hx-boost="true">
                 <button class="btn btn-secondary"
                         type="submit"
                         form="staff-deeds"

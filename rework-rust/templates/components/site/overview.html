@@ -71,7 +71,7 @@
                 {% endif %}
             </p>
         </div>
-        <div class="st-address__side">
+        <div class="row-md">
             <button class="btn btn-ghost btn-sm"
                     type="button"
                     data-copies="{{ overview.url }}">
@@ -117,7 +117,7 @@
     <ul class="st-resumed">
         {% for page in overview.resumed %}
             <li>
-                <a href="{{ page.href }}"><span class="st-resumed__title">{{ page.title }}</span><span class="st-small">{{ page.said }}</span></a>
+                <a href="{{ page.href }}"><span class="text-medium">{{ page.title }}</span><span class="st-small">{{ page.said }}</span></a>
             </li>
         {% endfor %}
     </ul>
@@ -143,7 +143,7 @@
             <label class="st-profile__hidden">
                 {{ <toggle name="hidden" label={text.ste_profile_hidden} checked={overview.profile.is_hidden} /> }}{{ text.ste_profile_hidden }}
             </label>
-            <div class="st-end">
+            <div class="at-end">
                 <button class="btn btn-primary btn-sm" type="submit">{{ text.common_save }}</button>
             </div>
         </form>
@@ -154,7 +154,7 @@
 {% if overview.traffic %}
     {% set traffic = overview.traffic %}
     <div class="stack" id="st-traffic">
-        <div class="st-end"
+        <div class="at-end"
              hx-boost="true" hx-replace-url="true"
              hx-target="#st-traffic"
              hx-select="#st-traffic">

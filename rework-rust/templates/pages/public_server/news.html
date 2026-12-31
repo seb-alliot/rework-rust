@@ -77,7 +77,7 @@
                                 <h2>{{ text.news_forum_view_title }}</h2>
                                 <p>{{ text.news_forum_view_desc }}</p>
                             </div>
-                            <div class="nwp-chips">
+                            <div class="row-wrap">
                                 <span class="nw-chip"
                                       data-count-text="{{ text.news_forum_articles_count }}"
                                       data-counts="[data-words]"></span>
@@ -97,7 +97,7 @@
                                            data-counts="[data-words]"
                                            data-count-in="{{ section_id }}"></p>
                                     </div>
-                                    <div class="nwp-chips">
+                                    <div class="row-wrap">
                                         {% for subcategory in section.subcategories %}
                                             <span class="nw-chip nw-chip--quiet"
                                                   data-count-text="{{ subcategory.name }} · {n}"
@@ -126,7 +126,7 @@
                                                         <span class="nw-article__image">{{ <icon name="newspaper" size={24} /> }}</span>
                                                     {% endif %}
                                                     <div class="nwp-article__about">
-                                                        <p class="nwp-chips">
+                                                        <p class="row-wrap">
                                                             <span class="nw-chip">{{ article.category }}</span>
                                                             {% if article.subcategory %}<span class="nw-chip nw-chip--second">{{ article.subcategory }}</span>{% endif %}
                                                             {{ <badge label={text.news_badge_published} tone="success" /> }}

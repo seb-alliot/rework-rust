@@ -111,7 +111,7 @@ pub(super) async fn written_with(
         read_answer::<NetworkPool>(async {
             let (engine, member) = (visit.engine(), visit.member.clone());
             let about = query_in(&pool)?;
-            wellbeing::cases::network_referents::read(engine, member, about).await
+            wellbeing::cases::network::network_referents::read(engine, member, about).await
         }),
     )
 }

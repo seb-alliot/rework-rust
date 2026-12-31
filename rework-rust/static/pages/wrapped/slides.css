@@ -102,7 +102,6 @@
 .wr-overlay .tw.e { margin-left: auto; }
 .wr-overlay .tilt { display: block; width: 100%; transform: rotate(var(--rot, -5deg)); border-radius: 22px; box-shadow: 0 26px 60px -24px rgba(0, 0, 0, .6); }
 .wr-overlay .tilt.round { border-radius: 30%; aspect-ratio: 1; object-fit: cover; }
-.wr-overlay .tilt.emo-tilt { box-shadow: none; }
 .wr-overlay .bigemo { font-size: calc(30 * var(--u)); line-height: 1; transform: rotate(var(--rot, -10deg)); display: block; }
 
 .wr-overlay .rank { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(3 * var(--u)); }

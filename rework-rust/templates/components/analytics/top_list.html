@@ -9,7 +9,7 @@
             {% if list.icon %}<span class="top-list__icon">{{ <icon name={list.icon} size={16} /> }}</span>{% endif %}
             <div>
                 <h3 class="top-list__title">{{ list.title }}</h3>
-                {% if list.description %}<p class="top-list__desc">{{ list.description }}</p>{% endif %}
+                {% if list.description %}<p class="text-soft-xs">{{ list.description }}</p>{% endif %}
             </div>
         </div>
         <div class="top-list__modes"
@@ -74,7 +74,7 @@
         size="lg"
         closes_to={list.whole.closes_to}
     > %}
-    <div class="top-list__whole" data-top-whole>
+    <div class="column-md" data-top-whole>
         <label class="top-list__search">
             <span class="sr-only">{{ text.anx_top_search }}</span>
             <input class="input"

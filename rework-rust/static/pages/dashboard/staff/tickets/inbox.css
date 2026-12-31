@@ -185,7 +185,6 @@ body[data-tickets-immersive] .tk-grid {
 .inbox-dot--info { background: #38bdf8; }
 .inbox-dot--bad { background: var(--error-color); }
 .inbox-dot--lost { background: #fb923c; }
-.inbox-row__main { flex: 1; min-width: 0; }
 .inbox-row__top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
 .inbox-row__name { overflow: hidden; color: var(--on-surface); font-size: 0.875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .inbox-row__age { flex-shrink: 0; color: var(--on-surface-variant); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }

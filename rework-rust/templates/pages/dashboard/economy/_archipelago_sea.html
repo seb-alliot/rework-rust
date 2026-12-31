@@ -16,7 +16,7 @@
                      aria-valuenow="{{ sea.percent }}">
                     <span data-style="width: {{ sea.percent }}%"></span>
                 </div>
-                {% if not sea.is_over %}<p class="archipelago__none">{{ sea.time_left }}</p>{% endif %}
+                {% if not sea.is_over %}<p class="note-xs">{{ sea.time_left }}</p>{% endif %}
             </div>
             <div class="archipelago__stats">
                 {{ <stat label={text.arcp_stat_sailors} value={sea.sailors} icon="users" tone="primary" /> }}

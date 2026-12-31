@@ -53,7 +53,7 @@ pub async fn change_case(OwnVisit(visit): OwnVisit, request: Page) -> Response {
         let answer = answer_of_write(async {
             let case = path_with("case_id", &named(&request, "case_id"))?;
             let (engine, member) = (visit.engine(), Own(visit.member.clone()));
-            wellbeing::cases::case_changes::change(
+            wellbeing::cases::follow_up::case_changes::change(
                 engine,
                 member,
                 case,
@@ -81,7 +81,7 @@ pub async fn give_to_network(OwnVisit(visit): OwnVisit, request: Page) -> Respon
         let answer = answer_of_write(async {
             let case = path_with("case_id", &named(&request, "case_id"))?;
             let (engine, member) = (visit.engine(), Own(visit.member.clone()));
-            wellbeing::cases::network_changes::entrust(
+            wellbeing::cases::network::network_changes::entrust(
                 engine,
                 member,
                 case,
@@ -115,7 +115,7 @@ pub async fn act_on_case(
             let sent = answer_of_write(async {
                 let case = path_with("case_id", &id)?;
                 let (engine, member) = (visit.engine(), Own(visit.member.clone()));
-                wellbeing::cases::help_sent::send(engine, member, case).await
+                wellbeing::cases::follow_up::help_sent::send(engine, member, case).await
             })
             .await;
             sent.map(|answer| Told::case_changed(answer, Some("toast_wb_resources_sent")))
@@ -124,7 +124,7 @@ pub async fn act_on_case(
             let restored = answer_of_write(async {
                 let case = path_with("case_id", &id)?;
                 let (engine, member) = (visit.engine(), Own(visit.member.clone()));
-                wellbeing::cases::case_bin::restore(engine, member, case).await
+                wellbeing::cases::removal::case_bin::restore(engine, member, case).await
             })
             .await;
             restored.map(|_| Told {
@@ -137,7 +137,7 @@ pub async fn act_on_case(
             let thrown = answer_of_write(async {
                 let case = path_with("case_id", &id)?;
                 let (engine, member) = (visit.engine(), Own(visit.member.clone()));
-                wellbeing::cases::case_bin::throw_away(engine, member, case).await
+                wellbeing::cases::removal::case_bin::throw_away(engine, member, case).await
             })
             .await;
             thrown
@@ -157,7 +157,7 @@ async fn extend_case(visit: &Visit, id: &str) -> Result<Told, Failure> {
     let sent = answer_of_write(async {
         let case = path_with("case_id", id)?;
         let (engine, member) = (visit.engine(), Own(visit.member.clone()));
-        wellbeing::cases::case_follow_up::extend(engine, member, case).await
+        wellbeing::cases::follow_up::case_follow_up::extend(engine, member, case).await
     });
     let answer = sent.await?;
     Ok(Told::case_changed(answer, Some("toast_wb_case_extended")))
@@ -174,9 +174,9 @@ async fn purge(
         let case = path_with("case_id", &named(&request, "case_id"))?;
         let (engine, member) = (visit.engine(), Own(visit.member.clone()));
         if deed == "purge" {
-            wellbeing::cases::erasure::erase(engine, member, case).await
+            wellbeing::cases::removal::erasure::erase(engine, member, case).await
         } else {
-            wellbeing::cases::erasure::ask(engine, member, case).await
+            wellbeing::cases::removal::erasure::ask(engine, member, case).await
         }
     });
     if let Err(failure) = done.await {

@@ -66,7 +66,7 @@
         <div class="stack ba-items">
             {% for answer in detail.answers %}
                 <div class="ba-card">
-                    <p class="ba-answer__key">{{ answer.label }}</p>
+                    <p class="text-soft-label">{{ answer.label }}</p>
                     <p class="sc-prose">{{ answer.value }}</p>
                 </div>
             {% endfor %}
@@ -140,7 +140,7 @@
                       form="sc-actions"
                       data-decision-reason></textarea>
             {{ <ai_help task="ban_appeal_reply" names={detail.for_ai.names} about="[data-ai-lines]" into="[data-decision-reason]" /> }}
-            <div class="ba-decide__buttons">
+            <div class="wrap-sm">
                 <button class="btn btn-sm ba-accept"
                         type="submit"
                         form="sc-actions"

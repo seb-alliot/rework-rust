@@ -9,7 +9,7 @@
         <input type="hidden" name="pages" value="{{ review.pages }}">
     {% </action_form> %}
 {% endif %}
-<div class="aegis-queue">
+<div class="column-lg">
     <div class="aegis-queue__toolbar"
      hx-boost="true"
      hx-target="#aegis"
@@ -29,11 +29,11 @@
             {{ <empty_state title={text.aegis_empty_title} description={text.aegis_empty_desc} icon="inbox" /> }}
         {% endif %}
     {% else %}
-        <ul class="aegis-queue__list">
+        <ul class="column-list">
             {% for d in review.detections %}
                 <li class="aegis-card">
                     <div class="aegis-card__head">
-                        <div class="aegis-card__who">
+                        <div class="fills">
                             {{ <linked_user member={d.author} /> }}
                             <p class="aegis-card__meta">
                                 <span class="aegis-badge aegis-badge--{{ d.kind }}">{{ d.kind_label }}</span>
@@ -45,23 +45,23 @@
                     <div class="aegis-card__facts">
                         {% if d.score is not none %}
                             <span class="aegis-fact">
-                                <span class="aegis-fact__label">{{ text.aegis_test_toxicity }}</span>
+                                <span class="text-soft">{{ text.aegis_test_toxicity }}</span>
                                 <span class="aegis-fact__bar" aria-hidden="true"><span class="aegis-fact__fill aegis-fact__fill--{{ d.zone }}"
 data-style="width: {{ d.score }}%;"></span></span>
                                 <span class="aegis-fact__value aegis-zone--{{ d.zone }}">{{ d.score }}</span>
                             </span>
                         {% elif d.fallback %}
-                            <span class="aegis-fact aegis-fact__note">{{ text.aegis_fallback }}</span>
+                            <span class="aegis-fact text-soft">{{ text.aegis_fallback }}</span>
                         {% endif %}
                         {% if d.emotion %}
                             <span class="aegis-fact"><span class="aegis-emotion aegis-emotion--{{ d.emotion }}"
 aria-hidden="true"></span>{{ d.emotion_label }}
-                            {% if d.emotion_score %}<span class="aegis-fact__note">{{ d.emotion_score }}</span>{% endif %}
+                            {% if d.emotion_score %}<span class="text-soft">{{ d.emotion_score }}</span>{% endif %}
                         </span>
                     {% endif %}
                     {% if d.target %}<span class="aegis-fact">{{ d.target }}</span>{% endif %}
                     {% if d.late %}
-                        <span class="aegis-fact aegis-fact--late">{{ <icon name="clock" size={13} /> }} {{ text.aegis_late }}</span>
+                        <span class="aegis-fact text-warning">{{ <icon name="clock" size={13} /> }} {{ text.aegis_late }}</span>
                     {% endif %}
                 </div>
                 {% if d.excerpt %}
@@ -72,7 +72,7 @@ aria-hidden="true"></span>{{ d.emotion_label }}
                     <p class="aegis-card__missing">{{ d.excerpt_missing }}</p>
                 {% endif %}
                 {% if d.can_confirm or d.can_dismiss or d.can_unslow or d.message_url or d.evidence_url %}
-                    <div class="aegis-card__actions">
+                    <div class="wrap-sm">
                         {% if d.can_confirm %}
                             <button class="btn btn-{% if d.kind == "toxic" %}danger{% else %}primary{% endif %} btn-sm"
                                     type="submit"

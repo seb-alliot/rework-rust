@@ -12,7 +12,7 @@ use crate::waiting::Waiting;
 use base_bot::presence;
 use base_database::db::now;
 use base_writing::{format::iso_date, sent_values::date_in};
-use discord_shared::{failures::Failed, servers};
+use discord_shared::{checks::failures::Failed, server::servers};
 use entities_measures::message_log;
 use entities_servers::guild::{Column, Entity};
 

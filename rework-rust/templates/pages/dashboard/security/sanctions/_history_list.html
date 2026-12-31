@@ -83,7 +83,7 @@
         {% endif %}
         <button class="sc-link" type="button" data-bulk-clear>{{ text.sc_bulk_clear }}</button>
     </div>
-    <div class="sc-table-wrap">
+    <div class="scrolls-x">
         <table class="sc-table">
             <caption class="sr-only">{{ text.sc_tab_history }}</caption>
             <thead>
@@ -95,7 +95,7 @@
                     </th>
                     {% for column in history.columns %}
                         <th>
-                            <div class="sc-col">
+                            <div class="inline-row">
                                 <span>{{ column.label }}</span>
                                 <a class="sc-col__button{% if column.direction %} is-on{% endif %}"
                                    href="{{ column.sorts }}"
@@ -186,7 +186,7 @@
                             <span class="sc-status sc-status--{{ row.status_tone }}">{{ row.status }}</span>
                         </td>
                         <td>
-                            <div class="sc-row-actions">
+                            <div class="wrap-xs">
                                 {% if row.report.href %}
                                     <a class="btn btn-sm sc-report sc-report--{{ row.report.tone }}"
                                        href="{{ row.report.href }}"

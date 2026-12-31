@@ -42,7 +42,7 @@
         {% endif %}
     </p>
     {% if entry.is_sensitive or entry.is_undone %}
-        <div class="logs-detail__tags">
+        <div class="row-wrap">
             {% if entry.is_sensitive %}<span class="logs-tag logs-tag--warning" tabindex="0" data-tip="{{ text.lgj_tip_sensitive }}" data-tip-pos="start">{{ text.lgj_tag_sensitive }}</span>{% endif %}
             {% if entry.is_undone %}<span class="logs-tag" tabindex="0" data-tip="{{ text.lgj_tip_undone }}" data-tip-pos="start">{{ text.lgj_tag_undone }}</span>{% endif %}
         </div>
@@ -51,7 +51,7 @@
         <dt>{{ text.lgj_when }}</dt>
         <dd>{{ entry.when }}<span> · {{ entry.ago }}</span></dd>
         <dt>{{ text.lgj_module }}</dt>
-        <dd class="logs-detail__module"><i class="logs-dot" data-style="background: {{ entry.color }};" aria-hidden="true"></i>{{ entry.module }}</dd>
+        <dd class="row-sm"><i class="logs-dot" data-style="background: {{ entry.color }};" aria-hidden="true"></i>{{ entry.module }}</dd>
         <dt>{{ text.lgj_channel }}</dt>
         <dd>{{ entry.channel or "—" }}</dd>
         {% if entry.roles %}
@@ -103,7 +103,7 @@
             <a href="{{ entry.actor_address }}" hx-get="{{ entry.actor_address }}"><i class="logs-dot" data-style="background: {{ entry.actor_color }};" aria-hidden="true"></i><span>{{ entry.links.by_actor }}</span></a>
         </div>
     </div>
-    <div class="logs-detail__actions">
+    <div class="row-wrap">
         {% if entry.undo %}
             <form method="post" action="{{ entry.undo }}" hx-post="{{ entry.undo }}" hx-target="#log-detail" hx-swap="innerHTML show:none" hx-replace-url="false" hx-disabled-elt="find button[type=submit]">
                 {{ token }}
@@ -128,7 +128,7 @@
 {% component log_person(person, label: string) %}
 {% set content -%}
     {{ <log_avatar name={person.name} avatar_url={person.avatar_url or ""} size="lg" /> }}
-    <span class="logs-person__text">
+    <span class="fills">
         <span class="logs-person__name"><b>{{ person.name }}</b>{% if person.boost %}{{ <booster_badge step={person.boost.step} title={person.boost.title} size={14} /> }}{% endif %}</span>
         {% if person.handle %}<small>{{ person.handle }}</small>{% endif %}
     </span>

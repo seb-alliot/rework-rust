@@ -4,7 +4,7 @@
     <a class="todo__task" href="{{ task.href }}">
         <span class="todo__icon todo__icon--{{ task.tone }}">{{ <icon name={task.icon} size={18} /> }}<span class="todo__count">{{ task.count }}</span></span>
         <span class="todo__text">
-            <span class="todo__title">{{ task.title }}
+            <span class="text-bold">{{ task.title }}
                 {% if task.severity %}{{ <badge label={task.severity} tone={task.tone} /> }}{% endif %}
             </span>
             {% if task.previews or task.since %}

@@ -7,12 +7,12 @@ partage avec le bot TypeScript.
 
 ## Les étapes
 
-1. Créer `src/discord/suggestions/` avec un `Cargo.toml` copié de `general_commands`. Un module
+1. Créer `src/discord/community/suggestions/` avec un `Cargo.toml` copié de `general_commands`. Un module
    qui écoute des événements ajoute `twilight-model.workspace = true`.
 2. Dans le `Cargo.toml` de `rework-rust`, ajouter la ligne à côté des autres crates `discord_` :
-   `discord_suggestions = { path = "src/discord/suggestions" }`.
-3. Ajouter la dépendance dans `src/discord/bot/Cargo.toml`, puis le module dans `MODULES`
-   (`src/discord/bot/modules.rs`).
+   `discord_suggestions = { path = "src/discord/community/suggestions" }`.
+3. Ajouter la dépendance dans `src/discord/core/bot/Cargo.toml`, puis le module dans `MODULES`
+   (`src/discord/core/bot/modules.rs`).
 4. Dans `apps/bot/src/services/core/rustOwnership.ts`, ajouter la clé à `RUST_MODULES`, et retirer du
    bot TypeScript le code du module. Il n'y garde que la déclaration de ses commandes.
 5. Déployer les deux bots ensemble : chaque module n'a qu'un propriétaire, fixé dans le code.
@@ -126,7 +126,7 @@ bot que ce qui touche à sa mémoire (les vocaux temporaires, par exemple).
 - Côté module : une ligne `Requested { name, run }` dans `requests`. `run` rend le JSON de la
   réponse, refus compris ; un `Failed` est noté au journal.
 - Passé l'attente, une demande non prise est retirée de la liste et n'est jamais faite.
-- Exemple : `src/discord/temp_voice/from_dashboard/`. La réponse y porte `status` et `message`, plus
+- Exemple : `src/discord/channels/temp_voice/from_dashboard/`. La réponse y porte `status` et `message`, plus
   `code` pour un refus.
 - Côté TypeScript : `services/core/askRustBot.ts` dépose dans la même liste. `askRustBot` attend la
   réponse, `tellRustBot` non.

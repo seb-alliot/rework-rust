@@ -6,7 +6,7 @@
     <section class="network-team">
         <h2>{{ team.name }}</h2>
         <div hx-get="{{ address }}/{{ team.id }}" hx-trigger="load" hx-target="this" hx-swap="outerHTML show:none">
-            <p class="network-team__none">{{ text.common_loading }}</p>
+            <p class="text-soft-sm">{{ text.common_loading }}</p>
         </div>
     </section>
 {% endfor %}
@@ -19,7 +19,7 @@
 {% if team.error %}
     <p class="network-team__error">{{ team.error }}</p>
 {% elif not team.members %}
-    <p class="network-team__none">{{ text.network_team_empty }}</p>
+    <p class="text-soft-sm">{{ text.network_team_empty }}</p>
 {% else %}
     <div class="network-team__members">
         {% for member in team.members %}

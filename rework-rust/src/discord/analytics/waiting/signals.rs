@@ -1,6 +1,6 @@
 //! The members who react without writing (`ghostActivityTracker.ts`): their profile says so,
 //! and tells them from an account left behind. What they ask of the bot is counted by
-//! `discord_shared::counts`.
+//! `discord_shared::server::counts`.
 use std::mem;
 
 use runique::prelude::*;

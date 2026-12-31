@@ -3,7 +3,7 @@
    built, and the page answers htmx with `logs_feed` alone. #}
 {# What the page lists. `sources`: a list of `{value, label}`; `address`: the page, which
    answers with what goes in the `target`, from the `src` picked alone. Stands in the
-   `page_header`, before `<div class="logs-tools" data-logs-tools-slot></div>`, where
+   `page_header`, before `<div class="row-wrap" data-logs-tools-slot></div>`, where
    `feed.js` puts the `logs_tools` on a wide screen. #}
 {% component logs_source_switch(address: string, sources, source: string, target: string, text) %}
 <form class="logs-sources"
@@ -157,7 +157,7 @@
    `transcript_button`, or none; `link`, the whole address of the view; `refresh_address`;
    `settings`, the address of the settings, or none. #}
 {% component logs_tools(tools, mode: string, text) %}
-<div class="logs-tools logs-tools--here"
+<div class="row-wrap logs-tools--here"
      hx-target="#logs-feed"
      hx-swap="outerHTML show:none"
      hx-replace-url="true"
@@ -192,7 +192,7 @@
     <button class="btn btn-primary btn-md" type="button" data-expands-logs data-closes>{{ text.lgj_hurry_all }}</button>
 {%- endset %}
 {% <modal id="logs-expand" title={text.lgj_hurry_title} close_label={text.common_close} size="sm" footer={footer}> %}
-<p class="logs-expand__text">{{ text.lgj_hurry_text }}</p>
+<p class="text-soft-md">{{ text.lgj_hurry_text }}</p>
 <form class="logs-expand__always"
       method="post"
       action="{{ expand.address }}"

@@ -9,7 +9,7 @@ use crate::{
     members::{bots, known},
     waiting::{Moment, Waiting, count},
 };
-use discord_shared::{failures::Failed, module::Heard};
+use discord_shared::{checks::failures::Failed, module::Heard};
 
 pub async fn on_reaction(heard: &Heard) -> Result<(), Failed> {
     let Some(guild_id) = &heard.guild_id else {

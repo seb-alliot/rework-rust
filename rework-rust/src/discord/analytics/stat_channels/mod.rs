@@ -15,9 +15,9 @@ use runique::{
 use crate::ANALYTICS;
 use base_bot::presence;
 use discord_shared::{
-    failures::Failed,
+    checks::failures::Failed,
     module::{Heard, Request},
-    servers,
+    server::servers,
 };
 use entities_servers::guild::{Column, Entity};
 

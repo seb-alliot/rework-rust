@@ -44,7 +44,7 @@
                 {% form.action_form.runique_form %}{% form.action_form.csrf_token %}
             </form>
             <div class="st-composing" role="status" aria-live="polite">
-                <p class="st-strong">{{ text.ste_instant_composing }}</p>
+                <p class="text-strong">{{ text.ste_instant_composing }}</p>
                 <p class="st-quiet">{{ text.ste_instant_composing_desc }}</p>
                 <div class="st-composing__bones" aria-hidden="true">
                     <span></span><span></span>
@@ -97,13 +97,13 @@
                                        value="{{ kind.key }}"
                                        {% if loop.first %}checked{% endif %}>
                                 <span class="st-kind__icon" data-style="--accent: {{ kind.accent }};">{{ <icon name={kind.icon} size={20} /> }}</span>
-                                <span class="st-kind__text"><span class="st-kind__name">{{ kind.label }}</span><span class="st-kind__description">{{ kind.description }}</span></span>
+                                <span class="may-shrink"><span class="st-kind__name">{{ kind.label }}</span><span class="st-kind__description">{{ kind.description }}</span></span>
                             </label>
                         {% endfor %}
                     </div>
                 </fieldset>
                 <p class="st-quiet">{{ text.ste_create_note }}</p>
-                <div class="st-end">
+                <div class="at-end">
                     <button class="btn btn-primary"
                             type="submit"
                             title="{{ text.ste_reason_slug_missing }}"
@@ -129,8 +129,8 @@
                  data-interrupted="{{ agent.interrupted }}"
                  data-zone="{{ agent.zone }}">
                 <span class="st-agent__dot" aria-hidden="true"></span>
-                <div class="st-agent__text">
-                    <p class="st-strong" data-agent-title></p>
+                <div class="fills">
+                    <p class="text-strong" data-agent-title></p>
                     <p class="st-small" data-agent-detail></p>
                 </div>
                 <button class="btn btn-danger btn-sm"

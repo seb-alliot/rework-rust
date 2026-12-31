@@ -21,7 +21,7 @@
                 {{ <studio_icon_picker text={text} /> }}
             </div>
             <div class="studio-fields" data-shown-when="step=shape" hidden>
-                <div class="studio-tiles studio-tiles--shapes" role="group" aria-label="{{ text.studio_shape_type }}">
+                <div class="grid-sm studio-tiles--shapes" role="group" aria-label="{{ text.studio_shape_type }}">
                     {% for shape in shapes %}
                         <button class="studio-tile" type="button" title="{{ shape[1] }}" aria-label="{{ shape[1] }}" aria-pressed="false" data-shape="{{ shape[0] }}">
                             {%- if shape[0] == "none" %}<span>{{ shape[1] }}</span>{% else %}<svg viewBox="0 0 256 256" aria-hidden="true"></svg>{% endif -%}

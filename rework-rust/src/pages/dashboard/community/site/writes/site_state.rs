@@ -15,7 +15,7 @@ use dashboard_frame::visit::member_visit::OwnVisit;
 use guild_community_site::{
     SiteMember,
     formulaires::{AutomaticSite, NewSite, SiteSettings, StaffCard},
-    staff_profile,
+    team::staff_profile,
 };
 use tools::{
     answers::{refusal_texts::refused_saying, route_answers::read_answer_or_why},

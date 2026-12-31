@@ -14,12 +14,12 @@
      aria-label="{{ text.anx_views_title }}">
     <p class="saved-views__title">{{ text.anx_views_title }}</p>
     {% if not saved.views %}
-        <p class="saved-views__empty">{{ text.anx_views_empty }}</p>
+        <p class="note-sm">{{ text.anx_views_empty }}</p>
     {% else %}
         <ul class="saved-views__list">
             {% for view in saved.views %}
-                <li class="saved-views__item">
-                <a class="saved-views__apply" href="{{ view.href }}"><span class="saved-views__name">{{ view.name }}</span>
+                <li class="row-xs">
+                <a class="saved-views__apply" href="{{ view.href }}"><span class="one-line">{{ view.name }}</span>
                 {% if view.badge %}<span class="saved-views__badge">{{ view.badge }}</span>{% endif %}
             </a>
             {% if view.removes %}

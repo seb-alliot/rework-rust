@@ -12,7 +12,7 @@ mod standings;
 use runique::{chrono::NaiveDateTime, prelude::tracing, translation::Lang};
 
 use base_discord::{DiscordError, Refusal, requests::messages::Message};
-use discord_shared::{calls::CommandCall, failures::Failed, language::said};
+use discord_shared::{checks::failures::Failed, language::said, sending::calls::CommandCall};
 
 pub use completion::complete;
 

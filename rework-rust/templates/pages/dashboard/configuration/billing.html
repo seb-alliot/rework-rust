@@ -63,7 +63,7 @@
             </section>
         {% elif billing.state == "disabled" %}
             <section class="section-card bl-disabled">
-                <h2 class="bl-title">{{ text.bill_disabled_title }}</h2>
+                <h2 class="text-strong">{{ text.bill_disabled_title }}</h2>
                 <p class="bl-quiet">{{ text.bill_disabled_desc }}</p>
             </section>
         {% else %}
@@ -74,7 +74,7 @@
                 <div class="bl-trial">
                     <span class="bl-trial__icon">{{ <icon name="gift" size={16} /> }}</span>
                     <div class="bl-trial__body">
-                        <h2 class="bl-title">{{ text.bill_trial_title }}</h2>
+                        <h2 class="text-strong">{{ text.bill_trial_title }}</h2>
                         <p class="bl-quiet">{{ billing.trial }}</p>
                         <input class="input input--sm bl-trial__code"
                                type="text"
@@ -104,7 +104,7 @@
                 </button>
             </div>
             {# ── The plans ───────────────────────────────────────────────────────────── #}
-            <section class="bl-offers">
+            <section class="grid-fit-14">
                 {% for offer in billing.offers %}
                     {{ <plan_offer offer={offer} text={text} /> }}
                 {% endfor %}
@@ -117,7 +117,7 @@
                 {% set own = billing.own_code %}
                 <section class="section-card bl-own-code">
                     <div class="bl-own-code__text">
-                        <h2 class="bl-title">{{ text.bill_referral_own_title }}</h2>
+                        <h2 class="text-strong">{{ text.bill_referral_own_title }}</h2>
                         <p class="bl-quiet">{{ own.description }}</p>
                         {% if own.used %}<p class="bl-small">{{ own.used }}</p>{% endif %}
                     </div>

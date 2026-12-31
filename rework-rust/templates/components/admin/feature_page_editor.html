@@ -162,7 +162,7 @@
 {% component feature_section(text, title: string = "", content: string = "", points = none) %}
 <fieldset class="feature-row" data-row data-part="sections">
     <input type="hidden" data-place>
-    <div class="feature-row__head">
+    <div class="row-xs">
         <input class="input"
                data-field="h2"
                value="{{ title }}"
@@ -197,7 +197,7 @@
 {% component feature_question(text, question: string = "", answer: string = "") %}
 <fieldset class="feature-row" data-row data-part="faq">
     <input type="hidden" data-place>
-    <div class="feature-row__head">
+    <div class="row-xs">
         <input class="input"
                data-field="q"
                value="{{ question }}"

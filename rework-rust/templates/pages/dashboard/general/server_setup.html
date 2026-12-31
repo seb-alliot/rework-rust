@@ -18,8 +18,8 @@
 {% endblock styles %}
 {% block content %}
     {{ <page_header title={setup.text.setup_page_title} description={setup.text.setup_page_desc} /> }}
-    <div class="setup-page">
-        <div class="setup-page__part" id="setup-progress" data-live-part>
+    <div class="grid-lg">
+        <div class="grid-lg" id="setup-progress" data-live-part>
             <div class="setup-page__progress">
                 <progress class="setup__bar"
                           value="{{ setup.done }}"
@@ -104,7 +104,7 @@
             </div>
             {% </section_card> %}
         </div>
-        <div class="setup-page__groups" id="setup-groups" data-live-part>
+        <div class="grid-fit-24" id="setup-groups" data-live-part>
             {% for group in setup.groups %}
                 {% set count -%}
                     {% if group.is_done %}

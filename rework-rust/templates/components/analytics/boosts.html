@@ -11,7 +11,7 @@
     <div class="anx-grid">
         <div class="anx-span-6">
             {% <section_card title={text.boost_calc_title} description={text.boost_calc_desc}> %}
-            <div class="boosts__calc"
+            <div class="column-md"
                  data-boost-calculator
                  data-boosts="{{ boosts.boost_count }}"
                  data-none="{{ text.boost_calc_none }}"
@@ -27,7 +27,7 @@
                 {% for tier in boosts.tiers %}
                     <fieldset class="boosts__perks{% if tier.reached %} boosts__perks--reached{% endif %}">
                         <legend>{{ tier.legend }}</legend>
-                        <div class="boosts__chips">
+                        <div class="wrap-xs">
                             {% for perk in tier.perks %}
                                 <label class="boosts__chip">
                                     <input class="sr-only"

@@ -21,13 +21,13 @@
                          aria-label="{% if message.reply.kind == "command" %}{{ text.dui_interaction_used }}{% else %}{{ text.dui_reply }}{% endif %}">
                         <span class="discord-message__connector" aria-hidden="true"></span>
                         {% if message.reply.kind == "gone" %}
-                            <span class="discord-message__quoted">{{ text.dui_reply_unavailable }}</span>
+                            <span class="one-line">{{ text.dui_reply_unavailable }}</span>
                         {% else %}
                             {{ <discord_avatar author={message.reply.author} /> }}{{ <discord_author author={message.reply.author} /> }}
                             {% if message.reply.kind == "command" %}
                                 <span class="discord-message__used">{{ text.dui_interaction_used }}</span><span class="discord-message__command">{{ message.reply.command }}</span>
                             {% else %}
-                                <span class="discord-message__quoted">{{ message.reply.content }}</span>
+                                <span class="one-line">{{ message.reply.content }}</span>
                             {% endif %}
                         {% endif %}
                     </div>
@@ -68,7 +68,7 @@
                         {% for embed in message.embeds %}
                             <section class="discord-message__embed"
                                      {% if embed.color %}data-style="--embed-color: {{ embed.color }};"{% endif %}>
-                                <div class="discord-message__embed-main">
+                                <div class="may-shrink">
                                     {% if embed.author %}
                                         <div class="discord-message__embed-author">
                                             {% if embed.author.icon %}

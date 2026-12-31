@@ -49,7 +49,7 @@
         </div>
         {% </section_card> %}
         {% <section_card title={text.studio_preview}> %}
-        <div class="role-colors__grounds">
+        <div class="grid-sm">
             {% for ground in studio.grounds %}
                 <div class="role-colors__ground" data-style="background: {{ ground.color }};"><span data-style="color: {{ studio.first_color }};" data-shown-name>{{ text.rolecolor_member }}</span></div>
             {% endfor %}

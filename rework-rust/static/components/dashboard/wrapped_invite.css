@@ -17,4 +17,3 @@
 .wrapped-invite__text { flex: 1 1 14rem; min-width: 0; font-size: 0.8125rem; }
 .wrapped-invite__text p { margin: 0; }
 .wrapped-invite__text .wrapped-invite__title { font-size: 1.125rem; font-weight: 800; }
-.wrapped-invite__answers { display: flex; gap: 0.5rem; }

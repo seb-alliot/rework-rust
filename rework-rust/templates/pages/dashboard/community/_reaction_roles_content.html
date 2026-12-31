@@ -43,12 +43,12 @@
                                 <a class="rr__start" href="{{ preset.href }}"><span class="rr__start-icon">{{ <icon
                                     name={preset.icon}
                                     size={18}
-                                /> }}</span><span class="rr__start-name">{{ preset.label }}</span><span class="rr__quiet">{{ preset.description }}</span></a>
+                                /> }}</span><span class="text-strong">{{ preset.label }}</span><span class="rr__quiet">{{ preset.description }}</span></a>
                             {% endfor %}
                             <a class="rr__start rr__start--blank" href="{{ roles.new_href }}"><span class="rr__start-icon">{{ <icon
                                 name="plus"
                                 size={18}
-                            /> }}</span><span class="rr__start-name">{{ text.reaction_roles_empty_btn }}</span><span class="rr__quiet">{{ text.reaction_roles_empty_blank_desc }}</span></a>
+                            /> }}</span><span class="text-strong">{{ text.reaction_roles_empty_btn }}</span><span class="rr__quiet">{{ text.reaction_roles_empty_blank_desc }}</span></a>
                         </div>
                     {% endif %}
                 </div>

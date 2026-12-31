@@ -11,7 +11,7 @@
         /> }}<span><strong>{{ text.e1_tickets_enable_form }}</strong><small>{{ text.e1_tickets_enable_form_desc }}</small></span>
     </label>
     <div class="tkc-part" data-when="{{ n }}formEnabled" data-is="on" data-stays-sent>
-        <div class="tkc-questions" data-rows data-most="5">
+        <div class="grid-md" data-rows data-most="5">
             <input type="hidden" name="{{ questions }}" value="">
             <div class="tkc-questions__head">
                 <span>{{ text.e1_tickets_custom_questions }} <small data-question-count>{{ kind.questions | length }}/5</small></span>

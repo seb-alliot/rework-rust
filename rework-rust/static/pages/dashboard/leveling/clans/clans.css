@@ -10,7 +10,7 @@
 .clan-label { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
 .clan-cut { color: var(--on-surface-variant); font-size: 0.6875rem; font-style: italic; }
 .clan-warning { display: flex; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px solid color-mix(in srgb, var(--warning-color) 25%, transparent); border-radius: 0.75rem; background: color-mix(in srgb, var(--warning-color) 10%, transparent); color: var(--on-warning-container-color); font-size: 0.75rem; line-height: 1.6; }
-.clan-warning .icon { flex: none; margin-top: 0.125rem; }
+.clan-warning .icon, .clan-plan__basis .icon { flex: none; margin-top: 0.125rem; }
 .clan-error { padding: 0.5rem 0.75rem; border: 1px solid color-mix(in srgb, var(--error-color) 20%, transparent); border-radius: 0.5rem; background: color-mix(in srgb, var(--error-color) 10%, transparent); color: var(--on-error-container-color); font-size: 0.75rem; font-weight: 600; }
 .clan-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .clan-chip { display: inline-block; padding: 0.25rem 0.5rem; border: 0; border-radius: 0.375rem; background: var(--surface-container-high); color: var(--on-surface-variant); font-size: 0.75rem; }
@@ -33,7 +33,7 @@
 .clan-btn--distribute:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-color) 25%, transparent); }
 .clan-btn--take { border: 1px solid color-mix(in srgb, var(--error-color) 20%, transparent); background: color-mix(in srgb, var(--error-color) 10%, transparent); color: var(--on-error-container-color); font-weight: 600; }
 .clan-btn--take:hover:not(:disabled) { background: color-mix(in srgb, var(--error-color) 20%, transparent); }
-.clans .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.clans .btn:disabled, .clan-debt__clear:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* The public page */
 .clan-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1.5rem 2rem; border: 1px solid color-mix(in srgb, var(--primary-color) 20%, transparent); border-radius: 0.75rem; background: linear-gradient(to right, color-mix(in srgb, var(--primary-color) 10%, transparent), color-mix(in srgb, var(--primary-color) 4%, transparent)); }
@@ -57,7 +57,6 @@
 .clan-table b { font-size: 0.875rem; font-weight: 700; }
 .clan-table :is(th, td) { padding-inline: 0.5rem; }
 .clan-table__description { max-width: 12.5rem; overflow: hidden; color: var(--on-surface-variant); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
-.clan-table__muted { color: var(--on-surface-variant); font-size: 0.75rem; }
 .clan-table__none { color: color-mix(in srgb, var(--on-surface-variant) 40%, transparent); font-size: 0.75rem; }
 .clan-table__count { font-size: 0.75rem; font-weight: 500; text-align: center; }
 .clan-table__end { text-align: right; white-space: nowrap; }
@@ -85,11 +84,10 @@
 .clan-rebalance__actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
 .clan-plan { padding-top: 1.25rem; border-top: 1px solid var(--outline-variant); }
 .clan-plan__basis { display: flex; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; }
-.clan-plan__basis .icon { flex: none; margin-top: 0.125rem; }
 .clan-plan__table :is(th, td) { padding: 0.375rem 0.25rem; }
 .clan-plan__table :is(th, td):not(:first-child) { text-align: right; }
 .clan-plan__table td:last-child { font-weight: 600; }
-.clan-plan__table .is-more, .clan-plan__target { color: var(--primary-color); font-weight: 600; }
+.clan-plan__table .is-more, .clan-plan__target, .clan-scale td:last-child { color: var(--primary-color); font-weight: 600; }
 .clan-plan__table .is-less { color: var(--warning-color); }
 .clan-plan__target { font-size: 0.75rem; }
 .clan-plan__none { padding-block: 1rem; color: var(--on-surface-variant); font-size: 0.875rem; text-align: center; }
@@ -125,7 +123,6 @@
 .clan-scale :is(th, td) { padding: 0.5rem 1rem; font-size: 0.75rem; }
 .clan-scale :is(th, td):last-child { text-align: right; }
 .clan-scale td { color: var(--on-surface-variant); }
-.clan-scale td:last-child { color: var(--primary-color); font-weight: 600; }
 .clan-scale .is-reference td { font-weight: 700; }
 .clan-give { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.5rem; }
 
@@ -138,7 +135,6 @@
 .clan-debt__amount small { display: block; color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 500; }
 .clan-debt__clear { flex: none; padding: 0; border: 0; background: none; color: var(--error-color); font-size: 0.75rem; font-weight: 600; cursor: pointer; }
 .clan-debt__clear:hover:not(:disabled) { text-decoration: underline; }
-.clan-debt__clear:disabled { opacity: 0.4; cursor: not-allowed; }
 .clan-debt__owed { color: var(--warning-color); font-size: 0.875rem; font-weight: 700; }
 .clan-debt__engaged { display: grid; gap: 0.75rem; padding: 1rem; border-radius: 0.5rem; background: var(--surface-container-high); }
 .clan-debt__engaged label { display: flex; align-items: center; gap: 0.75rem; font-size: 0.875rem; cursor: pointer; }
@@ -148,7 +144,6 @@
 .clan-wager__head b { font-size: 0.875rem; font-weight: 500; }
 .clan-wager__side { color: var(--on-surface-variant); font-size: 0.75rem; }
 .clan-wager__side.is-won { color: var(--primary-color); font-weight: 600; }
-.clan-wager__figures { color: var(--on-surface-variant); font-size: 0.6875rem; }
 .clan-wager .icon { display: inline-block; margin-right: 0.125rem; vertical-align: -0.2em; }
 
 /* What can't be undone */

@@ -36,7 +36,7 @@
         {% elif block.timezone %}
             {{ <home_setting id="bot-timezone" name="timezone" label={text.home_timezone} setting={block.timezone} address={here ~ "/timezone"} /> }}
         {% elif block.shortcuts %}
-            <nav class="home-shortcuts" aria-label="{{ text.home_shortcuts }}">
+            <nav class="row-wrap" aria-label="{{ text.home_shortcuts }}">
                 <span class="home-block__note">{{ text.home_shortcuts }}</span>
                 {% for shortcut in block.shortcuts %}
                     <a class="home-shortcut home-tone--{{ shortcut.tone }}"

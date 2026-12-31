@@ -9,7 +9,7 @@ use twilight_model::{channel::Channel, gateway::event::Event};
 
 pub use self::aligning::on_server_found;
 use base_database::db::{create_or_change, now};
-use discord_shared::{failures::Failed, module::Heard};
+use discord_shared::{checks::failures::Failed, module::Heard};
 use entities_measures::guild_channel_record::{ActiveModel, Column, Entity};
 use guild_core::network::data_server;
 

@@ -28,12 +28,12 @@
         {% for error in new_rule.form_errors %}{{ <callout text={error} level="danger" /> }}{% endfor %}
         <section class="eb-section">
             <div>
-                <h3 class="eb-title">{{ text.eb_new_sanction_title }}</h3>
+                <h3 class="text-strong">{{ text.eb_new_sanction_title }}</h3>
                 <p class="eb-hint">{{ text.eb_new_sanction_desc }}</p>
             </div>
             <div class="eb-sanction">
                 {% form.new_rule.action %}
-                <fieldset class="field eb-part"
+                <fieldset class="field bare-fieldset"
                           data-when="action"
                           data-is="TIMEOUT BAN JAIL"
                           hidden
@@ -47,7 +47,7 @@
             {% endif %}
         </section>
         <section class="eb-section">
-            <h3 class="eb-title">{{ text.eb_unicode_title }}</h3>
+            <h3 class="text-strong">{{ text.eb_unicode_title }}</h3>
             <div class="eb-row bare-fields">
                 {% form.new_rule.key %}
                 <button class="btn btn-primary btn-sm"
@@ -59,7 +59,7 @@
         </section>
         <section class="eb-section">
             <div>
-                <h3 class="eb-title">{{ text.eb_server_title }}</h3>
+                <h3 class="text-strong">{{ text.eb_server_title }}</h3>
                 <p class="eb-hint">{{ text.eb_server_desc }}</p>
             </div>
             <div class="eb-row">
@@ -78,7 +78,7 @@
                 <ul class="eb-servers">
                     {% for server in content.servers %}
                         <li class="eb-server">
-                            <div class="eb-server__head">
+                            <div class="row-wrap">
                                 {% if server.icon_url %}
                                     <img class="eb-server__icon" src="{{ server.icon_url }}" alt="">
                                 {% else %}
@@ -142,7 +142,7 @@
         </section>
     </form>
     <section class="eb-section">
-        <h3 class="eb-title">{{ content.rules_title }}</h3>
+        <h3 class="text-strong">{{ content.rules_title }}</h3>
         {% if not content.rules %}
             <p class="eb-hint">{{ text.eb_rules_empty }}</p>
         {% else %}
@@ -180,7 +180,7 @@
                                     </option>
                                 {% endfor %}
                             </select>
-                            <fieldset class="eb-part"
+                            <fieldset class="bare-fieldset"
                                       data-when="action"
                                       data-is="TIMEOUT BAN JAIL"
                                       {% if not rule.has_duration %}hidden disabled{% endif %}>

@@ -10,7 +10,7 @@ use base_discord::{
         server::{Server, kind},
     },
 };
-use discord_shared::brief_wait::briefly;
+use discord_shared::sending::brief_wait::briefly;
 use guild_core::provisioning::UnderWay;
 
 const NO_REASON: &str = "";

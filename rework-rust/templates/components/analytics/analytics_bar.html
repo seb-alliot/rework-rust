@@ -38,7 +38,7 @@
             {% endfor %}
         </nav>
     </nav>
-    <div class="anx-bar__controls">
+    <div class="row-wrap">
         {{ <analytics_period panels={analytics.panels} text={text} /> }}
         {{ <analytics_scope panels={analytics.panels} text={text} /> }}
         {% if analytics.questions %}{{ <analytics_questions questions={analytics.questions} text={text} /> }}{% endif %}

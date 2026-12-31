@@ -15,7 +15,7 @@ use runique::{
 };
 
 use self::status::Purpose;
-use discord_shared::{failures::Failed, module::Request};
+use discord_shared::{checks::failures::Failed, module::Request};
 
 /// One server at a time for each.
 static CONTENT: Mutex<()> = Mutex::const_new(());

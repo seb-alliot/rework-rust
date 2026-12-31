@@ -2,15 +2,15 @@
    form `sc-evidence-upload` of `proof_windows.html`, out of the report. #}
 {% component sanction_proof_links(links, text) %}
 <p class="field__label" id="sc-evidence-label">{{ text.sc_evidence_urls }}</p>
-<div class="sc-links"
+<div class="column-sm"
      role="group"
      aria-labelledby="sc-evidence-label"
      data-evidence>
-    <div class="sc-links__list" data-evidence-list>
+    <div class="column-sm" data-evidence-list>
         {% for link in links %}{{ <sanction_proof_link link={link} text={text} /> }}{% endfor %}
     </div>
     <template data-evidence-row>{{ <sanction_proof_link text={text} /> }}</template>
-    <div class="sc-links__adders">
+    <div class="wrap-sm">
         <button class="sc-adder" type="button" data-adds-link>
             {{ <icon name="plus" size={14} /> }}{{ text.sei_add_link }}
         </button>

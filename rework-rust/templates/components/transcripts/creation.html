@@ -35,7 +35,7 @@
     {% <field id="transcript-title" label={text.tl_title_label}> %}
     <input class="input" id="transcript-title" name="title" maxlength="120" value="{{ creation.title }}" placeholder="{{ text.tl_title_ph }}">
     {% </field> %}
-    <fieldset class="transcript-form__sources">
+    <fieldset class="bare-fieldset">
         <legend class="field__label">{{ text.tl_sources }}</legend>
         <div class="transcript-chips">
             {% for source in sources %}

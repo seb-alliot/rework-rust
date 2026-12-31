@@ -13,7 +13,7 @@
             <p class="ghosts__computed">{{ ghosts.computed }}</p>
         </div>
         {% if ghosts.may_manage %}
-            <div class="ghosts__actions">
+            <div class="row-sm">
                 <button class="ghosts__button"
                         type="submit"
                         form="analytics-change"
@@ -38,7 +38,7 @@
                data-style="--ghost-color: {{ tile.color }};">
                 <span class="ghosts__tile-top">
                     <span class="ghosts__tile-icon">{{ <icon name={tile.icon} size={16} /> }}</span>
-                    <span class="ghosts__tile-share">{{ tile.share }} %</span>
+                    <span class="text-soft-label">{{ tile.share }} %</span>
                 </span>
                 <span class="ghosts__tile-count">{{ tile.count }}</span>
                 <span class="ghosts__tile-label">{{ tile.label }}</span>
@@ -83,7 +83,7 @@
                 {% endfor %}
             </div>
             <div class="ghosts__guards">
-                <div class="ghosts__checks">
+                <div class="column-md">
                     <label class="ghosts__check">
                         <input type="checkbox"
                                name="protectStaff"
@@ -120,7 +120,7 @@
                        maxlength="400"
                        value="{{ ghosts.prune_reason }}">
             </div>
-            <div class="ghosts__end">
+            <div class="at-end">
                 <button class="btn btn-primary btn-sm" type="submit">
                     {{ <icon name="check" size={14} /> }}{{ text.ghost_save }}
                 </button>
@@ -132,7 +132,7 @@
             <h3 class="ghosts__card-title">
                 {{ text.ghost_table_title }} <span class="ghosts__quiet">({{ ghosts.members_count }})</span>
             </h3>
-            <div class="ghosts__filters">
+            <div class="row-wrap">
                 {% for filter in ghosts.filters %}
                     <a class="ghosts__filter"
                        href="{{ filter.href }}"

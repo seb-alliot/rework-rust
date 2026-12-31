@@ -63,7 +63,7 @@
             </li>
         </template>
         <p class="studio-hint" data-shown-when="count=0" hidden>{{ text.sticker_no_layer }}</p>
-        <div class="sticker__selected" data-shown-when="selected" hidden>
+        <div class="flex-sm" data-shown-when="selected" hidden>
             <button class="btn btn-secondary btn-sm" type="button" data-does="double" data-adds>{{ <icon name="copy" size={15} /> }}{{ text.sticker_duplicate }}</button>
             <button class="btn btn-danger btn-sm" type="button" data-does="remove">{{ <icon name="trash-2" size={15} /> }}{{ text.sticker_delete }}</button>
         </div>

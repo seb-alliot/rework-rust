@@ -55,7 +55,7 @@
                         aria-label="{{ text.cns_search_clear }}"
                         {% if not audit.search %}hidden{% endif %}>{{ <icon name="x" size={13} /> }}</button>
             </label>
-            <div class="audit-tools__picks" id="audit-filters" data-live-part="">
+            <div class="row-wrap-md" id="audit-filters" data-live-part="">
                 {{ <filters label={text.cns_aud_window} filters={audit.windows} /> }}
                 {{ <filters label={text.cns_aud_outcome} filters={audit.outcomes} /> }}
                 {% if audit.groups %}

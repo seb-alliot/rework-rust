@@ -111,7 +111,7 @@
         label={text.ste_forum_description}
     > %}<textarea class="input" id="st-category-about" name="description" rows="2" maxlength="300">{{ form.description }}</textarea>{% </field> %}
     <fieldset class="st-modes">
-        <legend class="st-strong">{{ text.ste_forum_mode }}</legend>
+        <legend class="text-strong">{{ text.ste_forum_mode }}</legend>
         <label class="st-mode">
             <input type="radio"
                    name="mode"
@@ -131,7 +131,7 @@
                     <span class="st-quiet">{{ text.ste_forum_mode_mirror_desc }}</span></span>
                 </label>
             </fieldset>
-            <fieldset class="st-mirror"
+            <fieldset class="bare-fieldset"
                       data-when="mode"
                       data-is="MIRROR"
                       {% if not form.is_mirror %}hidden disabled{% endif %}>
@@ -151,7 +151,7 @@
                 {% </field> %}
             </fieldset>
             <div class="st-write-roles">
-                <p class="st-strong">{{ text.ste_forum_write_roles }}</p>
+                <p class="text-strong">{{ text.ste_forum_write_roles }}</p>
                 <p class="st-quiet">{{ text.ste_forum_write_roles_hint }}</p>
                 <div class="st-write-roles__list">
                     {% for role in form.roles %}

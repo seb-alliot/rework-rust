@@ -14,10 +14,10 @@ use base_discord::{
 use base_discord_people::identities::server_icon;
 use base_writing::sent_values::date_in;
 use discord_shared::{
-    calls::CommandCall,
-    failures::Failed,
+    checks::failures::Failed,
     language::{said, said_with},
-    panels::PRIMARY,
+    screens::panels::PRIMARY,
+    sending::calls::CommandCall,
 };
 use entities_measures::guild_invite;
 

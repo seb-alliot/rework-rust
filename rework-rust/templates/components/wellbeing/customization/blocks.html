@@ -26,7 +26,7 @@
     <input type="hidden" name="{{ block }}" value="">
     {{ body }}
     <div class="wb-block__foot">
-        <div class="wb-block__tools">
+        <div class="wrap-sm">
             <button class="btn btn-ghost"
                     type="button"
                     data-adds
@@ -64,7 +64,7 @@
 {% elif block == "tags" %}
     {% <wb_own_form block={block} form_name="own_tags" here={here} adds={text.wb_custom_add_tag} text={text} out_of_band={out_of_band}> %}
     {{ <wb_own_head icon="tags" title={text.wb_custom_tags_title} description={text.wb_custom_tags_desc} /> }}
-    <div class="wb-own-tags"
+    <div class="wrap-sm"
          id="wb-own-tags-lines"
          data-most="{{ words.most.tags }}">
         {% for tag in words.tags %}{{ <wb_own_tag tag={tag} at={loop.index0} text={text} /> }}{% endfor %}

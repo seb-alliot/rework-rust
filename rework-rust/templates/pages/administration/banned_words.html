@@ -34,7 +34,7 @@
              {% if not words.failure %}hidden{% endif %}>
             {% if words.failure %}{{ <callout level="danger" text={words.failure} /> }}{% endif %}
         </div>
-        <div class="admin-tools">
+        <div class="row-wrap-md">
             <label class="admin-tools__search">
                 {{ <icon name="search" size={15} /> }}
                 <input type="search"

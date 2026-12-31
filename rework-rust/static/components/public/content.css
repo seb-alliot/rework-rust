@@ -26,8 +26,6 @@
 @media (min-width: 640px) { .pub-numbers { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); } }
 .pub-numbers > p { padding: 1.25rem 1rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; text-align: center; }
 .pub-numbers b { display: block; overflow: hidden; margin-bottom: 0.25rem; color: var(--on-surface); font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
-
-.pub-label { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
 .pub-heading { display: flex; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.875rem; font-weight: 600; }
 .pub-heading .icon { flex: none; color: var(--primary-color); }
 .pub-quiet { color: var(--on-surface-variant); font-size: 0.8125rem; }
@@ -43,7 +41,6 @@
 .pub-pill--success { --tone: var(--success-color); }
 .pub-pill--warning { --tone: var(--warning-color); }
 .pub-pill--danger { --tone: var(--error-color); }
-.pub-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 
 .pub-search { position: relative; display: block; width: 100%; }
 .pub-search > .icon { position: absolute; top: 50%; left: 0.875rem; color: var(--on-surface-variant); transform: translateY(-50%); pointer-events: none; }

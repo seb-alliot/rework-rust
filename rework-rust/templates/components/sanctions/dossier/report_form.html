@@ -13,7 +13,7 @@
       data-select-rule="{{ text.sc_select_rule }}"
       data-add-proof="{{ text.sc_add_proof_link }}">
     {% if form.reserved %}{{ <callout text={form.reserved} level="warning" /> }}{% endif %}
-    <div class="sc-two">
+    <div class="grid-fit-14">
         <div class="field">
             <label class="field__label" for="sc-incident-at">{{ text.sc_incident_datetime }}</label>
             <input class="input"
@@ -66,7 +66,7 @@
                 {% endfor %}
             </div>
         </details>
-        <div class="selected-rule-chips">
+        <div class="wrap-sm">
             {% for picked in form.rules %}{{ <picked_rule_chip rule={picked.rule} hidden={not picked.picked} /> }}{% endfor %}
             {% for rule in form.gone_rules %}{{ <picked_rule_chip rule={rule} /> }}{% endfor %}
         </div>

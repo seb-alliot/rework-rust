@@ -20,7 +20,7 @@ use runique::{
 use super::rendered;
 use base_web::response::Failure;
 use frontend::link_preview;
-use guild_community_site::old_addresses;
+use guild_community_site::content::old_addresses;
 use tools::{
     answers::route_answers::{query_in, read_answer},
     people::initial_avatars::{color_of, initial_of, own_avatar},

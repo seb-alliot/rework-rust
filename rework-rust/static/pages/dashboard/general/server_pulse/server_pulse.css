@@ -1,6 +1,5 @@
 /* The server's health: `pages/dashboard/general/server_pulse.html`. */
-.pulse-top { display: grid; gap: 1rem; }
-.pulse-pair { display: grid; gap: 1rem; }
+.pulse-top, .pulse-pair { display: grid; gap: 1rem; }
 .pulse-pair > *, .pulse-top > * { min-width: 0; }
 @media (min-width: 1024px) {
   .pulse-top { grid-template-columns: 22rem minmax(0, 1fr); }
@@ -26,8 +25,7 @@
 .pulse-why > * { min-width: 0; }
 .pulse-why h3 { margin: 0 0 0.5rem; color: var(--on-surface-variant); font-size: 0.8125rem; font-weight: 500; }
 .pulse-why .pulse-reasons { gap: 0.25rem; }
-.pulse-quiet { color: var(--on-surface-variant); font-size: 0.8125rem; }
-.pulse-small { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.reason-meter .reason-meter__note { color: var(--on-surface-variant); font-size: 0.6875rem; }
 
 .reason { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.75rem; margin: 0 -0.625rem; padding: 0.5rem 0.625rem; border-radius: 0.5rem; color: var(--on-surface-variant); text-decoration: none; }
 .reason:hover { background: var(--surface-container); }
@@ -40,7 +38,6 @@
 .reason-meter a { color: var(--on-surface); font-weight: 500; text-decoration: none; }
 .reason-meter a:hover { text-decoration: underline; }
 .reason-meter p > span:last-child { flex: none; font-variant-numeric: tabular-nums; }
-.reason-meter .reason-meter__note { color: var(--on-surface-variant); font-size: 0.6875rem; }
 .reason-meter__track { height: 0.375rem; overflow: hidden; border-radius: 999px; background: var(--surface-container-high); }
 .reason-meter__track i { display: block; height: 100%; border-radius: inherit; background: currentColor; }
 
@@ -51,9 +48,6 @@
 .pulse-detail h3 { margin: 0; font-size: 0.875rem; }
 .pulse-detail__top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; }
 .pulse-detail ul { margin: 0; padding-left: 1.125rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
-
-.pulse-advice { display: grid; gap: 0.5rem; }
-.pulse-watch { display: grid; gap: 1rem; }
 .pulse-watch__rules { display: grid; gap: 0.375rem; margin: 0; padding: 0; list-style: none; font-size: 0.8125rem; }
 .pulse-watch__rules li { display: flex; align-items: center; gap: 0.5rem; }
 .pulse-watch__rules li::before { content: ""; flex: none; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--success-color); }

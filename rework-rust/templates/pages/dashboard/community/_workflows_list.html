@@ -96,7 +96,7 @@
                         <div class="wf-card__stats">
                             <span>{{ workflow.runs }}</span>
                             {% if workflow.success %}<span class="wf-ok">{{ workflow.success }}</span>{% endif %}
-                            <span class="wf-card__last">{{ workflow.last }}</span>
+                            <span class="to-end">{{ workflow.last }}</span>
                         </div>
                         {% if workflow.last_error %}
                             <div class="wf-card__error">
@@ -110,7 +110,7 @@
                             </div>
                         {% endif %}
                         {% if workflows.may_configure or workflows.may_delete %}
-                            <div class="wf-card__actions">
+                            <div class="row-wrap">
                                 {% if workflows.may_configure %}
                                     <a class="wf-action wf-action--main"
                                        href="{{ workflows.here }}?edit={{ workflow.id }}"
@@ -206,8 +206,8 @@
                                     data-workflow="{{ run.workflow_id }}">
                                 <span class="wf-pill wf-pill--{{ run.tone }}">{{ run.status }}</span>
                                 <span class="wf-run__name">{{ run.name }}</span>
-                                {% if run.resume %}<span class="wf-run__resume">{{ run.resume }}</span>{% endif %}
-                                <span class="wf-run__date">{{ run.started }}</span>
+                                {% if run.resume %}<span class="text-warning">{{ run.resume }}</span>{% endif %}
+                                <span class="to-end">{{ run.started }}</span>
                                 {{ <icon name="chevron-right" size={12} /> }}
                                 {% if run.error %}
                                     <span class="wf-run__error">

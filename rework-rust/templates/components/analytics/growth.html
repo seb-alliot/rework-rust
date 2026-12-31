@@ -11,7 +11,7 @@
         {% endfor %}
     </ul>
 {% else %}
-    <p class="growth__none">{{ text.anx_growth_recent_empty }}</p>
+    <p class="text-soft-sm">{{ text.anx_growth_recent_empty }}</p>
 {% endif %}
 {% endcomponent growth_recent %}
 {% component growth(growth, text) %}
@@ -84,19 +84,19 @@
     {% elif growth.insights %}
         {% set insights = growth.insights %}
         {{ <figures figures={insights.figures} compared_to={text.anx_delta_title} /> }}
-        <div class="growth__grid">
+        <div class="grid-fit-24">
             {% <section_card title={text.anx_growth_sources_title} description={text.anx_growth_sources_desc}> %}
             {% if insights.sources %}
                 {{ <series_chart chart={insights.sources} /> }}
             {% else %}
-                <p class="growth__none growth__none--tall">{{ text.anx_funnel_empty }}</p>
+                <p class="text-soft-sm growth__none--tall">{{ text.anx_funnel_empty }}</p>
             {% endif %}
             {% </section_card> %}
             {% <section_card title={text.anx_growth_tenure_title} description={text.anx_growth_tenure_desc}> %}
             <ul class="growth__tenure">
                 {% for bucket in insights.tenure %}
                     <li class="growth__tenure-row">
-                        <span class="growth__tenure-label">{{ bucket.label }}</span>
+                        <span class="text-soft">{{ bucket.label }}</span>
                         <span class="growth__tenure-track" aria-hidden="true"><span class="growth__tenure-fill"
       data-style="width: {{ bucket.percent }}%;"></span></span>
                         <span class="growth__tenure-value">{{ bucket.value }}</span>

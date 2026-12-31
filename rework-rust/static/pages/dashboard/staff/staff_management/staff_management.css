@@ -15,7 +15,6 @@
 /* What is over a list */
 .staff-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .staff-toolbar > .btn { margin-left: auto; }
-.staff-toolbar__text { margin: 0; color: var(--on-surface-variant); font-size: 0.875rem; }
 .staff-search { position: relative; flex: 1 1 14rem; max-width: 24rem; }
 .staff-search .icon { position: absolute; top: 50%; left: 0.75rem; transform: translateY(-50%); color: var(--on-surface-variant); pointer-events: none; }
 .staff-search .input { padding-left: 2.25rem; }
@@ -29,7 +28,7 @@
 .staff-row__member--gone .user__avatar { filter: grayscale(1); opacity: 0.6; }
 .staff-row__text { flex: 1; min-width: 0; font-size: 0.875rem; }
 .staff-row__text p { margin: 0; overflow-wrap: anywhere; }
-.staff-row__text small { color: var(--on-surface-variant); font-size: 0.75rem; }
+.staff-row__text small, .staff-totals dt { color: var(--on-surface-variant); font-size: 0.75rem; }
 .staff-row__end { display: flex; flex: none; align-items: center; gap: 0.75rem; }
 .staff-row--past > :is(.staff-row__member, .staff-row__text) { opacity: 0.65; }
 .staff-row:has([aria-busy="true"]) { opacity: 0.4; }
@@ -60,7 +59,6 @@
 
 /* How active each one is */
 .staff-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1rem 1.5rem; margin: 0; }
-.staff-totals dt { color: var(--on-surface-variant); font-size: 0.75rem; }
 .staff-totals dd { margin: 0.125rem 0 0; color: var(--figure, inherit); font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .staff-totals small { color: var(--on-surface-variant); font-size: 0.875rem; font-weight: 400; }
 .staff-bars__legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 1.25rem 0 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; }

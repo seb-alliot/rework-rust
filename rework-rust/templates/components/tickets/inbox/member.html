@@ -94,7 +94,7 @@
                 <ul class="tmp__others">
                     {% for other in member.others %}
                         <li>
-                            <span class="tmp__other">
+                            <span class="may-shrink">
                                 <span class="tmp__other-title">{{ other.title }}</span>
                                 <span class="tmp__other-line"><span class="tmp-chip{% if other.is_active %} tmp-chip--ok{% else %} tmp-chip--info{% endif %}">{{ other.status }}</span><span class="tmp__quiet">{{ other.date }}</span></span>
                             </span>

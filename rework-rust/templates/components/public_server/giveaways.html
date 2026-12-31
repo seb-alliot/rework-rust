@@ -13,11 +13,11 @@
     </span>
     <span class="gvw-card__end">
         {% if giveaway.is_active %}
-            <span class="pub-label">{{ text.giveaway_public_time_left }}</span>
+            <span class="text-soft-label">{{ text.giveaway_public_time_left }}</span>
             <b data-until="{{ giveaway.until }}"
                data-over="{{ text.giveaway_public_countdown_over }}">…</b>
         {% elif giveaway.winners %}
-            <span class="pub-label">{{ text.giveaway_public_winners_title }}</span>
+            <span class="text-soft-label">{{ text.giveaway_public_winners_title }}</span>
             <span class="gvw-card__winners">
                 {% for winner in giveaway.winners %}{{ <public_member face={winner} /> }}{% endfor %}
             </span>
@@ -46,37 +46,37 @@
     <div class="pub-tiles">
         <div>
             {% if giveaway.is_active %}
-                <p class="pub-label">{{ text.giveaway_public_time_left }}</p>
+                <p class="text-soft-label">{{ text.giveaway_public_time_left }}</p>
                 <p data-until="{{ giveaway.until }}"
                    data-over="{{ text.giveaway_public_countdown_over }}">…</p>
             {% else %}
-                <p class="pub-label">{{ text.giveaway_public_status_ended }}</p>
+                <p class="text-soft-label">{{ text.giveaway_public_status_ended }}</p>
                 <p>{{ <local_date date={giveaway.ended} /> }}</p>
             {% endif %}
         </div>
         <div>
-            <p class="pub-label">{{ text.giveaway_public_stat_participants }}</p>
+            <p class="text-soft-label">{{ text.giveaway_public_stat_participants }}</p>
             <p>{{ giveaway.participant_count }}</p>
         </div>
         <div>
-            <p class="pub-label">{{ text.giveaway_public_stat_winners }}</p>
+            <p class="text-soft-label">{{ text.giveaway_public_stat_winners }}</p>
             <p>{{ giveaway.winner_count }}</p>
         </div>
         <div>
-            <p class="pub-label">{{ text.giveaway_public_channel }}</p>
+            <p class="text-soft-label">{{ text.giveaway_public_channel }}</p>
             <p>#{{ giveaway.channel }}</p>
         </div>
     </div>
     {% if giveaway.description %}
         <div class="pub-stack pub-stack--tight">
-            <h3 class="pub-label">{{ text.giveaway_public_description_title }}</h3>
+            <h3 class="text-soft-label">{{ text.giveaway_public_description_title }}</h3>
             <p class="gvw-sheet__about">{{ giveaway.description }}</p>
         </div>
     {% endif %}
     {% if giveaway.rewards or giveaway.needs_validation %}
         <div class="pub-stack pub-stack--tight">
-            <h3 class="pub-label">{{ text.giveaway_public_rewards_title }}</h3>
-            <div class="pub-pills">
+            <h3 class="text-soft-label">{{ text.giveaway_public_rewards_title }}</h3>
+            <div class="row-wrap">
                 {% for reward in giveaway.rewards %}
                     <span class="pub-pill pub-pill--primary">{{ <icon name={reward.icon} size={11} /> }}{{ reward.text }}</span>
                 {% endfor %}
@@ -87,7 +87,7 @@
         </div>
     {% endif %}
     <div class="pub-stack pub-stack--tight">
-        <h3 class="pub-label">{{ text.giveaway_public_winners_title }}</h3>
+        <h3 class="text-soft-label">{{ text.giveaway_public_winners_title }}</h3>
         {% if giveaway.is_active %}
             <p class="pub-quiet pub-quiet--none">{{ text.giveaway_public_winners_hidden }}</p>
         {% elif not giveaway.winners %}
@@ -105,7 +105,7 @@
     </div>
     <footer>
         <div class="pub-stack pub-stack--tight">
-            <h3 class="pub-label">{{ text.giveaway_public_creator }}</h3>
+            <h3 class="text-soft-label">{{ text.giveaway_public_creator }}</h3>
             {% if giveaway.creator %}
                 {{ <public_member face={giveaway.creator} size="md" /> }}
             {% else %}

@@ -22,7 +22,7 @@ application Discord. Tout se règle depuis la page **Identité** du dashboard.
    session reste un cookie propriétaire, que Safari et Firefox acceptent. Le
    serveur Rust n'y ouvre que le dashboard et les pages publiques du serveur
    (et de ses serveurs staff liés) : administration, espace membre et autres
-   serveurs sont fermés (`rework-rust/src/guild/custom_domains/gate.rs`). Le
+   serveurs sont fermés (`rework-rust/src/guild/core/custom_domains/gate.rs`). Le
    bot applique la même règle à ce qui lui est relayé (`customDomainGate`).
 6. La connexion utilise l'application Discord du serveur, avec l'URL de retour
    `https://<domaine>/api/auth/discord/callback`, qu'il déclare dans son

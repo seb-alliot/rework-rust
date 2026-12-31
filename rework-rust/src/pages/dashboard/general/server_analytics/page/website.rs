@@ -2,7 +2,7 @@
 //! cookies, over its own window of 7, 30 or 90 days.
 use runique::prelude::*;
 
-use guild_community_site::{SiteMember, visits};
+use guild_community_site::{SiteMember, audience::visits};
 use page_site::{
     saved::AnalyticsAnswer,
     tab_pages::traffic::{self, Traffic},

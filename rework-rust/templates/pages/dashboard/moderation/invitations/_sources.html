@@ -32,7 +32,7 @@
         {% csrf %}
         <input type="hidden" name="runique_form" value="invite_source">
         <div>
-            <p class="iv-strong">{{ editing.title }}</p>
+            <p class="text-strong">{{ editing.title }}</p>
             <p class="iv-quiet">{{ text.iv_reuse_name_hint }}</p>
         </div>
         <div class="iv-source-editor__fields">
@@ -75,10 +75,10 @@
                 {% for row in sources.rows %}
                     <tr>
                         <td>
-                            <div class="iv-source-name">
+                            <div class="row-md">
                                 <span class="iv-rank">{{ row.rank }}</span>
                                 <div>
-                                    <p class="iv-strong">{{ row.name }}</p>
+                                    <p class="text-strong">{{ row.name }}</p>
                                     <span class="iv-bar"><span data-style="width: {{ row.bar }}%;"></span></span>
                                 </div>
                             </div>

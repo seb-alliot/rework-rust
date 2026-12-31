@@ -13,7 +13,7 @@
 .advanced__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .advanced__pair div { display: flex; flex-direction: column; gap: 0.125rem; }
 .advanced__pair strong { font-size: 1.5rem; }
-.advanced__pair span { color: var(--on-surface-variant); font-size: 0.75rem; }
+.advanced__pair span, .advanced__load-head small { color: var(--on-surface-variant); font-size: 0.75rem; }
 @media (max-width: 64rem) { .advanced__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* The other sections: retention, churn, moderation. */
 .advanced__halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; gap: 1rem; }
@@ -25,15 +25,13 @@
 .advanced__under { margin: 0.25rem 0 0; font-size: 0.75rem; }
 .advanced__hint { margin: 0.75rem 0 0; color: var(--on-surface-variant); font-size: 0.6875rem; }
 .advanced-tone--success { color: var(--success-color); }
-.advanced-tone--warning { color: var(--warning-color); }
 .advanced-tone--error { color: var(--error-color); }
 .advanced__lines { margin: 0; padding: 0; list-style: none; }
 .advanced__lines > li { border-top: 1px solid var(--outline-variant); }
 .advanced__lines > li:first-child { border-top: 0; }
 .advanced__line { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.625rem 1.25rem; color: inherit; font-size: 0.875rem; text-decoration: none; }
-a.advanced__line:hover, .advanced__lines > li:hover > div.advanced__line--member { background: var(--surface-container-high); }
+a.advanced__line:hover { background: var(--surface-container-high); }
 .advanced__line-main { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
-.advanced__line-sub { color: var(--on-surface-variant); font-size: 0.75rem; }
 .advanced__line-side { display: flex; flex-shrink: 0; align-items: center; gap: 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; }
 .advanced__line-side strong { font-weight: 600; }
 .advanced__code { color: var(--on-surface); font-family: var(--font-mono, monospace); font-size: 0.75rem; }
@@ -44,7 +42,6 @@ a.advanced__line:hover, .advanced__lines > li:hover > div.advanced__line--member
 .advanced__table th:first-child, .advanced__table td:first-child { padding-left: 1.25rem; }
 .advanced__table th:last-child, .advanced__table td:last-child { padding-right: 1.25rem; }
 .advanced__table .advanced__num { color: var(--on-surface-variant); text-align: right; }
-.advanced__meters { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .advanced__meter-head { display: flex; justify-content: space-between; margin-bottom: 0.25rem; font-size: 0.75rem; }
 .advanced__meter-head span { color: var(--on-surface-variant); }
 .advanced__meter-head strong { font-weight: 500; }
@@ -58,7 +55,6 @@ a.advanced__line:hover, .advanced__lines > li:hover > div.advanced__line--member
 .advanced__line--load { display: block; }
 .advanced__load-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem; }
 .advanced__load-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.advanced__load-head small { color: var(--on-surface-variant); font-size: 0.75rem; }
 .advanced__load-track { display: block; height: 0.375rem; overflow: hidden; border-radius: 999px; background: var(--surface-container); }
 .advanced__load-track span { display: block; height: 100%; border-radius: 999px; background: color-mix(in srgb, var(--primary-color) 60%, transparent); }
 .advanced__hours-wrap { overflow-x: auto; padding: 1.25rem; }

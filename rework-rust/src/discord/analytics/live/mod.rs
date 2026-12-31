@@ -13,7 +13,7 @@ use self::window::{MINUTES, Summary, Window};
 use crate::consent;
 use base_database::db::now;
 use base_locks::LockAnyway;
-use discord_shared::{failures::Failed, module::Heard, places};
+use discord_shared::{checks::failures::Failed, messages::places, module::Heard};
 
 /// The windows of the servers, by their number.
 struct Memory {

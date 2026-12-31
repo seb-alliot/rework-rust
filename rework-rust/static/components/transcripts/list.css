@@ -1,4 +1,4 @@
-.transcripts, .transcripts__list { display: flex; flex-direction: column; gap: 0.75rem; }
+.transcripts { display: flex; flex-direction: column; gap: 0.75rem; }
 .transcripts__filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.625rem; }
 .transcripts__filters [hidden] { display: none; }
 .transcripts__filters .transcript-search { flex: 1 1 14rem; min-width: 0; }

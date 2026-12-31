@@ -9,7 +9,7 @@
 {% elif website.traffic %}
     {% set traffic = website.traffic %}
     <div class="anx-stack">
-        <div class="website__end">
+        <div class="at-end">
             {{ <filters label={text.ste_period} filters={traffic.periods} /> }}
         </div>
         {{ <site_funnel_card

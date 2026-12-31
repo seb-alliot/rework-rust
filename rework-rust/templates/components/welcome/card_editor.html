@@ -19,7 +19,7 @@
         </div>
         <p class="welcome-hint">{{ text.wce_hint }}</p>
         <p class="card-editor__warning" role="status" data-low-contrast hidden>{{ text.wce_low_contrast }}</p>
-        <div class="card-editor__buttons">
+        <div class="wrap-sm">
             <button class="btn btn-secondary btn-sm" type="button" data-adds-element="text">{{ <icon name="plus" size={14} /> }}{{ text.wce_add_text }}</button>
             <button class="btn btn-secondary btn-sm" type="button" data-adds-element="rect">{{ <icon name="plus" size={14} /> }}{{ text.wce_add_shape }}</button>
             <button class="btn btn-secondary btn-sm" type="button" data-adds-element="avatar" hidden>{{ <icon name="plus" size={14} /> }}{{ text.wce_avatar }}</button>
@@ -57,7 +57,7 @@
                 {{ <welcome_card_range label={text.wce_rounding} sets="radius" least={0} most={150} /> }}
                 {{ <welcome_card_color label={text.wce_color} sets="color" /> }}
             </div>
-            <div class="card-editor__buttons">
+            <div class="wrap-sm">
                 <button class="btn btn-secondary btn-sm" type="button" data-steps="-1">{{ text.wce_backward }}</button>
                 <button class="btn btn-secondary btn-sm" type="button" data-steps="1">{{ text.wce_forward }}</button>
                 <button class="btn btn-ghost btn-sm" type="button" data-removes-element>{{ <icon name="trash" size={14} /> }}{{ text.common_delete }}</button>
@@ -65,7 +65,7 @@
         </section>
         <section class="card-editor__fields">
             <h3>{{ text.wa_bg_label }}</h3>
-            <div class="card-editor__buttons">
+            <div class="wrap-sm">
                 <button class="btn btn-secondary btn-sm" type="button" data-theme="KOTBO">{{ text.wa_bg_kotbo }}</button>
                 <button class="btn btn-secondary btn-sm" type="button" data-theme="LIGHT">{{ text.wa_bg_light }}</button>
                 <button class="btn btn-secondary btn-sm" type="button" data-theme="DARK">{{ text.wa_bg_dark }}</button>

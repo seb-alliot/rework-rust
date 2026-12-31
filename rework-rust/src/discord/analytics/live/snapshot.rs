@@ -17,7 +17,7 @@ use base_discord::{
 };
 use base_redis::member_directory;
 use base_writing::format::iso_date;
-use discord_shared::{failures::Failed, module::Request, voice};
+use discord_shared::{checks::failures::Failed, module::Request, voices::voice};
 
 /// A new name may wait that long: a server takes three questions to Discord.
 const NAMES_FRESH_FOR: Duration = Duration::from_secs(60);

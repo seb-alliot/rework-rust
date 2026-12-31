@@ -1,11 +1,9 @@
 /* The chart tab of `pages/dashboard/staff/staff_management.html`: the trees of
    `org_chart.js` and the free canvas of `org_canvas.js`. */
 .org-modes, .org-chart__choice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.org-modes > span, .org-chart__choice > span { color: var(--on-surface-variant); font-size: 0.75rem; }
 .org-chart .filters__link { background: none; font: inherit; font-size: 0.8125rem; cursor: pointer; }
 .org-chart__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
 .org-chart__end { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
-.org-chart__help { margin: 0; color: var(--on-surface-variant); font-size: 0.875rem; }
 .org-chart:not(.is-editing) .org-edit-only { display: none; }
 
 /* The cards */
@@ -88,11 +86,11 @@ a.org-member:hover { background: var(--surface-container-high); }
 
 /* The free canvas */
 .org-board__help { max-width: 65ch; margin: 0; color: var(--on-surface-variant); font-size: 0.875rem; }
-.org-board__tools, .org-board__create, .org-board__styles { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.org-board__create, .org-board__styles { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .org-board__create[hidden], .org-board__styles[hidden] { display: none; }
 .org-board__create .input { width: 16rem; }
 .org-board__styles { padding: 0.75rem; }
-.org-board__status { color: var(--on-surface-variant); font-size: 0.75rem; }
+.org-modes > span, .org-chart__choice > span { color: var(--on-surface-variant); font-size: 0.75rem; }
 .org-board__scroll { max-height: 75vh; padding: 0; overflow: auto; }
 .org-board__stage { position: relative; touch-action: none; }
 .org-board__lines { position: absolute; inset: 0; pointer-events: none; }

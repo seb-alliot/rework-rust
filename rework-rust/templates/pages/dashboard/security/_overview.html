@@ -73,7 +73,7 @@
                         <a class="sax-category{% if category.is_on %} is-on{% endif %}"
                            href="{{ category.href }}">
                             <span class="sax-category__icon">{{ <icon name={category.icon} size={14} /> }}</span>
-                            <span class="sax-category__body">
+                            <span class="fills">
                                 <span class="sax-category__line"><span>{{ category.label }}</span><b class="is-{{ category.tone }}">{{ category.score }}%</b></span>
                                 <span class="sax-bar"><span class="is-{{ category.tone }}"
       data-style="width: {{ category.score }}%;"></span></span>

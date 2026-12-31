@@ -27,7 +27,7 @@
     target="#wf-warnings"
     swap="outerHTML show:none"
 > %}<input type="hidden" name="automation">{% </action_form> %}
-<div class="wf-editor" data-workflow-editor hidden>
+<div class="column-lg" data-workflow-editor hidden>
     <div class="wf-editor__head">
         <div class="wf-field wf-editor__name">
             <label class="wf-label" for="wf-name">{{ text.wf_name }}</label>
@@ -49,6 +49,6 @@
         {{ <icon name="alert-triangle" size={13} /> }}<span></span>
     </p>
     {{ <workflow_warnings warnings={[]} text={text} /> }}
-    <div class="wf-editor__body" data-editor-body></div>
+    <div class="column-lg" data-editor-body></div>
 </div>
 <div class="wf-replay-view" data-editor-replay hidden></div>

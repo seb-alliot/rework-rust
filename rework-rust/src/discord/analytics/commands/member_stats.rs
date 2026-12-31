@@ -3,7 +3,7 @@ use runique::prelude::*;
 
 use super::{days_asked, first_day, not_drawn, refuse_outside_servers, shown_picture};
 use base_bot::told::analytics::{MemberDay, MemberFigures, MemberStats, member_stats_picture};
-use discord_shared::{calls::CommandCall, failures::Failed, language::said_with};
+use discord_shared::{checks::failures::Failed, language::said_with, sending::calls::CommandCall};
 use entities_measures::member_daily_stat as day;
 
 pub async fn run(call: &CommandCall) -> Result<(), Failed> {

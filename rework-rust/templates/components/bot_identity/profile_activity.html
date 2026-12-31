@@ -2,7 +2,7 @@
 {% component profile_activity(identity, profile, text) %}
 <fieldset class="cb-statuses">
     <legend class="cb-legend">{{ text.cbx_status }}</legend>
-    <div class="cb-statuses__list">
+    <div class="wrap-sm">
         {% for status in identity.statuses %}
             <label class="cb-status">
                 <input type="radio"

@@ -28,7 +28,7 @@
         <div class="tam-rules">
             {% for rule in content.rules %}
                 <article class="tam-rule">
-                    <header class="tam-rule__head">
+                    <header class="row-md">
                         {% if rule.icon_url %}
                             <img class="tam-rule__icon"
                                  src="{{ rule.icon_url }}"
@@ -37,7 +37,7 @@
                         {% else %}
                             <span class="tam-rule__icon">{{ <icon name={rule.icon} size={18} /> }}</span>
                         {% endif %}
-                        <div class="tam-rule__text">
+                        <div class="fills">
                             <p class="tam-rule__name">{{ rule.name }}</p>
                             <p class="tam-hint">{{ rule.target }}</p>
                         </div>
@@ -52,7 +52,7 @@
                                 aria-label="{{ rule.name }}"
                                 {% if locked %}disabled{% endif %}></button>
                     </header>
-                    <div class="tam-badges">
+                    <div class="wrap-xs">
                         {% if rule.allowed %}
                             <span class="tam-badge tam-badge--allowed">{{ text.tam_badge_allowed }}</span>
                         {% else %}

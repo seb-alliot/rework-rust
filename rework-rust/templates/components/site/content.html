@@ -10,10 +10,10 @@
     <section class="section-card section-card--flush st-pages">
         <header class="st-pages__head">
             <div>
-                <h2 class="st-strong">{{ pages.title }}</h2>
+                <h2 class="text-strong">{{ pages.title }}</h2>
                 <p class="st-quiet">{{ pages.description }}</p>
             </div>
-            <div class="st-pages__tools">
+            <div class="row-wrap">
                 <form method="get"
                       action="{{ pages.unfiltered }}"
                       hx-get="{{ pages.unfiltered }}"
@@ -41,7 +41,7 @@
                         <li data-style="--depth: {{ row.depth }};">
                             <a class="st-entry" href="{{ row.edits }}">
                                 <span class="st-entry__visibility" title="{{ row.visibility.label }}">{{ <icon name={row.visibility.icon} size={16} /> }}</span>
-                                <span class="st-entry__text">
+                                <span class="may-shrink">
                                     <span class="st-entry__title">{{ row.title }}
                                         {% if row.is_home %}<span class="st-entry__home">{{ text.ste_home_badge }}</span>{% endif %}
                                     </span>
@@ -164,7 +164,7 @@
     <section class="section-card section-card--flush st-pages">
         <header class="st-pages__head">
             <div>
-                <h2 class="st-strong">{{ text.ste_comments_title }}</h2>
+                <h2 class="text-strong">{{ text.ste_comments_title }}</h2>
                 <p class="st-quiet">{{ text.ste_comments_desc }}</p>
             </div>
             <div hx-boost="true" hx-replace-url="true">{{ <filters label={text.ste_comments_filter} filters={comments.statuses} /> }}</div>

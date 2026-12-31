@@ -19,7 +19,7 @@
             <li class="lifecycle__tile" title="{{ tile.hint }}">
                 <span class="lifecycle__label"><span class="lifecycle__dot" data-style="background: {{ tile.color }};"></span>{{ tile.label }}</span>
                 <span class="lifecycle__value">{{ tile.value }}</span>
-                <span class="lifecycle__sub">{{ tile.share }}
+                <span class="text-soft-xs">{{ tile.share }}
                     {% if tile.change %}
                         · <span class="lifecycle__change--{% if tile.change.is_good %}good{% else %}bad{% endif %}">{{ tile.change.text }}</span>
                     {% endif %}
@@ -28,9 +28,9 @@
         {% endfor %}
     </ul>
     {% </section_card> %}
-    <div class="lifecycle__grid">
+    <div class="grid-fit-24">
         {% <section_card title={text.anx_seg_members_title} description={lifecycle.list_description}> %}
-        <div class="lifecycle__list">
+        <div class="column-md">
             <nav class="anx-pills" aria-label="{{ text.anx_seg_members_title }}">
                 {% for pill in lifecycle.pills %}
                     <a class="anx-pill"
@@ -64,7 +64,7 @@
                     <li class="lifecycle__step">
                         <span class="lifecycle__segment"><span class="lifecycle__dot"
       data-style="background: {{ step.from_color }};"></span>{{ step.from }}</span>
-                        <span class="lifecycle__arrow" aria-hidden="true">→</span>
+                        <span class="text-soft" aria-hidden="true">→</span>
                         <span class="sr-only">{{ text.anx_seg_to }}</span>
                         <span class="lifecycle__segment"><span class="lifecycle__dot" data-style="background: {{ step.to_color }};"></span>{{ step.to }}</span>
                         <span class="lifecycle__step-count">{{ step.count }}</span>

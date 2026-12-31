@@ -10,4 +10,3 @@
 .network__servers li > .badge { flex: none; }
 .network__servers li > .btn { flex: none; margin-left: auto; color: var(--error-color); }
 .network__failure { margin-bottom: 1rem; color: var(--error-color); font-size: 0.875rem; }
-.network__note { color: var(--on-surface-variant); font-size: 0.8125rem; }

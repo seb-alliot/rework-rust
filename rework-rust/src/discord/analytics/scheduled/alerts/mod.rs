@@ -15,7 +15,7 @@ use super::servers_here;
 use crate::consent;
 use base_bot::presence;
 use base_database::db::now;
-use discord_shared::failures::Failed;
+use discord_shared::checks::failures::Failed;
 use entities_measures::{
     analytics_alert_event as event,
     analytics_alert_rule::{Column, Entity, Model},

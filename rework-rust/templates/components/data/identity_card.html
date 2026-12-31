@@ -47,7 +47,7 @@
             <h2>{{ title }}</h2>
             {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
         </div>
-        {% if badges_html %}<div class="identity-card__badges">{{ badges_html | safe }}</div>{% endif %}
+        {% if badges_html %}<div class="row-wrap-xs">{{ badges_html | safe }}</div>{% endif %}
         {% if facts %}
             <dl class="identity-card__facts">
                 {% for fact in facts %}

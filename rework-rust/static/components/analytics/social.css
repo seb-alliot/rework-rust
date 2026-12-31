@@ -47,11 +47,6 @@
   opacity: 0.4;
 }
 
-.social__who {
-  min-width: 0;
-  flex: 1;
-}
-
 .social__counts {
   display: flex;
   flex-shrink: 0;
@@ -59,12 +54,6 @@
   gap: 1rem;
   font-size: 0.75rem;
   color: var(--on-surface-variant);
-}
-
-.social__count {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
 }
 
 .social__members {

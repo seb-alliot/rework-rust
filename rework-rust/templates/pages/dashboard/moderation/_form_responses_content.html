@@ -9,7 +9,7 @@
         {% if responses.is_off %}
             {{ <module_off module={responses.module} title={responses.title} /> }}
         {% else %}
-            <div class="responses-bar">
+            <div class="row-wrap-md">
                 <a class="btn btn-ghost btn-sm" href="{{ responses.forms }}">{{ <icon name="arrow-left" size={15} /> }}{{ text.cfr_back }}</a>
                 {% if content %}
                     <span class="responses-bar__total">{{ content.total }}</span>

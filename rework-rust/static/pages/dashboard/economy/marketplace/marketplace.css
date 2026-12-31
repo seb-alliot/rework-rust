@@ -2,7 +2,6 @@
 #marketplace .linked-user { min-width: 0; color: inherit; text-decoration: none; }
 #marketplace .linked-user:hover { text-decoration: underline; }
 .market-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
-.market-filters { display: grid; gap: 0.75rem; }
 .market-search { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .market-search > input { flex: 1 1 14rem; min-width: 0; }
 .market-search > select { flex: 0 1 auto; width: auto; }
@@ -15,7 +14,6 @@
 .listing__title h2 { min-width: 0; font-size: 0.875rem; font-weight: 600; overflow-wrap: anywhere; }
 .listing .badge, .listing__seller > .btn { flex: none; }
 .listing__bid { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--primary-color); font-size: 0.75rem; font-weight: 500; }
-.listing__left { display: flex; align-items: center; gap: 0.25rem; }
 .listing__seller { padding-top: 0.75rem; border-top: 1px solid var(--outline-variant); }
 .sales { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
 .sales li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding: 0.75rem 1.25rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-lowest); }

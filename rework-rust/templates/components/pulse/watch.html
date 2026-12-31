@@ -4,7 +4,7 @@
     {{ <button label={text.pulse_watch_manage} href={watch.manage} variant="ghost" size="sm" icon="arrow-right" /> }}
 {%- endset %}
 {% <section_card title={text.pulse_watch_title} description={text.pulse_watch_desc} icon="bell" actions={manage}> %}
-<div class="pulse-watch">
+<div class="grid-lg">
     {% if watch.rules %}
         <ul class="pulse-watch__rules">
             {% for rule in watch.rules %}
@@ -16,7 +16,7 @@
         </ul>
     {% endif %}
     {% if watch.form %}
-        <form class="pulse-watch"
+        <form class="grid-lg"
               method="post"
               action="{{ here }}/watch"
               hx-post="{{ here }}/watch"

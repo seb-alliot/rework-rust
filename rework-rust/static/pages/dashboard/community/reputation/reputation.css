@@ -6,7 +6,6 @@
 .reputation-ranking__medal--1 { background: color-mix(in srgb, var(--warning-color) 22%, transparent); color: var(--warning-color); }
 .reputation-ranking__medal--2 { background: color-mix(in srgb, var(--on-surface-variant) 18%, transparent); }
 .reputation-ranking__medal--3 { background: color-mix(in srgb, #b9774a 25%, transparent); }
-.reputation-ranking__rank { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
 .reputation-ranking__bar { height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--surface-container-high); }
 .reputation-ranking__bar i { display: block; height: 100%; border-radius: inherit; background: var(--success-color); }
 .reputation-ranking b { color: var(--on-success-container-color); font-size: 0.75rem; font-variant-numeric: tabular-nums; text-align: right; }

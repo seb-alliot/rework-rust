@@ -1,7 +1,5 @@
 /* The grades tab of `pages/dashboard/staff/staff_management.html`: the ladder,
    the poles and their grades, the settings of the staff, its dialogs. */
-.staff-roles__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.staff-roles__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .staff-roles__saving { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.5rem; color: var(--primary-color); }
 .staff-roles__saving[hidden] { display: none; }
 .staff-roles__saving > span { width: 0.75rem; height: 0.75rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 999px; animation: staff-turn 0.7s linear infinite; }
@@ -29,7 +27,6 @@
 .staff-pole-card--unlinked { border: 1px dashed var(--outline-variant); border-radius: 0.75rem; }
 .staff-pole-card__head { display: flex; align-items: flex-start; gap: 0.75rem; padding: 1rem 1rem 0; }
 .staff-pole-card__titles { flex: 1; min-width: 0; }
-.staff-pole-card__titles h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .staff-pole-card__titles p { display: -webkit-box; margin: 0; overflow: hidden; color: var(--on-surface-variant); font-size: 0.75rem; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .staff-pole-card__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; padding: 0.75rem 1rem 0; color: var(--on-surface-variant); font-size: 0.75rem; }
 .staff-pole-card__facts > span { display: inline-flex; align-items: center; gap: 0.375rem; }
@@ -61,12 +58,11 @@
 .staff-grade-row__holders > * + * { margin-left: -0.5rem; }
 .staff-grade-row__holders > * { box-shadow: 0 0 0 2px var(--surface-container-lowest); }
 .staff-grade-row__more { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 0.25rem; border-radius: 999px; background: var(--surface-container-high); color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 600; }
-.staff-grade-row__nobody { flex: none; color: var(--on-surface-variant); font-size: 0.75rem; }
+.staff-grade-row__nobody, .staff-global__saving { flex: none; color: var(--on-surface-variant); font-size: 0.75rem; }
 
 /* The settings of the staff */
 .staff-global__head, .staff-panels__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; padding: 1.25rem 1.25rem 0; }
 .staff-global__head p, .staff-panels__head p { margin: 0.125rem 0 0; color: var(--on-surface-variant); font-size: 0.75rem; }
-.staff-global__saving { flex: none; color: var(--on-surface-variant); font-size: 0.75rem; }
 .staff-global__fields { display: grid; gap: 1rem; padding: 1.25rem; }
 @media (min-width: 768px) { .staff-global__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1280px) { .staff-global__fields { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -76,7 +72,7 @@
 .staff-panels { padding-bottom: 1.25rem; }
 .staff-panels__list { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0.75rem 1.25rem 0; list-style: none; }
 .staff-panels__list > li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
-.staff-panels__list > li > div { display: flex; flex-direction: column; min-width: 0; }
+.staff-panels__list > li > div, .staff-pole-preview > div { display: flex; flex-direction: column; min-width: 0; }
 .staff-panels__list b { overflow: hidden; color: var(--on-surface); font-size: 0.875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .staff-panels__list small { color: var(--on-surface-variant); font-size: 0.6875rem; }
 .staff-panels__actions { display: flex; flex: none; gap: 0.25rem; }
@@ -85,10 +81,9 @@
 
 /* The dialogs */
 .staff-pole-preview { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; background: var(--surface-container); }
-.staff-pole-preview > div { display: flex; flex-direction: column; min-width: 0; }
-.staff-pole-preview b, .staff-pole-preview small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.staff-pole-card__titles h3, .staff-pole-preview b, .staff-pole-preview small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .staff-pole-preview b { color: var(--on-surface); font-size: 0.875rem; }
-.staff-pole-preview small { color: var(--on-surface-variant); font-size: 0.75rem; }
+.staff-pole-preview small, .staff-import-result small { color: var(--on-surface-variant); font-size: 0.75rem; }
 .staff-color { display: flex; gap: 0.5rem; }
 .staff-color .color-input { flex: none; width: 2.75rem; }
 .staff-pole-suggest { margin-top: -0.5rem; padding: 0; border: 0; background: none; color: var(--primary-color); font: inherit; font-size: 0.75rem; text-align: left; cursor: pointer; }
@@ -98,7 +93,6 @@
 .staff-import-result > div { display: flex; flex-direction: column; padding: 0.75rem; background: var(--surface-container-lowest); }
 .staff-import-result b { color: var(--on-surface); font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .staff-import-result .is-success b { color: var(--success-color); }
-.staff-import-result small { color: var(--on-surface-variant); font-size: 0.75rem; }
 .staff-levels { margin: 0; padding: 0; border: 1px solid var(--outline-variant); border-radius: 0.5rem; list-style: none; }
 .staff-levels > li { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem; }
 .staff-levels > li + li { border-top: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent); }

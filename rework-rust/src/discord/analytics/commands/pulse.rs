@@ -6,10 +6,10 @@ use super::refuse_outside_servers;
 use base_discord::{requests::messages::components::Component, server_content::emojis::Emojis};
 use base_writing::format::grouped_number;
 use discord_shared::{
-    calls::CommandCall,
-    failures::Failed,
+    checks::failures::Failed,
     language::{said, said_with},
-    panels::{PRIMARY, Panel, SUCCESS},
+    screens::panels::{PRIMARY, Panel, SUCCESS},
+    sending::calls::CommandCall,
 };
 use entities_measures::pulse_snapshot::{Entity, Model};
 

@@ -34,14 +34,14 @@
 {%- endset %}
 {% <modal id="sc-dossier" title={text.sc_sanction_file} close_label={text.common_close} size="xl" closes_to={dossier.closes_to}> %}
 <div class="sc-dossier">
-    <aside class="sc-dossier__rail">
+    <aside class="column-md">
         {{ <identity_card title={dossier.title} subtitle={dossier.subtitle} pictures={dossier.pictures} facts={dossier.facts} /> }}
         <div class="sc-dossier__actions">
             {{ dossier_actions }}
             {% if dossier.transcripts %}{{ <transcript_button address={dossier.transcripts} label={text.tl_fiche_btn} full={true} /> }}{% endif %}
         </div>
     </aside>
-    <div class="sc-dossier__main stack">
+    <div class="may-shrink stack">
         {% if dossier.report %}
             {{ <sanction_report_view report={dossier.report} text={text} /> }}
         {% elif dossier.form %}

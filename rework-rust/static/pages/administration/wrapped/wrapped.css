@@ -4,7 +4,6 @@
 .wrapped-tools__fields > .field { min-width: 13.75rem; flex: 1; }
 .wrapped-tools__fields > .field:has([type="date"]) { min-width: 0; flex: none; }
 .wrapped-tools__kind { display: grid; min-width: 0; justify-items: start; }
-.wrapped-tools__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .wrapped-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; font-size: 0.875rem; }
 .wrapped-title { margin-bottom: 0.25rem; font-size: 0.875rem; font-weight: 600; }
 .wrapped-table th:first-child, .wrapped-table td:first-child { padding-left: 0; }

@@ -60,7 +60,7 @@
 {% endcomponent rpg_tower_map %}
 {# What the editor sends: its script adds the floors, as a file for them to be as many as
    the tower takes. `name`: that of a form of
-   `src/guild/economy/formulaires/general/role_playing.rs`; `target`: what the answer
+   `src/guild/games/economy/formulaires/general/role_playing.rs`; `target`: what the answer
    replaces, else the page. #}
 {% component rpg_tower_sent_floors(name: string, address: string, target: string = "", asks_bot: bool = false, @csrf_token: string) %}
 <form method="post"

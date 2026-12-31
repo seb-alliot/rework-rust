@@ -20,7 +20,7 @@
                 </div>
                 {{ <toggle name="enabled" label={content.state.title} checked={config.enabled} /> }}
             </div>
-            <div class="tam-state__tools">
+            <div class="row-apart-wrap">
                 <label class="tam-switch">
                     {{ <toggle name="testMode" label={text.tam_test_mode} checked={config.testMode} /> }}{{ text.tam_test_mode }}
                 </label>
@@ -41,12 +41,12 @@
         </fieldset>
     </form>
     <div class="tam-stat">
-        <p class="tam-stat__label">{{ text.tam_stat_other_tags }}</p>
+        <p class="text-soft-xs">{{ text.tam_stat_other_tags }}</p>
         <p class="tam-stat__value">{{ content.other_tags }}</p>
         <p class="tam-hint">{{ text.tam_stat_other_tags_hint }}</p>
     </div>
     <div class="tam-stat">
-        <p class="tam-stat__label">{{ text.tam_stat_events }}</p>
+        <p class="text-soft-xs">{{ text.tam_stat_events }}</p>
         <p class="tam-stat__value">{{ content.events7d }}</p>
         <p class="tam-hint">{{ content.events_hint }}</p>
     </div>

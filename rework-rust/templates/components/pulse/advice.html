@@ -1,7 +1,7 @@
 {# What Kotbo suggests to do. #}
 {% component pulse_advice(overview, text) %}
 {% <section_card title={text.pulse_alerts_title} icon="lightbulb"> %}
-<div class="pulse-advice">
+<div class="grid-sm">
     {% for advice in overview.advice %}
         {% if advice.href %}
             {% <callout
@@ -18,7 +18,7 @@
             {{ <callout text={advice.text} level={advice.level} /> }}
         {% endif %}
     {% else %}
-        <p class="pulse-quiet">{{ text.pulse_alerts_none }}</p>
+        <p class="text-soft-sm">{{ text.pulse_alerts_none }}</p>
     {% endfor %}
 </div>
 {% </section_card> %}

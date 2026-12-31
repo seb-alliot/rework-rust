@@ -3,7 +3,7 @@
 <section class="section-card bl-paid">
     <div class="bl-paid__head">
         <div>
-            <h2 class="bl-title">{{ text.bill_all_title }}</h2>
+            <h2 class="text-strong">{{ text.bill_all_title }}</h2>
             <p class="bl-quiet">{{ paid.description }}</p>
         </div>
         <div class="bl-paid__total">
@@ -15,8 +15,8 @@
             <div class="bl-paid__row">
                 <div class="bl-paid__who">
                     {% if row.icon_url %}<img class="bl-paid__icon" src="{{ row.icon_url }}" alt="" loading="lazy">{% endif %}
-                    <div class="bl-paid__text">
-                        <div class="bl-paid__names">
+                    <div class="may-shrink">
+                        <div class="row-wrap">
                             <span class="bl-paid__name">{{ row.name }}</span>
                             {{ <badge label={row.plan_name} /> }}
                             {% if row.status %}{{ <badge label={row.status.label} tone={row.status.tone} /> }}{% endif %}

@@ -10,7 +10,7 @@ use super::{
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use dashboard_frame::visit::member_visit::Visit;
-use guild_starboard::gallery;
+use guild_starboard::showing::gallery;
 use tools::{
     answers::route_answers::{query_in, read_answer},
     figures::measures::PageTab,

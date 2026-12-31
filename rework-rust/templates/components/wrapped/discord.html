@@ -35,12 +35,12 @@
     <div>
         <button type="button" class="btn btn-ghost btn-sm" data-discord-back>{{ <icon name="arrow-left" size={15} /> }}{{ text.wr_dc_back }}</button>
     </div>
-    <p class="wr-discord__quiet" aria-live="polite" data-targets="loading" data-for="channel">{{ text.wr_loading }}</p>
+    <p class="text-soft-md" aria-live="polite" data-targets="loading" data-for="channel">{{ text.wr_loading }}</p>
     <div data-targets="failed" data-for="channel">
         <p class="wr-share__error" role="alert">{{ text.wr_dc_err_unknown }}</p>
         <button type="button" class="btn btn-secondary btn-sm" data-targets-retry>{{ text.wr_retry }}</button>
     </div>
-    <p class="wr-discord__quiet" data-targets="none" data-for="channel">{{ text.wr_dc_no_target }}</p>
+    <p class="text-soft-md" data-targets="none" data-for="channel">{{ text.wr_dc_no_target }}</p>
     <div class="wr-discord__field" data-targets="ready" data-for="channel">
         <label for="wr-dc-guild">{{ text.wr_dc_server }}</label>
         <div class="wr-discord__server">
@@ -64,8 +64,8 @@
             no_results={text.e6_searchable_select_no_results}
         /> }}
     </div>
-    <p class="wr-discord__quiet" data-for="webhook">{{ text.wr_dc_any_explain }}</p>
-    <p class="wr-discord__quiet" data-for="dm">{{ text.wr_dc_dm_explain }}</p>
+    <p class="text-soft-md" data-for="webhook">{{ text.wr_dc_any_explain }}</p>
+    <p class="text-soft-md" data-for="dm">{{ text.wr_dc_dm_explain }}</p>
     <label class="wr-discord__field" data-targets="ready" data-for="channel webhook">
         <span>{{ text.wr_dc_message }}</span>
         <textarea class="input"
@@ -80,7 +80,7 @@
         <p data-preview-message></p>
         <p class="wr-discord__link" data-preview-link></p>
     </figure>
-    <p class="wr-discord__quiet" data-targets="ready" data-for="channel webhook dm" data-consent="blocked">{{ text.wr_dc_server_admin_only }}</p>
+    <p class="text-soft-md" data-targets="ready" data-for="channel webhook dm" data-consent="blocked">{{ text.wr_dc_server_admin_only }}</p>
     <label class="wr-discord__consent"
            data-targets="ready"
            data-for="channel webhook dm"

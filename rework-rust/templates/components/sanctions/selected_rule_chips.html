@@ -1,6 +1,6 @@
 {% component selected_rule_chips(rules) %}
 {% if rules %}
-    <div class="selected-rule-chips">
+    <div class="wrap-sm">
         {% for rule in rules %}
             <span class="selected-rule-chips__chip">
                 {% if rule.icon %}{{ <icon name={rule.icon} size={12} /> }}{% endif %}

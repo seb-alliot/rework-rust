@@ -5,7 +5,7 @@
 {% component analytics_staff_leader(row, text, rank = none) %}
 <span class="staff-audit__rank{% if rank and row.rank <= 3 %} staff-audit__rank--top{% endif %}"
       {% if not rank %}data-rank{% endif %}>{% if rank %}{{ rank }}{% endif %}</span>
-<span class="staff-audit__who">{{ <linked_user member={row.member} detail={row.grade} size="lg" /> }}</span>
+<span class="fills">{{ <linked_user member={row.member} detail={row.grade} size="lg" /> }}</span>
 <span class="staff-audit__sides">
     <span><small>{{ text.d1_sa_messages }}</small><strong>{{ row.messages }}</strong></span>
     <span><small>{{ text.d1_sa_voice }}</small><strong>{{ row.voice }}</strong></span>
@@ -25,7 +25,7 @@
         {% endfor %}
     </div>
     <div class="staff-audit__card">
-        <div class="staff-audit__head">
+        <div class="row-apart">
             <div class="staff-audit__heading">
                 <span class="staff-audit__crown">{{ <icon name="crown" size={24} /> }}</span>
                 <div>
@@ -38,7 +38,7 @@
                     data-opens="staff-all-leaders">{{ text.d1_sa_see_more }}</button>
         </div>
         {% if directory.leaders %}
-            <ol class="staff-audit__lines">
+            <ol class="column-list">
                 {% for row in directory.leaders %}
                     {% if loop.index <= directory.first_lines %}
                         <li class="staff-audit__line">
@@ -79,10 +79,10 @@
                 <tr>
                     <th>{{ text.sp_col_staff_member }}</th>
                     <th class="staff-perf__mid">
-                        <span class="staff-perf__metric staff-perf__metric--warning">{{ <icon name="gavel" size={12} /> }}</span>{{ text.sp_metric_sanctions }}
+                        <span class="staff-perf__metric text-warning">{{ <icon name="gavel" size={12} /> }}</span>{{ text.sp_metric_sanctions }}
                     </th>
                     <th class="staff-perf__mid">
-                        <span class="staff-perf__metric staff-perf__metric--error">{{ <icon name="megaphone" size={12} /> }}</span>{{ text.sp_metric_reports }}
+                        <span class="staff-perf__metric text-error">{{ <icon name="megaphone" size={12} /> }}</span>{{ text.sp_metric_reports }}
                     </th>
                     <th class="staff-perf__mid">
                         <span class="staff-perf__metric staff-perf__metric--orange">{{ <icon
@@ -91,7 +91,7 @@
                         /> }}</span>{{ text.sp_metric_warns }}
                     </th>
                     <th class="staff-perf__mid">
-                        <span class="staff-perf__metric staff-perf__metric--error">{{ <icon name="ban" size={12} /> }}</span>{{ text.sp_metric_bans }}
+                        <span class="staff-perf__metric text-error">{{ <icon name="ban" size={12} /> }}</span>{{ text.sp_metric_bans }}
                     </th>
                     <th class="staff-perf__mid">{{ text.sp_col_score }}</th>
                 </tr>
@@ -132,7 +132,7 @@
 <div class="anx-stack">
     {% if not desk.is_measured %}{{ <callout text={text.anx_staff_not_measured} /> }}{% endif %}
     {{ <figures figures={desk.figures} compared_to={text.anx_delta_title} /> }}
-    <div class="staff-desk__grid">
+    <div class="grid-fit-24">
         {% <section_card title={text.anx_staff_load} description={text.anx_staff_load_desc} flush={true}> %}
         {% if desk.handlers %}
             <div class="staff-desk__wrap">
@@ -170,7 +170,7 @@
         {% endif %}
         {% </section_card> %}
         {% <section_card title={text.anx_staff_coverage} description={desk.coverage_desc}> %}
-        <div class="staff-desk__cov-wrap">
+        <div class="scrolls-x">
             <table class="staff-desk__cov" data-on-phone="as-is">
                 <thead>
                     <tr>

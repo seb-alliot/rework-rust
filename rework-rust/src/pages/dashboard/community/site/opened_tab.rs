@@ -19,7 +19,11 @@ use crate::{
 };
 use dashboard_frame::visit::member_visit::Visit;
 use guild_community_site::{
-    SiteMember, comments, forum::staff_view, images, staff_profile, templates, visits, votes,
+    SiteMember,
+    audience::visits,
+    content::{images, templates},
+    discussion::{comments, forum::staff_view, votes},
+    team::staff_profile,
 };
 use tools::answers::route_answers::read_answer;
 

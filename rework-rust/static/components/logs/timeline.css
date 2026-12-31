@@ -1,5 +1,5 @@
 /* The entries of the logs, and one of them: `components/logs/{timeline,entry_detail}.html`. */
-.logs-days { display: flex; flex-direction: column; gap: 0.625rem; }
+.logs-days, .logs-days__next { display: flex; flex-direction: column; gap: 0.625rem; }
 /* The days before follow in the same card. */
 .logs-card:has(+ .logs-days) { border-bottom: 0; border-radius: 1rem 1rem 0 0; }
 .logs-days .logs-days { margin-top: -0.625rem; }
@@ -10,7 +10,6 @@
 .logs-day__entries { margin: 0; padding: 0; list-style: none; }
 .logs-day__more { display: flex; align-items: center; justify-content: center; width: 100%; padding: 0.75rem 0; border: 0; border-top: 1px solid var(--outline-variant); background: none; color: var(--primary-color); font-family: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
 .logs-day__more:hover { background: var(--surface-container); }
-.logs-days__next { display: flex; flex-direction: column; gap: 0.625rem; }
 .logs-days__next > button { align-self: center; margin: 0.375rem 0; }
 .logs-spin { display: none; width: 1rem; height: 1rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: logs-turn 0.7s linear infinite; }
 .logs-days__next[aria-busy="true"] .logs-spin { display: block; }
@@ -43,7 +42,7 @@
 .logs-about--role { justify-content: flex-start; border-style: solid; color: var(--on-surface); font-weight: 600; }
 .logs-about--none { visibility: hidden; }
 .logs-module { display: inline-flex; flex: none; align-items: center; justify-content: space-between; gap: 0.45rem; width: 8.25rem; height: 1.75rem; padding: 0 0.625rem; border-radius: 9999px; background: color-mix(in srgb, var(--module) 14%, transparent); color: color-mix(in srgb, var(--module) 72%, var(--on-surface)); font-size: 0.75rem; font-weight: 700; text-decoration: none; }
-.logs-module > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logs-module > span, .logs-person__name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1250px) { .logs-about { display: none; } }
 @media (max-width: 1100px) { .logs-module { width: auto; } .logs-module > .icon { display: none; } }
 
@@ -67,9 +66,7 @@
 .logs-person { display: flex; flex: 1; align-items: center; gap: 0.625rem; min-width: 0; margin: -0.375rem; padding: 0.375rem; border-radius: 0.75rem; color: var(--on-surface); }
 a.logs-person:hover { background: var(--surface-container); }
 .logs-person > .icon, .logs-detail__links .icon { flex: none; color: var(--on-surface-variant); }
-.logs-person__text { flex: 1; min-width: 0; }
 .logs-person__name { display: flex; align-items: center; gap: 0.375rem; }
-.logs-person__name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .logs-person small { display: block; color: var(--on-surface-variant); font-size: 0.75rem; }
 .logs-detail__round { display: flex; flex: none; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 1px solid var(--outline-variant); border-radius: 50%; background: none; color: var(--on-surface-variant); cursor: pointer; }
 .logs-detail__round:hover { background: var(--surface-container); }
@@ -79,11 +76,9 @@ a.logs-person:hover { background: var(--surface-container); }
 a.logs-detail__member:hover { text-decoration: underline; }
 .logs-detail__member small { color: var(--on-surface-variant); font-size: 0.875rem; font-weight: 500; }
 .logs-detail__role { border-bottom: 1px dotted var(--primary-color); color: var(--on-surface); font-weight: 700; }
-.logs-detail__tags, .logs-detail__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .logs-detail__facts { display: grid; grid-template-columns: 4.5rem 1fr; gap: 0.5rem 0.75rem; margin: 0; padding: 0.75rem 0; border-top: 1px solid var(--outline-variant); font-size: 0.875rem; }
 .logs-detail__facts dt, .logs-detail__facts dd > span { color: var(--on-surface-variant); }
 .logs-detail__facts dd { margin: 0; }
-.logs-detail__module { display: flex; align-items: center; gap: 0.5rem; }
 .logs-detail__roles { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
 .logs-detail__title { color: var(--on-surface-variant); font-size: 0.75rem; }
 .logs-detail__part { min-width: 0; padding-top: 0.75rem; border-top: 1px solid var(--outline-variant); }

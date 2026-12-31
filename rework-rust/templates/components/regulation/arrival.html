@@ -8,7 +8,7 @@
     <ol>
         {% for step in arrival.steps %}
             <li>
-                <a href="#{{ step.id }}"><span class="regulation-steps__title"><i>{{ loop.index }}</i><b>{{ step.title }}</b><span id="state-of-{{ step.id }}">
+                <a href="#{{ step.id }}"><span class="row-wrap"><i>{{ loop.index }}</i><b>{{ step.title }}</b><span id="state-of-{{ step.id }}">
                     {% if step.is_on %}
                         {{ <badge label={step.state} tone="success" /> }}
                     {% else %}

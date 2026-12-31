@@ -36,7 +36,7 @@
   border-radius: 50%;
   background: var(--surface-container);
 }
-.us-sections__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.us-grid__label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .us-block { display: flex; flex-direction: column; gap: 0.625rem; padding: 1rem; }
 .us-block[hidden] { display: none; }
@@ -89,7 +89,6 @@
 
 /* The custom theme */
 .us-custom { gap: 1rem; }
-.us-custom__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .us-custom__title { color: var(--primary-color); font-size: 0.75rem; font-weight: 600; }
 .us-custom__close {
   display: grid;
@@ -198,5 +197,4 @@ label.us-custom__field { cursor: pointer; }
 .us-grid__head { color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 600; text-align: center; }
 .us-grid__label { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; font-size: 0.875rem; }
 .us-grid__label svg { flex: none; color: var(--on-surface-variant); }
-.us-grid__label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 480px) { .us-grid__row { grid-template-columns: minmax(0, 1fr) repeat(3, 3.25rem); } }

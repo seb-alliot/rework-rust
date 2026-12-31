@@ -97,7 +97,7 @@
                                 <span>{{ text.channel_links_stats_empty }}</span>
                             {% endif %}
                         </div>
-                        <p class="link-badges">
+                        <p class="wrap-xs">
                             {% for relay in link.relays %}
                                 {% if relay.is_on and relay.is_told %}{{ <badge label={relay.label} tone="primary" /> }}{% endif %}
                             {% endfor %}

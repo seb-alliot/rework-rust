@@ -12,9 +12,11 @@ use dashboard_frame::visit::{
     opened_page::OpenedPage,
 };
 use guild_community_site::{
-    SiteMember, comments,
+    SiteMember,
+    content::{images, page_writing},
+    discussion::comments,
     formulaires::{NewSitePage, SiteLook, SiteMenu},
-    images, page_writing, state as site_state,
+    state as site_state,
 };
 use tools::{
     answers::route_answers::read_answer,

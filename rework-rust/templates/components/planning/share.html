@@ -18,7 +18,7 @@
     <section class="plan-details__part">
         <h3>{{ text.pln_c_share_follow }}</h3>
         {% if share.link %}
-            <p class="plan-side__empty">{{ text.planning_ical_subtitle }}</p>
+            <p class="note-sm">{{ text.planning_ical_subtitle }}</p>
             <code class="plan-link" id="plan-link" data-plan-link="{{ share.link }}">{{ share.link }}</code>
             <div class="plan-details__facts">
                 <button class="btn btn-secondary btn-sm"
@@ -56,7 +56,7 @@
     </section>
     <section class="plan-details__part">
         <h3>{{ text.pln_c_share_recap }}</h3>
-        <p class="plan-side__empty">{{ text.pln_c_share_recap_sub }}</p>
+        <p class="note-sm">{{ text.pln_c_share_recap_sub }}</p>
         <pre class="plan-recap" id="plan-recap">{{ share.recap }}</pre>
         <button class="btn btn-secondary btn-sm"
                 type="button"

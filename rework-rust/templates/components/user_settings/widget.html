@@ -105,8 +105,8 @@
                 {% <section_card title={text.pwp_devices_title} description={text.pwp_devices_desc} icon="smartphone"> %}
                 <div class="us-devices">
                     <div class="us-token">
-                        <p class="us-token__title">{{ text.pwp_token }}</p>
-                        <div class="us-token__row">
+                        <p class="text-soft-label">{{ text.pwp_token }}</p>
+                        <div class="row-wrap">
                             <code class="us-token__value" data-token-shown>••••••••••••••••••••••••••••••••</code>
                             <button class="btn btn-secondary btn-sm" type="button" data-shows-token>{{ text.pwp_show }}</button>
                             <button class="btn btn-secondary btn-sm"
@@ -216,7 +216,7 @@
                 {% for subscriber in widget.subscribers %}
                     <li>
                         <span class="us-staff__id">{{ subscriber.user_id }}</span>
-                        <span class="us-staff__since">{{ subscriber.since }}</span>
+                        <span class="text-soft-xs">{{ subscriber.since }}</span>
                         <span class="us-staff__state">{{ text.pwp_active }}</span>
                     </li>
                 {% endfor %}

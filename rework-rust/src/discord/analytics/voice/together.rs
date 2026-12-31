@@ -8,7 +8,11 @@ use crate::{
     members::bots,
     waiting::{Moment, count},
 };
-use discord_shared::{afk_channel, failures::Failed, servers, voice};
+use discord_shared::{
+    checks::failures::Failed,
+    server::servers,
+    voices::{afk_channel, voice},
+};
 
 /// Beyond it, a stage or a great event: nobody is really with each of the others.
 const MOST_TOGETHER: usize = 25;

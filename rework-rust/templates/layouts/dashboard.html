@@ -209,6 +209,9 @@
         <script {% csp %}
                 type="module"
                 src='{% static "shared/tracking/page_usage.js" %}'></script>
+        <script {% csp %}
+                type="module"
+                src='{% static "shared/navigation/other_pages_files.js" %}'></script>
         {% include "includes/error_tracking.html" %}
         {% block scripts %}
         {% endblock scripts %}

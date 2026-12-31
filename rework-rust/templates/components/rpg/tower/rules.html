@@ -152,7 +152,7 @@
                 {% endif %}
                 {% if rules.resets %}
                     {% <section_card title={text.eco_tower_reset_title} description={text.eco_tower_reset_desc} icon="alert-triangle"> %}
-                    <div class="tower-buttons">
+                    <div class="row-wrap">
                         {% for reset in rules.resets %}
                             <button class="btn btn-danger btn-sm"
                                     type="submit"

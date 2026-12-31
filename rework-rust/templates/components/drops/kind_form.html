@@ -100,7 +100,7 @@
                           data-stays-sent
                           data-usual-step="{{ wait.usual_step }}"
                           {% if not wait.is_on %}hidden{% endif %}>
-                    <div class="drops-modes" data-shared-mode="activity">
+                    <div class="at-end" data-shared-mode="activity">
                         {{ <mode_switch name={wait_mode} remembers="kotbo_drops_activity_mode" text={text} /> }}
                     </div>
                     <fieldset class="settings-form stack drops-tight"

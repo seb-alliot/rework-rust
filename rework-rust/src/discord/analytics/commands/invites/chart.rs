@@ -5,7 +5,7 @@ use runique::{
 };
 
 use base_database::db::now;
-use discord_shared::{calls::CommandCall, language::said_with};
+use discord_shared::{language::said_with, sending::calls::CommandCall};
 
 pub const DAYS: i64 = 15;
 

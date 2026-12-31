@@ -35,7 +35,7 @@
   cursor: pointer;
 }
 .space__title::-webkit-details-marker { display: none; }
-.space__title:hover { background: var(--surface-container); color: var(--on-surface); }
+.space__title:hover, .menu-page:hover { background: var(--surface-container); color: var(--on-surface); }
 .space__title span { flex: 1; }
 .space__title .icon:last-child { transform: rotate(-90deg); transition: transform 150ms ease; }
 .space[open] .space__title .icon:last-child { transform: none; }
@@ -44,7 +44,6 @@
 .space__pages { display: grid; gap: 1px; margin: 1px 0 0.5rem 1.1rem; padding-left: 0.5rem; border-left: 1px solid var(--outline-variant); }
 
 .menu-page { display: flex; align-items: center; border-radius: 0.75rem; color: var(--on-surface-variant); }
-.menu-page:hover { background: var(--surface-container); color: var(--on-surface); }
 .menu-page--current { background: color-mix(in srgb, var(--primary-color) 10%, transparent); color: var(--on-surface); font-weight: 500; }
 .menu-page--current .menu-page__link > .icon { color: var(--primary-color); }
 .menu-page--off .menu-page__link { opacity: 0.5; }

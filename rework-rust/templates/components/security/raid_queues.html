@@ -17,7 +17,7 @@
     <div class="raid-queue">
         {% for report in queues.reports %}
             <article class="raid-item">
-                <div class="raid-item__main">
+                <div class="fills">
                     <p class="raid-item__title">
                         <code>{{ report.reporter }}</code> {{ text.arx_report_reports }} <code>{{ report.target }}</code> <span class="raid-item__when">· {{ report.when }}</span>
                     </p>
@@ -57,7 +57,7 @@
     <div class="raid-queue">
         {% for request in queues.requests %}
             <article class="raid-item">
-                <div class="raid-item__main">
+                <div class="fills">
                     <p class="raid-item__title">
                         <code>{{ request.creator }}</code> {{ request.channel }}
                     </p>

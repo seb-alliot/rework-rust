@@ -24,7 +24,6 @@
 .lvl-podium__who > span:last-child { min-width: 0; }
 .lvl-podium__who b, .lvl-podium__who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lvl-podium__who b { font-size: 0.875rem; }
-.lvl-podium__who small { color: var(--on-surface-variant); font-size: 0.75rem; }
 .lvl-podium__xp { display: flex; justify-content: space-between; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .lvl-podium__xp b { color: var(--on-surface); }
 @media (min-width: 640px) {
@@ -45,7 +44,7 @@
 .lvl-table :is(td, th):first-child { width: 4rem; text-align: center; }
 .lvl-table td:first-child { color: var(--on-surface-variant); font-weight: 700; }
 .lvl-table td:nth-child(3) { font-weight: 700; }
-.lvl-table td:nth-child(4) { color: var(--on-surface-variant); font-size: 0.75rem; }
+.lvl-podium__who small, .lvl-table td:nth-child(4) { color: var(--on-surface-variant); font-size: 0.75rem; }
 .lvl-table td:last-child { min-width: 11rem; }
 .lvl-table tbody tr { cursor: pointer; }
 .lvl-table tbody tr:hover { background: var(--surface-hover); }

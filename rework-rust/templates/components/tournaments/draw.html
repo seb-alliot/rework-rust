@@ -2,14 +2,14 @@
    first. `drawn`: a list of `Label` of `community/tournaments/phase_board.rs`. #}
 {% component tournament_draw(title: string, last_name: string = "", last_seed: string = "", waiting: string = "", progress_value: number = 0, progress_total: number = 0, progress_label: string = "", drawn = []) %}
 <section class="tournament-draw">
-    <p class="tournament-draw__title">{{ title }}</p>
+    <p class="text-bold">{{ title }}</p>
     {% if last_name %}
         <p class="tournament-draw__last" role="status">{{ last_seed }}. {{ last_name }}</p>
     {% else %}
-        <p class="tournament-draw__empty" role="status">{{ waiting }}</p>
+        <p class="text-soft-xs" role="status">{{ waiting }}</p>
     {% endif %}
     {{ <tournament_progress_bar value={progress_value} total={progress_total} /> }}
-    <p class="tournament-draw__progress">{{ progress_label }}</p>
+    <p class="text-soft-xs">{{ progress_label }}</p>
     {% if drawn %}
         <ol class="tournament-draw__list">
             {% for entrant in drawn %}

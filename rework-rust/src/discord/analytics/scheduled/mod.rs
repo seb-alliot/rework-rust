@@ -8,7 +8,7 @@ pub mod reports;
 
 use runique::prelude::*;
 
-use discord_shared::{servers, voice};
+use discord_shared::{server::servers, voices::voice};
 
 /// The servers the bot is in and serves: Discord has described each of them.
 fn servers_here() -> HashSet<String> {

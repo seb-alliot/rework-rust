@@ -3,7 +3,6 @@
 .admin-stat--interactive:hover { border-color: color-mix(in srgb, var(--primary-color) 45%, var(--outline-variant)); background: var(--surface-container-low); }
 .admin-stat--interactive:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
 .admin-stat__top, .admin-stat__bottom { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
-.admin-stat__metric { min-width: 0; }
 .admin-stat__label { overflow: hidden; color: var(--on-surface-variant); font-size: 0.8125rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .admin-stat__value { overflow: hidden; margin-top: 0.625rem; color: var(--on-surface); font-size: 2rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .admin-stat__icon { display: flex; width: 2.25rem; height: 2.25rem; flex: none; align-items: center; justify-content: center; border-radius: 0.6875rem; }

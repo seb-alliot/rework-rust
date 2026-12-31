@@ -5,7 +5,7 @@ use std::sync::{Mutex, MutexGuard};
 use runique::prelude::LazyLock;
 
 use base_locks::LockAnyway;
-use discord_shared::recent_memory::RecentMemory;
+use discord_shared::messages::recent_memory::RecentMemory;
 
 #[derive(Clone, Copy)]
 pub struct Author {

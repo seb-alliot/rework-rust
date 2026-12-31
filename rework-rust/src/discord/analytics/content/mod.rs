@@ -26,7 +26,7 @@ use crate::{
     consent,
     waiting::{ItemKind, Moment, Place, count},
 };
-use discord_shared::{failures::Failed, module::Heard, places};
+use discord_shared::{checks::failures::Failed, messages::places, module::Heard};
 
 /// The others tell of something Discord did: a pin, an arrival.
 pub fn is_written(kind: MessageType) -> bool {

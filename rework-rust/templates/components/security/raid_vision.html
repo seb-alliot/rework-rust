@@ -16,7 +16,7 @@
     <ul class="vision-blocks">
         {% for block in panel.blocks %}
             <li>
-                <code>{{ block.author }}</code><span>{{ block.channel }}</span><span class="vision-blocks__sanction">{{ block.sanction }}</span><span>{{ block.found }}</span><span class="vision-blocks__when">{{ block.when }}</span>
+                <code>{{ block.author }}</code><span>{{ block.channel }}</span><span class="vision-blocks__sanction">{{ block.sanction }}</span><span>{{ block.found }}</span><span class="to-end">{{ block.when }}</span>
             </li>
         {% endfor %}
     </ul>
@@ -37,7 +37,7 @@
                     <p class="raid-item__small">
                         {{ text.vis_author }} <code>{{ review.author }}</code> · {{ review.place }}
                     </p>
-                    <div class="vision-review__actions">
+                    <div class="flex-sm">
                         <button class="btn btn-danger btn-sm"
                                 type="submit"
                                 form="raid-actions"
@@ -62,7 +62,7 @@
 {% endif %}
 {% </section_card> %}
 {% <section_card title={text.vis_stat_lists} description={text.vis_lists_desc} icon="image-off"> %}
-<div class="vision-lists">
+<div class="grid-sm">
     <a class="vision-list vision-list--link{% if panel.catalog.is_open %} is-open{% endif %}"
        href="{{ panel.catalog.href }}"
        hx-boost="true"
@@ -74,7 +74,7 @@
     </a>
     {% for list in panel.lists %}
         <div class="vision-list{% if list.is_open %} is-open{% endif %}">
-            <div class="vision-list__head">
+            <div class="row-apart">
                 <a class="vision-list__name"
                    href="{{ list.href }}"
                    hx-boost="true"

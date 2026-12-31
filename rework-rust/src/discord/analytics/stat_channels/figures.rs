@@ -7,7 +7,7 @@ use base_redis::{
     member_directory::{self, Live},
     role_sizes,
 };
-use discord_shared::voice;
+use discord_shared::voices::voice;
 use entities_servers::member_profile::Entity;
 use guild_core::network::data_server;
 use guild_stat_channels::words::Figure;

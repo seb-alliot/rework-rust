@@ -6,12 +6,12 @@
         <span class="cb-dot cb-dot--online"></span>
         <span class="cb-token__label">{{ text.cbx_configured }}</span>
         <span class="cb-mono cb-token__value">{{ identity.token }}</span>
-        <button class="btn btn-ghost btn-sm cb-token__replace"
+        <button class="btn btn-ghost btn-sm to-end"
                 type="button"
                 data-replaces-token>{{ text.cbd_replace_token }}</button>
     </div>
 {% endif %}
-<div class="cb-token-entry"
+<div class="grid-md"
      data-token-entry
      {% if identity.has_token %}hidden{% endif %}>
     <form class="cb-token-form"

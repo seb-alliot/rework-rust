@@ -1,14 +1,15 @@
 // Writes `src/pages/import_maps/modules.json`: which modules each family of pages
 // imports, read in the templates and in `static/`. A module missing there doesn't
-// start on these pages.
+// start on these pages. Also `static/data/dashboard_files.json`: the styles and the
+// scripts of the pages of the dashboard, for `shared/navigation/other_pages_files.js`.
 //
-//   node scripts/modules_of_pages.mjs           writes the file
-//   node scripts/modules_of_pages.mjs --check   says whether it is up to date
+//   node scripts/modules_of_pages.mjs           writes both files
+//   node scripts/modules_of_pages.mjs --check   says whether they are up to date
 //
 // A script whose file is a variable needs its folder in a comment of the template,
 // `module scripts: pages/…/`.
 //
-// To run again after a new `import` or `<script type="module">`. A new `kotbo/…` name
+// To run again after a new `import`, `<script type="module">` or stylesheet of a page. A new `kotbo/…` name
 // is first added to the file by hand: `{ "file": "…", "name": "…", "pages": [] }`.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
@@ -20,6 +21,8 @@ const written = readFileSync(target, 'utf8');
 const named = JSON.parse(written).filter(({ name }) => name);
 const fileOf = new Map(named.map(({ file, name }) => [`kotbo/${name}`, file]));
 const problems = new Set();
+const filesTarget = join(root, 'static/data/dashboard_files.json');
+const filesWritten = existsSync(filesTarget) ? readFileSync(filesTarget, 'utf8') : '';
 
 const templates = new Map(
   readdirSync(join(root, 'templates'), { recursive: true })
@@ -101,14 +104,26 @@ for (const imported of families.values()) for (const file of imported) if (!file
 const lines = [...files]
   .map(([file, name]) => ({ file, name, pages: [...families].filter(([, imported]) => imported.has(file)).map(([family]) => family).sort() }))
   .sort((a, b) => (a.file < b.file ? -1 : 1));
+
+/** The styles and the scripts named by the template `name` and all it draws. */
+const filesOf = (name) => [...drawnWith(name)].flatMap((drawn) => [...templates.get(drawn).matchAll(/\{% static "([^"]+\.(?:css|js))" %\}/g)].map(([, file]) => file));
+const ofFrame = new Set(filesOf('layouts/dashboard.html'));
+const ofPages = new Set([...templates.keys()].filter((name) => templates.get(name).includes('{% extends "layouts/dashboard.html" %}')).flatMap(filesOf));
+const others = [...ofPages].filter((file) => !ofFrame.has(file) && !file.startsWith('vendor/')).sort();
+for (const file of others) if (!existsSync(join(root, 'static', file))) problems.add(`static/${file} is missing`);
+const filesFresh = `${JSON.stringify(others, null, 1)}\n`;
+
 const fresh = `[\n${lines.map((line) => `  ${JSON.stringify(line)}`).join(',\n')}\n]\n`;
 
 for (const [family, imported] of [...families].sort()) console.log(`${family}: ${imported.size} modules`);
 for (const { name, pages } of lines) if (name && !pages.length) console.log(`kotbo/${name}: imported by no page`);
+console.log(`dashboard: ${others.length} files of its pages`);
 for (const problem of problems) console.error(problem);
 if (process.argv.includes('--check')) {
   if (fresh !== written) console.error('modules.json is out of date');
-  process.exit(fresh !== written || problems.size ? 1 : 0);
+  if (filesFresh !== filesWritten) console.error('dashboard_files.json is out of date');
+  process.exit(fresh !== written || filesFresh !== filesWritten || problems.size ? 1 : 0);
 }
 writeFileSync(target, fresh);
+writeFileSync(filesTarget, filesFresh);
 process.exit(problems.size ? 1 : 0);

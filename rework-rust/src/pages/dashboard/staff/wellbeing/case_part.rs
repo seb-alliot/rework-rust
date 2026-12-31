@@ -50,7 +50,7 @@ pub(super) async fn opened_case(
         read_answer_or_why::<OpenedCase>(async {
             let (case, wanted) = (path_with("case_id", id)?, query_in("/case")?);
             let (engine, member) = (visit.engine(), visit.member.clone());
-            wellbeing::cases::opened_case::read(engine, member, case, wanted).await
+            wellbeing::cases::reading::opened_case::read(engine, member, case, wanted).await
         }),
         read_answer::<Resources>(wellbeing::setup::help::read_resources(
             visit.engine(),

@@ -15,7 +15,7 @@ use crate::{
     members::bots,
     waiting::{Moment, count},
 };
-use discord_shared::{failures::Failed, module::Heard, voice_moves};
+use discord_shared::{checks::failures::Failed, module::Heard, voices::voice_moves};
 
 /// A member who went from a channel to another, or from or to none.
 struct Passage<'a> {

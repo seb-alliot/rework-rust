@@ -26,4 +26,3 @@
 .sticker__layers [data-name] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sticker__layers li.is-hidden [data-name] { opacity: 0.5; }
 .sticker__layers [data-letter], .sticker__layers [data-seen], .sticker__layers [data-unseen] { display: inline-flex; }
-.sticker__selected { display: flex; gap: 0.5rem; }

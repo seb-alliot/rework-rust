@@ -19,7 +19,7 @@
             {% for group in network.groups %}
                 <li class="net__group">
                     <span class="net__group-title">{{ group.title }}</span>
-                    <span class="net__leaders">
+                    <span class="wrap-xs">
                         {% for leader in group.leaders %}<span class="net__chip">{{ <linked_user member={leader} /> }}</span>{% endfor %}
                     </span>
                 </li>
@@ -34,7 +34,7 @@
         <ul class="net__list">
             {% for bridge in network.bridges %}
                 <li class="net__row">
-                    <span class="net__who">{{ <linked_user member={bridge.member} /> }}</span><span class="net__meta">{{ bridge.meta }}</span>
+                    <span class="fills">{{ <linked_user member={bridge.member} /> }}</span><span class="net__meta">{{ bridge.meta }}</span>
                 </li>
             {% endfor %}
         </ul>
@@ -47,7 +47,7 @@
         {% for pair in network.pairs %}
             <li class="net__pair">
                 <span class="net__chip">{{ <linked_user member={pair.a} /> }}</span>
-                <span class="net__direction"
+                <span class="text-soft"
                       aria-label="{{ pair.direction }}"
                       title="{{ pair.direction }}">
                     {% if pair.reciprocal %}
@@ -67,7 +67,7 @@
         <ul class="net__list">
             {% for line in network.isolated %}
                 <li class="net__row">
-                    <span class="net__who">{{ <linked_user member={line.member} /> }}</span><span class="net__meta">{{ line.meta }}</span>
+                    <span class="fills">{{ <linked_user member={line.member} /> }}</span><span class="net__meta">{{ line.meta }}</span>
                 </li>
             {% endfor %}
         </ul>

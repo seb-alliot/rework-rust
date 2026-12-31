@@ -2,7 +2,7 @@
    `src/formulaires/analytics/`. #}
 {% component analytics_report_form(form, reports, text, @csrf_token: string) %}
 {% <modal id={form.dialog} title={form.title} close_label={text.common_close}> %}
-<form class="automation__form"
+<form class="column-lg"
       method="post"
       action="{{ form.save_to }}"
       hx-post="{{ form.save_to }}"
@@ -10,7 +10,7 @@
     <input type="hidden" name="runique_form" value="report">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     {% if form.is_on %}<input type="hidden" name="enabled" value="on">{% endif %}
-    <div class="automation__grid automation__grid--three">
+    <div class="grid-md automation__grid--three">
         <div class="field">
             <label class="field__label" for="{{ form.dialog }}-frequency">{{ text.anx_rep_f_frequency }}</label>
             <select class="input" id="{{ form.dialog }}-frequency" name="frequency">
@@ -75,7 +75,7 @@
         recipients={reports.recipients}
         text={text}
     /> }}
-    <p class="automation__note">{{ text.anx_rep_tz_note }}</p>
+    <p class="note-md">{{ text.anx_rep_tz_note }}</p>
     <div class="automation__end">
         <button class="btn btn-ghost btn-md" type="button" data-closes>{{ text.anx_note_cancel }}</button>
         <button class="btn btn-primary btn-md" type="submit">{{ text.anx_alert_save }}</button>

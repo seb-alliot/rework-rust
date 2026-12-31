@@ -10,7 +10,7 @@
 .xp-boosts__head { display: grid; gap: 0.25rem; }
 .xp-boosts__head h3 { display: flex; align-items: center; gap: 0.75rem; font-size: 1.25rem; font-weight: 600; }
 .xp-boosts__head h3 .icon { color: var(--primary-color); }
-.xp-boosts__head p, .xp-boosts__none { color: var(--on-surface-variant); font-size: 0.875rem; }
+.xp-boosts__head p { color: var(--on-surface-variant); font-size: 0.875rem; }
 .xp-boosts__list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .xp-boosts__list li {
   display: flex;
@@ -46,7 +46,6 @@
 }
 .xp-boosts__input:focus { outline: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-color) 30%, transparent); }
 .xp-boosts__error { color: var(--error-color); font-size: 0.75rem; }
-.xp-boosts__send { display: flex; justify-content: flex-end; }
 @media (min-width: 640px) {
   .xp-boosts__form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .xp-boosts__wide { grid-column: 1 / -1; }

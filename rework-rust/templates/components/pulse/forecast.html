@@ -35,7 +35,7 @@
         {% if content.habits_are_unsure %}{{ <callout text={text.pulse_seasonality_low} level="warning" /> }}{% endif %}
         {% if content.anomalies %}
             {% <section_card title={text.pulse_anomalies_title} description={text.pulse_anomalies_desc} icon="alert-triangle"> %}
-            <div class="pulse-advice">
+            <div class="grid-sm">
                 {% for anomaly in content.anomalies %}{{ <callout text={anomaly.text} level={anomaly.level} /> }}{% endfor %}
             </div>
             {% </section_card> %}

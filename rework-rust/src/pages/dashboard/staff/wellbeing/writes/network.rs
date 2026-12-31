@@ -39,7 +39,7 @@ pub async fn add_network_note(
         answer_of_write(async {
             let case = path_with("case_id", &named(&request, "case_id"))?;
             let (engine, member) = (visit.engine(), Own(visit.member.clone()));
-            wellbeing::cases::network_changes::add_note(
+            wellbeing::cases::network::network_changes::add_note(
                 engine,
                 member,
                 case,

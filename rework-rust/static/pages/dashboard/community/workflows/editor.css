@@ -1,7 +1,5 @@
 /* Community > Automations: the editor (`editor.html`, `editor.js`, `recipe_editor.js`,
    `fields/`). After `workflows.css`. */
-.wf-app { display: flex; flex-direction: column; gap: 1rem; }
-.wf-editor, .wf-editor__body { display: flex; flex-direction: column; gap: 1rem; }
 .wf-editor__head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
 .wf-editor__name { flex: 1 1 14rem; }
 .wf-field { display: flex; flex-direction: column; gap: 0.375rem; }
@@ -16,7 +14,7 @@
 .wf-tab.is-on { background: var(--primary-color); color: var(--on-primary-color); }
 .wf-tab:disabled { opacity: 0.3; cursor: not-allowed; }
 .wf-banner { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.625rem 1rem; border-radius: 0.75rem; font-size: 0.6875rem; }
-.wf-banner .icon { flex: none; margin-top: 0.125rem; }
+.wf-banner .icon, .wf-hint .icon, .wf-closed .icon { flex: none; margin-top: 0.125rem; }
 .wf-banner--warning { border: 1px solid color-mix(in srgb, var(--warning-color) 20%, transparent); background: color-mix(in srgb, var(--warning-color) 10%, transparent); color: var(--on-warning-container-color, var(--warning-color)); }
 .wf-banner[hidden], .wf-warnings[hidden] { display: none; }
 .wf-warnings { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 1px solid color-mix(in srgb, var(--warning-color) 20%, transparent); border-radius: 1rem; background: color-mix(in srgb, var(--warning-color) 10%, transparent); }
@@ -42,7 +40,6 @@
 .input.wf-name { width: 7rem; }
 .input.wf-schedule__raw { width: 11rem; }
 .wf-hint { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.625rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: color-mix(in srgb, var(--surface-container-high) 50%, transparent); color: var(--on-surface-variant); font-size: 0.75rem; }
-.wf-hint .icon { flex: none; margin-top: 0.125rem; }
 .wf-hint a { color: inherit; font-weight: 600; }
 .wf-hint--warning { border-color: color-mix(in srgb, var(--warning-color) 20%, transparent); background: color-mix(in srgb, var(--warning-color) 10%, transparent); color: var(--on-warning-container-color, var(--warning-color)); }
 .wf-warning-text { color: var(--warning-color); }
@@ -90,7 +87,6 @@
 .wf-add-test { display: flex; align-items: center; gap: 0.375rem; width: fit-content; margin-left: 1rem; padding: 0.25rem 0.625rem; border: 0; background: none; color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 500; cursor: pointer; }
 .wf-add-test:hover { color: var(--primary-color); }
 .wf-closed { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.75rem 1rem; border: 1px dashed var(--outline-variant); border-radius: 1rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
-.wf-closed .icon { flex: none; margin-top: 0.125rem; }
 
 /* A hole of a sentence. */
 .wf-chip { display: inline-flex; align-items: center; padding: 0.25rem 0.625rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container-highest); color: var(--on-surface); font: inherit; font-size: 0.75rem; font-weight: 500; }

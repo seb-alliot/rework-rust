@@ -1,7 +1,5 @@
 .plan-polls [hidden] { display: none; }
-.plan-polls__shown { display: grid; gap: 1rem; }
 .plan-polls__end { display: flex; justify-content: flex-end; gap: 0.5rem; }
-.plan-polls__empty { color: var(--on-surface-variant); font-size: 0.875rem; }
 .plan-poll { display: grid; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
 .plan-poll header { display: flex; align-items: center; gap: 0.5rem; }
 .plan-poll h3 { overflow: hidden; min-width: 0; flex: 1; margin: 0; font-size: 1rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -13,7 +11,6 @@
 .plan-poll li > b { color: var(--primary-color); font-size: 0.75rem; }
 .plan-poll__when { width: 11rem; font-size: 0.875rem; font-weight: 500; }
 .plan-poll__counts { flex: 1; color: var(--on-surface-variant); font-size: 0.75rem; }
-.plan-poll-new { display: grid; gap: 0.75rem; }
 .plan-poll-new__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .plan-poll-new__row > label { display: flex; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.875rem; }
 .plan-poll-new__row > label .input { width: 5rem; }

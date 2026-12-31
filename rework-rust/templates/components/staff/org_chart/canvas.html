@@ -19,7 +19,7 @@
         {% endif %}
     </p>
     {% if board.edits %}
-        <div class="org-board__tools">
+        <div class="row-wrap">
             <button class="btn btn-secondary btn-sm" type="button" data-creates="pole">
                 {{ <icon name="plus" size={15} /> }}{{ text.sm_canvas_add_pole }}
             </button>
@@ -35,7 +35,7 @@
                     size={15}
                 /> }}{{ text.sm_canvas_link_cancel }}</span>
             </button>
-            <span class="org-board__status" data-status role="status"></span>
+            <span class="text-soft-xs" data-status role="status"></span>
         </div>
         <form class="org-board__create"
               method="post"

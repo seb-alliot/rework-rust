@@ -3,12 +3,12 @@
    `choices`: the `Choices` of `pages/dashboard/community/giveaways/form_choices.rs`.
    `roles`: `{id, name}`. #}
 {% component giveaway_conditions(choices, roles, text) %}
-<div class="giveaway-conditions" data-conditions>
+<div class="column-md" data-conditions>
     <div>
         <h3 class="giveaway-conditions__title">{{ text.giv_cond_title }}</h3>
         <p class="field__hint">{{ text.giv_cond_help }}</p>
     </div>
-    <p class="giveaway-conditions__none" data-none>{{ text.giv_cond_empty }}</p>
+    <p class="note-xs" data-none>{{ text.giv_cond_empty }}</p>
     <div class="giveaway-conditions__rows" data-rows-of-conditions></div>
     <template>
         <div class="giveaway-condition" data-condition>

@@ -3,7 +3,7 @@
 {% if not links %}
     {{ failed }}
 {% else %}
-    <nav class="da-status"
+    <nav class="wrap-xs"
          aria-label="{{ text.da_tab_links }}"
          hx-boost="true">
         {% for filter in links.filters %}
@@ -18,7 +18,7 @@
         <div class="da-links">
             {% for link in links.links %}
                 <article class="da-link">
-                    <div class="da-link__head">
+                    <div class="row-apart-sm">
                         <span class="da-badge da-badge--{{ link.status }}">{{ link.status_label }}</span><span class="da-quiet">{{ link.date }}</span>
                     </div>
                     <div class="da-link__pair">

@@ -13,11 +13,11 @@
       hx-swap="outerHTML show:none"
       data-submits-on-change>
     {% form.settings_form.runique_form %}{% form.settings_form.csrf_token %}
-    <fieldset class="tam-detection__inner"{% if locked %} disabled{% endif %}>
+    <fieldset class="bare-fieldset"{% if locked %} disabled{% endif %}>
         <div class="tam-detection__head">
             <span class="tam-detection__icon">{{ <icon name={icon} size={18} /> }}</span>
-            <div class="tam-detection__text">
-                <p class="tam-detection__title">{{ title }}</p>
+            <div class="fills">
+                <p class="text-strong">{{ title }}</p>
                 <p class="tam-hint">{{ description }}</p>
             </div>
             <input class="toggle"

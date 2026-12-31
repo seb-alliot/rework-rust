@@ -45,7 +45,7 @@
             {% endfor %}
         </ul>
     {% else %}
-        <p class="xp-boosts__none">{{ text.lv_boost_empty }}</p>
+        <p class="text-soft-md">{{ text.lv_boost_empty }}</p>
     {% endif %}
     <fieldset class="xp-boosts__form"
               {% if not may_manage %}disabled{% endif %}>
@@ -103,7 +103,7 @@
             /> }}
         </div>
         {% if boosts.error %}<p class="xp-boosts__wide xp-boosts__error" role="alert">{{ boosts.error }}</p>{% endif %}
-        <div class="xp-boosts__wide xp-boosts__send">
+        <div class="xp-boosts__wide at-end">
             {{ <button label={text.lv_boost_create} kind="submit" variant="primary" size="sm" form="xp-boost-new" disabled={not may_manage} /> }}
         </div>
     </fieldset>

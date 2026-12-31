@@ -1,9 +1,9 @@
 //! What completes the options of `/invites create`, in the language of who types.
 use base_writing::sent_values::cut_text;
 use discord_shared::{
-    calls::{CommandCall, SuggestedNumber, Suggestion},
-    failures::Failed,
+    checks::failures::Failed,
     language::{said, said_with},
+    sending::calls::{CommandCall, SuggestedNumber, Suggestion},
 };
 
 /// Discord takes no longer one.

@@ -9,7 +9,6 @@
 .todo__icon--warning { background: color-mix(in srgb, var(--warning-color) 12%, transparent); color: var(--on-warning-container-color); }
 .todo__icon--info { background: color-mix(in srgb, #0ea5e9 12%, transparent); color: #0284c7; }
 .todo__icon--success { background: color-mix(in srgb, var(--success-color) 15%, transparent); color: var(--on-success-container-color); }
-.todo__said { flex: 1; min-width: 0; }
 .todo b, .quiet b { display: block; font-size: 0.875rem; font-weight: 600; }
 .todo small, .quiet small { display: block; overflow: hidden; color: var(--on-surface-variant); font-size: 0.75rem; text-overflow: ellipsis; }
 .todo small { white-space: nowrap; }

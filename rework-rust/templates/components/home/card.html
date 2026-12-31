@@ -89,13 +89,13 @@
 {% if line.is_done is defined and line.is_done is not none %}
     <span class="home-line__step" aria-hidden="true">{% if line.is_done %}{{ <icon name="check" size={10} /> }}{% endif %}</span>
 {% endif %}
-<div class="home-line__text">
+<div class="fills">
     {% if line.about %}
         <p class="home-line__about">
             {% if line.about.tone %}
                 {{ <badge label={line.about.label} tone={line.about.tone} /> }}
             {% else %}
-                <span class="home-tone--primary">{{ line.about.label }}</span>
+                <span class="text-primary">{{ line.about.label }}</span>
             {% endif %}
             <span>{{ line.about.when }}</span>
         </p>

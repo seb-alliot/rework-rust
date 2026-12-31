@@ -16,11 +16,13 @@ use base_discord::{
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::public_address::api_url;
 use discord_shared::{
-    account_picture::AccountPicture,
-    calls::CommandCall,
-    failures::Failed,
+    checks::failures::Failed,
     language::{said, said_with},
-    panels::{DARK, Panel, SUCCESS, refusal},
+    screens::{
+        account_picture::AccountPicture,
+        panels::{DARK, Panel, SUCCESS, refusal},
+    },
+    sending::calls::CommandCall,
 };
 use entities_settings::widget_subscription::{ActiveModel, Column, Entity, Model};
 use entities_team::staff_member;

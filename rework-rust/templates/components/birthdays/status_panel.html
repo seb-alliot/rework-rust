@@ -7,9 +7,9 @@
 {% else %}
     <dl class="birthday-status-panel">
         {% for row in rows %}
-            <div class="birthday-status-panel__row{% if row.divider %} birthday-status-panel__row--divider{% endif %}">
+            <div class="row-apart{% if row.divider %} birthday-status-panel__row--divider{% endif %}">
                 <dt>{{ row.label }}</dt>
-                <dd {% if row.muted %}class="birthday-status-panel__muted"{% endif %}>
+                <dd {% if row.muted %}class="text-soft"{% endif %}>
                     {{ row.value }}
                 </dd>
             </div>

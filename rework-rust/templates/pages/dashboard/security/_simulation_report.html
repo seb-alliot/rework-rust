@@ -14,9 +14,9 @@
         <div class="sim-kpis">
             {% for figure in report.figures %}
                 <div class="sim-kpi">
-                    <span class="sim-kpi__label">{{ figure.label }}</span>
+                    <span class="text-soft-xs">{{ figure.label }}</span>
                     <span class="sim-kpi__value">{{ figure.value }}</span>
-                    <span class="sim-kpi__hint">{{ figure.hint }}</span>
+                    <span class="text-soft-tiny">{{ figure.hint }}</span>
                 </div>
             {% endfor %}
         </div>
@@ -81,16 +81,16 @@
                                     {% else %}
                                         <span class="sim-sample__avatar"></span>
                                     {% endif %}
-                                    <div class="sim-sample__body">
+                                    <div class="fills">
                                         <div class="sim-sample__head">
                                             <b>{{ sample.author }}</b>
                                             <span>#{{ sample.channel }} · {{ <local_date date={sample.date} /> }}</span>
-                                            {% if sample.is_deleted %}<span class="sim-sample__deleted">· {{ text.sim_deleted }}</span>{% endif %}
+                                            {% if sample.is_deleted %}<span class="text-error">· {{ text.sim_deleted }}</span>{% endif %}
                                         </div>
                                         <p class="sim-sample__content">{% for passage in sample.passages %}{% if passage.is_marked %}<mark>{{ passage.text }}</mark>{% else %}{{ passage.text }}{% endif %}{% endfor %}</p>
                                         <div class="sim-sample__foot">
                                             <span>{{ sample.detail }}</span>
-                                            {% if sample.hint %}<span class="sim-sample__hint">{{ text.sim_fp_prefix }} {{ sample.hint }}</span>{% endif %}
+                                            {% if sample.hint %}<span class="text-warning">{{ text.sim_fp_prefix }} {{ sample.hint }}</span>{% endif %}
                                             <a href="{{ sample.href }}" target="_blank" rel="noopener">{{ text.sim_open_discord }}</a>
                                             {% if sample.allowed %}
                                                 <button class="sim-sample__allow"
@@ -107,7 +107,7 @@
                         </ul>
                     {% else %}
                         <div class="sim-empty">
-                            <p class="sim-empty__title">{{ text.sim_no_match }}</p>
+                            <p class="text-medium">{{ text.sim_no_match }}</p>
                             <p class="sim-hint">{{ text.sim_no_match_desc }}</p>
                         </div>
                     {% endif %}

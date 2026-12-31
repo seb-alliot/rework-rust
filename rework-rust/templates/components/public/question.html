@@ -58,7 +58,7 @@
             {% for option in question.options %}<option value="{{ option }}">{{ option }}</option>{% endfor %}
         </select>
     {% elif kind in ["multiple_choice", "checkboxes"] %}
-        <div class="pf-choices">
+        <div class="grid-sm">
             {% for option in question.options %}
                 {{ <public_choice name={question.id} value={option} label={option} kind={"radio" if kind == "multiple_choice" else "checkbox"} is_native={is_native} /> }}
             {% endfor %}

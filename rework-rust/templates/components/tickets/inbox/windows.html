@@ -35,7 +35,7 @@
             formaction="{{ opened.writes }}/delete">{{ text.e1_tickets_delete_confirm }}</button>
 {%- endset %}
 {% <modal id="ticket-delete" title={text.e1_tickets_delete_modal_title} close_label={text.common_close} footer={footer}> %}
-<p class="tk-modal__intro">{{ opened.deletion }}</p>
+<p class="note-md">{{ opened.deletion }}</p>
 {% </modal> %}
 {% set footer -%}
     <button class="btn btn-ghost" type="button" data-closes>{{ text.common_cancel }}</button>

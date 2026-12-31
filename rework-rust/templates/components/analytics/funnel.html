@@ -20,7 +20,7 @@
                     <div class="funnel__track" aria-hidden="true">
                         <span class="funnel__fill" data-style="width: {{ step.width }}%;"></span>
                     </div>
-                    {% if step.hint %}<span class="funnel__hint">{{ step.hint }}</span>{% endif %}
+                    {% if step.hint %}<span class="text-soft-xs">{{ step.hint }}</span>{% endif %}
                 </li>
             {% endfor %}
         </ol>
@@ -34,7 +34,7 @@
         </dl>
         {% </section_card> %}
         {% <section_card title={text.anx_funnel_sources_title} description={text.anx_funnel_sources_desc} flush={true}> %}
-        <div class="funnel__wrap">
+        <div class="scrolls-x">
             <table class="funnel__table">
                 <thead>
                     <tr>

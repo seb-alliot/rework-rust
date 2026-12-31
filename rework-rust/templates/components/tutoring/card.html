@@ -4,7 +4,7 @@
    href="{{ card.href }}"
    data-words="{{ card.words }}"
    data-ongoing="{% if card.is_ongoing %}ongoing{% else %}ended{% endif %}">
-    <span class="tu-card__who">
+    <span class="row-md">
         {{ <tutoring_avatar card={card} /> }}
         <span class="tu-card__names"><b>{{ card.name }}</b><small>{{ card.about }}</small></span>
         {% if card.status %}{{ <badge label={card.status.label} tone={card.status.tone} /> }}{% endif %}

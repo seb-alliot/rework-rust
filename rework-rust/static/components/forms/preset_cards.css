@@ -23,6 +23,5 @@
 .preset-card:has(input:checked) .preset-card__badge--picked + .preset-card__badge { display: none; }
 .preset-card__text { color: var(--on-surface-variant); font-size: 0.8125rem; line-height: 1.55; }
 .preset-card .level-tiles { grid-template-columns: 1fr 1fr; margin-top: auto; }
-.preset-card__ceiling { color: var(--on-surface-variant); font-size: 0.6875rem; }
 .preset-card__more { display: flex; align-items: center; gap: 0.375rem; color: var(--primary-color); font-size: 0.8125rem; font-weight: 600; }
 [data-shown-edited]:not([hidden]) + .unless-edited { display: none; }

@@ -45,7 +45,7 @@
                                     <small>{{ event.detail }}</small>
                                 </span>
                             </a>
-                            <div class="event__actions">
+                            <div class="row-xs">
                                 <a class="btn btn-sm {% if event.action.is_main %}btn-primary{% else %}btn-secondary{% endif %}"
                                    href="{{ event.action.href }}">{{ <icon name={event.action.icon} size={15} /> }}{{ event.action.label }}</a>
                                 {% if event.public %}

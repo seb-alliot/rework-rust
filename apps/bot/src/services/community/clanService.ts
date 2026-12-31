@@ -1100,7 +1100,7 @@ const RUST_RAID_SETTLING_MS = 45_000;
  * paramètre plutôt que de la relire.
  *
  * C'est le bot Rust qui solde (`SETTLE_RAID` dans
- * `rework-rust/src/guild/progression/clans/mod.rs`).
+ * `rework-rust/src/guild/progression/gains/clans/mod.rs`).
  */
 export async function settleRaidBeforeSeasonEnd(guildId: string, season: number): Promise<void> {
   try {

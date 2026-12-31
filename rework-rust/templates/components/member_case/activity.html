@@ -119,7 +119,7 @@
 {# `posted`: a `MemberContent` of
    `pages/dashboard/general/server_analytics/member_content.rs`. #}
 {% component case_posted(posted, text) %}
-<div class="case-posted__head" hx-boost="true">
+<div class="row-apart-wrap" hx-boost="true">
     <p class="member-none">{{ text.anx_member_content_desc }}</p>
     {{ <filters label={text.anx_filter_period_label} filters={posted.periods} /> }}
 </div>

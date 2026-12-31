@@ -7,7 +7,7 @@ use crate::{
     members::{bots, known},
     waiting::{Moment, count},
 };
-use discord_shared::{failures::Failed, module::Heard};
+use discord_shared::{checks::failures::Failed, module::Heard};
 
 /// The most frequent of all: nothing is asked of anyone, but twice a server every ten
 /// seconds.

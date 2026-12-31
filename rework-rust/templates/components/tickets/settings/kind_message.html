@@ -2,7 +2,7 @@
 {% component tkc_kind_message(kind, settings, here: string, text) %}
 {% set k = "tkc-type-" ~ kind.at %}{% set n = "ticketTypes_" ~ kind.at ~ "_" %}{% set v = kind.values %}{% set server_values = settings.values %}
 <div class="tkc-editor__pane" data-pane="message" hidden>
-    <p class="tkc-hint">{{ text.tkr_welcome_hint }}</p>
+    <p class="note-xs">{{ text.tkr_welcome_hint }}</p>
     <div class="field">
         <label class="field__label" for="{{ k }}-welcome-title">{{ text.tkr_welcome_title }}</label>
         <input class="input"
@@ -22,7 +22,7 @@
                   data-server-default="ticketWelcomeDesc">{{ v.welcomeDesc }}</textarea>
     </div>
     <div class="tkc-part">
-        <p class="tkc-hint">{{ text.tk_look_hint }}</p>
+        <p class="note-xs">{{ text.tk_look_hint }}</p>
         <div class="field optional-color"
              data-usual="{{ server_values.ticketWelcomeColor }}">
             <label class="field__label" for="{{ k }}-color">{{ text.e1_tickets_field_color }}</label>
@@ -73,7 +73,7 @@
         {{ <tkc_preview name="kind" label={text.tk_preview} /> }}
     </div>
     <div class="tkc-part">
-        <p class="tkc-hint">{{ text.tkr_panel_hint }}</p>
+        <p class="note-xs">{{ text.tkr_panel_hint }}</p>
         <div class="field">
             <label class="field__label" for="{{ k }}-panel">{{ text.tkr_panel_channel }}</label>
             {{ <searchable_select
@@ -89,7 +89,7 @@
                 text={text.e1_tickets_missing_ref}
             /> }}
         </div>
-        <div class="tkc-tight"
+        <div class="grid-md"
              data-when="{{ n }}panelChannelId"
              data-is="*"
              data-stays-sent>

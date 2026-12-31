@@ -19,7 +19,7 @@ use dashboard_frame::visit::{
     server_choices,
 };
 use forms_settings_cards::{Kind, Setting, Written};
-use guild_raid_protection::content::vision::review_decisions;
+use guild_raid_protection::content::vision::handling::review_decisions;
 use page_settings_cards::read_sent;
 use tools::{
     forms::htmx_forms::check_action,

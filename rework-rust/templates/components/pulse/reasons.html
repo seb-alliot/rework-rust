@@ -2,7 +2,7 @@
 {% component pulse_reasons(overview, text) %}
 {% <section_card title={text.pulse_why_title} description={text.pulse_why_desc} icon="help-circle"> %}
 {% if not overview.has_reasons %}
-    <p class="pulse-quiet">{{ text.pulse_factors_unavailable }}</p>
+    <p class="text-soft-sm">{{ text.pulse_factors_unavailable }}</p>
 {% else %}
     <div class="pulse-why">
         <div>
@@ -16,7 +16,7 @@
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="pulse-quiet">{{ text.pulse_why_none }}</p>
+                <p class="text-soft-sm">{{ text.pulse_why_none }}</p>
             {% endif %}
         </div>
         <div>
@@ -30,7 +30,7 @@
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="pulse-quiet">{{ text.pulse_why_none }}</p>
+                <p class="text-soft-sm">{{ text.pulse_why_none }}</p>
             {% endif %}
         </div>
     </div>

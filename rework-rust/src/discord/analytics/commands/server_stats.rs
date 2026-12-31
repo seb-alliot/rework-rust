@@ -12,9 +12,9 @@ use base_discord::{
 };
 use base_discord_people::identities::still_icon_of;
 use discord_shared::{
-    calls::CommandCall,
-    failures::Failed,
+    checks::failures::Failed,
     language::{said, said_with},
+    sending::calls::CommandCall,
 };
 use entities_measures::{guild_daily_stat as day, member_daily_stat as member};
 

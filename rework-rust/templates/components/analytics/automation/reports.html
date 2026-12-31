@@ -14,10 +14,10 @@
         <ul class="automation__list">
             {% for schedule in reports.schedules %}
                 <li class="automation__row{% if not schedule.is_on %} automation__row--off{% endif %}">
-                    <div class="automation__about">
+                    <div class="fills">
                         <p class="automation__name">{{ schedule.name }}</p>
-                        <p class="automation__meta">{{ schedule.sections }}</p>
-                        <p class="automation__meta">{{ schedule.meta }}</p>
+                        <p class="note-xs">{{ schedule.sections }}</p>
+                        <p class="note-xs">{{ schedule.meta }}</p>
                     </div>
                     {% if reports.may_edit %}
                         <div class="automation__actions">
@@ -59,9 +59,9 @@
         <ul class="automation__list">
             {% for preset in reports.presets %}
                 <li class="automation__row">
-                    <div class="automation__about">
+                    <div class="fills">
                         <p class="automation__name">{{ preset.name }}</p>
-                        <p class="automation__meta">{{ preset.sections }}</p>
+                        <p class="note-xs">{{ preset.sections }}</p>
                     </div>
                     {{ <button label={text.anx_preset_use} size="sm" opens={preset.form.dialog} /> }}
                 </li>

@@ -4,7 +4,7 @@
 <div class="plan-bar"
      role="toolbar"
      aria-label="{{ text.planning_ribbon_aria }}">
-    <div class="plan-bar__group">
+    <div class="row-wrap-xs">
         <a class="btn btn-ghost btn-sm btn-icon"
            href="{{ toolbar.previous }}"
            aria-label="{{ text.cal_prev }}"
@@ -30,7 +30,7 @@
     <div class="plan-bar__views plan-bar__views--phone">
         {{ <page_tabs label={text.planning_view_aria} tabs={toolbar.phone_views} /> }}
     </div>
-    <div class="plan-bar__group plan-bar__tools">
+    <div class="row-wrap-xs plan-bar__tools">
         <button class="btn btn-ghost btn-sm"
                 type="button"
                 popovertarget="plan-display">

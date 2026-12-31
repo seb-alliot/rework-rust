@@ -33,7 +33,7 @@
 {% if file.menu %}{{ <menu id="rc-file-menu" label={file.menu_label} items={file.menu} /> }}{% endif %}
 </header>
 {% if deciding %}
-    <div class="rc-file__actions">
+    <div class="row-wrap">
         {% if deciding.stands == "pending" %}
             {{ <button label={text.recruit_action_to_oral} variant="primary" icon="check-circle" opens="rc-validate" /> }}
             {{ <button label={text.recruit_action_reject} variant="danger" icon="x-circle" opens="rc-reject" /> }}
@@ -48,7 +48,7 @@
                 </button>
                 {{ <action_form id="rc-pass" address={file.address ~ "/pass"} asks_bot={true} disables="[form=rc-pass]" saved={text.recruit_action_done} hidden={true} /> }}
             {% endif %}
-            {% if deciding.step %}<span class="rc-file__step">{{ deciding.step }}</span>{% endif %}
+            {% if deciding.step %}<span class="text-soft-sm">{{ deciding.step }}</span>{% endif %}
             {{ <button label={text.recruit_action_oral_fail} variant="danger" icon="thumbs-down" opens="rc-fail" /> }}
         {% endif %}
     </div>
@@ -84,7 +84,7 @@
             {% endfor %}
         </dl>
     {% else %}
-        <p class="rc-file__quiet">{{ text.recruit_no_answers }}</p>
+        <p class="note-sm">{{ text.recruit_no_answers }}</p>
     {% endif %}
 </div>
 {% if file.answers %}

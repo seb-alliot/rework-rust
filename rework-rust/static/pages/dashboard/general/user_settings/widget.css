@@ -32,7 +32,7 @@
   background: color-mix(in srgb, var(--warning-color) 5%, transparent);
 }
 @media (min-width: 1024px) { .us-install { grid-template-columns: 1fr auto; align-items: center; } }
-.us-install__text { display: flex; flex-direction: column; gap: 0.75rem; }
+.us-install__text, .us-device > div:first-child { display: flex; flex-direction: column; gap: 0.75rem; }
 .us-install__text h3 { font-size: 1rem; font-weight: 600; }
 .us-install__text > p { max-width: 42rem; color: var(--on-surface-variant); font-size: 0.875rem; line-height: 1.6; }
 .us-install__text > .us-install__kind { display: flex; align-items: center; gap: 0.5rem; color: var(--warning-color); font-size: 0.75rem; font-weight: 600; }
@@ -51,8 +51,6 @@
   background: var(--surface-container-low);
 }
 .us-token { display: flex; flex-direction: column; gap: 0.5rem; }
-.us-token__title { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
-.us-token__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .us-widget .us-token__value {
   flex: 1;
   overflow: hidden;
@@ -69,7 +67,6 @@
 @media (min-width: 768px) { .us-devices__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .us-devices__list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .us-device { display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem; }
-.us-device > div:first-child { display: flex; flex-direction: column; gap: 0.75rem; }
 .us-device__name { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; }
 .us-device ol {
   display: flex;
@@ -88,7 +85,6 @@
 .us-staff li { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.25rem; }
 .us-staff li + li { border-top: 1px solid var(--outline-variant); }
 .us-staff__id { flex: 1; overflow: hidden; font-family: ui-monospace, monospace; font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
-.us-staff__since { color: var(--on-surface-variant); font-size: 0.75rem; }
 .us-staff__state {
   padding: 0.125rem 0.625rem;
   border-radius: 999px;

@@ -32,7 +32,7 @@
     {% else %}
         {% <page_header title={text.lg_page_title} module={transcripts.module}> %}
             {{ <logs_source_switch address={transcripts.address} sources={transcripts.sources} source={transcripts.source} target="#logs-content" text={text} /> }}
-            <div class="logs-tools" data-logs-tools-slot></div>
+            <div class="row-wrap" data-logs-tools-slot></div>
             {% if transcripts.settings %}
                 <a class="btn btn-secondary btn-md logs-settings-link"
                    href="{{ transcripts.settings }}"

@@ -20,8 +20,8 @@ mod words;
 use twilight_model::gateway::{Intents, event::EventType};
 
 use discord_shared::{
+    messages::places,
     module::{Command, Listener, Module, Requested, Task},
-    places,
 };
 
 /// As in the registry of the modules.

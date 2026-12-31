@@ -23,7 +23,7 @@
               data-when="mode"
               data-is="EVERYONE"
               {% if calls.is_restricted %}hidden disabled{% endif %}>
-        <p class="plan-form__zone">{{ text.planning_perm_everyone_hint }}</p>
+        <p class="note-xs">{{ text.planning_perm_everyone_hint }}</p>
     </fieldset>
     <fieldset class="settings-form stack"
               data-when="mode"
@@ -40,7 +40,7 @@
                     {{ role.name }}
                 </label>
             {% endfor %}
-            {% if not calls.roles %}<p class="plan-side__empty">{{ text.planning_perm_no_roles }}</p>{% endif %}
+            {% if not calls.roles %}<p class="note-sm">{{ text.planning_perm_no_roles }}</p>{% endif %}
         </fieldset>
         {{ <plan_members name="allowedUserIds" label={text.planning_perm_members} members={calls.members} text={text} /> }}
     </fieldset>

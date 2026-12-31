@@ -64,7 +64,7 @@
                                     <div class="advanced__line">
                                     {% endif %}
                                     <span class="advanced__line-main"><span class="advanced__code">{{ source.code }}</span>
-                                    {% if source.invited_by %}<span class="advanced__line-sub">{{ source.invited_by }}</span>{% endif %}
+                                    {% if source.invited_by %}<span class="text-soft-xs">{{ source.invited_by }}</span>{% endif %}
                                 </span>
                                 <span class="advanced__line-side"><span>{{ source.joined }}</span><strong class="advanced-tone--{{ source.rate.tone }}">{{ source.rate.text }}</strong></span>
                                 {% if source.href %}

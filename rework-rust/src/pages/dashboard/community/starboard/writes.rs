@@ -22,7 +22,8 @@ use dashboard_frame::{
 };
 use guild_core::access::Own;
 use guild_starboard::{
-    board_messages, changes, formulaires::BoardSettings, overview as guild_overview,
+    board::board_messages, configuration::changes, formulaires::BoardSettings,
+    showing::overview as guild_overview,
 };
 use tools::{
     answers::route_answers::{path_of, read_answer},

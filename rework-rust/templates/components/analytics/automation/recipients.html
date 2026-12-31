@@ -1,6 +1,6 @@
 {# Who an alert or a report is sent to, and the lists its dialogs share. #}
 {% component analytics_recipients(prefix: string, channel_name: string, users_name: string, channel: string, users, recipients, text) %}
-<div class="automation__fields">
+<div class="column-md">
     <div class="field">
         <label class="field__label" for="{{ prefix }}-channel">{{ text.anx_rcpt_channel }}</label>
         {{ <searchable_select

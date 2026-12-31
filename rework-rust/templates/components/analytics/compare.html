@@ -6,7 +6,7 @@
 <div class="anx-stack">
     {% <section_card title={text.anx_cmp_title} description={text.anx_cmp_desc}> %}
     <div class="compare">
-        <div class="compare__toolbar">
+        <div class="row-wrap-md">
             <nav class="anx-pills" aria-label="{{ text.anx_cmp_kind }}">
                 {% for kind in compare.kinds %}
                     <a class="anx-pill"
@@ -28,7 +28,7 @@
               data-submits-on-change>
             {% for field in form.kept %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
             {% if form.is_period %}
-                <p class="compare__hint">{{ text.anx_cmp_period_a_hint }}</p>
+                <p class="note-xs">{{ text.anx_cmp_period_a_hint }}</p>
                 <label class="compare__field">
                     <span>{{ text.anx_cmp_period_b_start }}</span>
                     <input class="input" type="date" name="since" value="{{ form.since }}">
@@ -93,7 +93,7 @@
                 </tbody>
             </table>
         </div>
-        <p class="compare__hint">{{ text.anx_cmp_diff_hint }}</p>
+        <p class="note-xs">{{ text.anx_cmp_diff_hint }}</p>
         {% </section_card> %}
     {% endif %}
 </div>

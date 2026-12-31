@@ -1,15 +1,13 @@
 /* The sheets of a channel, of a category and of a server. Their column, their figures and their
    lists are those of a member's: `member_sheet.css` and `member_case.css`. */
-.sheet-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .sheet-column { display: grid; min-width: 0; gap: 1rem; }
-.sheet-split { display: grid; align-items: start; gap: 1rem; }
+.sheet-split, .sheet-halves { display: grid; align-items: start; gap: 1rem; }
 .sheet-split > * { min-width: 0; }
 @media (min-width: 1280px) {
   .sheet-split { grid-template-columns: minmax(0, 1fr) 18rem; }
   .sheet-split--narrow-first { grid-template-columns: 18rem minmax(0, 1fr); }
   .sheet-split--wide-first { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 }
-.sheet-halves { display: grid; align-items: start; gap: 1rem; }
 @media (min-width: 768px) { .sheet-halves { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .sheet-kind { display: inline-flex; align-items: center; color: var(--on-surface-variant); }
 .sheet-none { padding: 1.5rem 1.25rem; color: var(--on-surface-variant); font-size: 0.875rem; text-align: center; }
@@ -25,7 +23,6 @@
 /* Someone, and the lines of the lists. */
 .sheet-person { display: inline-flex; min-width: 0; align-items: center; gap: 0.5rem; }
 .sheet-ranked { display: flex; align-items: center; gap: 0.75rem; }
-.sheet-ranked > div { min-width: 0; flex: 1; }
 .sheet-ranked .case-list__head { align-items: center; margin-bottom: 0.375rem; }
 .sheet-ranked__rank { flex: none; width: 1.25rem; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .sheet-line { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
@@ -33,7 +30,6 @@
 .sheet-line b { display: block; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .sheet-line .badge, .sheet-line > .is-alert { flex: none; }
 .sheet-about { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; }
-.sheet-media { color: var(--primary-color); }
 .sheet-role { display: inline-flex; align-items: center; gap: 0.5rem; }
 .sheet-role i { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 999px; }
 .sheet-rights { flex: none; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
@@ -57,7 +53,7 @@
 .sheet-links__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
 .sheet-features { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
 .sheet-wearer { display: flex; align-items: center; gap: 0.75rem; }
-.sheet-wearer > :first-child { min-width: 0; flex: 1; }
+.sheet-ranked > div, .sheet-wearer > :first-child { min-width: 0; flex: 1; }
 .sheet-wearer small { flex: none; }
 .sheet-sanction { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.25rem 0.75rem; }
 .sheet-sanction p { overflow: hidden; grid-column: 1 / -1; color: var(--on-surface-variant); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }

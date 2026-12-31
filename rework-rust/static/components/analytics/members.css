@@ -1,10 +1,4 @@
 /* Members of Analytics: sources, newcomers, links, inviters, roles. */
-.members__grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-  align-items: start;
-}
 
 .members__empty {
   padding: 1.5rem 0;
@@ -47,10 +41,6 @@
   align-items: center;
   gap: 0.75rem;
   font-size: 0.8125rem;
-}
-
-.members__age-label {
-  color: var(--on-surface-variant);
 }
 
 .members__age-track {
@@ -122,11 +112,6 @@
   color: var(--on-surface-variant);
 }
 
-.members__who {
-  min-width: 0;
-  flex: 1;
-}
-
 .members__meta,
 .members__change {
   flex-shrink: 0;
@@ -147,11 +132,6 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--on-surface);
-}
-
-.members__end {
-  display: flex;
-  justify-content: flex-end;
 }
 
 .members__ages,

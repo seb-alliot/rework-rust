@@ -30,7 +30,7 @@
                       aria-hidden="true">
                     {% if loop.first %}{{ <icon name="crown" size={13} /> }}{% endif %}
                 </span>
-                <span class="reputation-ranking__rank">#{{ one.rank }}</span>
+                <span class="text-soft-label">#{{ one.rank }}</span>
                 {{ <linked_user member={one.member} /> }}
                 <span class="reputation-ranking__bar" aria-hidden="true"><i data-style="width: {{ one.percent }}%;"></i></span>
                 <b>+{{ one.points }}</b>

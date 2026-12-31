@@ -49,7 +49,7 @@
         {% csrf %}
         <input type="hidden" name="categoryIds" id="ticket-import-searched">
         <fieldset class="tk-unboxed tki__found">
-            <div class="tki__head">
+            <div class="row-apart">
                 <label class="tki__all">
                     <input type="checkbox" data-all>
                     {{ text.ti_toggle_all }}
@@ -65,7 +65,7 @@
                 <span>{{ text.ti_transcripts }}</span>{{ <toggle name="transcripts" label={text.ti_transcripts} checked={true} /> }}
             </label>
             {{ <callout text={text.ti_old_bot} level="info" /> }}
-            <div class="tki__end">
+            <div class="at-end">
                 <button class="btn btn-primary" type="submit" data-imports disabled></button>
             </div>
         </fieldset>

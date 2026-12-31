@@ -10,7 +10,7 @@
         <tbody>
             {% for row in rows %}
                 <tr>
-                    <td {% if row.first %}class="tournament-final-standings__first"{% endif %}>{{ row.placement }}</td>
+                    <td {% if row.first %}class="text-primary"{% endif %}>{{ row.placement }}</td>
                     <td>
                         {{ <tournament_entrant who={row.entrant} withdrawn_label={withdrawn_label} /> }}
                     </td>

@@ -134,7 +134,7 @@
             </button>
         {% endif %}
         {% if side.pins %}
-            <div class="tk-side__pins">
+            <div class="row-sm">
                 {{ <menu id="ticket-pins" label={text.dl_pin_label} items={side.pins.items} icon="list-checks" text={text.dl_pin_label} /> }}
                 {% if side.pins.count %}<span class="tk-side__pinned">{{ side.pins.count }}</span>{% endif %}
             </div>

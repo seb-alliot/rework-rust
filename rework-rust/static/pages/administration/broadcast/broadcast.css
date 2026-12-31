@@ -4,7 +4,7 @@
 .bc-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .bc-stack--tight { gap: 0.5rem; }
 .bc-halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; }
-.bc-line { display: flex; align-items: center; gap: 0.5rem; }
+.bc-line, .bc-failures p { display: flex; align-items: center; gap: 0.5rem; }
 .bc-line > .input { flex: 1; min-width: 0; }
 .bc-line--wraps { flex-wrap: wrap; margin-top: 0.75rem; }
 .bc-line--end { justify-content: flex-end; }
@@ -31,8 +31,7 @@
 .bc-bar__icon { display: grid; width: 2.5rem; height: 2.5rem; flex: none; place-items: center; border-radius: 0.75rem; background: color-mix(in srgb, var(--primary-color) 12%, transparent); color: var(--primary-color); }
 .bc-bar__about { flex: 1 1 16rem; min-width: 0; }
 .bc-bar__about p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
-.bc-bar__about small { color: var(--on-surface-variant); font-size: 0.6875rem; }
-.bc-bar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.bc-bar__about small, .bc-shortcuts > span { color: var(--on-surface-variant); font-size: 0.6875rem; }
 
 /* The text and its tools. */
 .bc-message { overflow: hidden; border: 1px solid var(--field-border-color); border-radius: 0.75rem; }
@@ -79,7 +78,6 @@
 .bc-options li { display: flex; gap: 0.5rem; }
 .bc-options .input { flex: 1; min-width: 0; }
 .bc-shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
-.bc-shortcuts > span { color: var(--on-surface-variant); font-size: 0.6875rem; }
 
 /* What is checked before it goes out. */
 .bc-checked { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
@@ -99,7 +97,6 @@
 .bc-send { flex-direction: column; gap: 0.125rem; min-height: 3rem; white-space: normal; }
 .bc-send small { font-size: 0.625rem; font-weight: 400; opacity: 0.85; }
 .bc-failures { display: grid; max-height: 16rem; gap: 0.5rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; font-size: 0.75rem; }
-.bc-failures p { display: flex; align-items: center; gap: 0.5rem; }
 .bc-failures small { color: var(--on-surface-variant); }
 
 /* The card as Discord shows it. */
@@ -123,7 +120,6 @@
 .bc-library__frame img { width: 100%; height: 100%; object-fit: cover; }
 .bc-library__about { display: grid; gap: 0.25rem; padding: 0.625rem; }
 .bc-library__about b { overflow: hidden; font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
-.bc-library__about small { color: var(--on-surface-variant); font-size: 0.6875rem; }
 .bc-library .bc-line { margin-top: 0.25rem; }
 .bc-library .bc-line > :first-child, .bc-templates .bc-line > :first-child { flex: 1; }
 .bc-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
@@ -156,7 +152,6 @@
 .bc-sent .icon { flex: none; }
 .bc-feedback { padding: 0.625rem; border-radius: 0.5rem; background: var(--surface-hover); }
 .bc-feedback p { font-size: 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-.bc-feedback small, .bc-votes small, .bc-box > small { color: var(--on-surface-variant); font-size: 0.6875rem; }
 .bc-votes p { display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.25rem; font-size: 0.75rem; }
 .bc-votes div { height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--surface-hover); }
 .bc-votes i { display: block; height: 100%; border-radius: inherit; background: var(--primary-color); }
@@ -164,7 +159,7 @@
 .bc-deliveries li { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
 .bc-deliveries li > div { min-width: 0; }
 .bc-deliveries b { display: block; font-size: 0.8125rem; }
-.bc-deliveries :is(small, p) { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.bc-library__about small, .bc-feedback small, .bc-votes small, .bc-box > small, .bc-deliveries :is(small, p) { color: var(--on-surface-variant); font-size: 0.6875rem; }
 .bc-deliveries p { margin-top: 0.375rem; font-size: 0.75rem; }
 .bc-deliveries .admin-badge { flex: none; }
 

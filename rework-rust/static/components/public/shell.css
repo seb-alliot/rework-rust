@@ -16,7 +16,6 @@
 .pub-shell__names p { display: flex; align-items: center; gap: 0.375rem; color: var(--on-surface-variant); font-size: 0.75rem; }
 .pub-shell__names p .icon { flex: none; color: var(--primary-color); }
 .pub-shell__names p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pub-shell__choices { display: flex; align-items: center; gap: 0.5rem; }
 .pub-shell__live { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--on-success-container-color); }
 .pub-shell__live::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--success-color); animation: pub-live 2s ease-in-out infinite; }
 @keyframes pub-live { 50% { opacity: 0.5; } }

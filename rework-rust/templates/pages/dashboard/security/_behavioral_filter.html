@@ -39,8 +39,8 @@
         <div class="spam-samples">
             {% for sample in review.samples %}
                 <article class="spam-sample">
-                    <div class="spam-sample__body">
-                        <div class="spam-sample__head">
+                    <div class="fills">
+                        <div class="row-wrap">
                             <span class="spam-score{% if sample.is_high %} spam-score--high{% endif %}">{{ sample.score }}</span>
                             <span class="spam-sample__where"><code>{{ sample.user_id }}</code> {{ text.asp_sample_in }} <b>{{ sample.channel }}</b></span>
                             {% if sample.shadow %}<span class="spam-tag">{{ text.asp_sample_shadow }}</span>{% endif %}

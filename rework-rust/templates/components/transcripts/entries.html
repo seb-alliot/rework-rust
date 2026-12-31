@@ -17,7 +17,7 @@
         <form id="transcript-edits" hidden method="post">{{ token }}<span data-picked></span></form>
     {% endif %}
     <div class="transcript-entries__head">
-        <div class="transcript-entries__line">
+        <div class="row-wrap">
             <label class="transcript-search">
                 <span class="sr-only">{{ text.tls_search_label }}</span>
                 {{ <icon name="search" size={15} /> }}
@@ -32,7 +32,7 @@
                 {% endfor %}
             </ul>
         {% endif %}
-        <div class="transcript-entries__tools" role="toolbar" aria-label="{{ text.tls_toolbar_label }}">
+        <div class="row-wrap-xs" role="toolbar" aria-label="{{ text.tls_toolbar_label }}">
             {% if entries.is_editable %}
                 <button class="btn btn-secondary btn-sm"
                         id="transcript-remove"

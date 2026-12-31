@@ -12,7 +12,7 @@ use super::{
 };
 use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{member_servers::open_servers, visit::member_visit::render_page};
-use guild_community_site::own_sites;
+use guild_community_site::audience::own_sites;
 use page_site::reasons::refusal_text;
 use tools::{
     answers::{refusal_texts::refused_saying, route_answers::read_answer},

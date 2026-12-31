@@ -39,7 +39,7 @@
                 {% endif %}
             </dl>
         </div>
-        <div class="staff-file__actions">
+        <div class="row-wrap">
             {% if file.whole_file %}
                 <a class="btn btn-secondary btn-sm"
                    href="{{ file.whole_file }}"
@@ -107,7 +107,7 @@
             <h3>{{ text.sx_section_discipline }}</h3>
             <div class="staff-file__content">
                 {{ <warn_meter count_label={person.meter.count_label} title={person.meter.title} tone={person.meter.tone} steps={person.meter.steps} /> }}
-                <p class="staff-file__hint">{{ file.threshold }}</p>
+                <p class="note-xs">{{ file.threshold }}</p>
                 {% if file.warnings %}
                     <ul class="staff-file__warnings">
                         {% for warning in file.warnings %}
@@ -175,7 +175,7 @@
                             /> }}
                             </label>
                         {% endfor %}
-                        {% if not clearances.poles %}<p class="staff-file__hint" data-no-access>{{ text.sx_clr_no_poles }}</p>{% endif %}
+                        {% if not clearances.poles %}<p class="note-xs" data-no-access>{{ text.sx_clr_no_poles }}</p>{% endif %}
                         {% if clearances.writes and clearances.others %}
                             {% for access in clearances.others %}
                                 <label class="staff-access" data-access="{{ access.pole_id }}" hidden>
@@ -201,7 +201,7 @@
                                     </button>
                                 </div>
                             {% endif %}
-                            <p class="staff-file__hint">{{ text.sx_clr_override_hint }}</p>
+                            <p class="note-xs">{{ text.sx_clr_override_hint }}</p>
                         </div>
                     </form>
                 {% endif %}

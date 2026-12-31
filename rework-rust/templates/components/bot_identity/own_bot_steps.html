@@ -1,9 +1,9 @@
 {# The way to the own bot of the server. #}
 {% component own_bot_steps(identity, address: string, text) %}
-<ol class="cb-steps">
+<ol class="grid-md">
     {% for step in identity.steps %}
         <li class="cb-step{% if step.is_current %} cb-step--current{% endif %}">
-            <div class="cb-step__head">
+            <div class="row-md">
                 <span class="cb-step__number{% if step.is_done %} cb-step__number--done{% endif %}">
                     {% if step.is_done %}
                         {{ <icon name="check" size={12} /> }}

@@ -64,7 +64,7 @@
                 <span class="rr-step__number">1</span>{{ text.reaction_roles_presets_title }}<span class="rr-step__note">{{ text.reaction_roles_step_optional }}</span>
             </p>
             <p class="rr__quiet">{{ text.reaction_roles_presets_desc }}</p>
-            <div class="rr-step__presets" hx-boost="true" hx-replace-url="true">
+            <div class="wrap-sm" hx-boost="true" hx-replace-url="true">
                 {% for preset in presets %}
                     <a class="btn btn-secondary btn-sm" href="{{ preset.href }}">{{ <icon name={preset.icon} size={14} /> }}{{ preset.label }}</a>
                 {% endfor %}
@@ -85,7 +85,7 @@
         <div class="rr-rows__names" aria-hidden="true">
             <span>{{ text.reaction_roles_field_emoji }}</span><span>{{ text.reaction_roles_field_label }}</span><span>{{ text.reaction_roles_field_role }}</span>
         </div>
-        <div class="rr-rows"
+        <div class="column-sm"
              data-rows
              data-buttons
              data-most="{{ form.most_buttons }}"
@@ -158,7 +158,7 @@
         </summary>
         <div class="rr-fold__body" data-options>
             <div class="rr-option">
-                <label class="rr-option__switch">
+                <label class="row-apart">
                     <span class="rr-option__name">{{ text.reaction_roles_show_counts_title }}</span>
                     <input class="toggle"
                            type="checkbox"

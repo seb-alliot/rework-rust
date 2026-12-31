@@ -9,7 +9,7 @@ mod screening;
 use twilight_model::gateway::{event::Event, payload::incoming::MemberUpdate};
 
 use crate::activity::comings;
-use discord_shared::{failures::Failed, module::Heard};
+use discord_shared::{checks::failures::Failed, module::Heard};
 
 /// Heard even where the module is off: what is known of the members must stay true until it
 /// is on again.

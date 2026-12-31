@@ -3,7 +3,6 @@
 .studio-catalog__panel { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: 0.5rem; }
 
 .studio-library { display: grid; gap: 1rem; }
-.studio-library__slots { color: var(--on-surface-variant); font-size: 0.875rem; }
 .studio-library__role { max-width: 24rem; }
 .studio-library ul { display: grid; margin: 0; padding: 0; list-style: none; }
 .studio-library__groups { gap: 1rem; }

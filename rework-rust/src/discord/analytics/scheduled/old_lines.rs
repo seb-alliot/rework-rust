@@ -13,7 +13,7 @@ use sea_query::{
     WindowStatement,
 };
 
-use discord_shared::failures::Failed;
+use discord_shared::checks::failures::Failed;
 use entities_measures::{
     channel_response_daily_stat, command_usage_daily_stat, content_item_daily_stat,
     guild_hourly_stat, guild_word_stat, member_interaction_daily_stat, message_content_daily_stat,

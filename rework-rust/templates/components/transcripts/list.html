@@ -47,7 +47,7 @@
    is_shared}`, `address` answering with its `transcript_viewer`, `about` its channel, its
    period and its size; `more_address`, that of this list with 30 more, or none. #}
 {% component transcript_list(transcripts, text) %}
-<div class="transcripts__list"
+<div class="column-md"
      id="transcript-list"
      hx-get="{{ transcripts.list_address }}"
      hx-include="#transcript-filters"

@@ -1,6 +1,5 @@
 /* Salons et catégories: a table, the categories on a tinted line; on a phone,
    the name on its line and the figures in columns under it. */
-.channel-tree__scroll { overflow-x: auto; }
 .channel-tree { width: 100%; min-width: 40rem; border-collapse: collapse; font-size: 0.875rem; }
 .channel-tree th,
 .channel-tree td { padding: 0.625rem 1rem; border-bottom: 1px solid var(--outline-variant); color: var(--on-surface); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }

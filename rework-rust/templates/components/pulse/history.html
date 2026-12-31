@@ -9,7 +9,7 @@
     <div class="pulse-detail">
         <div class="pulse-detail__top">
             <h3>{{ history.day.title }}</h3>
-            <span class="pulse-quiet">{{ history.day.scores }}</span>
+            <span class="text-soft-sm">{{ history.day.scores }}</span>
         </div>
         {{ <figures figures={history.day.figures} compared_to={text.anx_delta_vs_previous} /> }}
         {% if history.day.alerts %}
@@ -17,7 +17,7 @@
                 {% for alert in history.day.alerts %}<li>{{ alert }}</li>{% endfor %}
             </ul>
         {% endif %}
-        <p class="pulse-small">{{ text.pulse_day_hint }}</p>
+        <p class="text-soft-tiny">{{ text.pulse_day_hint }}</p>
     </div>
     {% </section_card> %}
 </div>

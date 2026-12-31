@@ -9,5 +9,3 @@
 .figures__link:focus-visible { outline: none; }
 .figures__link:focus-visible::after { outline: 2px solid var(--primary-color); }
 .figures__value { font-size: 1.5rem; font-variant-numeric: tabular-nums; font-weight: 600; }
-.figures__value--falls { color: var(--error-color); }
-.figures__note { color: var(--on-surface-variant); font-size: 0.75rem; }

@@ -18,7 +18,7 @@
             </ul>
             {% if card.description %}<p class="lottery__description">{{ card.description }}</p>{% endif %}
         </div>
-        <div class="lottery__actions" hx-boost="true">
+        <div class="wrap-xs" hx-boost="true">
             {% if card.message_url %}
                 <a class="btn btn-ghost btn-sm"
                    href="{{ card.message_url }}"

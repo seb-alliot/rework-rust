@@ -12,7 +12,7 @@
          data-page-part>
     <div>
         <h3>{{ text.activity_roles_title }}</h3>
-        <p class="activity-roles__quiet">{{ text.activity_roles_desc }}</p>
+        <p class="text-soft-xs">{{ text.activity_roles_desc }}</p>
     </div>
     {% for rule in activity.rules %}
         <div class="activity-roles__rule">
@@ -31,11 +31,11 @@
             {% endif %}
         </div>
     {% else %}
-        <p class="activity-roles__none">{{ text.activity_roles_empty }}</p>
+        <p class="text-soft-md">{{ text.activity_roles_empty }}</p>
     {% endfor %}
     {% if activity.may_manage %}
         {% set draft = activity.draft %}
-        <form class="activity-roles__form"
+        <form class="grid-lg"
               id="activity-role-new"
               method="post"
               action="{{ address }}"
@@ -100,7 +100,7 @@
             </div>
         </form>
     {% endif %}
-    <p class="activity-roles__quiet" role="status">
+    <p class="text-soft-xs" role="status">
         {{ activity.feedback }}
     </p>
 </section>

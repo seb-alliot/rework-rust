@@ -7,7 +7,7 @@ use runique::{
 use super::{Then, accepted, answer, answer_alone, ask_route, ask_site, part, segment};
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::OwnVisit;
-use guild_community_site::{formulaires::SharedTemplate, templates::writing};
+use guild_community_site::{content::templates::writing, formulaires::SharedTemplate};
 use tools::{
     forms::htmx_forms::check_action,
     writing::translated_texts::{text, text_with},

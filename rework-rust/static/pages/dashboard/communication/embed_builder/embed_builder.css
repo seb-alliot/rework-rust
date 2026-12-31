@@ -7,7 +7,6 @@
 .eb__quiet:empty { display: none; }
 .eb__models { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container); }
 .eb__models-new { display: flex; gap: 0.5rem; }
-.eb__models-new .input { flex: 1; min-width: 0; }
 .eb__models-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 10rem; margin: 0; padding: 0 0.25rem 0 0; overflow-y: auto; list-style: none; }
 .eb__models-list li { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
 .eb__model-name { flex: 1; min-width: 0; padding: 0; overflow: hidden; border: 0; background: none; color: var(--on-surface); font: inherit; font-size: 0.75rem; font-weight: 700; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
@@ -21,18 +20,15 @@
 .eb__form textarea { resize: none; }
 .eb__color { display: flex; gap: 0.5rem; }
 .eb__color input[type="color"] { width: 2.5rem; height: 2.5rem; flex: none; padding: 0; border: 0; border-radius: 0.75rem; background: transparent; cursor: pointer; }
-.eb__color .input { flex: 1; min-width: 0; }
 .eb__code { font-family: ui-monospace, monospace; }
-.eb__fields-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .eb__fields { display: flex; flex-direction: column; gap: 0.75rem; }
 .eb__fields:empty { display: none; }
 .eb__field { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container); }
 .eb__field-head { display: flex; align-items: flex-end; gap: 0.5rem; }
-.eb__field-head .field { flex: 1; min-width: 0; }
 .eb__check { display: flex; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; }
 .eb__send { display: flex; justify-content: flex-end; padding-top: 1.5rem; border-top: 1px solid var(--outline-variant); }
 .eb__preview { border-radius: 0.5rem; user-select: none; }
-.eb__message { flex: 1; min-width: 0; }
+.eb__models-new .input, .eb__color .input, .eb__field-head .field { flex: 1; min-width: 0; }
 .eb__nothing { margin-top: 0.25rem; font-size: 0.875rem; font-style: italic; opacity: 0.6; }
 .eb__preview .eb__embed { max-width: 32.5rem; margin: 0.25rem 0 0; }
 .eb__preview .discord-embed-preview__title a, .eb__preview .discord-embed-preview__author a { color: inherit; text-decoration: none; }

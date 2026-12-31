@@ -53,7 +53,7 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="tkc-switches" data-effective-mode="DM" data-stays-sent>
+        <div class="grid-md" data-effective-mode="DM" data-stays-sent>
             <label class="tkc-switch">
                 {{ <toggle
                     name={n ~ "anonymous"}
@@ -70,7 +70,7 @@
             </label>
         </div>
         {% if s.staff_server %}
-            <div class="tkc-switches" data-effective-mode="CHANNEL" data-stays-sent>
+            <div class="grid-md" data-effective-mode="CHANNEL" data-stays-sent>
                 <label class="tkc-switch">
                     {{ <toggle
                         name={n ~ "staffServerChannel"}
@@ -225,6 +225,6 @@
             </div>
         {% endfor %}
     </div>
-    <p class="tkc-hint tkc-part" data-no-quota hidden>{{ text.tkc2_type_no_quota }}</p>
+    <p class="note-xs tkc-part" data-no-quota hidden>{{ text.tkc2_type_no_quota }}</p>
 </div>
 {% endcomponent tkc_kind_rules %}

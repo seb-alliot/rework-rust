@@ -48,7 +48,7 @@ async fn export(visit: &Visit, request: &Page) -> Result<Export, Failure> {
     let answer = answer_of_write(async {
         let case = path_with("case_id", &named(request, "case_id"))?;
         let (engine, member) = (visit.engine(), Own(visit.member.clone()));
-        wellbeing::cases::printing::export(engine, member, case).await
+        wellbeing::cases::reading::printing::export(engine, member, case).await
     })
     .await?;
     serde_json::from_value(answer).map_err(|_| unread())

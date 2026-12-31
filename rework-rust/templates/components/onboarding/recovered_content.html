@@ -56,7 +56,7 @@
             <ul class="recovered__roles">
                 {% for option in content.options %}
                     <li>
-                        <span class="recovered__role-emoji">{{ <emoji_text segments={option.emoji} /> }}</span><span aria-hidden="true">→</span><span class="recovered__role">{{ option.label }}</span>
+                        <span class="recovered__role-emoji">{{ <emoji_text segments={option.emoji} /> }}</span><span aria-hidden="true">→</span><span class="one-line">{{ option.label }}</span>
                     </li>
                 {% endfor %}
             </ul>

@@ -53,25 +53,25 @@
     <div class="pub-tiles">
         <div>
             {% if lottery.is_open %}
-                <p class="pub-label">{{ text.lot_public_draw }}</p>
+                <p class="text-soft-label">{{ text.lot_public_draw }}</p>
                 <p>{{ <public_lottery_draw lottery={lottery} over={text.lot_draw_due} /> }}</p>
             {% else %}
-                <p class="pub-label">{{ text.lot_status_drawn }}</p>
+                <p class="text-soft-label">{{ text.lot_status_drawn }}</p>
                 <p>{{ <local_date date={lottery.drawn} /> }}</p>
             {% endif %}
         </div>
         <div>
-            <p class="pub-label">{{ text.lot_stat_tickets }}</p>
+            <p class="text-soft-label">{{ text.lot_stat_tickets }}</p>
             <p>{{ lottery.tickets }}</p>
         </div>
         <div>
-            <p class="pub-label">{{ text.lot_stat_participants }}</p>
+            <p class="text-soft-label">{{ text.lot_stat_participants }}</p>
             <p>{{ lottery.participant_count }}</p>
         </div>
     </div>
     {% if lottery.description %}<p class="gvw-sheet__about">{{ lottery.description }}</p>{% endif %}
     <div class="pub-stack pub-stack--tight">
-        <h3 class="pub-label">
+        <h3 class="text-soft-label">
             {% if lottery.is_open %}
                 {{ text.lot_prizes_heading }}
             {% else %}
@@ -93,8 +93,8 @@
     </div>
     {% if lottery.is_open %}
         <div class="pub-stack pub-stack--tight">
-            <h3 class="pub-label">{{ text.lot_offers_heading }}</h3>
-            <ul class="pub-pills">
+            <h3 class="text-soft-label">{{ text.lot_offers_heading }}</h3>
+            <ul class="row-wrap">
                 {% for offer in lottery.offers %}<li class="pub-pill pub-pill--primary">{{ offer }}</li>{% endfor %}
             </ul>
             <p class="pub-quiet">{{ lottery.limits }}</p>

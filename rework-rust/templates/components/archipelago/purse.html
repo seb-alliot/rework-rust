@@ -35,7 +35,7 @@
                aria-describedby="arc-purse-amount-help">
         {% </field> %}
     </div>
-    <div class="archipelago-purse__foot">
+    <div class="row-wrap-md">
         <button class="btn btn-primary btn-md" type="submit" name="way" value="give" disabled>{{ <icon name="plus" size={15} /> }}{{ text.arcp_purse_give }}</button>
         <button class="btn btn-secondary btn-md" type="submit" name="way" value="take" disabled>{{ <icon name="minus" size={15} /> }}{{ text.arcp_purse_take }}</button>
         <div aria-live="polite"
@@ -51,10 +51,10 @@
 {# `balance`: `{label, is_empty}`, `label` being `arcp_purse_balance` filled, or
    `{has_failed}`; nothing while nobody is picked. #}
 {% component archipelago_balance(balance, text) %}
-<p class="archipelago-purse__balance"
+<p class="text-soft-md"
    data-balance
    {% if balance and balance.label %}data-is-known{% if balance.is_empty %} data-is-empty{% endif %}{% endif %}>
-    {%- if balance and balance.has_failed %}<span class="archipelago-purse__error">{{ text.arcp_purse_error }}</span>
+    {%- if balance and balance.has_failed %}<span class="text-error">{{ text.arcp_purse_error }}</span>
     {%- elif balance %}{{ balance.label }}{% endif -%}
 </p>
 {% endcomponent archipelago_balance %}

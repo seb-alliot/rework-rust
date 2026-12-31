@@ -2,7 +2,7 @@
    `announcement_preview.js` draws it from the fields around it. `compact`:
    without its heading nor its legend, to fit in a line or a window. #}
 {% component giveaway_announcement(text, compact: bool = false) %}
-<div class="giveaway-preview" data-announcement>
+<div class="may-shrink" data-announcement>
     {% if not compact %}
         <header class="giveaway-preview__header">
             <span>{{ text.giv_preview_title }}</span><span>{{ text.giv_preview_sample_badge }}</span>

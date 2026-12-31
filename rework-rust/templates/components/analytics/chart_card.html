@@ -32,7 +32,7 @@
              data-swipe-before="{{ card.hero.before or "" }}"
              data-swipe-after="{{ card.hero.after or "" }}">
             <span class="chart-card__hero-value">{{ card.hero.value }}</span>
-            <span class="chart-card__hero-label">{{ card.hero.label }}</span>
+            <span class="text-soft-sm">{{ card.hero.label }}</span>
             {% if card.hero.delta %}
                 <span class="chart-card__hero-delta chart-card__hero-delta--pill{% if card.hero.tone %} chart-card__tone--{{ card.hero.tone }}{% endif %}">{{ card.hero.delta }}</span>
             {% elif card.hero.previous %}
@@ -41,7 +41,7 @@
         </div>
     </div>
     <div class="chart-card__toolbar">
-        <nav class="chart-card__pills" aria-label="{{ text.anx_gran_label }}">
+        <nav class="row-wrap-xs" aria-label="{{ text.anx_gran_label }}">
             {% for step in card.steps %}
                 <a class="chart-card__pill"
                    href="{{ step.href }}"
@@ -140,7 +140,7 @@
                             <tr>
                                 <th scope="row">{{ row.label }}</th>
                                 <td class="table__number">{{ row.value }}</td>
-                                {% if card.previous.active %}<td class="table__number chart-card__muted">{{ row.previous }}</td>{% endif %}
+                                {% if card.previous.active %}<td class="table__number text-soft">{{ row.previous }}</td>{% endif %}
                             </tr>
                         {% endfor %}
                     </tbody>
@@ -186,8 +186,8 @@
                         <span class="chart-card__marker-icon{% if marker.is_note %} chart-card__marker-icon--note{% endif %}"
                               aria-hidden="true">{{ <icon name={marker.icon} size={14} /> }}</span>
                         <span class="chart-card__marker-date">{{ marker.date }}</span>
-                        <span class="chart-card__marker-text">{{ marker.text }}
-                            {% if marker.author %}<span class="chart-card__muted">{{ marker.author }}</span>{% endif %}
+                        <span class="fills">{{ marker.text }}
+                            {% if marker.author %}<span class="text-soft">{{ marker.author }}</span>{% endif %}
                         </span>
                         {% if marker.deletes %}
                             <button class="btn btn-ghost btn-sm btn-icon"

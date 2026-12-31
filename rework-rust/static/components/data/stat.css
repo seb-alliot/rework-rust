@@ -23,7 +23,6 @@
 .stat__icon--success { --stat-color: var(--success-color); }
 .stat__icon--warning { --stat-color: var(--warning-color); }
 .stat__icon--danger { --stat-color: var(--error-color); }
-.stat__text { min-width: 0; }
 .stat__value, .stat__label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stat__value { font-size: 1.25rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .stat__label { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; }

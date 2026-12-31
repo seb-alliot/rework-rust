@@ -9,7 +9,7 @@
 .management-category { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 600; }
 .management-features { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .management-features li { display: flex; align-items: center; gap: 0.625rem; min-width: 0; padding: 0.625rem 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; font-size: 0.8125rem; font-weight: 500; }
-.management-features li > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.management-features li > span:nth-child(2), .management-list > li > a > span:not(.management-dot) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 .management-pick { display: flex; gap: 0.5rem; }
 .management-pick .input { width: 16rem; min-width: 0; flex: 1; }
@@ -23,12 +23,11 @@
 .management-list > li { scroll-margin-top: 5rem; }
 .management-list > li > a { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; color: inherit; font-size: 0.875rem; font-weight: 500; text-decoration: none; }
 .management-list > li > a:hover, .management-list > li > a[aria-expanded="true"] { background: var(--surface-container); }
-.management-list > li > a > span:not(.management-dot) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .management-list small, .management-table small { flex: none; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; }
 .management-list small b { color: var(--primary-color); font-weight: 600; }
 .management-list > li > a > .icon { flex: none; }
 .management-opened { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 0.75rem 1rem 1rem; }
-.management-opened > p { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.5; }
+.management-opened > p, .management-rights dd { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.5; }
 
 .management-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.75rem; }
 .management-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
@@ -37,7 +36,6 @@
 .management-rights > div { display: flex; gap: 0.625rem; }
 .management-rights .icon { flex: none; margin-top: 0.125rem; color: var(--on-surface-variant); }
 .management-rights dt { font-size: 0.8125rem; font-weight: 500; }
-.management-rights dd { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.5; }
 
 .management-holder { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; overflow-wrap: anywhere; }
 .management-holder .icon { flex: none; color: var(--on-surface-variant); }

@@ -35,7 +35,7 @@
         <div class="mg-page">
             {% <section_card title={text.mig_bots_title} description={text.mig_bots_desc}> %}
             {% if not plan.bots %}
-                <p class="mg-quiet">{{ text.mig_no_bots }}</p>
+                <p class="text-soft-md">{{ text.mig_no_bots }}</p>
             {% else %}
                 <div class="mg-bots">
                     {% for bot in plan.bots %}
@@ -49,7 +49,7 @@
                                 {% else %}
                                     <span class="mg-bot__icon{% if bot.is_known %} mg-bot__icon--known{% endif %}">{{ <icon name="bot" size={14} /> }}</span>
                                 {% endif %}
-                                <div class="mg-bot__names">
+                                <div class="may-shrink">
                                     <p class="mg-bot__name">{{ bot.name }}</p>
                                     {% if bot.username %}<p class="mg-bot__username">{{ bot.username }}</p>{% endif %}
                                 </div>
@@ -101,7 +101,7 @@
                 > %}<a class="btn btn-secondary btn-sm" href="{{ migration.setup }}">{{ text.mig_nothing_action }}</a>{% </empty_state> %}
             {% else %}
                 <form id="mg-apply"
-                      class="mg-findings"
+                      class="grid-sm"
                       method="post"
                       action="{{ migration.address }}/apply"
                       hx-post="{{ migration.address }}/apply"
@@ -121,9 +121,9 @@
                             {% else %}
                                 <span class="mg-finding__info">{{ <icon name="info" size={15} /> }}</span>
                             {% endif %}
-                            <div class="mg-finding__main">
+                            <div class="fills">
                                 <div class="mg-finding__head">
-                                    <h4 class="mg-finding__title">{{ finding.title }}</h4>
+                                    <h4 class="text-strong">{{ finding.title }}</h4>
                                     <span class="mg-chip">{{ finding.feature }}</span>
                                 </div>
                                 <p class="mg-finding__detail">{{ finding.detail }}</p>
@@ -178,7 +178,7 @@
                         <li>
                             <span class="mg-steps__icon">{{ <icon name="alert-triangle" size={14} /> }}</span>
                             <div>
-                                <p class="mg-steps__label">{{ step.label }}</p>
+                                <p class="text-medium">{{ step.label }}</p>
                                 <p class="mg-steps__why">{{ step.why }}</p>
                             </div>
                         </li>

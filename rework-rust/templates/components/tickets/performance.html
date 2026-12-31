@@ -2,7 +2,7 @@
    `pages/dashboard/staff/tickets/performance.rs`. #}
 {% component ticket_performance(performance, text) %}
 <div class="stack">
-    <div class="tk-period" hx-boost="true">
+    <div class="row-wrap-md" hx-boost="true">
         {{ <filters label={text.th_period} filters={performance.periods} /> }}
         <a class="btn btn-ghost btn-sm"
            href="{{ performance.comparison.href }}"
@@ -10,7 +10,7 @@
                name={performance.comparison.icon}
                size={15}
            /> }}{{ performance.comparison.label }}</a>
-        <span class="tk-period__range">{{ performance.range }}</span>
+        <span class="text-soft-md">{{ performance.range }}</span>
     </div>
     {% if performance.todo %}
         {% <callout
@@ -30,9 +30,9 @@
         {{ <series_chart chart={performance.chart} /> }}
     </div>
     {% </section_card> %}
-    <section class="tk-live" aria-labelledby="tk-live-title">
+    <section class="grid-sm" aria-labelledby="tk-live-title">
         <h2 class="tk-live__title" id="tk-live-title">{{ text.tkp2_live_title }}</h2>
-        <p class="tk-live__text">{{ text.tkp2_live_desc }}</p>
+        <p class="note-md">{{ text.tkp2_live_desc }}</p>
         {{ <figures figures={performance.live} /> }}
     </section>
     {% <section_card title={text.th_agents_title} description={text.th_agents_desc} flush={true}> %}
@@ -66,13 +66,13 @@
                             <td class="tk-num" data-label="{{ performance.columns[1].label }}">{{ agent.closed }}</td>
                             <td class="tk-num" data-label="{{ performance.columns[2].label }}">{{ agent.first_response }}</td>
                             <td class="tk-num" data-label="{{ performance.columns[3].label }}">{{ agent.resolution }}</td>
-                            <td class="tk-num{% if agent.is_rating_low %} tk-warn{% endif %}"
+                            <td class="tk-num{% if agent.is_rating_low %} text-warning{% endif %}"
                                 data-label="{{ performance.columns[4].label }}">
                                 {{ agent.rating }}
                                 {% if agent.ratings %}<span class="tk-quiet">· {{ agent.ratings }}</span>{% endif %}
                             </td>
                             <td class="tk-num" data-label="{{ performance.columns[5].label }}">{{ agent.open_now }}</td>
-                            <td class="tk-num{% if agent.has_unanswered %} tk-warn{% endif %}"
+                            <td class="tk-num{% if agent.has_unanswered %} text-warning{% endif %}"
                                 data-label="{{ performance.columns[6].label }}">{{ agent.unanswered }}</td>
                         </tr>
                     {% endfor %}

@@ -1,5 +1,4 @@
 /* Moderation of Analytics: the trends of the paid offers, then the audit. */
-.mod-trends__grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; }
 .mod-trends__wrap { max-height: 26rem; overflow: auto; }
 .mod-trends__table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
 .mod-trends__table th, .mod-trends__table td { padding: 0.5rem 1rem; text-align: left; border-bottom: 1px solid var(--outline-variant); white-space: nowrap; }
@@ -37,7 +36,6 @@ a.mod-trends__offender:hover { background: var(--surface-container); }
 .mod-audit__title-icon--warning { background: color-mix(in srgb, var(--warning-color) 10%, transparent); color: var(--warning-color); }
 .mod-audit__title-icon--error { background: color-mix(in srgb, var(--error-color) 10%, transparent); color: var(--error-color); }
 .mod-audit__title-icon--large { padding: 0.75rem; }
-.mod-audit__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .mod-audit__heading { display: flex; align-items: center; gap: 1rem; }
 .mod-audit__sub { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 700; opacity: 0.7; }
 .mod-audit__ring { position: relative; width: 8rem; height: 8rem; }
@@ -48,7 +46,6 @@ a.mod-trends__offender:hover { background: var(--surface-container); }
 .mod-audit__ring-total { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
 .mod-audit__ring-total strong { font-size: 1.25rem; font-weight: 600; }
 .mod-audit__ring-total span { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 500; }
-.mod-audit__lines { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .mod-audit__line { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--surface-container-high) 20%, transparent); }
 .mod-audit__line:hover, .mod-audit__sanction:hover { background: color-mix(in srgb, var(--surface-container-high) 50%, transparent); }
 .mod-audit__count { flex-shrink: 0; font-size: 0.875rem; font-weight: 600; }

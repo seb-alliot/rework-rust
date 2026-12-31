@@ -42,7 +42,7 @@
                     </header>
                     {% if item.description %}<p>{{ item.description }}</p>{% endif %}
                     {% if item.marks %}
-                        <p class="economy-badges">
+                        <p class="wrap-xs">
                             {% for mark in item.marks %}{{ <badge label={mark.label} tone={mark.tone} icon={mark.icon} /> }}{% endfor %}
                         </p>
                     {% endif %}

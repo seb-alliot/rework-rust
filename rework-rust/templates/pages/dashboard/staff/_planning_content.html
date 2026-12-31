@@ -29,7 +29,7 @@
             {{ <plan_toolbar toolbar={content.toolbar} here={planning.here} text={text} /> }}
             {{ <plan_display display={content.display} text={text} /> }}
             {% if content.invite %}{{ <plan_invite invite={content.invite} text={text} /> }}{% endif %}
-            {% if content.found %}<p class="plan-found" role="status">{{ content.found }}</p>{% endif %}
+            {% if content.found %}<p class="text-soft-sm" role="status">{{ content.found }}</p>{% endif %}
             {{ <plan_strip days={content.strip} label={text.pln_m_week_days} /> }}
             <button class="btn btn-secondary btn-sm plan-inbox"
                     type="button"

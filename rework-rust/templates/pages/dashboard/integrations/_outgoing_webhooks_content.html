@@ -54,7 +54,7 @@
                     </p>
                     <p>{{ hook.about }}</p>
                 </div>
-                <div class="hook-head__actions">
+                <div class="row-wrap">
                     <form method="post"
                           action="{{ hook.deeds }}/switch{{ hook.kept }}"
                           hx-post="{{ hook.deeds }}/switch{{ hook.kept }}"
@@ -132,7 +132,7 @@
                     {% <section_card title={text.owh_secret_title} description={text.owh_secret_desc} icon="lock"> %}
                     <div class="stack">
                             <code>whsec_••••••••••••••••</code>
-                            <div class="hook-buttons">
+                            <div class="row-wrap">
                                 <button class="btn btn-secondary btn-sm"
                                         type="submit"
                                         form="hook-secret"

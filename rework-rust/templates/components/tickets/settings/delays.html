@@ -145,7 +145,7 @@
 {% endcomponent tkc_section_inactivity %}
 {# Two times of a day of the settings, a slot of `settings/support_hours.rs`. #}
 {% component tkc_hours_slot(day, place: string, from: string = "", to: string = "") %}
-<span class="tkc-day__slot" data-row data-hours-slot>
+<span class="row-wrap" data-row data-hours-slot>
     <input class="input"
            type="time"
            name="{{ day.field }}_{{ place }}_from"

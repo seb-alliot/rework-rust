@@ -18,13 +18,11 @@
 .tam-top { display: grid; gap: 1rem; }
 @media (min-width: 60rem) { .tam-top { grid-template-columns: 2fr 1fr 1fr; } }
 .tam-state, .tam-stat { padding: 1rem 1.25rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 1rem; background: var(--surface-container-low); }
-.tam-state fieldset, .tam-settings__inner, .tam-detection__inner { min-width: 0; margin: 0; padding: 0; border: 0; }
+.tam-state fieldset, .tam-settings__inner { min-width: 0; margin: 0; padding: 0; border: 0; }
 .tam-state__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .tam-state__title { color: var(--on-surface); font-size: 1rem; font-weight: 600; }
-.tam-state__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .tam-own-tag { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.375rem; border-radius: 0.375rem; background: var(--surface-container-high); color: var(--on-surface); font-weight: 600; }
 .tam-own-tag img { width: 0.875rem; height: 0.875rem; }
-.tam-stat__label { color: var(--on-surface-variant); font-size: 0.75rem; }
 .tam-stat__value { color: var(--on-surface); font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* The templates. */
@@ -40,12 +38,9 @@
 /* The rules. */
 .tam-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 0.75rem; }
 .tam-rule { display: flex; flex-direction: column; gap: 0.625rem; padding: 0.875rem 1rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.875rem; background: var(--surface-container-low); }
-.tam-rule__head { display: flex; align-items: center; gap: 0.75rem; }
 .tam-rule__icon { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.625rem; background: var(--surface-container-high); color: var(--on-surface-variant); object-fit: cover; }
-.tam-rule__text { flex: 1; min-width: 0; }
 .tam-rule__name { overflow: hidden; color: var(--on-surface); font-size: 0.875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .tam-rule__foot { display: flex; justify-content: flex-end; gap: 0.25rem; }
-.tam-badges { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .tam-badge { padding: 0.125rem 0.5rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent); border-radius: 999px; background: var(--surface-container-high); color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 500; }
 .tam-badge--allowed { border-color: color-mix(in srgb, var(--success-color) 30%, transparent); background: color-mix(in srgb, var(--success-color) 10%, transparent); color: var(--success-color); }
 .tam-badge--escalate { border-color: color-mix(in srgb, var(--warning-color) 30%, transparent); background: color-mix(in srgb, var(--warning-color) 10%, transparent); color: var(--warning-color); }
@@ -58,14 +53,12 @@
 .tam-detection { border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.875rem; background: var(--surface-container-low); }
 .tam-detection__head { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.875rem 1rem; }
 .tam-detection__icon { display: grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.625rem; background: color-mix(in srgb, var(--primary-color) 12%, transparent); color: var(--primary-color); }
-.tam-detection__text { flex: 1; min-width: 0; }
-.tam-detection__title { color: var(--on-surface); font-size: 0.875rem; font-weight: 600; }
 .tam-detection__body { display: grid; gap: 0.875rem; padding: 0.875rem 1rem 1rem; border-top: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); }
 .tam-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
 .tam-preset { display: grid; gap: 0.125rem; padding: 0.5rem; border: 1px solid var(--outline-variant); border-radius: 0.625rem; background: none; color: var(--on-surface-variant); font: inherit; cursor: pointer; }
 .tam-preset b { color: var(--on-surface); font-size: 0.8125rem; }
 .tam-preset small { font-size: 0.6875rem; }
-.tam-preset[aria-pressed="true"] { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
+.tam-preset[aria-pressed="true"], .tam-choice input:checked + span { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
 .tam-presets-list { display: grid; gap: 0.5rem; margin: 0; padding: 0; border: 0; }
 .tam-check { display: flex; align-items: flex-start; gap: 0.5rem; color: var(--on-surface); font-size: 0.8125rem; cursor: pointer; }
 .tam-check input { margin-top: 0.2rem; }
@@ -110,7 +103,6 @@
 .tam-steps span { display: grid; place-items: center; width: 1.375rem; height: 1.375rem; border: 1px solid var(--outline-variant); border-radius: 999px; font-size: 0.6875rem; }
 .tam-steps [aria-current="step"] { color: var(--on-surface); font-weight: 600; }
 .tam-steps [aria-current="step"] span, .tam-steps__done span { border-color: var(--primary-color); background: var(--primary-color); color: var(--on-primary, #fff); }
-.tam-choices { display: grid; gap: 0.5rem; }
 .tam-choices--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tam-choices--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .tam-choices--actions { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
@@ -119,7 +111,6 @@
 .tam-choice > span { display: grid; gap: 0.25rem; height: 100%; padding: 0.625rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
 .tam-choice b { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--on-surface); font-size: 0.8125rem; }
 .tam-choice small { color: var(--on-surface-variant); font-size: 0.6875rem; line-height: 1.5; }
-.tam-choice input:checked + span { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
 .tam-choice input:focus-visible + span { outline: 2px solid var(--primary-color); outline-offset: 2px; }
 .tam-servers { display: grid; gap: 0.375rem; max-height: 18rem; overflow-y: auto; }
 .tam-server { display: flex; align-items: center; gap: 0.625rem; padding: 0.5rem 0.625rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent); border-radius: 0.625rem; background: none; color: var(--on-surface); font: inherit; text-align: left; cursor: pointer; }
@@ -128,7 +119,6 @@
 .tam-server__about { display: grid; min-width: 0; }
 .tam-server__about b { font-size: 0.8125rem; }
 .tam-server__about small { color: var(--on-surface-variant); font-size: 0.6875rem; }
-.tam-question { color: var(--on-surface); font-size: 0.875rem; font-weight: 500; }
 .tam-variables { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin-top: 0.375rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
 .tam-variables button { padding: 0.0625rem 0.375rem; border: 1px solid var(--outline-variant); border-radius: 0.375rem; background: none; color: var(--on-surface); font: inherit; font-family: ui-monospace, monospace; cursor: pointer; }
 .tam-escalate { display: grid; gap: 0.75rem; padding: 0.75rem; border: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent); border-radius: 0.75rem; }

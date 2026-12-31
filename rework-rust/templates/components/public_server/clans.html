@@ -2,7 +2,7 @@
    `pages/public_pages/server/clans/`. #}
 {# The dates of the season. `season`: a `Season` of `season.rs`. #}
 {% component public_clan_season(season) %}
-<div class="pub-pills">
+<div class="row-wrap">
     <span class="pub-pill">{{ <icon name="calendar" size={12} /> }}<span>{% for date in season.dates %}{{ <dated_text said={date} /> }}{% endfor %}</span></span>
     {% if season.left %}
         <span class="pub-pill{% if not season.left.is_over %} pub-pill--warning{% endif %}">{{ <icon name="clock" size={12} /> }}{{ season.left.text }}</span>

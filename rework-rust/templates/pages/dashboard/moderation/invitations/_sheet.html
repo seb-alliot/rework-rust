@@ -35,7 +35,7 @@
             {{ <button label={text.d7_inv_view_server} href={sheet.server or ""} icon="globe" size="sm" disabled={not sheet.server} /> }}
         </div>
         {% if invitations.may_moderate and not sheet.is_missing %}
-            <div class="iv-sheet__actions">
+            <div class="grid-sm">
                 <button class="btn btn-secondary btn-sm"
                         type="submit"
                         form="invitations-changes"
@@ -85,7 +85,7 @@
         {% if sheet.is_missing %}
             {{ <callout text={text.d7_inv_load_error} level="danger" /> }}
         {% else %}
-            <div class="iv-sheet__bar" hx-boost="true">
+            <div class="row-apart-wrap" hx-boost="true">
                 {{ <filters label={text.d7_inv_moderation_view} filters={sheet.views} /> }}
                 {{ <filters label={text.d7_inv_joins_trend} filters={sheet.days} /> }}
             </div>

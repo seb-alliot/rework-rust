@@ -1,4 +1,3 @@
-.giveaway-preview { min-width: 0; }
 .giveaway-preview__header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; color: var(--on-surface); font-size: 0.8125rem; font-weight: 500; }
 .giveaway-preview__header span + span { padding: 0.125rem 0.5rem; border-radius: 999px; background: var(--surface-container-high); color: var(--on-surface-variant); font-size: 0.6875rem; font-weight: 500; }
 .giveaway-preview__discord { overflow: hidden; padding: 1rem; border-radius: 0.75rem; }

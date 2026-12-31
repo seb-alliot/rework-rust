@@ -53,7 +53,8 @@ pub(super) async fn show_bin(
         visit.timezone(engine),
         read_answer::<Cases>(async {
             let wanted = query_in("/cases?trash=1")?;
-            wellbeing::cases::case_list::read(visit.engine(), visit.member.clone(), wanted).await
+            wellbeing::cases::reading::case_list::read(visit.engine(), visit.member.clone(), wanted)
+                .await
         }),
     );
     let zone = zone?;
@@ -83,7 +84,8 @@ pub(super) async fn list(
         )),
         read_answer::<Cases>(async {
             let wanted = query_in("/cases")?;
-            wellbeing::cases::case_list::read(visit.engine(), visit.member.clone(), wanted).await
+            wellbeing::cases::reading::case_list::read(visit.engine(), visit.member.clone(), wanted)
+                .await
         }),
         read_answer::<Profiles>(wellbeing::people::profiles::read(
             visit.engine(),

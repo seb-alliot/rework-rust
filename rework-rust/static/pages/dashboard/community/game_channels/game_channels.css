@@ -30,7 +30,6 @@
 .fun-card__channel { overflow: hidden; color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .fun-card--on { border-color: color-mix(in srgb, var(--success-color) 30%, transparent); background: color-mix(in srgb, var(--success-color) 5%, transparent); }
 .fun-card--on .fun-card__channel { color: var(--success-color); }
-.fun-game__rule { color: var(--on-surface-variant); font-size: 0.875rem; }
 /* The list of the channels goes over the edges of its window. */
 #fun-settings .modal:has(.search-select__list:not([hidden])) { overflow: visible; }
 

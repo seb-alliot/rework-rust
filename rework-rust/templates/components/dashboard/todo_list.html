@@ -2,7 +2,7 @@
    read. #}
 {% component todo_list(todo, text) %}
 {% if not todo %}
-    <p class="todo__note">{{ text.home_todo_error }}</p>
+    <p class="text-soft-xs">{{ text.home_todo_error }}</p>
 {% else %}
     {% if todo.first %}
         <ul class="todo">
@@ -21,16 +21,16 @@
             <span class="todo__icon todo__icon--success">{{ <icon name="check-circle" size={18} /> }}</span>
             <span class="todo__text">
                 {% if todo.hidden %}
-                    <span class="todo__title">{{ text.home_todo_all_hidden }}</span>
+                    <span class="text-bold">{{ text.home_todo_all_hidden }}</span>
                 {% else %}
-                    <span class="todo__title">{{ text.home_todo_all_clear }}</span><span class="todo__details">{{ text.home_todo_all_clear_sub }}</span>
+                    <span class="text-bold">{{ text.home_todo_all_clear }}</span><span class="todo__details">{{ text.home_todo_all_clear_sub }}</span>
                 {% endif %}
             </span>
         </div>
     {% endif %}
     {% if todo.hidden %}
         <div class="todo__end">
-            <p class="todo__note">{{ todo.hidden }}</p>
+            <p class="text-soft-xs">{{ todo.hidden }}</p>
             <button class="btn btn-ghost btn-sm"
                     type="submit"
                     form="home-todo-change"

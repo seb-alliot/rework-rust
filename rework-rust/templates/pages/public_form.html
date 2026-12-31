@@ -43,7 +43,7 @@
                 <div class="pf-card pf-card--topped pf-head">
                     {% if shown.logo %}<img class="pf-logo" src="{{ shown.logo }}" alt="">{% endif %}
                     <h1>{{ shown.name }}</h1>
-                    {% if shown.description %}<p class="pf-head__description">{{ shown.description }}</p>{% endif %}
+                    {% if shown.description %}<p class="text-soft">{{ shown.description }}</p>{% endif %}
                     {% if shown.welcome %}<p class="pf-head__welcome">{{ shown.welcome }}</p>{% endif %}
                     {% for section in shown.sections %}
                         {% if not loop.first %}
@@ -85,7 +85,7 @@
                     </div>
                 {% endif %}
                 {% if not shown.is_locked %}
-                    <form class="pf-answers" data-form-answers novalidate>
+                    <form class="grid-lg" data-form-answers novalidate>
                         {% for section in shown.sections %}
                             <div class="pf-fields"
                                  data-section="{{ loop.index0 }}"

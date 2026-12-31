@@ -8,7 +8,7 @@
 // English is read from `locales/en/workflows.json`, never written: the keys it
 // lacks are listed, and stay in French meanwhile.
 //
-// The nodes go to `src/guild/workflows/graph/nodes.json` too, for the engine in Rust.
+// The nodes go to `src/guild/automation/workflows/graph/nodes.json` too, for the engine in Rust.
 //
 //   node scripts/workflow_from_shared.mjs
 //
@@ -135,9 +135,9 @@ const nodes = shared.NODE_CATALOG.map(({ type, label, category, event, module, i
   type, label, category, event, module, inputs, outputs,
   config: config?.map(({ placeholder, ...setting }) => setting),
 }));
-const nodesAt = join(here, '..', 'src/guild/workflows/graph/nodes.json');
+const nodesAt = join(here, '..', 'src/guild/automation/workflows/graph/nodes.json');
 writeFileSync(nodesAt, `${JSON.stringify({ nodes, labels: FAMILIES }, null, 2)}\n`);
-console.log(`-> src/guild/workflows/graph/nodes.json (${nodes.length} nodes)`);
+console.log(`-> src/guild/automation/workflows/graph/nodes.json (${nodes.length} nodes)`);
 
 // ── What the translation lacks ──
 const holesOf = (text) => [...text.matchAll(/\{[\w.]+\}/g)].map(([hole]) => hole).sort().join();

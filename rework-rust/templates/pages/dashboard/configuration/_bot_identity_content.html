@@ -11,7 +11,7 @@
 {{ <action_form id="cb-whole-changes" address={address} disables="#custom-bot button:not([disabled])" asks_bot={true} hidden={true} /> }}
     {% <page_header title={text.cbx_title} description={text.cbx_desc}> %}
     <div id="cb-head"
-         class="cb-actions"
+         class="row-wrap-md"
          {% if identity.is_missing or not identity.allowed or not identity.own_on or not identity.has_token %}hidden{% endif %}>
         {{ <running_buttons identity={identity} address={address} text={text} /> }}
     </div>

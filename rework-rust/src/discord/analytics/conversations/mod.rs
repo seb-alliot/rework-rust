@@ -26,7 +26,7 @@ use crate::{
     content::is_written,
     waiting::{Moment, Waiting, count},
 };
-use discord_shared::{failures::Failed, module::Heard, places};
+use discord_shared::{checks::failures::Failed, messages::places, module::Heard};
 
 /// Heard even where nothing is counted: an hour with messages left out can't be compared
 /// with another.

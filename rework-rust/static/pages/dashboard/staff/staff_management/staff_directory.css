@@ -71,7 +71,6 @@
 .staff-file__state dt { color: var(--on-surface-variant); }
 .staff-file__state dd { margin: 0; }
 .staff-file__chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: color-mix(in srgb, var(--chip) 12%, transparent); color: var(--chip); font-size: 0.75rem; font-weight: 500; }
-.staff-file__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .staff-file__facts { margin: 0 0 0.25rem; }
 .staff-file__facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding: 0.55rem 1rem; border-top: 1px solid color-mix(in srgb, var(--outline-variant) 50%, transparent); }
 .staff-file__facts dt { color: var(--on-surface-variant); font-size: 0.8125rem; }
@@ -81,12 +80,11 @@
 .staff-file__none, .staff-file__note { margin: 0; padding: 0.25rem 1rem 1rem; color: var(--on-surface-variant); font-size: 0.875rem; }
 .staff-file__note { padding-bottom: 0; font-size: 0.75rem; }
 .staff-file__content { display: grid; gap: 0.75rem; padding: 0.25rem 1rem 1rem; }
-.staff-file__hint { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; }
 .staff-file__warnings { display: grid; gap: 0.5rem; margin: 0; padding: 0.75rem 0 0; border-top: 1px solid var(--outline-variant); list-style: none; font-size: 0.875rem; overflow-wrap: anywhere; }
 .staff-file__warnings small { display: block; color: var(--on-surface-variant); font-size: 0.75rem; }
 .staff-held { display: grid; gap: 0.5rem; margin: 0; padding: 0.25rem 1rem 1rem; list-style: none; }
 .staff-held li { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
-.staff-held li > span:not(.hierarchy-icon) { flex: 1; min-width: 0; }
+.staff-held li > span:not(.hierarchy-icon), .staff-preset > span:nth-child(2) { flex: 1; min-width: 0; }
 .staff-held b, .staff-held small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .staff-held b { font-size: 0.875rem; font-weight: 500; }
 .staff-held small { color: var(--on-surface-variant); font-size: 0.75rem; }
@@ -119,7 +117,6 @@
 
 /* The dialogs */
 .staff-preset { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; background: var(--surface-container); }
-.staff-preset > span:nth-child(2) { flex: 1; min-width: 0; }
 .staff-preset b, .staff-preset small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .staff-preset b { font-size: 0.875rem; font-weight: 500; }
 .staff-preset small { color: var(--on-surface-variant); font-size: 0.75rem; }

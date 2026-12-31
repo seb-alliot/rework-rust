@@ -61,7 +61,7 @@
         {{ <icon name="copy" size={14} /> }}{{ text.eco_tower_floor_variant }}
     </label>
 </div>
-<div class="tower-buttons">
+<div class="row-wrap">
     <button class="btn btn-ghost btn-sm" type="button" data-does="example">
         {{ <icon name="sparkles" size={14} /> }}{{ text.eco_tower_map_example }}
     </button>
@@ -122,7 +122,7 @@
     </template>
     <div class="tower-floors__list" data-floors></div>
     <p class="field__hint" data-shows="count"></p>
-    <div class="tower-buttons" data-long-tower hidden>
+    <div class="row-wrap" data-long-tower hidden>
         <input class="input tower-floors__jump"
                type="number"
                min="1"
@@ -141,7 +141,7 @@
     </div>
     <p class="field__hint">{{ editor.after_note }}</p>
     {% if may_manage %}
-        <div class="tower-buttons">
+        <div class="row-wrap">
             <button class="btn btn-ghost btn-sm" type="button" data-does="up">
                 {{ <icon name="arrow-up" size={14} /> }}{{ text.eco_tower_floor_up }}
             </button>

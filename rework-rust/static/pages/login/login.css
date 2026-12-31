@@ -14,7 +14,6 @@
 .login__brand { display: flex; align-items: center; gap: 0.625rem; font-family: var(--font-headline); font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1; }
 .login__brand img { border-radius: 0.75rem; }
 .login__brand--narrow { font-size: 1.25rem; }
-.login__rights { color: var(--on-surface-variant); font-size: 0.75rem; }
 
 .login__showcase { display: none; }
 .login__promise { font-family: var(--font-headline); font-size: 2.25rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15; text-wrap: balance; }

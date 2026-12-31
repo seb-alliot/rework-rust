@@ -14,10 +14,10 @@
         <ul class="automation__list">
             {% for rule in alerts.rules %}
                 <li class="automation__row{% if not rule.is_on %} automation__row--off{% endif %}">
-                    <div class="automation__about">
+                    <div class="fills">
                         <p class="automation__name">{{ rule.name }}</p>
                         <p class="automation__sentence">{{ rule.sentence }}</p>
-                        <p class="automation__meta">{{ rule.meta }}</p>
+                        <p class="note-xs">{{ rule.meta }}</p>
                     </div>
                     {% if alerts.may_edit %}
                         <div class="automation__actions">
@@ -55,7 +55,7 @@
         <ul class="automation__list">
             {% for preset in alerts.presets %}
                 <li class="automation__row">
-                    <div class="automation__about">
+                    <div class="fills">
                         <p class="automation__name">{{ preset.name }}</p>
                         <p class="automation__sentence">{{ preset.sentence }}</p>
                     </div>
@@ -75,7 +75,7 @@
                     <span class="automation__when">{{ event.when }}</span>
                     <span class="automation__which">{{ event.name }}</span>
                     <span class="automation__value">{{ event.value }}
-                        {% if event.baseline %}<span class="automation__usual">/ ~{{ event.baseline }}</span>{% endif %}
+                        {% if event.baseline %}<span class="text-soft">/ ~{{ event.baseline }}</span>{% endif %}
                     </span>
                     {% if event.is_undelivered %}<span class="automation__fail">{{ text.anx_alert_not_delivered }}</span>{% endif %}
                 </li>

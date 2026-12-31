@@ -13,7 +13,7 @@ use base_discord::{
 use base_scheduling::time_zones::zone_of;
 use base_writing::sent_values::cut_text;
 use discord_shared::{
-    failures::Failed,
+    checks::failures::Failed,
     language::{said, spoken},
 };
 use entities_servers::guild::{Column, Entity};

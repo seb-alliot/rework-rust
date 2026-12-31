@@ -67,23 +67,23 @@
                         <div class="dl-card__facts">
                             {% if card.priority %}{{ <badge label={card.priority.label} tone={card.priority.tone} /> }}{% endif %}
                             {% if card.due %}
-                                <span class="dl-fact{% if card.due.is_late %} dl-fact--late{% endif %}">{{ <icon
+                                <span class="inline-row{% if card.due.is_late %} dl-fact--late{% endif %}">{{ <icon
                                     name="calendar"
                                     size={12}
                                 /> }}{{ card.due.day }}</span>
                             {% endif %}
                             {% if card.checks %}
-                                <span class="dl-fact{% if card.checks.is_complete %} dl-fact--complete{% endif %}">{{ <icon
+                                <span class="inline-row{% if card.checks.is_complete %} dl-fact--complete{% endif %}">{{ <icon
                                     name="check-square"
                                     size={12}
                                 /> }}{{ card.checks.text }}</span>
                             {% endif %}
                             {% if card.subtasks %}
-                                <span class="dl-fact{% if card.subtasks.is_complete %} dl-fact--complete{% endif %}"
+                                <span class="inline-row{% if card.subtasks.is_complete %} dl-fact--complete{% endif %}"
                                       title="{{ text.dl_card_subtasks }}">{{ <icon name="git-branch" size={12} /> }}{{ card.subtasks.text }}</span>
                             {% endif %}
                             {% if card.comments > 0 %}
-                                <span class="dl-fact" title="{{ text.dl_activity_comments }}">{{ <icon
+                                <span class="inline-row" title="{{ text.dl_activity_comments }}">{{ <icon
                                     name="message-square"
                                     size={12}
                                 /> }}{{ card.comments }}</span>
@@ -134,7 +134,7 @@
                            aria-label="{{ text.dl_add_item_ph }}"
                            autocomplete="off"
                            data-filled>
-                    <div class="dl-add__buttons">
+                    <div class="flex-sm">
                         <button class="btn btn-primary btn-sm" type="submit">
                             {{ <icon name="plus" size={15} /> }}{{ text.dl_add_item }}
                         </button>

@@ -2,9 +2,9 @@
    `pages/dashboard/moderation/member_sheet/climate.rs`. #}
 {% component member_climate_card(title: string, description: string, empty_text: string, emotions_label: string = "", recent_title: string = "", metrics = [], emotions = [], points: string = "", detections = [], has_data: bool = true) %}
 {% <section_card title={title} description={description}> %}
-<div class="member-climate-card">
+<div class="column-lg">
     {% if not has_data %}
-        <p class="member-climate-card__empty">{{ empty_text }}</p>
+        <p class="text-soft-md">{{ empty_text }}</p>
     {% else %}
         <dl class="member-climate-card__metrics">
             {% for metric in metrics %}
@@ -17,7 +17,7 @@
                                   aria-hidden="true"></span>
                         {% endif %}
                         {{ metric.value }}
-                        {% if metric.total %}<span class="member-climate-card__total">{{ metric.total }}</span>{% endif %}
+                        {% if metric.total %}<span class="text-soft">{{ metric.total }}</span>{% endif %}
                     </dd>
                 </div>
             {% endfor %}

@@ -12,7 +12,7 @@ use runique::{
 use crate::waiting::{self, Waiting};
 use base_database::db::now;
 use base_writing::{format::iso_date, sent_values::cut_text};
-use discord_shared::failures::Failed;
+use discord_shared::checks::failures::Failed;
 use entities_servers::guild::{ActiveModel, Column, Entity};
 use guild_core::hold_server;
 

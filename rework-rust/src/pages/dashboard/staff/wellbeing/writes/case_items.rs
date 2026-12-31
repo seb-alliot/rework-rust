@@ -32,8 +32,13 @@ pub async fn add_case_note(OwnVisit(visit): OwnVisit, request: Page) -> Response
         let answer = answer_of_write(async {
             let case = path_with("case_id", &named(&request, "case_id"))?;
             let (engine, member) = (visit.engine(), Own(visit.member.clone()));
-            wellbeing::cases::case_notes::add(engine, member, case, JsonBody(Value::Object(body)))
-                .await
+            wellbeing::cases::follow_up::case_notes::add(
+                engine,
+                member,
+                case,
+                JsonBody(Value::Object(body)),
+            )
+            .await
         })
         .await;
         let answer =
@@ -51,7 +56,7 @@ pub async fn correct_case_note(OwnVisit(visit): OwnVisit, request: Page) -> Resp
         let answer = answer_of_write(async {
 let note = path_of(json!({ "case_id": named(&request, "case_id"), "note_id": named(&request, "note_id") }))?;
 let (engine, member) = (visit.engine(), Own(visit.member.clone()));
-wellbeing::cases::case_notes::correct(engine, member, note, JsonBody(Value::Object(body))).await
+wellbeing::cases::follow_up::case_notes::correct(engine, member, note, JsonBody(Value::Object(body))).await
 }).await?;
         Ok(Told::case_changed(answer, Some("toast_wb_note_edited")))
     };
@@ -65,7 +70,7 @@ pub async fn answer_reporter(OwnVisit(visit): OwnVisit, request: Page) -> Respon
         let Extension(engine) = visit.engine();
         let case_id = named(&request, "case_id");
         let form = request.form::<ReporterReply>(ReporterReply::NAME);
-        let sent = wellbeing::cases::case_follow_up::reply_sent(
+        let sent = wellbeing::cases::follow_up::case_follow_up::reply_sent(
             &engine,
             &visit.member,
             case_id,
@@ -85,8 +90,13 @@ pub async fn add_case_task(OwnVisit(visit): OwnVisit, request: Page) -> Response
         let Extension(engine) = visit.engine();
         let case_id = named(&request, "case_id");
         let form = request.form::<CaseTask>(CaseTask::NAME);
-        let sent =
-            wellbeing::cases::case_tasks::add_sent(&engine, &visit.member, case_id, form, &request);
+        let sent = wellbeing::cases::follow_up::case_tasks::add_sent(
+            &engine,
+            &visit.member,
+            case_id,
+            form,
+            &request,
+        );
         Ok(Told::case_changed(answer_of_write(sent).await?, None))
     };
     let done = done.await;
@@ -106,7 +116,7 @@ pub async fn tick_case_task(OwnVisit(visit): OwnVisit, request: Page) -> Respons
             let task = path_of(task_in(&request))?;
             let (engine, member) = (visit.engine(), Own(visit.member.clone()));
             let body = JsonBody(Value::Object(body));
-            wellbeing::cases::case_tasks::change(engine, member, task, body).await
+            wellbeing::cases::follow_up::case_tasks::change(engine, member, task, body).await
         });
         Ok(Told::case_changed(sent.await?, None))
     };
@@ -121,7 +131,7 @@ pub async fn remove_case_task(OwnVisit(visit): OwnVisit, request: Page) -> Respo
         let sent = answer_of_write(async {
             let task = path_of(task_in(&request))?;
             let (engine, member) = (visit.engine(), Own(visit.member.clone()));
-            wellbeing::cases::case_tasks::remove(engine, member, task).await
+            wellbeing::cases::follow_up::case_tasks::remove(engine, member, task).await
         });
         Ok(Told::case_changed(sent.await?, None))
     };
@@ -158,7 +168,7 @@ pub async fn add_case_document(OwnVisit(visit): OwnVisit, request: Page) -> Resp
         let answer = answer_of_write(async {
             let case = path_with("case_id", &named(&request, "case_id"))?;
             let (engine, member) = (visit.engine(), Own(visit.member.clone()));
-            wellbeing::cases::case_documents::add(
+            wellbeing::cases::follow_up::case_documents::add(
                 engine,
                 member,
                 case,
@@ -183,7 +193,7 @@ pub async fn remove_case_document(OwnVisit(visit): OwnVisit, request: Page) -> R
         let answer = answer_of_write(async {
 let document = path_of(json!({ "case_id": named(&request, "case_id"), "attachment_id": named(&request, "document_id") }))?;
 let (engine, member) = (visit.engine(), Own(visit.member.clone()));
-wellbeing::cases::case_documents::remove(engine, member, document).await
+wellbeing::cases::follow_up::case_documents::remove(engine, member, document).await
 }).await?;
         Ok(Told::case_changed(answer, None))
     };

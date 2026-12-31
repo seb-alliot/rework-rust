@@ -117,8 +117,6 @@
   font-size: 0.75rem;
 }
 .igraph__nobody svg { color: #64748b; }
-
-.igraph__interlocutors { display: flex; flex-direction: column; gap: 0.5rem; }
 .igraph__interlocutor {
   display: flex;
   flex-direction: column;

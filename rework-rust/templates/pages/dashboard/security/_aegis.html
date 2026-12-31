@@ -51,7 +51,7 @@
                       {% if not content.may_edit %}disabled{% endif %}>
                 <div class="aegis-col">
                     {% <section_card title={text.aegis_sensitivity_title} description={text.aegis_sensitivity_desc} icon="sliders"> %}
-                    <div class="aegis-sensitivity" data-aegis-sensitivity data-presets='{
+                    <div class="column-lg" data-aegis-sensitivity data-presets='{
                         {% for preset in settings.presets %}
                             "{{ preset.value }}": [{{ preset.review }}, {{ preset.auto }}]{% if not loop.last %}, {% endif %}{% endfor %} }'>
                             {{ <segmented

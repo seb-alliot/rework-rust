@@ -21,7 +21,7 @@
        rel="noopener noreferrer">{{ <icon name="arrow-right" size={14} /> }}{{ text.prg_public_link_open }}</a>
 </div>
 {% </section_card> %}
-<div class="prestige-board-head">
+<div class="row-apart-wrap">
     <nav class="prestige-views" hx-boost="true" aria-label="{{ text.prg_tab_leaderboard }}">
         <a href="{{ board.address }}"
            {% if not board.is_global %}aria-current="page"{% endif %}>{{ text.prg_board_guild }}</a>
@@ -199,7 +199,7 @@
 {% else %}
 {% set shown = file.shown %}
 <div class="stack" id="member-file">
-<div class="prestige-file__head">
+<div class="row-apart-wrap">
 {{ <user
     name={shown.name}
     avatar_url={shown.avatar_url or ""}

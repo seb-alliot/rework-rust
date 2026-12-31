@@ -15,17 +15,15 @@
 .adv-quests > div { padding: 1rem 1.25rem; }
 .adv-quest { display: grid; gap: 0.25rem; }
 .adv-quest p { color: var(--on-surface-variant); font-size: 0.75rem; line-height: 1.6; }
-.adv-quest p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.adv-quest p:first-child, .adv-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
 .adv-quest b { display: inline-flex; align-items: center; gap: 0.375rem; color: var(--on-surface); font-size: 0.8125rem; font-weight: 600; }
-.adv-quest b .icon { flex: none; color: var(--on-surface-variant); }
+.adv-quest b .icon, .adv-bar b .icon { flex: none; color: var(--on-surface-variant); }
 
 .adv-players li { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 1.25rem; }
 .adv-players li + li { border-top: 1px solid var(--outline-variant); }
 .adv-players li > span:first-child { flex: none; width: 1.75rem; color: var(--on-surface-variant); font-size: 0.8125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .adv-players .pub-member { flex: 1; }
 .adv-players small { color: var(--on-surface-variant); font-size: 0.6875rem; text-align: right; }
-
-.adv-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
 .adv-clans { display: grid; gap: 0.75rem; }
 @media (min-width: 1280px) { .adv-clans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .adv-clans > article { display: grid; align-content: start; gap: 0.75rem; min-width: 0; padding: 1.25rem; }
@@ -41,7 +39,6 @@
 .adv-bar[data-done] { --bar: #10b981; }
 .adv-bar > p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem; }
 .adv-bar b { display: inline-flex; align-items: center; gap: 0.375rem; min-width: 0; font-weight: 600; }
-.adv-bar b .icon { flex: none; color: var(--on-surface-variant); }
 .adv-bar--raid b .icon { color: var(--bar); }
 .adv-bar p > span { color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
 .adv-bar em { color: var(--success-color); font-style: normal; }

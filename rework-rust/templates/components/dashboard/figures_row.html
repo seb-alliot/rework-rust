@@ -12,7 +12,7 @@
                 {% endif %}
             </dt>
             <dd>
-                <span class="figures__value{% if figure.falls %} figures__value--falls{% endif %}">{{ figure.value }}</span><span class="figures__note">{{ figure.note }}</span>
+                <span class="figures__value{% if figure.falls %} text-error{% endif %}">{{ figure.value }}</span><span class="text-soft-xs">{{ figure.note }}</span>
             </dd>
         </div>
     {% endfor %}

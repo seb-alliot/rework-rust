@@ -16,7 +16,7 @@
     </div>
     <div class="field">
         <span class="field__label">{{ text.wa_bg_label }}</span>
-        <div class="welcome-look__background">
+        <div class="row-wrap-md">
             {{ <segmented name="welcomeCardBackground" label={text.wa_bg_label} options={backgrounds} value={look.background} disabled={not may_manage} /> }}
             <fieldset class="settings-form"
                       data-when="welcomeCardBackground"

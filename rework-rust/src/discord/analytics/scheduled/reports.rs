@@ -7,7 +7,7 @@ use crate::consent;
 use base_bot::presence;
 use base_database::db::{now, read_column};
 use base_scheduling::{calendar::Rhythm, time_zones::zone_of};
-use discord_shared::failures::Failed;
+use discord_shared::checks::failures::Failed;
 use entities_measures::analytics_report_schedule::{Column, Entity, Model};
 use entities_servers::guild;
 use guild_analytics::kept::report_schedules::sent_report::deliver;

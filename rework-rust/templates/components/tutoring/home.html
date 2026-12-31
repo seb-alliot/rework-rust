@@ -20,12 +20,12 @@
     {% endif %}
     {% if home.can_manage %}
         <section class="tu-section" data-tutorings>
-            <div class="tu-section__head">
+            <div class="row-apart-wrap">
                 <h2>
                     {{ text.tu_all_title }}
                     {% if home.overdue %}{{ <badge label={home.overdue} tone="danger" /> }}{% endif %}
                 </h2>
-                <div class="tu-section__tools">
+                <div class="row-wrap-md">
                     {{ <segmented name="shown" label={text.tu_all_title} options={home.filters} value="ongoing" unsent={true} /> }}
                     <input class="input tu-search"
                            type="search"

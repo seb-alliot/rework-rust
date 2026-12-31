@@ -33,7 +33,7 @@
     {% csrf %}
     {{ <plan_title label={text.event_poster_field_title} text={text} /> }}
     {{ <plan_times start_name="scheduledAt" times={new.times} text={text} /> }}
-    <p class="plan-form__zone">{{ new.zone_hint }}</p>
+    <p class="note-xs">{{ new.zone_hint }}</p>
     {{ <plan_repeats new={new} text={text} /> }}
     {{ <plan_busy text={text} /> }}
     {{ <plan_description label={text.planning_description_ph} text={text} /> }}

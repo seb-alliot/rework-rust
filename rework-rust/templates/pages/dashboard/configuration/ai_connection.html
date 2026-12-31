@@ -14,7 +14,7 @@
 {% block content %}
     {% set text = connection.text %}
     {% <page_header title={text.mcp_title} description={text.mcp_description}> %}
-    <div class="ai-actions">
+    <div class="row-wrap">
         <button class="btn btn-ghost btn-icon"
                 type="button"
                 aria-label="{{ text.mcp_btn_help }}"
@@ -71,14 +71,14 @@
                  data-widget="{{ connection.widget }}"
                  data-dark="{{ text.mcp_widget_theme_dark }}"
                  data-light="{{ text.mcp_widget_theme_light }}">
-                <div class="ai-widget-choices">
+                <div class="row-wrap-xs">
                     {% for choice in [["stats", text.mcp_widget_stats], ["messages", text.mcp_widget_messages], ["leaderboard", text.home_leaderboard]] %}
                         <button class="ai-widget-choice"
                                 type="button"
                                 aria-pressed="{% if loop.first %}true{% else %}false{% endif %}"
                                 data-widget-type="{{ choice[0] }}">{{ choice[1] }}</button>
                     {% endfor %}
-                    <button class="ai-widget-choice ai-widget-theme"
+                    <button class="ai-widget-choice to-end"
                             type="button"
                             data-widget-theme="dark">{{ text.mcp_widget_theme_dark }}</button>
                 </div>

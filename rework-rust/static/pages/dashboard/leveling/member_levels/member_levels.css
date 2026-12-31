@@ -1,7 +1,7 @@
 /* The levels of the members: `pages/dashboard/leveling/member_levels.html`. */
 .levels [hidden] { display: none; }
 .levels :is(h3, p, ul, ol, dl, dd) { margin: 0; }
-.levels h3 { font-size: 0.875rem; font-weight: 600; }
+.levels h3, .level-channel b { font-size: 0.875rem; font-weight: 600; }
 .levels .is-good { color: var(--on-success-container-color); }
 .levels .is-bad { color: var(--error-color); }
 .levels .is-gone { color: var(--on-surface-variant); text-decoration: line-through; }
@@ -23,7 +23,6 @@ tr + .level-none { display: none; }
 .levels .save-bar p { align-self: center; margin-right: auto; }
 .level-channel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .level-channel > div { flex: 1 1 16rem; min-width: 0; }
-.level-channel b { font-size: 0.875rem; font-weight: 600; }
 .level-channel p { margin-top: 0.125rem; color: var(--on-surface-variant); font-size: 0.8125rem; }
 .level-channel a:not(.btn) { color: var(--primary-color); font-weight: 500; }
 

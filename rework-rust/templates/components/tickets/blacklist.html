@@ -45,7 +45,7 @@
                                     {{ row.member.name }}
                                 {% endif %}
                             </p>
-                            <p class="tk-ban__reason">{{ row.reason }}</p>
+                            <p class="text-soft-xs">{{ row.reason }}</p>
                             <p class="tk-ban__added">
                                 {% if row.added_by %}
                                     {{ text.tkb2_added_by }}
@@ -70,7 +70,7 @@
                                 <span class="tk-chip tk-chip--error">{{ text.e1_tickets_bl_permanent }}</span>
                             {% endif %}
                             {% if blacklist.lifts %}
-                                <button class="btn btn-secondary btn-sm tk-ban__lift"
+                                <button class="btn btn-secondary btn-sm to-end"
                                         type="submit"
                                         form="ticket-deeds"
                                         formaction="{{ here }}/blacklist/{{ row.member.id }}/lift"
@@ -121,7 +121,7 @@
         required={true}
         takes_ids={true}
     /> }}{% </field> %}
-    <div class="tk-tight">
+    <div class="grid-sm">
         {{ <segmented name="duration" label={text.tkb2_duration} options={blacklist.durations} value="week" stretch={true} /> }}
         <fieldset class="tk-unboxed" data-when="duration" data-is="custom">
             {% <field id="ban-days" label={text.tkb2_custom_days}> %}
@@ -140,8 +140,8 @@
         </fieldset>
     </div>
     {% <field id="ban-reason" label={text.tkb2_reason}> %}
-    <div class="tk-tight">
-        <div class="tk-reasons">
+    <div class="grid-sm">
+        <div class="wrap-xs">
             {% for reason in blacklist.reasons %}
                 <button class="tk-reason"
                         type="button"

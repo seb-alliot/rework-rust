@@ -11,9 +11,8 @@ use super::{Then, accepted, answer, ask_route, ask_site, ordered, part, remove, 
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use guild_community_site::{
+    discussion::{forum::order as categories, votes::writing as votes},
     formulaires::{ForumCategoryCard, VoteSiteCard},
-    forum::order as categories,
-    votes::writing as votes,
 };
 use tools::{
     forms::htmx_forms::check_action,

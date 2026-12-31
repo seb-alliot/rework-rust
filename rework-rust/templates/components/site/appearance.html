@@ -8,7 +8,7 @@
 {% set templates = appearance.templates %}
 {# ── Templates ───────────────────────────────────────────────────────────── #}
 {% <section_card title={text.ste_gal_card_title} description={text.ste_gal_card_desc} icon="layout-template"> %}
-<div class="st-templates">
+<div class="grid-md">
     {% if templates.undo_title %}
         {% <callout text={text.ste_gal_undo_banner_desc} title={templates.undo_title}> %}
         <button class="btn btn-primary btn-sm"
@@ -26,7 +26,7 @@
         </button>
         {% </callout> %}
     {% endif %}
-    <div class="st-templates__links">
+    <div class="wrap-sm">
         <a class="btn btn-primary"
            href="{{ templates.browse_href }}"
            hx-get="{{ templates.browse_href }}"
@@ -50,7 +50,7 @@
     <link rel="stylesheet"
           href="{{ look.preview.font_sheet }}"
           data-site-fonts>
-    <form class="stack st-look__form"
+    <form class="stack may-shrink"
           data-look
           data-themes="{{ look.themes }}"
           method="post"
@@ -85,7 +85,7 @@
                         {% endfor %}
                     </span>
                     <span class="st-theme__name">{{ card.label }}</span>
-                    <span class="st-theme__said">{{ card.said }}</span>
+                    <span class="text-soft-xs">{{ card.said }}</span>
                 </button>
             {% endfor %}
         </div>
@@ -166,7 +166,7 @@
                      data-from-discord="{{ slot.from_discord }}"
                      data-own-text="{{ text.ste_brand_custom }}"
                      data-discord-text="{{ text.ste_brand_discord }}">
-                    <p class="st-strong">{{ slot.label }}</p>
+                    <p class="text-strong">{{ slot.label }}</p>
                     <div class="st-slot__shown{% if slot.is_banner %} st-slot__shown--banner{% endif %}">
                         <img alt=""
                              {% if slot.own %} src="{{ slot.own }}"{% elif slot.from_discord %} src="{{ slot.from_discord }}"{% else %} hidden{% endif %}>
@@ -181,7 +181,7 @@
                         {% endif %}
                     </p>
                     <input type="hidden" name="{{ slot.name }}" value="{{ slot.own }}">
-                    <div class="st-slot__buttons">
+                    <div class="wrap-sm">
                         <button class="btn btn-secondary btn-sm"
                                 type="button"
                                 data-opens="st-images"
@@ -197,7 +197,7 @@
         {% </section_card> %}
         {# ── Free CSS ────────────────────────────────────────────────────────── #}
         {% <section_card title={text.ste_custom_css} description={text.ste_custom_css_desc} icon="code"> %}
-        <div class="st-css">
+        <div class="grid-sm">
             <textarea class="input st-css__code"
                       name="customCss"
                       rows="10"

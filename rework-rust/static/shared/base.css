@@ -95,3 +95,49 @@ img { display: block; }
 
 .page { min-height: 100vh; padding: 2.5rem 1rem; }
 .page-content { max-width: 56rem; margin: 0 auto; display: grid; gap: 1.5rem; }
+
+/* The shared classes. Here, before any other sheet: whatever else dresses an element wins. */
+.at-end { display: flex; justify-content: flex-end; }
+.bare-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.column-lg { display: flex; flex-direction: column; gap: 1rem; }
+.column-list { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.column-md { display: flex; flex-direction: column; gap: 0.75rem; }
+.column-sm { display: flex; flex-direction: column; gap: 0.5rem; }
+.fills { flex: 1; min-width: 0; }
+.flex-sm { display: flex; gap: 0.5rem; }
+.grid-fit-14 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
+.grid-fit-24 { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; }
+.grid-lg { display: grid; gap: 1rem; }
+.grid-md { display: grid; gap: 0.75rem; }
+.grid-sm { display: grid; gap: 0.5rem; }
+.inline-row { display: inline-flex; align-items: center; gap: 0.25rem; }
+.may-shrink { min-width: 0; }
+.note-md { margin: 0; font-size: 0.875rem; color: var(--on-surface-variant); }
+.note-sm { margin: 0; font-size: 0.8125rem; color: var(--on-surface-variant); }
+.note-xs { margin: 0; font-size: 0.75rem; color: var(--on-surface-variant); }
+.one-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-apart { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.row-apart-sm { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.row-apart-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.row-md { display: flex; align-items: center; gap: 0.75rem; }
+.row-sm { display: flex; align-items: center; gap: 0.5rem; }
+.row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.row-wrap-md { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.row-wrap-xs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.row-xs { display: flex; align-items: center; gap: 0.25rem; }
+.scrolls-x { overflow-x: auto; }
+.text-bold { font-size: 0.875rem; font-weight: 600; }
+.text-error { color: var(--error-color); }
+.text-medium { font-size: 0.875rem; font-weight: 500; color: var(--on-surface); }
+.text-primary { color: var(--primary-color); }
+.text-soft { color: var(--on-surface-variant); }
+.text-soft-label { font-size: 0.75rem; font-weight: 600; color: var(--on-surface-variant); }
+.text-soft-md { color: var(--on-surface-variant); font-size: 0.875rem; }
+.text-soft-sm { color: var(--on-surface-variant); font-size: 0.8125rem; }
+.text-soft-tiny { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.text-soft-xs { color: var(--on-surface-variant); font-size: 0.75rem; }
+.text-strong { font-size: 0.875rem; font-weight: 600; color: var(--on-surface); }
+.text-warning { color: var(--warning-color); }
+.to-end { margin-left: auto; }
+.wrap-sm { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.wrap-xs { display: flex; flex-wrap: wrap; gap: 0.375rem; }

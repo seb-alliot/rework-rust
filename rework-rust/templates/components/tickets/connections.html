@@ -23,7 +23,7 @@
    last_error_at, test}`, the dates being `LocalDate`s; `test`, once it was asked for:
    `{is_ok, error, is_private, has_issues}`. #}
 {% component ticket_github(connection, text) %}
-<div class="ticket-connection" id="ticket-github" data-page-part>
+<div class="grid-lg" id="ticket-github" data-page-part>
     {% if not connection.may_save %}{{ <callout text={text.tkgh_plan_desc} level="warning" title={text.tkgh_plan_title} /> }}{% endif %}
         {% <list_group title={text.tkgh_group} footer={text.tkgh_footer}> %}
         {% <list_row label={text.tkgh_repo} description={text.tkgh_repo_desc} stacked={true}> %}
@@ -43,7 +43,7 @@
         {% </list_group> %}
     {% endif %}
     {% if connection.test %}
-        <div class="ticket-connection" role="status" aria-live="polite">
+        <div class="grid-lg" role="status" aria-live="polite">
             {% if connection.test.is_ok %}
                 {{ <callout text={text.tkgh_test_private if connection.test.is_private else text.tkgh_test_public_desc} level="success" title={text.tkgh_test_ok} /> }}
                 {% if not connection.test.is_private %}{{ <callout text={text.tkgh_public_desc} level="warning" title={text.tkgh_public_title} /> }}{% endif %}
@@ -60,7 +60,7 @@
    that of `ticket_github`, with `{is_on, endpoint, region, bucket, prefix, access_key,
    has_secret, archived}` in place of what is of GitHub. #}
 {% component ticket_transcript_storage(connection, text) %}
-<div class="ticket-connection" id="ticket-storage" data-page-part>
+<div class="grid-lg" id="ticket-storage" data-page-part>
     {% if not connection.may_save %}{{ <callout text={text.tks_plan_desc} level="warning" title={text.tks_plan_title} /> }}{% endif %}
         {% <list_group title={text.tks_group_connection} footer={text.tks_footer}> %}
         {% <list_row label={text.tks_enable} description={text.tks_enable_desc}> %}{{ <toggle form="ticket-storage-form" name="enabled" label={text.tks_enable} checked={connection.is_on} /> }}{% </list_row> %}

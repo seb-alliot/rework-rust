@@ -6,7 +6,7 @@ use runique::prelude::LazyLock;
 
 use crate::waiting::Moment;
 use base_locks::LockAnyway;
-use discord_shared::recent_memory::RecentMemory;
+use discord_shared::messages::recent_memory::RecentMemory;
 
 /// The member who wrote a message, and when.
 #[derive(Clone, Copy)]

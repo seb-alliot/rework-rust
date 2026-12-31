@@ -15,7 +15,7 @@
             {% endif %}
         </div>
     {% else %}
-        <div class="ba-list">
+        <div class="column-md">
             {% for request in approvals.requests %}
                 <article class="ba-appeal">
                     <a class="ba-appeal__head"
@@ -64,7 +64,7 @@
                                               rows="2"
                                               placeholder="{{ text.e7_alr_reject_placeholder }}"
                                               aria-label="{{ text.e7_alr_reject_placeholder }}"></textarea>
-                                    <div class="ba-decide__buttons">
+                                    <div class="wrap-sm">
                                         <button class="btn btn-sm ba-accept"
                                                 type="submit"
                                                 name="decision"

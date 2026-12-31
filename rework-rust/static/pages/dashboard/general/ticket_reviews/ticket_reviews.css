@@ -16,7 +16,6 @@
 .review-staff li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; min-width: 0; padding: 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; }
 .review-staff .is-picked { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 6%, transparent); }
 .review-staff p { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.review-quiet { color: var(--on-surface-variant); font-size: 0.8125rem; }
 .review-quiet--inset { padding: 1rem 1.25rem 1.5rem; }
 .review-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 1rem 1.25rem; }
 .review-filters .input { flex: 1 1 9.5rem; width: auto; min-width: 0; }

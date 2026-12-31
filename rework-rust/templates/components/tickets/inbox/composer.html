@@ -44,7 +44,7 @@
                         data-initial="{{ composer.me.initial }}"
                         data-label="{{ composer.me.reply_as }}">
                     <img class="composer__face" src="{{ composer.me.avatar }}" alt="">
-                    <span class="composer__item-text"><span class="composer__item-name">{{ text.tickets_reply_as_me }}</span><span class="menu__description">{{ text.tkt2_reply_me_desc }}</span></span>
+                    <span class="fills"><span class="composer__item-name">{{ text.tickets_reply_as_me }}</span><span class="menu__description">{{ text.tkt2_reply_me_desc }}</span></span>
                     <span class="composer__check">{{ <icon name="check" size={14} /> }}</span>
                 </button>
                 {% for profile in composer.profiles %}
@@ -62,7 +62,7 @@
                         {% else %}
                             <span class="composer__face composer__face--none">{{ profile.initial }}</span>
                         {% endif %}
-                        <span class="composer__item-text"><span class="composer__item-name">{{ profile.name }}</span><span class="menu__description">{{ text.tkt2_reply_team_desc }}</span></span>
+                        <span class="fills"><span class="composer__item-name">{{ profile.name }}</span><span class="menu__description">{{ text.tkt2_reply_team_desc }}</span></span>
                         <span class="composer__check">{{ <icon name="check" size={14} /> }}</span>
                     </button>
                 {% endfor %}

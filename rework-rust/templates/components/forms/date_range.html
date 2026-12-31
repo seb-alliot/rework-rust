@@ -21,7 +21,7 @@
         {% for preset in presets %}<button class="date-range__preset" type="button" data-preset="{{ preset[0] }}">{{ preset[1] }}</button>{% endfor %}
     </div>
     <div class="date-range__main">
-        <div class="date-range__head">
+        <div class="row-xs">
             <button class="date-range__title" type="button" data-part="title"><span aria-live="polite"></span></button>
             <button class="date-range__move" type="button" data-moves="-1">{{ <icon name="chevron-left" size={15} /> }}</button>
             <button class="date-range__move" type="button" data-moves="1">{{ <icon name="chevron-right" size={15} /> }}</button>
@@ -30,7 +30,7 @@
         <div class="date-range__foot">
             <div class="date-range__summary" aria-live="polite">
                 <span class="date-range__picked"><span data-part="from"></span> <span aria-hidden="true">→</span><span class="sr-only"> – </span> <span data-part="to"></span></span>
-                <span class="date-range__count" data-part="count"></span>
+                <span class="text-soft-xs" data-part="count"></span>
             </div>
             <div class="date-range__buttons">
                 <button class="btn btn-ghost btn-sm" type="button" data-part="cancel">{{ text.common_cancel }}</button>

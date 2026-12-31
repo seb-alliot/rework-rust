@@ -28,7 +28,7 @@ use dashboard_frame::{
     },
 };
 use entries::Entries;
-use guild_starboard::overview as guild_overview;
+use guild_starboard::showing::overview as guild_overview;
 use overview::Overview;
 use settings::Settings;
 use tools::{

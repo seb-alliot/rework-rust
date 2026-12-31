@@ -82,7 +82,7 @@ pub(super) async fn read_answers(visit: &Visit, status: &Status) -> CellAnswers 
         when(status.has_case_access, async {
             let cases = read_answer_or_why::<Cases>(async {
                 let wanted = query_in("/cases")?;
-                wellbeing::cases::case_list::read(engine(), member(), wanted).await
+                wellbeing::cases::reading::case_list::read(engine(), member(), wanted).await
             });
             Some(cases.await)
         }),
@@ -159,7 +159,7 @@ async fn written_from(
                     visit.engine(),
                     visit.member.clone()
                 )),
-                read_answer::<EntrustedCases>(wellbeing::cases::network_cases::read(
+                read_answer::<EntrustedCases>(wellbeing::cases::network::network_cases::read(
                     visit.engine(),
                     visit.member.clone()
                 )),

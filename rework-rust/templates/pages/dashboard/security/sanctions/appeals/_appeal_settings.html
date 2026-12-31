@@ -43,7 +43,7 @@
                 </div>
                 <p class="sc-quiet">{{ text.ba_form_hint }}</p>
             </div>
-            <div class="sc-two">
+            <div class="grid-fit-14">
                 <div class="field">
                     <label class="field__label" for="ba-staff-channel">{{ text.ba_staff_channel }}</label>
                     <select class="input" id="ba-staff-channel" name="staffChannelId" data-channel-list>
@@ -173,7 +173,7 @@
                                        data-listed
                                        {% if type.on %}checked{% endif %}>
                             </label>
-                            <div class="sc-two ba-type__more"
+                            <div class="grid-fit-14 ba-type__more"
                                  data-type-more
                                  {% if not type.on %}hidden{% endif %}>
                                 <label class="field">
@@ -202,7 +202,7 @@
                         </div>
                     {% endfor %}
                 </div>
-                <div class="sc-two">
+                <div class="grid-fit-14">
                     <label class="field">
                         <span class="field__label">{{ text.ba_max_sanctions }}</span>
                         <input class="input"
@@ -269,7 +269,7 @@
                           rows="2"
                           placeholder="{{ text.ba_welcome_placeholder }}">{{ config.welcome }}</textarea>
             </div>
-            <div class="sc-two">
+            <div class="grid-fit-14">
                 <div class="field">
                     <label class="field__label" for="ba-accepted">{{ text.ba_dm_accepted }}</label>
                     <textarea class="input"

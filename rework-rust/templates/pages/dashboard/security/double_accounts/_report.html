@@ -27,7 +27,7 @@
             {% if report.alts %}
                 <section>
                     <h4 class="da-report__title">{{ text.da_associated_alts }}</h4>
-                    <div class="da-report__alts">
+                    <div class="column-sm">
                         {% for alt in report.alts %}
                             <div class="da-report__alt">
                                 {{ <linked_user member={alt.member} /> }}
@@ -49,7 +49,7 @@
             {% if report.reasons %}
                 <section>
                     <h4 class="da-report__title">{{ text.da_heuristics_detail }}</h4>
-                    <div class="da-report__reasons">
+                    <div class="column-sm">
                         {% for reason in report.reasons %}
                             <div class="da-report__reason">
                                 <div>

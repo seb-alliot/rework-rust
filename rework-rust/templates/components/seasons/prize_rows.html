@@ -3,7 +3,7 @@
    `pages/dashboard/leveling/seasons/form.rs`, whose fields are those of `form`;
    `asks`: where another line comes from; `from`: the label of the rank or of the XP. #}
 {% component season_prize_rows(list: string, rows, form, asks: string, from: string, add: string, text) %}
-<div class="season-rows" data-rows data-most="{{ rows.most_rows }}">
+<div class="grid-md" data-rows data-most="{{ rows.most_rows }}">
     {% for row in rows.rows %}
         {{ <season_prize_fields form={form} row={row} from={from} text={text} /> }}
     {% endfor %}

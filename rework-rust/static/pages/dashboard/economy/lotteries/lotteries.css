@@ -28,7 +28,6 @@
 .lottery__facts li { display: flex; align-items: center; gap: 0.25rem; min-width: 0; overflow-wrap: anywhere; }
 .lottery__facts .icon { flex: none; }
 .lottery__description { margin: 0.5rem 0 0; color: var(--on-surface-variant); font-size: 0.875rem; overflow-wrap: anywhere; white-space: pre-line; }
-.lottery__actions { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .lottery-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 1rem; }
 .lottery-figures :is(.stat__value, .stat__label) { white-space: normal; }
 .lottery__filled progress { display: block; width: 100%; height: 0.5rem; margin-bottom: 0.25rem; overflow: hidden; border: 0; border-radius: 999px; background: var(--surface-container-high); appearance: none; }
@@ -92,8 +91,6 @@
 .lottery-look__of { display: flex; align-items: center; gap: 0.5rem; min-width: 0; margin: 0; }
 .lottery-look__of small { flex: none; color: var(--on-surface-variant); }
 .lottery-look__of b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.lottery-styles { display: flex; align-items: center; gap: 0.5rem; }
 .lottery-styles__color { width: 1.75rem; height: 1.75rem; margin: 0; border-radius: 0.375rem; background: #4e5058; appearance: none; cursor: pointer; }
 .lottery-styles__color:hover { background: #6d6f78; }
 .lottery-styles__color--primary { background: #5865f2; }
@@ -107,8 +104,6 @@
 .lottery-styles__usual:hover { text-decoration: underline; }
 .lottery-styles__usual input { position: absolute; opacity: 0; pointer-events: none; }
 .lottery-styles__usual:has(:checked) { display: none; }
-
-.lottery-dates { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .lottery-wheel { display: flex; align-items: flex-start; gap: 0.75rem; font-size: 0.875rem; cursor: pointer; }
 .lottery-wheel small { display: block; }
 .lottery-advice { margin: 0; color: var(--warning-color); font-size: 0.75rem; }

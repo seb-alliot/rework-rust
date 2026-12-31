@@ -58,11 +58,11 @@
                                     <span class="commands__bar" aria-hidden="true"><span data-style="width: {{ row.fill }}%;"></span></span>
                                 </th>
                                 <td class="table__number">
-                                    {{ row.uses }} <span class="commands__muted">· {{ row.share }}</span>
+                                    {{ row.uses }} <span class="text-soft-xs">· {{ row.share }}</span>
                                 </td>
                                 {% if commands.compare %}<td class="table__number">{{ row.change }}</td>{% endif %}
                                 <td class="table__number">{{ row.users }}</td>
-                                <td class="table__number{% if row.is_failing %} commands__failing{% endif %}">{{ row.errors }}</td>
+                                <td class="table__number{% if row.is_failing %} text-error{% endif %}">{{ row.errors }}</td>
                                 <td class="table__number">{{ row.duration }}</td>
                                 <td>
                                     {% if row.spark %}{{ <sparkline id={"cmd-" ~ loop.index} points={row.spark} fill={false} /> }}{% endif %}
@@ -79,7 +79,7 @@
             <ol class="commands__users">
                 {% for user in commands.users %}
                     <li>
-                        <span class="commands__rank">{{ user.rank }}</span>{{ <linked_user member={user.member} /> }}<span class="commands__muted">{{ user.commands }}</span><strong>{{ user.uses }}</strong>
+                        <span class="commands__rank">{{ user.rank }}</span>{{ <linked_user member={user.member} /> }}<span class="text-soft-xs">{{ user.commands }}</span><strong>{{ user.uses }}</strong>
                     </li>
                 {% endfor %}
             </ol>
@@ -90,7 +90,7 @@
                     {% for name in commands.unused %}<li>{{ name }}</li>{% endfor %}
                 </ul>
             {% else %}
-                <p class="commands__muted">{{ text.anx_cmd_unused_empty }}</p>
+                <p class="text-soft-xs">{{ text.anx_cmd_unused_empty }}</p>
             {% endif %}
             {% </section_card> %}
         </div>

@@ -1,6 +1,6 @@
 /**
  * Quêtes : le bot Rust les compte. Il ne lui manque que ce que Discord n'envoie pas, et qu'il
- * n'apprend que d'ici (`rework-rust/src/discord/economy/quests/relayed.rs`).
+ * n'apprend que d'ici (`rework-rust/src/discord/games/economy/quests/relayed.rs`).
  */
 
 import type { Client } from 'discord.js';

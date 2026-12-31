@@ -13,7 +13,7 @@ use base_discord::{
 };
 use base_discord_people::identities::{self, Identity};
 use base_writing::format::grouped_number;
-use discord_shared::failures::Failed;
+use discord_shared::checks::failures::Failed;
 use entities_measures::{
     channel_daily_stat as channel, content_item_daily_stat as item, member_daily_stat as member,
 };

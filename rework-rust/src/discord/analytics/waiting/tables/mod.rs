@@ -18,7 +18,7 @@ use runique::prelude::*;
 use sea_query::OnConflict;
 
 use super::Waiting;
-use discord_shared::counts::adding_up::sum;
+use discord_shared::server::counts::adding_up::sum;
 
 /// The counts of one line, without what tells it from the others.
 pub trait Counts: AddAssign + Default + PartialEq + Send + 'static {

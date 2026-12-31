@@ -2,8 +2,6 @@
 .tu-section { display: grid; gap: 0.75rem; }
 .tu-section h2, .tu-step__head h2 { margin: 0; color: var(--on-surface); font-size: 1rem; font-weight: 600; }
 .tu-section h2 .badge { margin-left: 0.5rem; vertical-align: middle; }
-.tu-section__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.tu-section__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .tu-search { width: 12rem; font-size: 0.8125rem; }
 .tu-mine { max-width: 36rem; }
 .tu-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 0.75rem; }
@@ -16,11 +14,10 @@
 .tu-card[hidden] { display: none; }
 .tu-card:hover, .tu-card:focus-visible { border-color: var(--primary-color); }
 .tu-card:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-.tu-card__who { display: flex; align-items: center; gap: 0.75rem; }
 .tu-card__names { display: grid; flex: 1; min-width: 0; }
 .tu-card__names b, .tu-card__names small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tu-card__names b { color: var(--on-surface); font-size: 0.875rem; font-weight: 600; }
-.tu-card__names small { color: var(--on-surface-variant); font-size: 0.6875rem; }
+.tu-card__names small, .tu-step__head small, .tu-row__text small, .tu-absences small { color: var(--on-surface-variant); font-size: 0.6875rem; }
 .tu-card__progress { display: grid; gap: 0.25rem; }
 .tu-card__line { display: flex; justify-content: space-between; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
 .tu-card__next, .tu-head__next { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
@@ -35,13 +32,11 @@
 .tu-layout { display: grid; gap: 1.5rem; align-items: start; }
 @media (min-width: 64rem) { .tu-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
 .tu-step__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; }
-.tu-step__head small { color: var(--on-surface-variant); font-size: 0.6875rem; }
 .tu-rows { display: grid; gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
 .tu-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.625rem 0.75rem; border-radius: 0.5rem; background: var(--surface-container-low); }
 .tu-row__text { flex: 1; min-width: 12rem; }
 .tu-row__text p { color: var(--on-surface); font-size: 0.8125rem; }
 .tu-row__text p.is-done { text-decoration: line-through; opacity: 0.7; }
-.tu-row__text small { color: var(--on-surface-variant); font-size: 0.6875rem; }
 .tu-row .segmented { font-size: 0.75rem; }
 .tu-objectives { display: grid; gap: 0.5rem; }
 .tu-objectives + .tu-objectives { margin-top: 1rem; }
@@ -51,7 +46,6 @@
 .tu-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 .tu-head__text { display: grid; flex: 1; gap: 0.25rem; min-width: 14rem; font-size: 0.8125rem; }
 .tu-head__line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); }
-.tu-head__actions, .tu-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .tu-missions { display: grid; gap: 0.25rem; margin: 0 0 0.75rem; padding: 0; list-style: none; }
 .tu-missions a { display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.5rem; border-radius: 0.5rem; color: var(--on-surface); font-size: 0.8125rem; text-decoration: none; }
 .tu-missions a:hover { background: var(--surface-container); }
@@ -68,19 +62,17 @@
 .tu-entries small { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--on-surface-variant); font-size: 0.6875rem; }
 .tu-entries p, .tu-text { margin-top: 0.25rem; color: var(--on-surface); font-size: 0.8125rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tu-ready { display: grid; gap: 0.375rem; margin: 0 0 0.75rem; padding: 0; list-style: none; }
-.tu-ready li { display: flex; align-items: flex-start; gap: 0.5rem; color: var(--on-surface); font-size: 0.8125rem; }
 .tu-ready .icon { flex: none; margin-top: 0.125rem; }
 .tu-ready .is-ok .icon { color: var(--success-color); }
 .tu-ready .is-bad .icon { color: var(--error-color); }
 .tu-ready .is-warn .icon { color: var(--warning-color); }
 .tu-absences { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; font-size: 0.8125rem; }
-.tu-absences small { color: var(--on-surface-variant); font-size: 0.6875rem; }
 
 /* The forms */
 .tu-pair { display: grid; gap: 1rem; }
 @media (min-width: 40rem) { .tu-pair { grid-template-columns: 1fr 1fr; } }
 .tu-days { width: 8rem; }
-.tu-check { display: flex; align-items: flex-start; gap: 0.5rem; color: var(--on-surface); font-size: 0.8125rem; }
+.tu-ready li, .tu-check { display: flex; align-items: flex-start; gap: 0.5rem; color: var(--on-surface); font-size: 0.8125rem; }
 .tu-check input { margin-top: 0.125rem; }
 .tu-check small { display: block; color: var(--on-surface-variant); font-size: 0.6875rem; }
 .tu-unlock { display: grid; gap: 0.25rem; margin: 0; padding: 0; border: 0; }

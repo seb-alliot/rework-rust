@@ -125,7 +125,7 @@
             <div class="plan-day__line">
                 {{ <plan_block block={line.block} class_name="plan-day__item" /> }}
                 {% if line.faces %}
-                    <span class="plan-day__faces">
+                    <span class="wrap-sm">
                         {% for face in line.faces %}{{ <user name={face.name} avatar_url={face.avatar or ""} size="sm" /> }}{% endfor %}
                     </span>
                 {% endif %}

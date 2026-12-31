@@ -57,7 +57,7 @@
             {% else %}
                 <div class="tk-conv__empty">
                     <h3 class="tk-conv__empty-title">{{ text.e1_tickets_no_selection_title }}</h3>
-                    <p class="tk-conv__empty-text">{{ text.e1_tickets_no_selection_desc }}</p>
+                    <p class="note-md">{{ text.e1_tickets_no_selection_desc }}</p>
                 </div>
             {% endif %}
         </section>
@@ -73,7 +73,7 @@
                         {{ <icon name="arrow-left" size={18} /> }}
                     </button>
                     <img class="tk-side__avatar" src="{{ side.avatar }}" alt="">
-                    <div class="tk-side__who">
+                    <div class="may-shrink">
                         <p class="tk-side__name">{{ side.name }}</p>
                         <p class="tk-side__handle">{{ side.handle }}</p>
                     </div>

@@ -58,7 +58,7 @@
             </ul>
             {% </section_card> %}
             {% <section_card title={text.network_name} icon="network"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in network_name %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -71,7 +71,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.network_server_to_attach} icon="network"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in attached_server %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -84,7 +84,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.updates_channel} icon="megaphone"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in news_channel %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -97,7 +97,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.updates_feedback} icon="message-square"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in feedback %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -111,20 +111,20 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.to_do_lists_new_card} icon="list-checks"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in new_card %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="dl-add bare-fields">
                         {% form.sample.title %}
-                        <div class="dl-add__buttons">{{ <button label={text.add} variant="primary" size="sm" icon="plus" /> }}</div>
+                        <div class="flex-sm">{{ <button label={text.add} variant="primary" size="sm" icon="plus" /> }}</div>
                         </div>
                     </div>
                 {% endfor %}
             </div>
             {% </section_card> %}
             {% <section_card title={text.to_do_lists_subtask} icon="list-checks"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in sub_task %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -138,7 +138,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.tutoring_assignment} icon="list-checks"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in mission %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -151,7 +151,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.to_do_lists_comment} icon="message-square"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in card_comment %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -164,7 +164,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.to_do_lists_edited_comment} icon="pencil"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in changed_comment %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -177,7 +177,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.management_kotbo_language} icon="globe"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in bot_language %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -195,7 +195,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.management_time_zone} icon="clock"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in time_zone %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -213,7 +213,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.tickets_channel_name} icon="pencil"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in channel_name %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -226,7 +226,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.tickets_priority} icon="info"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in priority %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -240,7 +240,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.administration_access} icon="shield-check"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in global_admin %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -253,7 +253,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.administration_block} icon="user-x"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in global_ban %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -267,7 +267,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.nicknames_banned_word} icon="shield"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in banned_word %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -281,7 +281,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.member_sheet_note} icon="pencil"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in moderator_note %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -296,7 +296,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.tutoring_logbook} icon="pencil"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in logbook_entry %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -309,7 +309,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.analytics_dated_note} icon="calendar"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in chart_note %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -326,7 +326,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.channels_new_name} icon="pencil"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in renamed_channel %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -339,7 +339,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.channels_open_voice_channel} icon="pencil"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in renamed_open_channel %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -352,7 +352,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.linked_channels_settings} icon="link"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in linked_channel %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -367,7 +367,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.recruitment_application_accepted} icon="check"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in approved_candidate %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -378,7 +378,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.recruitment_application_rejected} icon="x"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in refused_candidate %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -389,7 +389,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.recruitment_failed_interview} icon="x"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in failed_oral %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -400,12 +400,12 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.anti_raid_panel} icon="shield"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in shield_panel %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
                         <div class="shield-tool">
-                        <p class="shield-tool__title">{{ text.panel }}</p>
+                        <p class="text-medium">{{ text.panel }}</p>
                         <div class="shield-tool__row bare-fields">
                         {% form.sample.shield_panel_channel_id %}
                         {{ <button label={text.publish} size="sm" /> }}
@@ -416,7 +416,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.team_imported_role} icon="download"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in imported_role %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -434,7 +434,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.member_sheet_linked_account} icon="link-2"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in linked_account %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -452,7 +452,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.tickets_closing} icon="x-circle"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in ticket_closing %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -466,7 +466,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.administration_plan} icon="credit-card"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in server_plan %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -484,7 +484,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.administration_subscription_moved} icon="arrow-left-right"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in subscription_move %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -500,7 +500,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.administration_brand_server} icon="server"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in brand_server %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -513,7 +513,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.administration_reply_to_feedback} icon="send"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in feedback_reply %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -526,7 +526,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.administration_achievement_given} icon="award"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for sample in achievement_grant %}
                     <div>
                         <p class="field__hint">{{ sample.state }}</p>
@@ -546,11 +546,11 @@
             </div>
             {% </section_card> %}
             {% <section_card title={text.forms_drawn_from_the_models_without_rules} icon="list-checks"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% for theme in bare_forms %}
                     <details>
                         <summary>{{ theme.name }} ({{ theme.forms | length }})</summary>
-                        <div class="demo-stack">
+                        <div class="grid-lg">
                         {% for sample in theme.forms %}
                             <div>
                                 <p class="field__hint"><code>{{ sample.name }}</code></p>

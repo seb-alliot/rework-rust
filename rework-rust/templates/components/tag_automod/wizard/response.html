@@ -1,10 +1,10 @@
 {# The second step of `wizard.html`: what is done, for how long, and what follows. #}
 {% component tag_rule_response(wizard, text) %}
 <section class="stack" data-wizard-step="response" hidden>
-    <p class="tam-question"
+    <p class="text-medium"
        data-response-question
        data-question="{{ text.tam_wiz_response_q }}"></p>
-    <div class="tam-choices tam-choices--actions"
+    <div class="grid-sm tam-choices--actions"
          role="radiogroup"
          aria-label="{{ text.tam_wiz_step_response }}">
         {% for action in wizard.actions %}

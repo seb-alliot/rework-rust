@@ -23,10 +23,10 @@
           data-asks-bot>
         <input type="hidden" name="runique_form" value="automatic_site">
         {% csrf %}
-        <div class="st-auto__part">
-            <div class="st-auto__head">
+        <div class="column-md">
+            <div class="row-apart">
                 <div>
-                    <p class="st-strong">{{ text.ste_auto_announce }}</p>
+                    <p class="text-strong">{{ text.ste_auto_announce }}</p>
                     <p class="st-quiet">{{ text.ste_auto_announce_desc }}</p>
                 </div>
                 <input class="toggle"
@@ -36,7 +36,7 @@
                        aria-label="{{ text.ste_auto_announce }}"
                        {% if auto.announcements %}checked{% endif %}>
             </div>
-            <div class="st-auto__part"
+            <div class="column-md"
                  data-when="announcements"
                  data-is="*"
                  data-stays-sent
@@ -81,9 +81,9 @@
                 </div>
             </div>
         </div>
-        <div class="st-auto__head">
+        <div class="row-apart">
             <div>
-                <p class="st-strong">{{ text.ste_auto_modules }}</p>
+                <p class="text-strong">{{ text.ste_auto_modules }}</p>
                 <p class="st-quiet">{{ text.ste_auto_modules_desc }}</p>
             </div>
             <div class="st-auto__controls">
@@ -103,10 +103,10 @@
                        {% if auto.module_pages %}checked{% endif %}>
             </div>
         </div>
-        <div class="st-auto__part">
-            <div class="st-auto__head">
+        <div class="column-md">
+            <div class="row-apart">
                 <div>
-                    <p class="st-strong">{{ text.ste_auto_weekly }}</p>
+                    <p class="text-strong">{{ text.ste_auto_weekly }}</p>
                     <p class="st-quiet">{{ text.ste_auto_weekly_desc }}</p>
                 </div>
                 <input class="toggle"

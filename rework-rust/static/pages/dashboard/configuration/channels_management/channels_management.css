@@ -92,7 +92,6 @@
 }
 .save-bar { flex-wrap: wrap; align-items: center; }
 .save-bar__space { flex: 1; }
-.save-bar__edited { color: var(--on-surface-variant); font-size: 0.8125rem; }
 
 .naming-rule { display: grid; gap: 0.625rem; padding: 0.75rem; }
 .naming-rule .line .input { flex: 1 1 10rem; width: auto; min-width: 0; }

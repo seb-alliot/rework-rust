@@ -20,7 +20,7 @@
     <div class="iv-two">
         {% <section_card title={text.d7_inv_ghost_title} description={text.d7_inv_ghost_subtitle}> %}
         {{ <bar_list items={q.ghosts} empty={text.d7_inv_no_data_available} /> }}
-        {% if q.bots %}<p class="iv-tone--warning iv-small">{{ q.bots }}</p>{% endif %}
+        {% if q.bots %}<p class="text-warning iv-small">{{ q.bots }}</p>{% endif %}
         {% </section_card> %}
         {% <section_card title={text.d7_inv_top_sanctioned} flush={true}> %}
         {% if q.sanctioned %}

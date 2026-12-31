@@ -16,7 +16,7 @@
     {% if custom.sources %}
         <section class="wb-block">
             {{ <wb_own_head icon="network" title={text.wb_custom_network_title} description={text.wb_custom_network_desc} /> }}
-            <ul class="wb-sources">
+            <ul class="column-list">
                 {% for source in custom.sources %}
                     <li>
                         <form class="wb-resource"

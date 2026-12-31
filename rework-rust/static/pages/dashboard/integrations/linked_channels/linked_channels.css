@@ -1,8 +1,7 @@
 /* The channels linked between servers: `pages/dashboard/integrations/linked_channels.html`. */
-.link-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.link-bar, .link-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .link-bar p { color: var(--on-surface-variant); font-size: 0.875rem; }
 #integration-feedback:not(:empty) { margin-bottom: 1rem; }
-.link-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .link-head > div:first-child { flex: 1 1 12rem; min-width: 0; }
 .link-head h2 { font-size: 0.9375rem; font-weight: 600; overflow-wrap: anywhere; }
 .link-actions, .link-actions form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
@@ -36,7 +35,6 @@
 
 .link-month { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; color: var(--on-surface-variant); font-size: 0.75rem; }
 .link-month strong { color: var(--on-warning-container-color); font-weight: 600; }
-.link-badges { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .link-add { display: grid; gap: 0.5rem; margin-top: 0.75rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; }
 .link-add__end { display: flex; align-items: center; gap: 0.5rem; }
 .link-add__end select { flex: 1; min-width: 0; }

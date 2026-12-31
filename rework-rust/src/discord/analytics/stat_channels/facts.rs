@@ -8,7 +8,7 @@ use base_discord::{
 };
 use base_discord_people::identities;
 use base_writing::format::grouped_number;
-use discord_shared::failures::Failed;
+use discord_shared::checks::failures::Failed;
 use entities_measures::{
     content_item_daily_stat as item, guild_daily_stat as day, member_daily_stat as member,
     member_invite as invite,

@@ -57,7 +57,7 @@
                                 <td class="table__number">{{ row.added }}</td>
                                 {% if roles.compare %}<td class="table__number">{{ row.change }}</td>{% endif %}
                                 <td class="table__number">{{ row.removed }}</td>
-                                <td class="table__number{% if row.is_negative %} reaction-roles__negative{% endif %}">{{ row.net }}</td>
+                                <td class="table__number{% if row.is_negative %} text-error{% endif %}">{{ row.net }}</td>
                                 <td class="table__number">{{ row.holders }}</td>
                                 <td>
                                     {% if row.spark %}{{ <sparkline id={"rr-" ~ loop.index} points={row.spark} fill={false} /> }}{% endif %}

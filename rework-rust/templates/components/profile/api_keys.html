@@ -56,7 +56,7 @@
                placeholder="{{ text.pf_key_name_ph }}"
                autocomplete="off">
         {% </field> %}
-        <fieldset class="pf-rights">
+        <fieldset class="bare-fieldset">
             <legend class="field__label">{{ text.pf_key_permissions }}</legend>
             <label class="pf-right">
                 <input type="checkbox"
@@ -65,7 +65,7 @@
                 <span><span class="pf-right__label">{{ text.pfx_perm_recruitment }}</span><span class="pf-quiet">{{ text.pfx_perm_recruitment_desc }}</span></span>
             </label>
         </fieldset>
-        <div class="pf-key-form__buttons">
+        <div class="at-end">
             <button class="btn btn-primary" type="submit">
                 {{ <icon name="check" size={16} /> }}{{ text.pf_confirm_creation }}
             </button>
@@ -101,7 +101,7 @@
             </ul>
         {% else %}
             <div class="pf-none pf-none--tall">
-                <p class="pf-none__title">{{ text.pf_no_active_keys }}</p>
+                <p class="text-medium">{{ text.pf_no_active_keys }}</p>
                 <p>{{ text.pf_generate_key_hint }}</p>
             </div>
         {% endif %}

@@ -13,7 +13,7 @@
             <ul class="responses__delays">
                 {% for delay in responses.delays %}
                     <li>
-                        <span class="responses__delay-label">{{ delay.label }}</span>
+                        <span class="text-soft">{{ delay.label }}</span>
                         <span class="responses__track" aria-hidden="true"><span class="responses__fill{% if delay.is_none %} responses__fill--none{% endif %}"
       data-style="width: {{ delay.percent }}%;"></span></span>
                         <span class="responses__delay-value">{{ delay.share }}</span>

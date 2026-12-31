@@ -17,14 +17,14 @@
      hx-swap="outerHTML show:none"
      data-page-part
      data-date-polls>
-    <div class="plan-polls__shown" data-shown>
+    <div class="grid-lg" data-shown>
         <div class="plan-polls__end">
             <button class="btn btn-primary btn-sm" type="button" data-turns>{{ <icon name="plus" size={14} /> }}{{ text.dpoll_new }}</button>
         </div>
         {% for poll in polls.list %}
             {{ <plan_date_poll poll={poll} text={text} token={token} /> }}
         {% else %}
-            <p class="plan-polls__empty">{{ text.dpoll_empty }}</p>
+            <p class="text-soft-md">{{ text.dpoll_empty }}</p>
         {% endfor %}
     </div>
     {{ <plan_new_date_poll polls={polls} text={text} token={token} /> }}
@@ -78,7 +78,7 @@
 {% endcomponent plan_date_poll %}
 {% component plan_new_date_poll(polls, text, token = "") %}
 {% set kinds = [{"value": "MEETING", "label": text.dpoll_kind_meeting}, {"value": "CALL", "label": text.dpoll_kind_call}] %}
-<form class="plan-poll-new"
+<form class="grid-md"
       method="post"
       action="{{ polls.address }}"
       hx-post="{{ polls.address }}"

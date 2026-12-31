@@ -153,14 +153,14 @@
             {{ <kotbo_mark size={48} halo={true} /> }}
             {% </section_card> %}
             {% <section_card title="Tournoi" icon="trophy"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {{ <tournament_champion name="Camille remporte le tournoi" avatar_url="https://cdn.discordapp.com/embed/avatars/0.png" /> }}
                 {{ <tournament_entrant_label label="Noor" initial="N" /> }}
                 {{ <tournament_entrant_label label="En attente d'un participant" empty={true} /> }}
             </div>
             {% </section_card> %}
             {% <section_card title="Badges et messages" icon="info"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 <div class="demo-row">
                     {{ <badge label="Neutre" /> }}
                     {{ <badge label="Principal" tone="primary" /> }}
@@ -175,7 +175,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title="Indicateur et informations" icon="activity"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {{ <metric_card label="Membres actifs" value="248" note="Sur les 30 derniers jours" icon="users" tone_class="metric-card__icon--success" /> }}
                 {{ <metric_card label="Messages" value="" loading={true} loading_label="Chargement…" /> }}
                 {{ <simple_mode_notice message="La valeur enregistrée ne correspond à aucun palier prédéfini." /> }}
@@ -197,7 +197,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title="En-têtes et indicateurs" icon="chart-no-axes-column-increasing"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 <div class="demo-row">
                     {{ <grade_chip name="Modération" color="#8b5cf6" /> }}
                     {{ <grade_chip name="Équipe" small={true} /> }}
@@ -235,7 +235,7 @@
             } %}
             {{ <tag_joins_card title="Impact du tag" description="Estimation des arrivées." empty_text="Aucune donnée." tag={tag_metrics} /> }}
             {% <section_card title="Composants de présentation supplémentaires" icon="layout-dashboard"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {% <admin_card
                     title="Activité du serveur"
                     description="Résumé de la période."
@@ -333,7 +333,7 @@
             {% <list_row label="Responsable"> %}{{ <user name="Camille" detail="Modération" size="sm" /> }}{% </list_row> %}
             {% </section_card> %}
             {% <section_card title="Membres et chargement" icon="users"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 <div class="demo-row">
                     {{ <user name="Camille" size="sm" /> }}
                     {{ <user name="Noor" detail="En ligne" /> }}
@@ -345,7 +345,7 @@
             </div>
             {% </section_card> %}
             {% <section_card title="Formulaire" icon="pencil"> %}
-            <form class="demo-stack">
+            <form class="grid-lg">
                 {{ <text_field name="subject" label="Sujet" placeholder="En quelques mots" hint="80 caractères au plus." max_length={80} required={true} /> }}
                 {{ <text_field name="email" label="Adresse e-mail" kind="email" value="camille@" error="Adresse incomplète." /> }}
                 {{ <text_field name="message" label="Message" rows={4} /> }}
@@ -369,7 +369,7 @@
             </form>
             {% </section_card> %}
             {% <section_card title="Onglets, filtres et menu" icon="sliders-horizontal"> %}
-            <div class="demo-stack">
+            <div class="grid-lg">
                 {{ <tabs
                     label="Exemple d'onglets"
                     active="overview"

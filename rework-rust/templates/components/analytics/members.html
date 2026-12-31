@@ -7,7 +7,7 @@
     {% if members.has_tag %}
         {{ <tag_joins_card title={text.tjc_title} description={text.tjc_desc} empty_text={text.tjc_empty} tag={members.tag} /> }}
     {% endif %}
-    <div class="members__grid">
+    <div class="grid-fit-24">
         {% <section_card title={text.anx_mem_sources_title} description={members.sources_description}> %}
         {% if members.kinds %}
             {{ <bar_list items={members.kinds} /> }}
@@ -35,7 +35,7 @@
                     <ul class="members__ages">
                         {% for age in members.ages %}
                             <li class="members__age">
-                                <span class="members__age-label">{{ age.label }}</span>
+                                <span class="text-soft">{{ age.label }}</span>
                                 <span class="members__age-track" aria-hidden="true"><span class="members__age-fill{% if age.is_young %} members__age-fill--young{% endif %}"
       data-style="width: {{ age.fill }}%;"></span></span>
                                 <span class="members__age-value">{{ age.value }}</span>
@@ -47,7 +47,7 @@
         </div>
         {% </section_card> %}
     </div>
-    <div class="members__grid">
+    <div class="grid-fit-24">
         {% <section_card title={text.anx_mem_links_title} description={text.anx_mem_links_desc} flush={true}> %}
         {% if members.links %}
             <div class="table-scroll members__scroll">
@@ -86,7 +86,7 @@
                 {% for inviter in members.inviters %}
                     <li class="members__inviter">
                         <span class="members__rank">{{ inviter.rank }}</span>
-                        <span class="members__who">{{ <linked_user member={inviter.member} /> }}</span>
+                        <span class="fills">{{ <linked_user member={inviter.member} /> }}</span>
                         <span class="members__meta" title="{{ text.anx_mem_retention }}">{{ inviter.still_here }}</span>
                         <span class="members__value">{{ inviter.joined }}</span>
                         {% if members.compare %}<span class="members__change">{{ inviter.change }}</span>{% endif %}
@@ -99,13 +99,13 @@
         {% </section_card> %}
     </div>
     {% if members.roles %}
-        <div class="members__grid">
+        <div class="grid-fit-24">
             {% <section_card title={text.anx_roles_title} description={text.anx_roles_desc}> %}
             {{ <bar_list items={members.roles} /> }}
             {% </section_card> %}
         </div>
     {% endif %}
-    <div class="members__end">
+    <div class="at-end">
         <button class="btn btn-ghost btn-sm"
                 type="submit"
                 title="{{ text.an_mem_sync_title }}"

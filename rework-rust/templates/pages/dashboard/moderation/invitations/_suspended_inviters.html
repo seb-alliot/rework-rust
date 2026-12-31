@@ -31,9 +31,9 @@
                 <li>
                     <div class="iv-suspended__who">
                         {% if inviter.member.file %}
-                            <a class="iv-strong" href="{{ inviter.member.file }}">{{ inviter.member.name }}</a>
+                            <a class="text-strong" href="{{ inviter.member.file }}">{{ inviter.member.name }}</a>
                         {% else %}
-                            <span class="iv-strong">{{ inviter.member.name }}</span>
+                            <span class="text-strong">{{ inviter.member.name }}</span>
                         {% endif %}
                         <p class="iv-quiet">{{ inviter.reason }}</p>
                         <p class="iv-faint">{{ inviter.since }}</p>

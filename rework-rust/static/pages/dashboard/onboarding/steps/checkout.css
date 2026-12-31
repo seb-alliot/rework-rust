@@ -16,13 +16,12 @@
 .recap__count { margin-top: 1.25rem; color: var(--on-surface-variant); font-size: 0.8125rem; text-align: center; }
 
 .recap__dormant { margin-top: 2.5rem; }
-.recap__dormant h2 { font-size: 0.8125rem; font-weight: 600; }
+.recap__dormant h2, .recap__module p:first-child { font-size: 0.8125rem; font-weight: 600; }
 .recap__dormant > p { margin-top: 0.25rem; color: var(--on-surface-variant); font-size: 0.75rem; }
 .recap__dormant > div { display: grid; gap: 0.625rem; margin-top: 0.75rem; }
 .recap__module { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.875rem; border: 1px solid var(--outline-variant); border-radius: 1rem; background: color-mix(in srgb, var(--surface-container-lowest) 25%, transparent); color: var(--on-surface-variant); }
 .recap__module > span { display: grid; flex: none; width: 2rem; height: 2rem; border-radius: 0.5rem; background: var(--surface-container); place-items: center; }
 .recap__module > div { min-width: 0; font-size: 0.75rem; line-height: 1.625; }
-.recap__module p:first-child { font-size: 0.8125rem; font-weight: 600; }
 
 .recap__missing { margin-top: 1.5rem; }
 .recap__missing > summary { display: flex; align-items: center; gap: 0.75rem; min-height: 3.5rem; padding: 0.6875rem 1.25rem; cursor: pointer; list-style: none; }

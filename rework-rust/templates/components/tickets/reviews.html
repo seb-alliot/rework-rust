@@ -63,7 +63,7 @@
                     {{ <series_chart chart={content.evolution.chart} /> }}
                 </div>
             {% else %}
-                <p class="review-quiet">{{ text.e1_tickets_err_load_satisfaction }}</p>
+                <p class="text-soft-sm">{{ text.e1_tickets_err_load_satisfaction }}</p>
             {% endif %}
             {% </section_card> %}
         </div>
@@ -90,7 +90,7 @@
                 {% endfor %}
             </ul>
         {% else %}
-            <p class="review-quiet">{{ text.e1_tickets_sat_no_staff_data }}</p>
+            <p class="text-soft-sm">{{ text.e1_tickets_sat_no_staff_data }}</p>
         {% endif %}
         {% </section_card> %}
         {{ <action_form id="review-deeds" address={here} only_htmx={true} asks_bot={true} disables="[form=review-deeds]" hidden={true} /> }}
@@ -163,7 +163,7 @@
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="review-quiet review-quiet--inset">
+                <p class="text-soft-sm review-quiet--inset">
                     {% if feed.reviews is not defined %}
                         {{ text.e1_tickets_err_load_satisfaction }}
                     {% elif feed.reset %}

@@ -143,7 +143,7 @@
         {% for link in linked.elsewhere.suggestions %}
             <li class="case-suggested">
                 <div>
-                    <div class="case-suggested__who">
+                    <div class="row-wrap">
                         {{ <linked_user member={link.member} /> }}{{ <badge label={link.servers} /> }}
                         {% if link.is_absent %}{{ <badge label={text.mcm_xlink_absent} /> }}{% endif %}
                     </div>
@@ -163,7 +163,7 @@
                         {% endfor %}
                     </ul>
                 </div>
-                <div class="case-suggested__end">
+                <div class="row-wrap">
                     <span title="{{ text.mcm_xlink_score_hint }}">{{ <badge label={link.score} /> }}</span>
                     {% if not link.links_for %}
                         {{ <badge label={text.mcm_xlink_already_linked} tone="success" icon="check" /> }}

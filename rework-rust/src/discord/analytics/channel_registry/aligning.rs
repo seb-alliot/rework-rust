@@ -10,7 +10,7 @@ use twilight_model::{
 use super::mark_all_gone;
 use base_database::{db::now, in_lots::InLots};
 use base_discord::server_content::server::{self, kind};
-use discord_shared::{failures::Failed, module::Heard};
+use discord_shared::{checks::failures::Failed, module::Heard};
 use entities_measures::guild_channel_record::{ActiveModel, Column, Entity};
 use entities_servers::guild;
 use entities_support::guild_network_member as joined;

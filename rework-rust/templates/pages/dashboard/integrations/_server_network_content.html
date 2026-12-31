@@ -64,7 +64,7 @@
         </ul>
         {{ <action_form id="network-removal" address={address} only_htmx={true} hidden={true} /> }}
         {% if not group.can_edit %}
-            <p class="network__note">{{ text.network_primary_only }}</p>
+            <p class="text-soft-sm">{{ text.network_primary_only }}</p>
         {% elif group.others %}
             <form class="network__form"
                   method="post"

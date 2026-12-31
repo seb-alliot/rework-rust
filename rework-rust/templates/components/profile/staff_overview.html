@@ -115,13 +115,13 @@
         {% endif %}
         {% if file.testing_periods %}
             {% <section_card title={text.pf_testing_periods}> %}
-            <div class="pf-periods">
+            <div class="grid-lg">
                 {% for period in file.testing_periods %}
                     <article class="pf-period">
                         <div class="pf-period__top">
                             <div>
                                 <p class="pf-quiet">{{ text.pf_objective }}</p>
-                                <p class="pf-period__goal">{{ period.goal }}</p>
+                                <p class="text-bold">{{ period.goal }}</p>
                             </div>
                             <div class="pf-period__state">
                                 {{ <badge label={period.status} tone={period.tone} /> }}
@@ -134,7 +134,7 @@
                             </p>
                         {% endif %}
                         {% if period.reports %}
-                            <div class="pf-reports">
+                            <div class="grid-sm">
                                 <p class="pf-quiet">{{ text.pf_mentor_reports }}</p>
                                 {% for report in period.reports %}
                                     <div class="pf-report">

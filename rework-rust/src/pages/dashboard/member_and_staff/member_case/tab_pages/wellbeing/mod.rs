@@ -10,7 +10,7 @@ use crate::member_case::{Case, PATH, WELLBEING};
 use base_writing::format::is_discord_id;
 use bot_answers::{Cases, Note};
 use dashboard_frame::visit::member_visit::Visit;
-use guild_wellbeing::cases::case_list;
+use guild_wellbeing::cases::reading::case_list;
 use opened_part::{Content, asks_to_sign_in};
 use tools::{
     answers::route_answers::{query_in, read_answer_or_why},

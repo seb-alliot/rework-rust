@@ -1,5 +1,4 @@
 /* A list of the console: `components/admin/list_tools.html` over a table. */
-.admin-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .admin-tools__search { position: relative; flex: 1 0 100%; }
 .admin-tools__search > .icon { position: absolute; top: 50%; left: 0.875rem; color: var(--on-surface-variant); transform: translateY(-50%); }
 .admin-tools__search input { width: 100%; height: 2.75rem; padding: 0 2.5rem 0 2.375rem; border: 1px solid transparent; border-radius: 999px; background: var(--surface-container); color: inherit; font: inherit; font-size: 0.875rem; }

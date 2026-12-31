@@ -13,7 +13,6 @@
 .log__date { white-space: nowrap; }
 .log__date b, .log__date small { display: block; }
 .log__date small { color: var(--on-surface-variant); }
-.log__module { color: var(--primary-color); }
 .log__details { min-width: 18rem; overflow-wrap: anywhere; color: var(--on-surface-variant); }
 .log__details p { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .log__field { padding: 0.125rem 0.5rem; border-radius: 0.5rem; background: var(--surface-container-high); font-size: 0.75rem; }

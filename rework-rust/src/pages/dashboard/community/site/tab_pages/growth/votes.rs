@@ -3,7 +3,7 @@ use runique::prelude::Serialize;
 
 use super::{Asked, Moves, moves_in};
 use crate::saved::{VoteSite, VotesAnswer};
-use guild_community_site::votes::providers::{self, Checked, PROVIDERS};
+use guild_community_site::discussion::votes::providers::{self, Checked, PROVIDERS};
 use tools::writing::translated_texts::{number, text, text_with};
 
 #[derive(Serialize)]

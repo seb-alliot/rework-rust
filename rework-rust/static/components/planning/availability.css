@@ -2,7 +2,6 @@
 .plan-availability { gap: 1.25rem; }
 .plan-availability > form { gap: 0.5rem; }
 .plan-availability h3 { margin: 0; font-size: 0.875rem; font-weight: 600; }
-.plan-availability__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .plan-availability__scroll { overflow: auto; max-height: 18rem; border: 1px solid var(--outline-variant); border-radius: 0.5rem; touch-action: none; user-select: none; }
 .plan-availability__grid { display: grid; grid-template-columns: 3rem repeat(7, minmax(2.5rem, 1fr)); font-size: 0.75rem; }
 .plan-availability__day { position: sticky; top: 0; z-index: 1; padding: 0.25rem 0; background: var(--surface); color: var(--on-surface-variant); text-align: center; }

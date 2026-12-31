@@ -15,7 +15,7 @@
             <div class="setup__step">
                 <span class="setup__dot" aria-hidden="true"></span>
                 <span class="setup__text">
-                    <span class="todo__title">{{ step.title }}</span>
+                    <span class="text-bold">{{ step.title }}</span>
                     {% if step.why %}<span class="setup__why" title="{{ step.why }}">{{ step.why }}</span>{% endif %}
                     {% if step.missing %}<span class="setup__missing">{{ step.missing }}</span>{% endif %}
                 </span>
@@ -28,8 +28,8 @@
         </li>
     {% endfor %}
 </ul>
-<div class="setup__end">
-    <span class="todo__note">
+<div class="row-apart-sm">
+    <span class="text-soft-xs">
         {% if setup.more %}{{ setup.more }}{% endif %}
     </span>
     {{ <button label={text.home_setup_continue} href={setup.href} variant="ghost" size="sm" /> }}

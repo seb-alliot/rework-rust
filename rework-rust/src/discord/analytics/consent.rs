@@ -4,7 +4,7 @@ use runique::prelude::*;
 
 use crate::ANALYTICS;
 use base_memory::short_memory::ShortMemory;
-use discord_shared::{server_settings::ServerSettings, servers};
+use discord_shared::server::{server_settings::ServerSettings, servers};
 
 const FRESH_FOR: Duration = Duration::from_secs(10);
 

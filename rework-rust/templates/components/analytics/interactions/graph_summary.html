@@ -1,7 +1,7 @@
 {# What the graph counts, and the members who speak with the most others. #}
 {% component interactions_graph_summary(graph, text) %}
 <div class="igraph__card igraph__card--padded" data-graph-summary>
-    <div class="igraph__title">
+    <div class="row-md">
         <span class="igraph__title-icon">{{ <icon name="users" size={20} /> }}</span>
         <div>
             <h3 class="igraph__name">{{ text.d6_gig_title }}</h3>
@@ -54,7 +54,7 @@
                     {% endif %}
                     <span class="igraph__dot igraph__dot--{{ connector.status }}"></span>
                 </span>
-                <span class="igraph__connector-text">
+                <span class="fills">
                     <span class="igraph__connector-name">{{ connector.label }}</span>
                     <span class="igraph__connector-sub">{{ connector.actions }}</span>
                 </span>

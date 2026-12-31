@@ -8,7 +8,7 @@
     {% set create_footer -%}
         <div class="ai-footer">
             <p class="ai-small" data-summary="{{ editor.summary }}"></p>
-            <div class="ai-row">
+            <div class="row-wrap">
                 <a class="btn btn-ghost" href="{{ connection.address }}" data-closes>{{ text.common_cancel }}</a>
                 <button class="btn btn-primary"
                         type="submit"
@@ -46,7 +46,7 @@
         > %}<div class="bare-fields">{% form.key_form.name %}</div>{% </field> %}
         {# A quick choice fills the whole grid; it is refined after. #}
         <div class="ai-stack ai-stack--tight">
-            <p class="ai-strong">{{ text.mcp_preset_label }}</p>
+            <p class="text-medium">{{ text.mcp_preset_label }}</p>
             <div class="ai-presets">
                 {% for preset in editor.presets %}
                     <button class="ai-preset"
@@ -60,7 +60,7 @@
             </div>
         </div>
         {% for section in editor.sections %}
-            <fieldset class="ai-section{% if section.is_write %} ai-section--write{% endif %}"
+            <fieldset class="grid-sm{% if section.is_write %} ai-section--write{% endif %}"
                       data-section>
                 <div class="ai-section__head">
                     <div>
@@ -109,7 +109,7 @@
         footer={made_footer}
         closes_to={connection.address}
     > %}
-    <div class="ai-created">
+    <div class="grid-lg">
         {{ <callout text={text.mcp_modal_created_warning} level="warning" /> }}
         <div class="ai-stack ai-stack--tight">
             <p class="ai-label">
@@ -142,8 +142,8 @@
     {% elif connection.logs is not none %}
         {% <modal id="ai-logs" title={text.mcp_logs_modal_title} close_label={text.common_close} size="xl" closes_to={connection.address}> %}
         <div id="ai-log-list" class="ai-stack">
-            <div class="ai-logs-head">
-                <p class="ai-quiet">{{ text.mcp_logs_subtitle }}</p>
+            <div class="row-apart">
+                <p class="text-soft-md">{{ text.mcp_logs_subtitle }}</p>
                 <a class="btn btn-secondary btn-sm"
                    href="{{ connection.address }}?logs=1"
                    hx-get="{{ connection.address }}?logs=1"
@@ -156,10 +156,10 @@
             {% else %}
                 {% for log in connection.logs %}
                     <div class="ai-log ai-log--{{ log.level }}">
-                        <div class="ai-log__head">
-                            <div class="ai-log__what">
-                                <div class="ai-row">
-                                    <span class="ai-small">{{ log.time }}</span><span class="ai-log__level">{{ log.level }}</span><span class="ai-log__event">{{ log.event }}</span>
+                        <div class="row-apart-wrap">
+                            <div class="may-shrink">
+                                <div class="row-wrap">
+                                    <span class="ai-small">{{ log.time }}</span><span class="ai-log__level">{{ log.level }}</span><span class="text-bold">{{ log.event }}</span>
                                 </div>
                                 <p class="ai-log__request">{{ log.request }}</p>
                             </div>

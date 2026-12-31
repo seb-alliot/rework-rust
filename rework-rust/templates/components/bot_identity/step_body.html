@@ -19,7 +19,7 @@
        href="#cb-domain-title">{{ <icon name="arrow-down" size={14} /> }}{{ text.cbd_go_domain }}</a>
 {% elif step.key == "invite" %}
     <p class="cb-note">{{ text.cbd_s_invite_desc }}</p>
-    <div class="cb-row">
+    <div class="row-wrap">
         {% if identity.own_invite %}
             <a class="btn btn-primary"
                href="{{ identity.own_invite }}"

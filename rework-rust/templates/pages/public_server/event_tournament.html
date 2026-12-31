@@ -46,7 +46,7 @@
                     {{ <page_tabs label={text.tn_tabs_label} tabs={shown.tabs} /> }}
                     {% if shown.board %}
                         <div class="event-board">{{ <bracket_board board={shown.board} /> }}</div>
-                        {% if shown.header.state == "live" %}<p class="event-quiet">{{ text.tn_public_refresh_hint }}</p>{% endif %}
+                        {% if shown.header.state == "live" %}<p class="text-soft-sm">{{ text.tn_public_refresh_hint }}</p>{% endif %}
                     {% else %}
                         {{ <bracket_standings standings={shown.standings} text={text} /> }}
                     {% endif %}

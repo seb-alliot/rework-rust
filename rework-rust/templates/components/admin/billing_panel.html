@@ -14,7 +14,7 @@
             aria-label="{{ text.common_close }}">{{ <icon name="x" size={14} /> }}</button>
 </header>
 <div class="modal__body billing-panel">
-    <p class="billing-panel__badges">
+    <p class="wrap-sm">
         {{ <admin_badge label={panel.plan} tone={panel.tone} /> }}
         {% if not panel.is_present %}{{ <admin_badge label={text.cns_bil_gone} tone="warning" /> }}{% endif %}
     </p>
@@ -50,7 +50,7 @@
     <section>
         <h3>{{ text.cns_bil_stripe_title }}</h3>
         {{ <admin_facts facts={panel.facts} /> }}
-        <div class="billing-panel__actions">
+        <div class="wrap-sm">
             <button class="btn btn-secondary btn-sm"
                     type="submit"
                     form="console-action"

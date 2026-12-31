@@ -1,9 +1,9 @@
 {# The detections shown. Of `_double_accounts.html`. #}
-<div class="da-detections">
+<div class="column-md">
     {% for d in found.shown %}
         <article class="da-detection">
             <div class="da-detection__main">
-                <div class="da-detection__head">
+                <div class="row-wrap">
                     {{ <linked_user member={d.member} /> }}
                     {% if d.score is not none %}<span class="da-score da-risk--{{ d.risk }}">{{ d.score }}/100</span>{% endif %}
                     <span class="da-badge da-badge--{% if d.is_on_server %}validated{% else %}left{% endif %}">

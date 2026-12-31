@@ -7,7 +7,7 @@
 .suggestion { display: grid; gap: 0.75rem; min-width: 0; padding: 1rem; border: 1px solid var(--outline-variant); border-radius: 0.875rem; background: var(--surface-container-low); }
 .suggestion--stale { border-color: color-mix(in srgb, var(--warning-color) 40%, transparent); }
 .suggestion__head, .suggestion__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; min-width: 0; }
-.suggestion__badges, .suggestion__subject { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.suggestion__subject { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .suggestion__subject b { min-width: 0; font-size: 0.875rem; font-weight: 600; overflow-wrap: anywhere; }
 .suggestion__text { margin: 0; font-size: 0.875rem; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
 .suggestion__response { display: grid; gap: 0.25rem; padding: 0.625rem 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.625rem; background: var(--surface-container); }

@@ -1,7 +1,7 @@
 /* The detailed file of a member. Its column and its columns are those of their
    sheet, `member_sheet.css`. */
 .member-sheet p { margin: 0; }
-.case-quiet { color: var(--on-surface-variant); font-size: 0.75rem; }
+.case-quiet, .case-risk__head small, .case-risk__score span:not(.badge) { color: var(--on-surface-variant); font-size: 0.75rem; }
 .is-alert { color: var(--error-color); }
 .case-none { padding: 1.5rem 1.25rem; }
 
@@ -21,7 +21,6 @@
 .case-risk--success { --tone: var(--success-color); }
 .case-risk--warning { --tone: var(--warning-color); }
 .case-risk__head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: 0.875rem; }
-.case-risk__head small, .case-risk__score span:not(.badge) { color: var(--on-surface-variant); font-size: 0.75rem; }
 .case-risk__score { display: flex; align-items: baseline; gap: 0.5rem; }
 .case-risk__score b { color: var(--tone); font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .case-risk__score .badge { margin-left: auto; }
@@ -32,7 +31,6 @@
 .case-channels p { display: flex; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.375rem; font-size: 0.875rem; }
 .case-channels p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .case-channels small { flex: none; color: var(--on-surface-variant); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-.case-settings { color: var(--on-surface-variant); font-size: 0.75rem; }
 
 /* The figures and the facts. */
 .case-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; margin: 0; }
@@ -48,7 +46,7 @@
 .case-facts { margin: 0; }
 .case-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-top: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent); }
 .case-facts > div:first-child { padding-top: 0; border-top: 0; }
-.case-facts dt { color: var(--on-surface-variant); font-size: 0.8125rem; }
+.case-facts dt, .case-posted__facts dt { color: var(--on-surface-variant); font-size: 0.8125rem; }
 .case-facts dd { min-width: 0; margin: 0; font-size: 0.875rem; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
 .case-facts dd.is-alert { color: var(--error-color); }
 .case-person { color: inherit; text-decoration: none; }
@@ -103,7 +101,7 @@ a.case-person:hover { text-decoration: underline; }
 #identity-history { scroll-margin-top: 5rem; }
 .case-changes { display: grid; gap: 0.75rem; margin: 1rem 0 0; padding: 0; list-style: none; }
 .case-changes > li { display: flex; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
-.case-changes > li > div { min-width: 0; flex: 1; }
+.case-changes > li > div, .case-logs > li > div, .case-given > div, .case-connections > li > div, .case-suggested > div:first-child { min-width: 0; flex: 1; }
 .case-bio { margin-top: 0.25rem; font-size: 0.75rem; font-style: italic; overflow-wrap: anywhere; }
 .case-bio s, .case-change s { color: var(--on-surface-variant); }
 .case-change { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.375rem; font-size: 0.875rem; overflow-wrap: anywhere; }
@@ -121,13 +119,11 @@ a.case-person:hover { text-decoration: underline; }
 .case-votes li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.625rem 0; font-size: 0.875rem; }
 .case-votes li + li { border-top: 1px solid var(--outline-variant); }
 .case-votes li > div { min-width: 0; }
-.case-votes small { color: var(--on-surface-variant); font-size: 0.75rem; }
+.case-votes small, .case-logs small, .case-table__end small, .case-connections small { color: var(--on-surface-variant); font-size: 0.75rem; }
 .case-votes div small { display: block; overflow: hidden; font-style: italic; text-overflow: ellipsis; white-space: nowrap; }
 .case-votes li > small { flex: none; }
-.case-posted__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .case-posted__facts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; margin: 0; }
 .case-posted__facts div { padding: 0.75rem 0.875rem; border: 1px solid var(--outline-variant); border-radius: 0.75rem; background: var(--surface-container-low); }
-.case-posted__facts dt { color: var(--on-surface-variant); font-size: 0.8125rem; }
 .case-posted__facts dd { margin: 0; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .case-posted__part { display: grid; align-content: start; gap: 0.5rem; min-width: 0; }
 .case-posted__part h3 { margin: 0; font-size: 0.875rem; font-weight: 600; }
@@ -150,37 +146,30 @@ a.case-person:hover { text-decoration: underline; }
 .case-logs > li:last-child { padding-bottom: 0; }
 .case-logs > li:not(:last-child)::before { position: absolute; top: 14px; bottom: 0; left: 4px; width: 1px; background: var(--outline-variant); content: ""; }
 .case-logs > li > i { flex: none; width: 9px; height: 9px; margin-top: 6px; border-radius: 999px; background: var(--primary-color); }
-.case-logs > li > div { min-width: 0; flex: 1; }
 .case-logs b { font-weight: 500; }
-.case-logs small { color: var(--on-surface-variant); font-size: 0.75rem; }
 .case-logs__details { min-width: 0; margin-top: 0.5rem; padding: 0.625rem 0.75rem; border-radius: 0.5rem; background: var(--surface-container); }
 
 /* Sanctions and arrivals. */
 .case-breakdown { display: none; flex-wrap: wrap; justify-content: flex-end; gap: 0.375rem; }
 @media (min-width: 768px) { .case-breakdown { display: flex; } }
 .case-given { display: flex; align-items: center; gap: 0.75rem; }
-.case-given > div { min-width: 0; flex: 1; }
 .case-given b { font-weight: 500; }
 .case-given div > small { display: block; overflow: hidden; color: var(--on-surface-variant); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
 .case-given__date { flex: none; width: 5rem; text-align: right; }
 @media (max-width: 639px) { .case-given__date { display: none; } }
 .case-table { min-width: 640px; }
 .case-table__end { text-align: right; white-space: nowrap; }
-.case-table__end small { color: var(--on-surface-variant); font-size: 0.75rem; }
 .case-reason { display: -webkit-box; max-width: 20rem; overflow: hidden; color: var(--on-surface-variant); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .case-gained { color: var(--success-color); }
 
 /* Connections, applications and linked accounts. */
 .case-connections { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .case-connections > li { display: flex; align-items: center; gap: 0.75rem; padding: 1rem; }
-.case-connections > li > div { min-width: 0; flex: 1; }
 .case-connections b { display: block; overflow: hidden; font-size: 0.875rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.case-connections small { color: var(--on-surface-variant); font-size: 0.75rem; }
 .case-application { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
 .case-notes { margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.5rem; background: var(--surface-container); color: var(--on-surface-variant); font-size: 0.875rem; }
 .case-suggested { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
-.case-suggested > div:first-child { min-width: 0; flex: 1; }
-.case-suggested__who, .case-suggested__on, .case-suggested__end { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.case-suggested__on { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .case-suggested__on { gap: 0.375rem; margin: 0.25rem 0 0; padding: 0; list-style: none; }
 
 /* The notes, the follow-up and the dialogs. */
@@ -188,7 +177,6 @@ a.case-person:hover { text-decoration: underline; }
 .case-written + .case-quiet, .member-none + .case-quiet { margin-top: 0.75rem; }
 .case-note { min-height: 9rem; resize: vertical; }
 .case-explained { margin: 0; color: var(--on-surface-variant); font-size: 0.875rem; white-space: pre-line; }
-.case-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .case-check { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.75rem; }
 .case-check small { display: block; color: var(--on-surface-variant); }
 .case-followed, .case-followed__cases > li { display: grid; gap: 0.5rem; padding: 0.75rem 1rem; border-radius: 0.5rem; background: var(--surface-container); font-size: 0.875rem; }

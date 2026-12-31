@@ -143,7 +143,12 @@ pub async fn entrusted_case(
     let id = named(&request, "case_id");
     let read = async {
         let case = path_with("case_id", &id)?;
-        wellbeing::cases::network_cases::read_one(visit.engine(), visit.member.clone(), case).await
+        wellbeing::cases::network::network_cases::read_one(
+            visit.engine(),
+            visit.member.clone(),
+            case,
+        )
+        .await
     };
     let answer = read_answer_or_why::<EntrustedAnswer>(read);
     let (zone, answer) = tokio::join!(visit.timezone(&engine), answer);

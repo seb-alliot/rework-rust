@@ -3,7 +3,7 @@
 <li class="suggestion{% if card.is_stale %} suggestion--stale{% endif %}">
     <div class="suggestion__head">
         {{ <linked_user member={card.author} detail={card.date} /> }}
-        <div class="suggestion__badges">
+        <div class="row-wrap">
             {% if card.has_enough_votes %}
                 {{ <badge label={text.suggestions_threshold_badge} tone="success" icon="trending-up" /> }}
             {% endif %}

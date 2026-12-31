@@ -9,7 +9,7 @@ use base_discord::{
     requests::{api::as_bot, pace::patiently},
     server_content::previews,
 };
-use discord_shared::failures::Failed;
+use discord_shared::checks::failures::Failed;
 use entities_measures::discord_asset_source::{ActiveModel, Column, Entity};
 
 const EACH_MINUTE: u64 = 20;

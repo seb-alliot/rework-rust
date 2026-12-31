@@ -54,11 +54,11 @@
             <div class="anx-span-4">
                 {% <section_card> %}
                 <div class="anx-highlight">
-                    <span class="anx-highlight__label">{{ highlight.label }}</span>
+                    <span class="text-soft-md">{{ highlight.label }}</span>
                     <span class="anx-highlight__title">
                         {% if highlight.image %}<img src="{{ highlight.image }}" alt="" width="28" height="28">{% endif %}
                         <span>{{ highlight.title }}</span></span>
-                        {% if highlight.description %}<span class="anx-highlight__label">{{ highlight.description }}</span>{% endif %}
+                        {% if highlight.description %}<span class="text-soft-md">{{ highlight.description }}</span>{% endif %}
                         <a class="btn btn-ghost btn-sm" href="{{ highlight.href }}">{{ highlight.cta }}{{ <icon
                             name="arrow-right"
                             size={15}

@@ -1,7 +1,6 @@
 .archipelago__sea, .archipelago__settings, .archipelago__fields { display: grid; gap: 1.25rem; min-width: 0; }
 .archipelago__fields { margin: 0; padding: 0; border: 0; }
 .archipelago__channel { max-width: 28rem; }
-.archipelago__none { margin: 0; color: var(--on-surface-variant); font-size: 0.75rem; }
 
 .archipelago__explored { display: grid; gap: 0.5rem; }
 .archipelago__explored > p { margin: 0; }

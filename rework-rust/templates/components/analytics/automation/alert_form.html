@@ -3,7 +3,7 @@
    sentence. #}
 {% component analytics_alert_form(form, alerts, text, @csrf_token: string) %}
 {% <modal id={form.dialog} title={form.title} close_label={text.common_close}> %}
-<form class="automation__form"
+<form class="column-lg"
       method="post"
       action="{{ form.save_to }}"
       hx-post="{{ form.save_to }}"
@@ -24,7 +24,7 @@
                placeholder="{{ text.anx_alert_f_name_placeholder }}"
                required>
     </div>
-    <div class="automation__grid automation__grid--two">
+    <div class="grid-md automation__grid--two">
         <div class="field">
             <label class="field__label" for="{{ form.dialog }}-metric">{{ text.anx_alert_f_metric }}</label>
             <select class="input" id="{{ form.dialog }}-metric" name="metric">
@@ -86,7 +86,7 @@
             options_from="automation-channels"
         /> }}
     </fieldset>
-    <p class="automation__note">
+    <p class="note-md">
         {{ text.anx_alert_preview }} <span data-alert-sentence></span>
     </p>
     {{ <analytics_recipients

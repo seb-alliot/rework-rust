@@ -13,5 +13,4 @@
   background: color-mix(in srgb, var(--surface-container-low) 40%, transparent);
 }
 .ai-help__draft { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
-.ai-help__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .ai-help .field__error { margin: 0; }

@@ -21,13 +21,13 @@
                     {% for row in social.members %}
                         <li class="social__member">
                             <span class="social__rank">{{ row.rank }}</span>
-                            <span class="social__who">{{ <linked_user member={row.member} /> }}</span>
+                            <span class="fills">{{ <linked_user member={row.member} /> }}</span>
                             <span class="social__counts">
-                                <span class="social__count" title="{{ text.an_adv_replies_received }}">{{ <icon
+                                <span class="inline-row" title="{{ text.an_adv_replies_received }}">{{ <icon
                                     name="reply"
                                     size={13}
                                 /> }}{{ row.replies }}</span>
-                                <span class="social__count" title="{{ text.an_adv_mentions_received }}">@ {{ row.mentions }}</span>
+                                <span class="inline-row" title="{{ text.an_adv_mentions_received }}">@ {{ row.mentions }}</span>
                             </span>
                         </li>
                     {% endfor %}

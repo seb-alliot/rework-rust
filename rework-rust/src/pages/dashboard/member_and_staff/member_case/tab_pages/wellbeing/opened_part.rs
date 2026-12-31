@@ -20,7 +20,7 @@ use base_web::{
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
 use guild_core::access::Own;
 use guild_wellbeing::{
-    cases::opened_case,
+    cases::reading::opened_case,
     people::{person_file, profile_changes},
 };
 use tools::{

@@ -2,7 +2,7 @@
    `writes`: the member adds to it too. #}
 {% component staff_blacklist(blacklist, here: string, writes: bool, text) %}
 <div class="staff-toolbar">
-    <p class="staff-toolbar__text">{{ text.sm_blacklist_desc }}</p>
+    <p class="note-md">{{ text.sm_blacklist_desc }}</p>
     {% if writes %}
         {{ <button label={text.sm_btn_blacklist} variant="danger" icon="slash" opens="blacklist-member" /> }}
     {% endif %}

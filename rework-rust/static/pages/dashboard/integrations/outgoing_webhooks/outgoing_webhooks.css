@@ -14,7 +14,6 @@
 .hook-head > div:first-child { display: grid; gap: 0.25rem; min-width: 0; }
 .hook-head h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 1rem; font-weight: 600; }
 .hook-head p:last-child { color: var(--on-surface-variant); font-size: 0.75rem; }
-.hook-head__actions, .hook-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .hook-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; margin: 0; }
 .hook-figures div { padding: 1rem 1.25rem; border: 1px solid var(--outline-variant); border-radius: 0.875rem; background: var(--surface-container-lowest); }
 .hook-figures dt, .hook-figures small, .hook-facts dt { color: var(--on-surface-variant); font-size: 0.75rem; font-weight: 400; }
@@ -30,7 +29,6 @@
 .hook-code { display: block; max-height: 20rem; margin: 0; padding: 0.75rem 0.875rem; overflow: auto; border: 1px solid var(--outline-variant); border-radius: 0.625rem; background: var(--surface-container-low); font-family: ui-monospace, monospace; font-size: 0.75rem; line-height: 1.55; }
 .hook-code--request { max-height: 18rem; }
 .hook-code--response { max-height: 14rem; }
-.hook-code__none { margin: 0; color: var(--on-surface-variant); font-size: 0.8125rem; }
 .hook-secret { display: flex; align-items: center; gap: 0.5rem; }
 .hook-secret code { flex: 1; min-width: 0; }
 .hook-address { font-family: ui-monospace, monospace; }

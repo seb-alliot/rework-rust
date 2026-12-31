@@ -81,7 +81,7 @@
         <li>
             <div class="sheet-about">
                 {{ <sheet_person person={message.author} /> }}
-                {% if message.has_media %}<span class="sheet-media">{{ text.chd_has_media }}</span>{% endif %}
+                {% if message.has_media %}<span class="text-primary">{{ text.chd_has_media }}</span>{% endif %}
                 {% if message.deleted %}<span>{{ <dated_text said={message.deleted} /> }}</span>{% endif %}
             </div>
             {{ <discord_conversation messages={message.drawn} text={text} /> }}

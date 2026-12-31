@@ -44,7 +44,7 @@
             {% elif content.polls %}
                 {{ <staff_polls polls={content.polls} here={here} text={text} /> }}
             {% elif content.permissions %}
-                <p class="staff-toolbar__text">{{ text.sm_perms_desc }}</p>
+                <p class="note-md">{{ text.sm_perms_desc }}</p>
                 {% for permission in content.permissions %}
                     {% if permission.rights %}
                         {% <section_card flush={true}> %}{{ <role_rights

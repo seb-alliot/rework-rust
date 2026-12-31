@@ -1,6 +1,6 @@
 {# `listings`: a `Listings` of `pages/dashboard/economy/marketplace/lines.rs`. #}
 {% component market_listings(listings, address: string, text, @action_form: map) %}
-<div class="market-filters">
+<div class="grid-md">
     {% <market_search address={address} search={listings.search} kind={listings.kind} text={text}> %}{{ <filter_select select={listings.sorts} id="market-sort" /> }}{% </market_search> %}
     <div hx-boost="true">{{ <filters label={text.mar_filter_type} filters={listings.kinds} /> }}</div>
 </div>
@@ -19,7 +19,7 @@
                     </div>
                 {% endif %}
                 {% if listing.buyout %}<small>{{ listing.buyout }}</small>{% endif %}
-                <small class="listing__left">{{ <icon name="clock" size={12} /> }}{{ listing.left }}</small>
+                <small class="row-xs">{{ <icon name="clock" size={12} /> }}{{ listing.left }}</small>
                 <div class="listing__seller">
                     {{ <linked_user member={listing.seller} /> }}
                     {% if listing.withdraws %}

@@ -58,7 +58,7 @@
                       aria-label="{{ text.pa_response_placeholder }}"
                       placeholder="{{ text.pa_response_placeholder }}"></textarea>
             <p class="pf-error" role="alert" data-appeal-response-refusal hidden></p>
-            <div class="pa-end">
+            <div class="at-end">
                 <button type="submit"
                         class="pf-submit"
                         title="{{ text.common_reason_fill_field }}"
@@ -67,7 +67,7 @@
             </div>
         </form>
     {% elif state == "pending" %}
-        <div class="pa-states">
+        <div class="grid-lg">
             <div class="pf-card pa-notice" role="status">
                 {{ <icon name="clock" size={48} /> }}
                 <h2>{{ text.pa_pending_title }}</h2>
@@ -122,7 +122,7 @@
             <p>{{ text.pa_already_pending_desc }}</p>
         </div>
     {% elif state == "form" %}
-        <div class="pa-states"
+        <div class="grid-lg"
              data-appeal-form
              {% if content.must_pick %}data-must-pick{% endif %}
              data-most="{{ content.most }}"
@@ -135,14 +135,14 @@
                 </div>
                 <button type="submit" class="pf-account__out" form="sign-out">{{ text.pa_switch_account }}</button>
             </div>
-            <p class="pa-legend" data-appeal-legend hidden>{{ text.a11y_required_legend }}</p>
+            <p class="note-xs" data-appeal-legend hidden>{{ text.a11y_required_legend }}</p>
             {% if content.sanctions %}
                 <div class="pf-card pa-sanctions">
                     <p class="pf-field__label" id="appeal-sanctions-label">
                         {{ text.pa_pick_sanctions }}{% if content.must_pick %}<span class="pf-field__required" aria-hidden="true">*</span> <span class="pf-spoken">{{ text.a11y_required }}</span>{% endif %}
                     </p>
                     <p class="pf-field__description" id="appeal-sanctions-hint">{{ content.pick_hint }}</p>
-                    <div class="pf-choices"
+                    <div class="grid-sm"
                          role="group"
                          aria-labelledby="appeal-sanctions-label"
                          aria-describedby="appeal-sanctions-hint">
@@ -163,7 +163,7 @@
                 </form>
             {% endfor %}
             <div class="pf-refusal" data-appeal-refusal role="alert" hidden></div>
-            <div class="pa-end pa-end--last">
+            <div class="at-end pa-end--last">
                 <button type="button" class="pf-submit" data-appeal-submits>{{ text.pa_submit }}</button>
             </div>
             {% <public_answers address={"/appeal/" ~ appeal.guild_id ~ "/submit"} named="appeal" target="#appeal"> %}

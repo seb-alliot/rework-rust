@@ -10,7 +10,7 @@
     {% <section_card title={text.eco_fish_title} description={text.eco_fish_desc} icon="fish" actions={actions}> %}
     <div class="stack">
         {% for group in fishing.groups %}
-            <section class="rpg-group">
+            <section class="grid-md">
                 <h3 class="rpg-rarity" data-rarity="{{ group.id }}">
                     {{ group.name }}<small>{{ group.chance }}</small>
                 </h3>

@@ -1,4 +1,3 @@
-.archipelago-chart { display: grid; gap: 0.5rem; }
 .archipelago-chart__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .archipelago-chart__head > p { color: var(--on-surface-variant); font-size: 0.75rem; }
 .archipelago-chart__head > div { display: flex; align-items: center; gap: 0.5rem; }
