@@ -4,6 +4,7 @@
 //! evidence. Nothing is undone on Discord.
 mod archive_and_removal;
 mod bin;
+mod clearing;
 
 use runique::{prelude::*, translation::t};
 
@@ -21,6 +22,7 @@ use guild_core::{
 pub use archive_and_removal::change_many;
 pub(crate) use archive_and_removal::{change_sanctions, delete};
 pub use bin::restore;
+pub use clearing::{clear, count_clearable};
 
 const SANCTIONS: &str = "sanctions";
 

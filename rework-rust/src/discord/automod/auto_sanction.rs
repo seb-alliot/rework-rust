@@ -2,12 +2,13 @@
 //! just sanctioned.
 // Bot: autoSanction.ts, `applyAutoSanction`.
 use redis::{AsyncCommands, ExistenceCheck, RedisResult, SetExpiry, SetOptions};
-use runique::prelude::{AEngine, tracing};
+use runique::prelude::{AEngine, Duration, LazyLock, tracing};
 
-use crate::discord_filters::marks;
+use crate::{discord_filters::marks, message_filters::short_memory::ShortMemory};
 use base_discord::server_content::server::Member;
 use base_redis::connection::shared_redis;
 use base_web::response::Failure;
+use guild_automod::formulaires::emoji_ban::SANCTIONS;
 use guild_moderation::applied_sanctions::{
     Person, Source,
     by_filter::{Chosen, give},
@@ -17,6 +18,12 @@ use guild_moderation::applied_sanctions::{
 pub const DELETE: &str = "DELETE";
 /// Messages refused in a row cost one sanction.
 const BETWEEN_SANCTIONS: u64 = 60;
+
+/// `action` when a filter may be set to it, the removal alone otherwise.
+pub fn known(action: &str) -> &str {
+    let is_known = SANCTIONS.contains(&action);
+    if is_known { action } else { DELETE }
+}
 
 pub struct Given<'a> {
     /// A quarantine becomes a timeout on a server without one.
@@ -69,14 +76,21 @@ pub async fn apply<'a>(
     })
 }
 
-/// Takes the member for a minute, for the filters of the two bots. Redis silent, nobody is
-/// sanctioned: it could be the tenth time.
+/// Takes the member for a minute, for the filters of the two bots. Redis silent, only what
+/// this one gave counts.
 // The same key as autoSanction.ts.
 async fn is_first_lately(engine: &AEngine, guild_id: &str, user_id: &str) -> bool {
-    let Some(mut redis) = shared_redis(engine) else {
-        return false;
-    };
+    static LATELY: LazyLock<ShortMemory<()>> =
+        LazyLock::new(|| ShortMemory::new(Duration::from_secs(BETWEEN_SANCTIONS)));
+
     let key = format!("automod:auto-sanction:{guild_id}:{user_id}");
+    if LATELY.recall(&key).is_some() {
+        return false;
+    }
+    LATELY.keep(&key, ());
+    let Some(mut redis) = shared_redis(engine) else {
+        return true;
+    };
     let only_first = SetOptions::default()
         .conditional_set(ExistenceCheck::NX)
         .with_expiration(SetExpiry::EX(BETWEEN_SANCTIONS));
@@ -85,7 +99,7 @@ async fn is_first_lately(engine: &AEngine, guild_id: &str, user_id: &str) -> boo
         Ok(set) => set.is_some(),
         Err(error) => {
             tracing::error!(%error, guild_id, "limite des sanctions hors d'atteinte");
-            false
+            true
         }
     }
 }

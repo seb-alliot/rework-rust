@@ -1,14 +1,16 @@
 //! The emojis, the stickers and the servers of origin a server refuses, each with its own
 //! sanction.
 // Bot: emojiBanService.ts, `handleEmojiBan`.
-mod auto_sanction;
 mod found;
 pub mod panel;
 
 use runique::{aliases::ADb, prelude::*};
 
 use self::found::Found;
-use crate::message_filters::{posted::Posted, short_memory::ShortMemory};
+use crate::{
+    auto_sanction,
+    message_filters::{posted::Posted, short_memory::ShortMemory},
+};
 use base_database::data_server::data_server;
 use base_discord::requests::messages::{Mentions, Message};
 use entities_protection::emoji_ban_rule::{Entity, Model as Ban};
@@ -47,8 +49,7 @@ pub async fn refuse(posted: &Posted<'_>, bans: &[Ban]) -> bool {
     let Some(ban) = strictest(&found) else {
         return false;
     };
-    let known = SANCTIONS.into_iter().find(|known| *known == ban.action);
-    let action = known.unwrap_or(auto_sanction::DELETE);
+    let action = auto_sanction::known(&ban.action);
     let mut labels: Vec<&str> = Vec::new();
     for found in &found {
         if labels.len() < MOST_NAMED && !labels.contains(&found.label.as_str()) {

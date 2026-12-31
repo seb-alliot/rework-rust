@@ -31,6 +31,7 @@ discord_lotteries.workspace = true
 discord_reaction_roles.workspace = true
 discord_reminders.workspace = true
 discord_reputation.workspace = true
+discord_sanctions.workspace = true
 discord_shared.workspace = true
 discord_starboard.workspace = true
 discord_suggestions.workspace = true

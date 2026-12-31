@@ -8,11 +8,24 @@ use base_discord::{
     server_content::channels,
 };
 use base_redis::shared_with_bot::forget_server_at_once;
+use discord_automod::message_filters::short_memory::ShortMemory;
 use entities_protection::raid_protection_config::{ActiveModel, Column, Entity, Model};
 
 /// `None` for a server that never set anything.
 pub async fn read(db: &ADb, guild_id: &str) -> Result<Option<Model>, DbErr> {
     search!(Entity => GuildId eq guild_id).first(db).await
+}
+
+/// The same, asked at every message: a change is followed within a few seconds.
+pub async fn recent(db: &ADb, guild_id: &str) -> Result<Arc<Option<Model>>, DbErr> {
+    static RECENT: LazyLock<ShortMemory<Option<Model>>> =
+        LazyLock::new(|| ShortMemory::new(Duration::from_secs(5)));
+
+    if let Some(settings) = RECENT.recall(guild_id) {
+        return Ok(settings);
+    }
+    let settings = read(db, guild_id).await?;
+    Ok(RECENT.keep(guild_id, settings))
 }
 
 /// Writes what `changes` sets, the rest staying as it is.

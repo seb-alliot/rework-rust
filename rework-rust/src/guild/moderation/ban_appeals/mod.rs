@@ -2,6 +2,7 @@
 //! the settings of the appeals, the members who may not appeal anymore and how
 //! often each moderator's sanctions are overturned.
 mod appeals;
+pub mod before_leaving;
 mod change_settings;
 pub mod contest_notice;
 pub mod decisions;

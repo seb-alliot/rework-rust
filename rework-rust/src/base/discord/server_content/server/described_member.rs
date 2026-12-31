@@ -20,6 +20,10 @@ pub struct Member {
     /// Until when the member is silenced; a date gone by once they may speak again.
     #[serde(default)]
     pub communication_disabled_until: Option<String>,
+    /// Discord's marks on them. An event of the gateway only gives those `twilight-model`
+    /// knows: ask Discord for the member to have them all.
+    #[serde(default)]
+    pub flags: u64,
     pub user: User,
 }
 
@@ -46,6 +50,9 @@ pub struct User {
     pub accent_color: Option<i32>,
     #[serde(default)]
     pub bot: bool,
+    /// The marks shown on its profile, one by bit.
+    #[serde(default)]
+    pub public_flags: u64,
     #[serde(default)]
     primary_guild: Option<PrimaryGuild>,
 }

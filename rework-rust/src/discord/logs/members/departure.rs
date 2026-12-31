@@ -111,10 +111,7 @@ async fn tell(
             true,
         ),
     ]);
-    let button = match user.id.parse() {
-        Ok(user) => Some(case_button(user, lang).await),
-        Err(_) => None,
-    };
+    let button = Some(case_button(&user.id, lang).await);
     let entry = Entry {
         guild,
         channel: None,

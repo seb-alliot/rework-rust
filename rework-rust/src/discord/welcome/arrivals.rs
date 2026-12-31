@@ -8,11 +8,12 @@ use super::{
     greeting::greet,
     joined_roles, marks,
     newcomer::{Newcomer, described},
-    thread, turns,
+    thread,
 };
 use base_bot::told::welcome::{self, Admission, Verdict};
 use base_discord::server_content::server::Member;
-use discord_shared::{failures::Failed, module::Heard};
+use discord_shared::{failures::Failed, module::Heard, owner, turns};
+use guild_raid_protection::{RAID_PROTECTION, arrivals::admitted};
 use guild_welcome::messages;
 use guild_welcome_experiments::version_for;
 
@@ -20,6 +21,8 @@ struct Arrival {
     engine: AEngine,
     guild_id: String,
     member: Arc<Member>,
+    /// Whether this bot made the checks that may turn them away, and let them in.
+    is_checked: bool,
 }
 
 pub async fn follow(heard: &Heard) -> Result<(), Failed> {
@@ -29,12 +32,21 @@ pub async fn follow(heard: &Heard) -> Result<(), Failed> {
     let Some(member) = described(&add.member) else {
         return Err(Failed::Undelivered("membre arrivé illisible"));
     };
-    let arrival = Arrival {
+    let mut arrival = Arrival {
         engine: heard.engine.clone(),
         guild_id: add.guild_id.to_string(),
         member: Arc::new(member),
+        is_checked: false,
     };
-    match welcome::admission(&arrival.guild_id, arrival.member.id()).await {
+    let (engine, guild_id) = (&arrival.engine, arrival.guild_id.as_str());
+    if owner::is_ours(engine, None, Some(RAID_PROTECTION)).await {
+        if !admitted(engine, guild_id, &arrival.member).await {
+            marks::remember_refusal(engine, guild_id, arrival.member.id()).await;
+            return Ok(());
+        }
+        arrival.is_checked = true;
+    }
+    match arrival.ask().await {
         Ok(admission) => Box::pin(arrival.go_on(admission)).await,
         Err(why) => {
             tracing::warn!(
@@ -51,9 +63,13 @@ pub async fn follow(heard: &Heard) -> Result<(), Failed> {
 }
 
 impl Arrival {
+    async fn ask(&self) -> Result<Admission, String> {
+        welcome::admission(&self.guild_id, self.member.id(), self.is_checked).await
+    }
+
     async fn wait_for_answer(self) {
         let (guild_id, user_id) = (self.guild_id.as_str(), self.member.id());
-        match ask_again(|| welcome::admission(guild_id, user_id)).await {
+        match ask_again(|| self.ask()).await {
             Some(admission) => Box::pin(self.go_on(admission)).await,
             None => {
                 tracing::error!(
@@ -76,7 +92,7 @@ impl Arrival {
             }
             Verdict::Gone => return,
         }
-        let turn = turns::wait_for_turn(format!("{guild_id}:{user_id}")).await;
+        let turn = turns::wait_for_turn(format!("welcome:{guild_id}:{user_id}")).await;
         marks::forget_last_stay(engine, guild_id, user_id).await;
         let joined_at = self.member.joined_at.as_deref().unwrap_or("0");
         if !marks::claim_arrival(engine, guild_id, user_id, joined_at).await {

@@ -9,7 +9,13 @@ use super::{
     delivery::{FallbackKind, Parcel, deliver},
     link_of,
 };
-use crate::{applied_sanctions::Person, bot_texts::said};
+use crate::{
+    applied_sanctions::{
+        Person,
+        warnings::{Rules, of_accounts},
+    },
+    bot_texts::said,
+};
 use base_database::db::now;
 use base_discord::{
     members::sanctions::time_out,
@@ -26,7 +32,6 @@ use base_writing::format::iso_date;
 use entities_protection::security_verification::{
     Entity as Asked, VerificationLevel as Level, VerificationStatus,
 };
-use entities_sanctions::sanction::{self, SanctionType};
 use entities_servers::guild::{self, VerificationLevel};
 use entities_settings::dashboard_audit_log as log;
 use guild_core::language;
@@ -79,7 +84,13 @@ async fn ask_if_reached(
     if limit == 0 {
         return Ok(());
     }
-    let score = score_of(db, data_id, &target.id, &setting).await?;
+    let rules = Rules {
+        warn_weighting_enabled: setting.warn_weighting_enabled,
+        warn_decay_days: setting.warn_decay_days,
+        count_archived_in_warn_score: setting.count_archived_in_warn_score,
+    };
+    let account = std::slice::from_ref(&target.id);
+    let score = of_accounts(db, data_id, account, rules).await?.score;
     if score < limit {
         return Ok(());
     }
@@ -113,32 +124,6 @@ async fn ask_if_reached(
     } else {
         reached.tell_staff(db, &setting).await
     }
-}
-
-/// What the warnings of the member weigh, or how many they are; a reminder weighs
-/// nothing.
-async fn score_of(db: &ADb, data_id: &str, user_id: &str, setting: &Setting) -> Result<i64, DbErr> {
-    let mut warnings = search!(sanction::Entity =>
-        GuildId eq data_id, TargetUserId eq user_id, Kind eq SanctionType::Warn);
-    if !setting.count_archived_in_warn_score {
-        warnings = warnings.filter(sanction::Column::ArchivedAt.is_null());
-    }
-    if !setting.warn_weighting_enabled {
-        let counted = warnings.filter(sanction::Column::Weight.gt(0)).count(db);
-        return Ok(i64::try_from(counted.await?).unwrap_or(i64::MAX));
-    }
-    if let Some(days) = setting.warn_decay_days.filter(|days| *days != 0) {
-        let since = now() - TimeDelta::days(i64::from(days));
-        warnings = warnings.filter(sanction::Column::CreatedAt.gte(since));
-    }
-    let weights: Vec<i32> = warnings
-        .into_select()
-        .select_only()
-        .column(sanction::Column::Weight)
-        .into_tuple()
-        .all(db)
-        .await?;
-    Ok(weights.into_iter().map(i64::from).sum())
 }
 
 struct Reached<'a> {

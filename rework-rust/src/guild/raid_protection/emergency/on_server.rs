@@ -36,6 +36,31 @@ pub async fn turn_raid_mode(
     Ok(saved)
 }
 
+/// Turns the raid mode on by itself, too many having joined at once. Of those who come
+/// together, only the first turns it on: the staff is told once.
+pub(crate) async fn begin_raid_mode(engine: &AEngine, guild_id: &str) -> Result<(), DbErr> {
+    let mut begun = ActiveModel {
+        updated_at: Set(now()),
+        ..Default::default()
+    };
+    set_raid_mode(&mut begun, true);
+    begun.raid_mode_manual = Set(false);
+    let begun = Entity::update_many()
+        .set(begun)
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::RaidModeActive.eq(false))
+        .exec_with_returning(&engine.db)
+        .await?;
+    let Some(saved) = begun.first() else {
+        return Ok(());
+    };
+    tracing::warn!(guild_id, "vague d'arrivées, mode raid activé");
+    follow_raid_mode(engine, saved).await;
+    // Nobody is named for a raid mode that begins by itself.
+    tell_raid_mode(&engine.db, saved, "").await;
+    Ok(())
+}
+
 /// Ends the raid mode that began by itself, as `started` says it, once the server had it
 /// for as long as it wants. Nothing happens when somebody changed it meanwhile.
 pub async fn end_overdue_raid_mode(engine: &AEngine, started: &Model) -> Result<bool, DbErr> {

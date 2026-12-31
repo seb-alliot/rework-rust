@@ -1,12 +1,14 @@
 //! `/api/dashboard/guilds/{guild_id}/raid-protection`: how the server
 //! defends itself, what members report, the invitations waiting for the
 //! staff, and the messages the anti-spam weighed.
+pub mod arrivals;
 pub mod content;
 pub mod emergency;
 pub mod incidents;
 pub mod invites;
 pub mod jail;
 mod public_journal;
+pub mod recap;
 pub mod reports;
 pub mod role_hierarchy;
 mod routes;
@@ -30,7 +32,7 @@ use guild_core::{
 };
 
 /// The module the pages belong to, and its section.
-const RAID_PROTECTION: &str = "raid_protection";
+pub const RAID_PROTECTION: &str = "raid_protection";
 
 /// The most rows a list shows.
 const MOST_LISTED: u64 = 100;

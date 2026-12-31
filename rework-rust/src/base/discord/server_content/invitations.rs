@@ -27,6 +27,9 @@ pub struct NewInvitation {
 #[derive(Deserialize)]
 pub struct Invitation {
     pub code: String,
+    /// 0 to a server, 1 to a group of friends, 2 to a friend.
+    #[serde(default, rename = "type")]
+    pub kind: u8,
     #[serde(default)]
     pub guild: Option<Place>,
     #[serde(default)]

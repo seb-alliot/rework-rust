@@ -18,7 +18,7 @@ use entities_sanctions::{
 
 pub(crate) use copies::copy_to_all;
 pub use just_linked::catch_up;
-pub(crate) use lifted::lift;
+pub(crate) use lifted::{lift, lift_one};
 pub use settings::{Settings, of_server as settings_of};
 
 /// Every account confirmed to be the same member's, `user_id` first, directly or through

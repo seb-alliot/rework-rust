@@ -40,9 +40,10 @@ export function registerWelcomeRoutes(router: Hono, client: Client, readJson: Re
     client.isReady() && isDiscordId(guildId) ? client.guilds.cache.get(guildId) ?? null : null;
   const unavailable = (c: Context) => c.json({ error: 'Serveur indisponible.' }, 503);
 
-  // { guildId, userId } : le verdict de l'arrivée, partagé avec `eventBusBridge`.
+  // { guildId, userId, isChecked? } : le verdict de l'arrivée, partagé avec `eventBusBridge`.
+  // `isChecked` : le bot Rust l'a déjà laissé entrer.
   router.post('/api/internal/welcome/admission', async (c) => {
-    const { guildId, userId } = await readJson(c);
+    const { guildId, userId, isChecked } = await readJson(c);
     if (!isDiscordId(userId)) return c.json({ error: 'Membre illisible.' }, 400);
     const guild = served(guildId);
     if (!guild) return unavailable(c);
@@ -56,7 +57,7 @@ export function registerWelcomeRoutes(router: Hono, client: Client, readJson: Re
     // contrôles compterait son arrivée deux fois dans la détection de raid.
     const joinedAt = member.joinedTimestamp ?? 0;
     const isForgotten = Date.now() - joinedAt > VERDICT_TTL_MS && joinedAt >= (client.readyTimestamp ?? 0);
-    const admitted = isForgotten || await admitJoiningMember(member);
+    const admitted = isChecked === true || isForgotten || await admitJoiningMember(member);
     return c.json({ verdict: admitted ? 'admitted' : 'refused', ...countsOf(guild) });
   });
 

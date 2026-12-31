@@ -7,11 +7,10 @@ mod shown;
 use runique::{prelude::*, translation::Lang};
 
 use self::sessions::{Item, Session};
-use crate::turns::wait_for_turn;
 use base_database::data_server::data_server;
 use base_discord::requests::messages::Message;
 use base_writing::sent_values::cut_text;
-use discord_shared::{calls::ComponentCall, failures::Failed};
+use discord_shared::{calls::ComponentCall, failures::Failed, turns::wait_for_turn};
 use entities_protection::emoji_ban_rule::{Entity, Model as Ban};
 use guild_automod::{
     emoji_bans::{MOST_RULES, put},

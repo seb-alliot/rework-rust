@@ -79,6 +79,17 @@ impl Component {
         })
     }
 
+    /// A line with more space around it.
+    pub fn wide_separator() -> Self {
+        const LARGE: u8 = 2;
+
+        Self::Separator(Separator {
+            kind: Kind,
+            divider: true,
+            spacing: LARGE,
+        })
+    }
+
     pub fn container(color: Option<u32>, parts: Vec<Self>) -> Self {
         Self::Container(Container {
             kind: Kind,

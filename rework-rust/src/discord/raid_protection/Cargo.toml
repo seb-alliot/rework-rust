@@ -10,18 +10,32 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
+base_bot.workspace = true
 base_database.workspace = true
 base_discord.workspace = true
+base_discord_people.workspace = true
 base_redis.workspace = true
+base_scheduling.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
+discord_automod.workspace = true
 discord_shared.workspace = true
 entities_protection.workspace = true
+entities_sanctions.workspace = true
+entities_servers.workspace = true
+entities_team.workspace = true
+forms_file_filters.workspace = true
+guild_automod.workspace = true
 guild_core.workspace = true
+guild_discord_logs.workspace = true
 guild_moderation.workspace = true
 guild_raid_protection.workspace = true
+guild_staff_file.workspace = true
 member_notifications.workspace = true
 
+getrandom.workspace = true
+image.workspace = true
+reqwest.workspace = true
 runique.workspace = true
 serde.workspace = true
 twilight-model.workspace = true

@@ -13,8 +13,8 @@ use entities_sanctions::sanction::{
     ActiveModel, Column, Entity, Model, SanctionStatus, SanctionType,
 };
 
-/// Lifts what still runs of the group and says for how many accounts. Asked for again,
-/// it finds nothing left.
+/// Lifts what still runs of the group and says for how many accounts. Those Discord
+/// refused still run: asked for again, only they are left.
 pub(crate) async fn lift(
     db: &ADb,
     guild_id: &str,
@@ -29,10 +29,13 @@ pub(crate) async fn lift(
         return Ok(0);
     }
     let mut lifted = 0;
+    let mut settled: Vec<&str> = Vec::with_capacity(copies.len());
     for copy in &copies {
         match lift_one(db, guild_id, data_id, copy, note).await {
-            Ok(true) => lifted += 1,
-            Ok(false) => {}
+            Ok(is_lifted) => {
+                lifted += u64::from(is_lifted);
+                settled.push(&copy.id);
+            }
             Err(error) => {
                 tracing::warn!(
                     ?error,
@@ -54,7 +57,7 @@ pub(crate) async fn lift(
     Entity::update_many()
         .set(closed)
         .filter(Column::GuildId.eq(data_id))
-        .filter(Column::GroupId.eq(group_id))
+        .filter(Column::Id.is_in(settled))
         .filter(Column::Status.eq(SanctionStatus::Active))
         .exec(db)
         .await?;
@@ -62,7 +65,8 @@ pub(crate) async fn lift(
     Ok(lifted)
 }
 
-async fn lift_one(
+/// `true` when there was something to lift on Discord.
+pub(crate) async fn lift_one(
     db: &ADb,
     guild_id: &str,
     data_id: &str,

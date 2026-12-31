@@ -1,6 +1,7 @@
 use std::{fs, path::Path, sync::Arc};
 
 use runique::{
+    config::static_files::StaticConfig,
     templates::{
         constants::{ERROR_CORPS, SIMPLE_TEMPLATES},
         filters::assets::register_asset_filters,
@@ -44,8 +45,7 @@ fn runique_templates() -> Vec<(String, String)> {
 /// Tera with the filters Runique gives the templates.
 fn runique_tera() -> Tera {
     let mut tera = Tera::default();
-    let none = String::new;
-    register_asset_filters(&mut tera, none(), none(), none(), none(), Arc::default());
+    register_asset_filters(&mut tera, &StaticConfig::default(), Arc::default());
     tera
 }
 

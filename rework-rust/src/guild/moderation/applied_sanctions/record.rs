@@ -107,7 +107,12 @@ pub(super) async fn write(
     Ok(given)
 }
 
-fn as_row(data_id: &str, order: Order<'_>, deed: Deed, at: NaiveDateTime) -> ActiveModel {
+pub(super) fn as_row(
+    data_id: &str,
+    order: Order<'_>,
+    deed: Deed,
+    at: NaiveDateTime,
+) -> ActiveModel {
     let lasts = match deed {
         Deed::Ban { lasts, .. } | Deed::Jail { lasts, .. } => lasts,
         Deed::TimeOut { lasts } => Some(lasts),
@@ -195,7 +200,7 @@ async fn close_former<C: ConnectionTrait>(
     Ok(())
 }
 
-fn applied(given: &Model) -> BusinessEvent {
+pub(super) fn applied(given: &Model) -> BusinessEvent {
     BusinessEvent::SanctionApplied {
         target_id: given.target_user_id.clone(),
         target_tag: given.target_tag.clone().unwrap_or_default(),
@@ -257,7 +262,7 @@ async fn note(db: &ADb, order: Order<'_>, deed: Deed) -> Result<(), DbErr> {
 }
 
 /// Adds it to the counts of the day, which the bot writes in its own time zone.
-async fn count(db: &ADb, guild_id: &str, kind: &SanctionType) -> Result<(), DbErr> {
+pub(super) async fn count(db: &ADb, guild_id: &str, kind: &SanctionType) -> Result<(), DbErr> {
     use sea_query::ExprTrait;
 
     let own = match kind {

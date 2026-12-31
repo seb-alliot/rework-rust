@@ -5,6 +5,7 @@
 mod entered;
 mod left;
 mod nickname;
+mod returned;
 pub mod setup;
 
 use runique::prelude::*;
@@ -17,17 +18,22 @@ use entities_protection::{member_jail as jail, raid_protection_config as setting
 pub(super) use entered::{Entry, imprison};
 pub(crate) use left::release_one;
 pub use left::{Release, release};
+pub use returned::hold_again;
 
 /// What puts a member in quarantine.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Source {
     Manual,
     AccountAge,
+    /// The AutoMod of Discord blocked their profile, until it is changed.
+    DiscordQuarantine,
     Vision,
     TagAutomod,
     LinkedAccount,
     /// The channel that traps spam bots.
     Honeypot,
+    /// The tag of a refused server, shown beside their name.
+    ServerTag,
 }
 
 impl Source {
@@ -35,10 +41,12 @@ impl Source {
         match self {
             Self::Manual => "MANUAL",
             Self::AccountAge => "ACCOUNT_AGE",
+            Self::DiscordQuarantine => "DISCORD_QUARANTINE",
             Self::Vision => "VISION",
             Self::TagAutomod => "TAG_AUTOMOD",
             Self::LinkedAccount => "LINKED_ACCOUNT",
             Self::Honeypot => "HONEYPOT",
+            Self::ServerTag => "SERVER_TAG",
         }
     }
 }

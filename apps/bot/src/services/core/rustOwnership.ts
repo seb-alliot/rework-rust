@@ -93,7 +93,20 @@ const UNDECLARED_PREFIXES: Array<[prefix: string, moduleKey: string]> = [
   ['emojiban:', 'automod'],
   ['aegis:', 'automod'],
   ['shield:', 'raid_protection'],
+  ['incident_refuse:', 'raid_protection'],
+  ['kpcaptcha:', 'raid_protection'],
   ['logcard:', 'logs'],
+  ['case:', 'sanctions'],
+  ['casier:', 'sanctions'],
+  ['convoc:', 'sanctions'],
+  ['modal:convoc:', 'sanctions'],
+  ['modal:moderator-note:', 'sanctions'],
+  ['modal:signal:', 'sanctions'],
+  ['modtools:cache:', 'sanctions'],
+  ['modtools:casier:', 'sanctions'],
+  ['modtools:sheet:', 'sanctions'],
+  ['report_form:', 'sanctions'],
+  ['report_modal:', 'sanctions'],
 ];
 
 const verdicts = new WeakMap<Interaction, Promise<boolean>>();

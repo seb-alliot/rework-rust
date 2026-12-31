@@ -31,7 +31,8 @@ use crate::{DiscordError, Refusal, server_content::emojis::Emojis};
 pub use as_containers::container_with;
 pub use embed::{Author, Embed};
 pub use existing::{
-    AttachedToMessage, Page, Posted, Writer, history, is_there, pin, pinned, read, remove, unpin,
+    AttachedToMessage, Page, Posted, Writer, history, is_there, pin, pinned, read, remove,
+    remove_many, unpin,
 };
 pub use mentions::Mentions;
 pub use message::{Message, Reply};

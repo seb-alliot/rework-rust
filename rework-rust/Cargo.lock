@@ -1653,7 +1653,7 @@ dependencies = [
 [[package]]
 name = "derive_form"
 version = "4.1.0-preview"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#d161cc4ac5e8c12ec14a467278f1a54c7f71fdae"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#72cb74e5c7675dd5090fd35a67c17982a6f9a258"
 dependencies = [
  "dotenvy",
  "proc-macro2",
@@ -1850,6 +1850,7 @@ dependencies = [
  "discord_reaction_roles",
  "discord_reminders",
  "discord_reputation",
+ "discord_sanctions",
  "discord_shared",
  "discord_starboard",
  "discord_suggestions",
@@ -2008,17 +2009,31 @@ dependencies = [
 name = "discord_raid_protection"
 version = "0.1.0"
 dependencies = [
+ "base_bot",
  "base_database",
  "base_discord",
+ "base_discord_people",
  "base_redis",
+ "base_scheduling",
  "base_web",
  "base_writing",
+ "discord_automod",
  "discord_shared",
  "entities_protection",
+ "entities_sanctions",
+ "entities_servers",
+ "entities_team",
+ "forms_file_filters",
+ "getrandom 0.4.4",
+ "guild_automod",
  "guild_core",
+ "guild_discord_logs",
  "guild_moderation",
  "guild_raid_protection",
+ "guild_staff_file",
+ "image",
  "member_notifications",
+ "reqwest",
  "runique",
  "serde",
  "twilight-model",
@@ -2071,6 +2086,33 @@ dependencies = [
  "guild_core",
  "guild_reputation",
  "runique",
+ "twilight-model",
+]
+
+[[package]]
+name = "discord_sanctions"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_redis",
+ "base_settings",
+ "base_web",
+ "base_writing",
+ "discord_shared",
+ "entities_measures",
+ "entities_protection",
+ "entities_sanctions",
+ "entities_servers",
+ "entities_team",
+ "guild_core",
+ "guild_members",
+ "guild_moderation",
+ "guild_raid_protection",
+ "runique",
+ "serde",
  "twilight-model",
 ]
 
@@ -2153,6 +2195,7 @@ dependencies = [
  "entities_servers",
  "guild_core",
  "guild_progression",
+ "guild_raid_protection",
  "guild_reaction_roles",
  "guild_welcome",
  "guild_welcome_experiments",
@@ -3131,7 +3174,6 @@ dependencies = [
  "base_discord_people",
  "base_redis",
  "base_scheduling",
- "base_security",
  "base_settings",
  "base_web",
  "base_writing",
@@ -4042,6 +4084,7 @@ dependencies = [
  "base_memory",
  "base_redis",
  "base_scheduling",
+ "base_security",
  "base_web",
  "base_writing",
  "entities_measures",
@@ -4049,13 +4092,16 @@ dependencies = [
  "entities_sanctions",
  "entities_servers",
  "entities_wrapped_recaps",
+ "fancy-regex",
  "forms_file_filters",
  "guild_core",
  "guild_discord_logs",
  "guild_moderation",
  "member_notifications",
+ "reqwest",
  "runique",
  "serde",
+ "unicode-normalization",
 ]
 
 [[package]]
@@ -8874,7 +8920,7 @@ dependencies = [
 [[package]]
 name = "runique"
 version = "4.1.0-preview"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#d161cc4ac5e8c12ec14a467278f1a54c7f71fdae"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#72cb74e5c7675dd5090fd35a67c17982a6f9a258"
 dependencies = [
  "ammonia",
  "anyhow",
@@ -8945,7 +8991,7 @@ dependencies = [
 [[package]]
 name = "runique-cli"
 version = "0.1.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#d161cc4ac5e8c12ec14a467278f1a54c7f71fdae"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#72cb74e5c7675dd5090fd35a67c17982a6f9a258"
 dependencies = [
  "anyhow",
  "argon2",
@@ -8982,7 +9028,7 @@ dependencies = [
 [[package]]
 name = "runique_atomic"
 version = "0.1.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#d161cc4ac5e8c12ec14a467278f1a54c7f71fdae"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#72cb74e5c7675dd5090fd35a67c17982a6f9a258"
 dependencies = [
  "indexmap",
  "runique_i18n",
@@ -8993,7 +9039,7 @@ dependencies = [
 [[package]]
 name = "runique_dsl"
 version = "0.2.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#d161cc4ac5e8c12ec14a467278f1a54c7f71fdae"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#72cb74e5c7675dd5090fd35a67c17982a6f9a258"
 dependencies = [
  "proc-macro2",
  "runique_i18n",
@@ -9003,7 +9049,7 @@ dependencies = [
 [[package]]
 name = "runique_i18n"
 version = "0.1.0"
-source = "git+https://github.com/seb-alliot/runique.git?branch=main#d161cc4ac5e8c12ec14a467278f1a54c7f71fdae"
+source = "git+https://github.com/seb-alliot/runique.git?branch=main#72cb74e5c7675dd5090fd35a67c17982a6f9a258"
 dependencies = [
  "dotenvy",
  "serde_json",

@@ -1,5 +1,5 @@
 //! A moment as the bot writes it in a message or a notification, on the clock of a zone.
-use runique::chrono::{Datelike, NaiveDateTime, TimeZone};
+use runique::chrono::{Datelike, NaiveDate, NaiveDateTime, TimeZone};
 use runique::chrono_tz::Tz;
 
 const DAYS: [[&str; 7]; 2] = [
@@ -47,6 +47,22 @@ const MONTHS: [[&str; 12]; 2] = [
         "December",
     ],
 ];
+
+/// The English ones are cut to three letters.
+const SHORT_FRENCH_MONTHS: [&str; 12] = [
+    "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.",
+    "déc.",
+];
+
+/// `21 déc. 2026`, or `Dec 21, 2026`. `lang`: `fr`, or English.
+pub fn day(day: NaiveDate, lang: &str) -> String {
+    if lang == "fr" {
+        let month = SHORT_FRENCH_MONTHS[day.month0() as usize];
+        format!("{} {month} {}", day.day(), day.year())
+    } else {
+        day.format("%b %-d, %Y").to_string()
+    }
+}
 
 /// `21/12/2026 14:05`, or `12/21/26, 2:05 PM`. `lang`: `fr`, or English.
 pub fn short(moment: NaiveDateTime, zone: Tz, lang: &str) -> String {

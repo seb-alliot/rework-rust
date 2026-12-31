@@ -3,7 +3,7 @@
 // Bot: shared/memberCase.ts, `buildMemberCaseData`.
 mod accounts;
 mod boosts;
-mod elsewhere;
+pub mod elsewhere;
 mod invitations;
 mod logs;
 mod messages;

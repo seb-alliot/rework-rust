@@ -4,9 +4,8 @@
 use redis::{AsyncCommands, RedisError, aio::ConnectionManager};
 use runique::prelude::{AEngine, Deserialize, HashMap, Serialize, Utc, serde_json, tracing};
 
-use crate::turns::wait_for_turn;
 use base_redis::connection::shared_redis;
-use discord_shared::failures::Failed;
+use discord_shared::{failures::Failed, turns::wait_for_turn};
 
 const LASTS_SECONDS: u64 = 10 * 60;
 const LASTS_MS: i64 = 10 * 60 * 1000;

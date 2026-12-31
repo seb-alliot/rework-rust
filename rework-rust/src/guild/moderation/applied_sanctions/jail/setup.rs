@@ -87,6 +87,30 @@ pub async fn set_up(db: &ADb, guild_id: &str, with_channel: bool) -> Result<SetU
     })
 }
 
+/// Hides a channel just made from the quarantine, or opens the one kept for it.
+pub async fn close_new(db: &ADb, guild_id: &str, channel_id: &str) -> Result<(), Failure> {
+    let saved = settings_of(db, guild_id).await?;
+    let Some(role_id) = saved.role_id else {
+        return Ok(());
+    };
+    // The channel is missing from what was kept before it.
+    let known = server::read_again(guild_id).await?;
+    let found = (*known).as_ref();
+    let Some((known, channel)) = found.and_then(|known| Some((known, known.channel(channel_id)?)))
+    else {
+        return Ok(());
+    };
+    let is_its_own = saved.channel_id.as_deref() == Some(channel_id);
+    // Opened to the quarantine as it was made: it is the one being set up.
+    let is_open_to_it = channel.rule_of(&role_id).0 & VIEW_CHANNEL != 0;
+    if known.follows_category(channel) || is_open_to_it {
+        return Ok(());
+    }
+    let lang = language::spoken_on(db, guild_id).await;
+    rule_on(channel, &role_id, is_its_own, lang).await?;
+    Ok(())
+}
+
 async fn make_role(guild_id: &str, lang: Lang) -> Result<String, DiscordError> {
     let role = RoleSettings {
         name: Some(ROLE_NAME.to_string()),

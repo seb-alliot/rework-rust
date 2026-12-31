@@ -252,7 +252,7 @@ async fn calibration(db: &ADb, data_id: &str, days: f64) -> Result<Calibration, 
 
 /// What each signal weighs: the weights of every server, then those the
 /// server tuned for itself. None when they can't be read, as in the bot.
-async fn weights(db: &ADb, data_id: &str) -> HashMap<String, f64> {
+pub async fn weights(db: &ADb, data_id: &str) -> HashMap<String, f64> {
     let rows: Vec<(Option<String>, String, f64)> = signal_weight::Entity::find()
         .select_only()
         .columns([

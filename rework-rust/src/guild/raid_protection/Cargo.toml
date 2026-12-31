@@ -16,6 +16,7 @@ base_discord.workspace = true
 base_memory.workspace = true
 base_redis.workspace = true
 base_scheduling.workspace = true
+base_security.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 entities_measures.workspace = true
@@ -31,3 +32,6 @@ member_notifications.workspace = true
 
 runique.workspace = true
 serde.workspace = true
+fancy-regex.workspace = true
+reqwest.workspace = true
+unicode-normalization.workspace = true

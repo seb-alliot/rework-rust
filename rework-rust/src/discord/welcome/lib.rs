@@ -13,7 +13,6 @@ mod menu;
 mod newcomer;
 mod texts;
 mod thread;
-mod turns;
 
 use discord_shared::module::{Component, CustomId, Listener, Module, Task};
 use twilight_model::gateway::{Intents, event::EventType};

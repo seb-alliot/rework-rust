@@ -1,82 +1,10 @@
-//! The addresses written in a text, those a scam hides included, and the domain
-//! each is kept under (`scamHeuristics.ts`, which writes what the database
-//! holds).
+//! The addresses written in a text, those a scam hides included (`scamHeuristics.ts`, which
+//! writes what the database holds).
 use reqwest::Url;
 use unicode_normalization::UnicodeNormalization;
 
-/// Never learnt nor blocked, even inside a scam: a bot pastes a video as well as
-/// its own site. The address shorteners are among them, half the web uses them.
-const HARMLESS: &[&str] = &[
-    "discord.com",
-    "discord.gg",
-    "discordapp.com",
-    "discordapp.net",
-    "discord.gift",
-    "steamcommunity.com",
-    "steampowered.com",
-    "google.com",
-    "youtube.com",
-    "youtu.be",
-    "twitter.com",
-    "x.com",
-    "facebook.com",
-    "instagram.com",
-    "tiktok.com",
-    "twitch.tv",
-    "reddit.com",
-    "github.com",
-    "gitlab.com",
-    "wikipedia.org",
-    "tenor.com",
-    "giphy.com",
-    "imgur.com",
-    "spotify.com",
-    "amazon.com",
-    "paypal.com",
-    "microsoft.com",
-    "apple.com",
-    "telegram.org",
-    "t.me",
-    "whatsapp.com",
-    "bit.ly",
-    "tinyurl.com",
-    "t.co",
-    "cutt.ly",
-    "is.gd",
-    "rb.gy",
-    "shorturl.at",
-    "goo.gl",
-    "linktr.ee",
-    "carrd.co",
-    "notion.so",
-];
-/// Those who lend an address to anyone: the whole host names the scam, not the
-/// lender.
-const LENDERS: &[&str] = &[
-    "vercel.app",
-    "pages.dev",
-    "workers.dev",
-    "netlify.app",
-    "github.io",
-    "web.app",
-    "firebaseapp.com",
-    "herokuapp.com",
-    "blogspot.com",
-    "weebly.com",
-    "wixsite.com",
-    "glitch.me",
-    "replit.app",
-    "repl.co",
-    "ngrok.io",
-    "ngrok-free.app",
-    "onrender.com",
-    "framer.website",
-    "webflow.io",
-    "my.canva.site",
-];
-const TWO_PART_ENDINGS: &[&str] = &[
-    "co.uk", "org.uk", "com.br", "com.au", "co.jp", "co.in", "com.tr", "com.mx", "co.za",
-];
+use super::domains::{is_harmless, kept_as};
+
 /// The endings that make a domain of words written without `https://`. A closed
 /// list: `file.js` and `Mr.Beast` are none.
 const ENDINGS: &[&str] = &[
@@ -130,8 +58,9 @@ fn ends_with_word(text: &str) -> bool {
         .is_some_and(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
 }
 
-/// Where the next `http://` or `https://` starts, and where what follows it does.
-pub(super) fn next_scheme(text: &str) -> Option<(usize, usize)> {
+/// Where the next `http://` or `https://` starts, and where what follows it does. The one
+/// of `lienhttp://` only counts when it `may_touch_a_word`.
+pub(super) fn next_scheme(text: &str, may_touch_a_word: bool) -> Option<(usize, usize)> {
     let mut from = 0;
     while let Some(found) = find_ignoring_case(&text[from..], "http") {
         let starts = from + found;
@@ -141,7 +70,7 @@ pub(super) fn next_scheme(text: &str) -> Option<(usize, usize)> {
             [b':', b'/', b'/', ..] => 7,
             _ => 0,
         };
-        if length > 0 && !ends_with_word(&text[..starts]) {
+        if length > 0 && (may_touch_a_word || !ends_with_word(&text[..starts])) {
             return Some((starts, starts + length));
         }
         from = starts + 4;
@@ -202,7 +131,11 @@ fn host_in(written: &str) -> Option<String> {
     let host = written.to_lowercase();
     let host = host.rsplit('@').next().unwrap_or_default();
     let host = match host.rsplit_once(':') {
-        Some((host, port)) if port.bytes().all(|byte| byte.is_ascii_digit()) => host,
+        Some((host, port))
+            if !port.is_empty() && port.bytes().all(|byte| byte.is_ascii_digit()) =>
+        {
+            host
+        }
         _ => host,
     };
     let host = host.trim_end_matches('.');
@@ -210,75 +143,55 @@ fn host_in(written: &str) -> Option<String> {
     if !host.contains('.') || host.len() > LONGEST_HOST {
         return None;
     }
-    let is_plain = |host: &str| {
-        host.bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-'))
-    };
     if is_plain(host) {
         return Some(host.to_string());
     }
+    ascii_of(host)
+}
+
+fn is_plain(host: &str) -> bool {
+    host.bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-'))
+}
+
+/// The host as machines write it, `None` for what can't be one.
+pub(super) fn ascii_of(host: &str) -> Option<String> {
     let url = Url::parse(&format!("http://{host}")).ok()?;
-    url.host_str()
-        .filter(|host| is_plain(host))
-        .map(str::to_string)
+    let host = url.host_str()?;
+    (host.contains('.') && is_plain(host)).then(|| host.to_string())
 }
 
-fn is_under(host: &str, domain: &str) -> bool {
-    host.strip_suffix(domain)
-        .is_some_and(|before| before.is_empty() || before.ends_with('.'))
-}
-
-/// What a scam is kept under: `go.sedowin.com` is `sedowin.com`, but
-/// `promo.vercel.app` stays whole.
-fn kept_as(host: &str) -> String {
-    let labels: Vec<&str> = host.split('.').collect();
-    let last = |count: usize| labels[labels.len().saturating_sub(count)..].join(".");
-    let lender = LENDERS
-        .iter()
-        .find(|lender| host.len() > lender.len() && is_under(host, lender));
-    if let Some(lender) = lender {
-        return last(lender.split('.').count() + 1);
+/// The hosts written in the text, with `https://` before the others, each once.
+pub(super) fn hosts_in(text: &str) -> Vec<String> {
+    let text = unmasked(text);
+    let mut hosts: Vec<String> = Vec::new();
+    let mut add = |host: Option<String>| {
+        if let Some(host) = host.filter(|host| !hosts.contains(host)) {
+            hosts.push(host);
+        }
+    };
+    let mut rest = text.as_str();
+    while let Some((_, after)) = next_scheme(rest, false) {
+        rest = &rest[after..];
+        let ends = |letter: char| letter.is_whitespace() || "/?#<>()[]\"'`".contains(letter);
+        add(rest.split(ends).next().and_then(host_in));
     }
-    if TWO_PART_ENDINGS.contains(&last(2).as_str()) {
-        last(3)
-    } else {
-        last(2)
+    let mut rest = text.as_str();
+    while let Some((starts, ends)) = next_bare_domain(rest) {
+        add(host_in(&rest[starts..ends]));
+        rest = &rest[ends..];
     }
+    hosts
 }
 
 /// The domains of the text that aren't known to be harmless.
 pub(super) fn suspicious_domains(text: &str) -> Vec<String> {
-    let text = unmasked(text);
-    let mut hosts = Vec::new();
-    let mut rest = text.as_str();
-    while let Some((_, after)) = next_scheme(rest) {
-        rest = &rest[after..];
-        let ends = |letter: char| letter.is_whitespace() || "/?#<>()[]\"'`".contains(letter);
-        hosts.extend(rest.split(ends).next().and_then(host_in));
-    }
-    let mut rest = text.as_str();
-    while let Some((starts, ends)) = next_bare_domain(rest) {
-        hosts.extend(host_in(&rest[starts..ends]));
-        rest = &rest[ends..];
-    }
     let mut suspicious = Vec::new();
-    for host in hosts {
-        let is_harmless = HARMLESS.iter().any(|domain| is_under(&host, domain));
-        let host = kept_as(&host);
-        if !is_harmless && !suspicious.contains(&host) {
-            suspicious.push(host);
+    for host in hosts_in(text) {
+        let domain = kept_as(&host);
+        if !is_harmless(&host) && !suspicious.contains(&domain) {
+            suspicious.push(domain);
         }
     }
     suspicious
-}
-
-/// `a.b.fr` with what it is under: `a.b.fr`, `b.fr`.
-pub(super) fn with_parents(host: &str) -> Vec<&str> {
-    let mut parents = Vec::new();
-    let mut rest = Some(host);
-    while let Some(host) = rest.filter(|host| host.contains('.')) {
-        parents.push(host);
-        rest = host.split_once('.').map(|(_, parent)| parent);
-    }
-    parents
 }

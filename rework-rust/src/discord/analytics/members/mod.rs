@@ -8,7 +8,7 @@ mod screening;
 
 use twilight_model::gateway::{event::Event, payload::incoming::MemberUpdate};
 
-use crate::activity::comings::{self, Coming};
+use crate::activity::comings;
 use discord_shared::{failures::Failed, module::Heard};
 
 /// Heard even where the module is off: what is known of the members must stay true until it
@@ -28,13 +28,13 @@ pub async fn on_member(heard: &Heard) -> Result<(), Failed> {
             if add.pending {
                 screening::begin(engine, guild_id, member).await;
             }
-            comings::follow(engine, guild_id, guild, &add.user, Coming::Joined).await;
+            comings::follow(engine, guild_id, guild, &add.user, Some(&add.member)).await;
         }
         Event::MemberRemove(left) => {
             let member = left.user.id.get();
             known::forget(guild, member);
             screening::forget(engine, guild_id, member).await;
-            comings::follow(engine, guild_id, guild, &left.user, Coming::Left).await;
+            comings::follow(engine, guild_id, guild, &left.user, None).await;
         }
         Event::MemberUpdate(update) => on_update(heard, guild_id, guild, update).await?,
         _ => {}

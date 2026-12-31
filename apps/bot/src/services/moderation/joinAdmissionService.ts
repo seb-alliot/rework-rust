@@ -20,9 +20,16 @@ import {
 } from './raidProtectionService.js';
 import { handleJoinAccountAgeGuard } from './accountAgeGuardService.js';
 import { recordRaidRefusal } from './raidLogService.js';
+import { askRustBot } from '../core/askRustBot.js';
 
 /** Durée pendant laquelle le verdict d'une arrivée reste partagé entre les écouteurs. */
 const VERDICT_TTL_MS = 60_000;
+
+/**
+ * Attente du verdict du bot Rust. La demande reste dans Redis pendant qu'il redémarre ; au-delà,
+ * le membre entre, comme pour toute panne des contrôles.
+ */
+const RUST_ANSWER_MS = 30_000;
 
 const verdicts = new Map<string, Promise<boolean>>();
 /** Dernier verdict par membre, sans l'heure d'arrivée : c'est ce que voit un départ. */
@@ -43,10 +50,7 @@ export function admitJoiningMember(member: GuildMember): Promise<boolean> {
   const known = verdicts.get(key);
   if (known) return known;
 
-  const verdict = runAdmissionChecks(member).then((admitted) => {
-    if (!admitted) void recordRaidRefusal(member.guild.id);
-    return admitted;
-  }).catch((err: unknown) => {
+  const verdict = judge(member).catch((err: unknown) => {
     logger.error('JoinAdmission', `Contrôles d'arrivée en échec pour ${member.id} :`, err);
     return true;
   });
@@ -71,6 +75,24 @@ export function admitJoiningMember(member: GuildMember): Promise<boolean> {
 export async function wasRefusedOnArrival(guildId: string, userId: string): Promise<boolean> {
   const verdict = latestByMember.get(`${guildId}:${userId}`);
   return verdict ? !(await verdict) : false;
+}
+
+/**
+ * Une seule détection de raid compte les arrivées : celle du bot Rust dès qu'il a repris le
+ * module. Le partage est relu à chaque arrivée, la copie de `rustOwnership` a 10 s de retard.
+ */
+async function judge(member: GuildMember): Promise<boolean> {
+  const asked = await askRustBot(
+    'raid_protection', 'arrival_verdict', member.guild.id, { userId: member.id, joinedAt: member.joinedTimestamp }, RUST_ANSWER_MS,
+  );
+  if (asked.state === 'answered') return (asked.answer as { admitted?: unknown } | null)?.admitted !== false;
+  if (asked.state === 'unanswered') {
+    logger.error('JoinAdmission', `Verdict d'arrivée non rendu pour ${member.id} : ${asked.reason}`);
+    return true;
+  }
+  const admitted = await runAdmissionChecks(member);
+  if (!admitted) void recordRaidRefusal(member.guild.id);
+  return admitted;
 }
 
 async function runAdmissionChecks(member: GuildMember): Promise<boolean> {

@@ -10,7 +10,7 @@ rust-version = "1.94"
 # others share is in `guild_core`, `tools` and `dashboard_frame`. The tables are in `entities_<theme>`,
 # under `src/entities`: a crate names only the themes it reads.
 [workspace]
-# `discord_raid_protection` is named until the bot depends on it: the module isn't complete.
+# The last two are named until the bot depends on them: these modules aren't complete.
 members = ["migration", "src/discord/raid_protection"]
 
 [workspace.package]
@@ -89,6 +89,7 @@ discord_reaction_roles = { path = "src/discord/reaction_roles" }
 discord_reminders = { path = "src/discord/reminders" }
 discord_reputation = { path = "src/discord/reputation" }
 discord_shared = { path = "src/discord/shared" }
+discord_sanctions = { path = "src/discord/sanctions" }
 discord_starboard = { path = "src/discord/starboard" }
 discord_suggestions = { path = "src/discord/suggestions" }
 discord_temp_voice = { path = "src/discord/temp_voice" }

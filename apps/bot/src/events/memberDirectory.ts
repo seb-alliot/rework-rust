@@ -57,6 +57,8 @@ export type DirectoryMember = {
   joinedAt: string | null;
   /** Rôles portés, sans `@everyone`. */
   roles: string[];
+  /** Rôles portés au départ, que le bot Rust garde pour les rendre au retour. */
+  rolesBefore?: string[];
   onServer: boolean;
 };
 
@@ -133,7 +135,7 @@ async function publishMembers(guildId: string, members: Iterable<GuildMember>): 
 }
 
 /**
- * Garde la fiche d'un membre parti, sans ses rôles. Le membre reçu est souvent
+ * Garde la fiche d'un membre parti, ses rôles mis de côté. Le membre reçu est souvent
  * partiel : on repart de ce qui est déjà dans Redis.
  */
 async function markDeparted(guildId: string, userId: string): Promise<void> {
@@ -147,7 +149,7 @@ async function markDeparted(guildId: string, userId: string): Promise<void> {
     if (!stored) return;
     const entry = JSON.parse(stored) as DirectoryMember;
     if (!entry.onServer) return;
-    const departed: DirectoryMember = { ...entry, roles: [], boostingSince: null, onServer: false };
+    const departed: DirectoryMember = { ...entry, roles: [], rolesBefore: entry.roles, boostingSince: null, onServer: false };
     await redis.hset(membersKey(guildId), userId, JSON.stringify(departed));
   } catch (error) {
     warnOnce(`Départ de ${userId} sur ${guildId}`, error);

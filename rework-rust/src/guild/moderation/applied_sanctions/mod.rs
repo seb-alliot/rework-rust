@@ -5,11 +5,18 @@
 //! checked here, before anything is written.
 // Bot: sanctionService.ts, `register…Sanction`.
 pub mod by_filter;
+pub mod by_hand;
+pub mod cleanup;
+pub mod duration;
+pub mod ends;
 mod follow_ups;
 pub mod jail;
 pub mod linked_accounts;
 pub mod rank;
 mod record;
+pub mod revoked;
+pub mod softban;
+pub mod warnings;
 
 use runique::chrono::TimeDelta;
 use runique::{
@@ -29,6 +36,7 @@ use entities_sanctions::sanction::{self, SanctionType};
 use guild_core::{access::InGuild, language, network::data_server_of};
 
 pub use follow_ups::report::duration_label;
+pub(crate) use follow_ups::report::{asked_for as reports_asked_for, is_bot};
 pub use jail::Source;
 
 /// Discord silences for twenty-eight days at the most: the bot renews a longer one,

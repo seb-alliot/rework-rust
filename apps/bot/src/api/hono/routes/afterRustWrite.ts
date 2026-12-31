@@ -168,14 +168,21 @@ export const AFTER_WRITE: Record<string, (client: Client, guildId: string, about
   // Quels changements du serveur sont gardés : ce processus tient ces réglages en mémoire.
   kept_changes: async (_client, guildId) => forgetAuditConfig(guildId),
   message_recording: async (client, guildId, about) => {
-    if (about.forgetsDeleted === true) forgetSnipes(guildId);
+    if (about.forgetsDeleted === true) {
+      forgetSnipes(guildId);
+      if (isOwnedByRust('sanctions')) tellRustBot('sanctions', 'deleted_messages_forgotten', guildId);
+    }
     if (about.startsReading === true) inBackground('Lecture des messages', guildId, startMessageLoggingBackfill(client, guildId));
   },
   word_statistics: async (_client, guildId) => {
     inBackground('Statistiques de mots', guildId, readKeptWords(guildId));
   },
-  raid_mode: async (_client, guildId) => forgetRecentJoins(guildId),
+  raid_mode: async (_client, guildId) => {
+    if (isOwnedByRust('raid_protection')) return tellRustBot('raid_protection', 'raid_mode_over', guildId);
+    forgetRecentJoins(guildId);
+  },
   held_newcomers: async (client, guildId) => {
+    if (isOwnedByRust('raid_protection')) return tellRustBot('raid_protection', 'held_newcomers', guildId);
     const guild = client.guilds.cache.get(guildId) ?? (await client.guilds.fetch(guildId));
     inBackground('Captchas retenus', guildId, releaseFrozenCaptchas(guild));
   },

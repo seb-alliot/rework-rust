@@ -3,11 +3,11 @@
 use runique::prelude::{HashSet, tracing};
 
 use super::roles::Click;
-use crate::turns::wait_for_turn;
 use base_discord::{Refusal, members::roles, server_content::server};
 use discord_shared::{
     failures::Failed,
     language::{said, said_with},
+    turns::wait_for_turn,
 };
 use entities_servers::welcome_menu_page::Model as Page;
 use guild_welcome::thread::pages_of;

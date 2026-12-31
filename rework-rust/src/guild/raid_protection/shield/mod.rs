@@ -15,8 +15,7 @@ use runique::{
     translation::{Lang, current_lang, t, with_lang},
 };
 
-pub use self::levels::Level;
-use self::levels::has_captcha;
+pub use self::levels::{Level, has_captcha};
 use crate::{
     Doing,
     emergency::raid_log,

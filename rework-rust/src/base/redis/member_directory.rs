@@ -45,9 +45,22 @@ pub struct DirectoryMember {
     /// Without the one everybody has.
     #[serde(default)]
     pub roles: Vec<String>,
+    /// Those they left with, once they are gone.
+    #[serde(default)]
+    roles_before: Vec<String>,
 }
 
 impl DirectoryMember {
+    /// Their roles, or those they left with: a departure may be read before it is written
+    /// here, or after.
+    pub fn last_roles(self) -> Vec<String> {
+        if self.on_server {
+            self.roles
+        } else {
+            self.roles_before
+        }
+    }
+
     /// The name they show on the server, their account's once they left.
     pub fn shown_name(&self) -> &str {
         if self.on_server {

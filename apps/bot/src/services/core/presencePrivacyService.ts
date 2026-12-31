@@ -24,6 +24,8 @@ import { upsertRetryingRace } from '../../utils/upsertRetry.js';
 import { cache } from '../../utils/cache.js';
 import { logger } from '../../utils/logger.js';
 import { forgetSnipes } from '../moderation/messageSnipeCache.js';
+import { tellRustBot } from './askRustBot.js';
+import { isOwnedByRust } from './rustOwnership.js';
 
 const OPT_OUT_TTL_SECONDS = 300;
 
@@ -117,7 +119,10 @@ export async function setPresenceTrackingOptOut(
 
   await cache.delete(cacheKey(guildId, userId));
   // Le refus vaut aussi pour les messages déjà gardés par /snipe.
-  if (optedOut) forgetSnipes(guildId, userId);
+  if (optedOut) {
+    forgetSnipes(guildId, userId);
+    if (isOwnedByRust('sanctions')) tellRustBot('sanctions', 'deleted_messages_forgotten', guildId, { userId });
+  }
   return { optedOut, since };
 }
 

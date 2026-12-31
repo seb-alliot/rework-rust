@@ -2,7 +2,7 @@
 //! messages, and the invitations suspended.
 // Bot: raidProtectionService.ts, inviteGuardService.ts.
 pub mod on_server;
-mod raid_alert;
+pub(crate) mod raid_alert;
 pub(crate) mod raid_log;
 
 use runique::chrono::TimeDelta;
@@ -16,7 +16,7 @@ use runique::{
 };
 
 use crate::{
-    Doing, answer_of, enter,
+    Doing, answer_of, arrivals, enter,
     settings::{shown_settings, tell_changed},
 };
 use base_bot::told::after_write::{RAID_MODE, tell_bot};
@@ -130,12 +130,14 @@ pub(crate) fn set_raid_mode(row: &mut ActiveModel, is_on: bool) {
     row.raid_mode_manual = Set(is_on);
 }
 
-/// Tells the staff that `user_id` turned the raid mode on, or the bot that it is over: it
-/// counts the arrivals, and those of the raid must not start it again.
+/// Tells the staff that `user_id` turned the raid mode on, or the bots that it is over: they
+/// count the arrivals, and those of the raid must not start it again. The TypeScript bot
+/// passes it on to the Rust one, a process of its own when the dashboard ends the raid mode.
 pub(crate) async fn tell_raid_mode(db: &ADb, saved: &Model, user_id: &str) {
     if saved.raid_mode_active {
         raid_alert::post_alert(db, saved, user_id).await;
     } else {
+        arrivals::forget_recent(&saved.guild_id);
         tell_bot(&saved.guild_id, RAID_MODE);
     }
 }

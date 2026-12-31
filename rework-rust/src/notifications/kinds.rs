@@ -134,6 +134,12 @@ pub const ADMIN_LOCK: Kind = Kind::new("security.admin_lock", SECURITY)
 pub const SANCTION_APPLIED: Kind = Kind::new("moderation.sanction_applied", MODERATION);
 pub const SANCTION_REPORT_REQUIRED: Kind =
     Kind::new("moderation.sanction_report_required", MODERATION).opens_to_all();
+/// The same, asked for again.
+pub const SANCTION_REPORT_OVERDUE: Kind =
+    Kind::new("moderation.sanction_report_overdue", MODERATION).opens_to_all();
+/// For the managers: it never came.
+pub const SANCTION_REPORT_MISSING: Kind =
+    Kind::new("moderation.sanction_report_missing", MODERATION);
 pub const MEMBER_WARNED: Kind = Kind::new("moderation.warning_received", MODERATION).mandatory();
 pub const SANCTION_NOTICE: Kind = Kind::new("moderation.sanction_notice", MODERATION).mandatory();
 pub const APPEAL_UPDATED: Kind = Kind::new("moderation.appeal_update", MODERATION).mandatory();

@@ -14,10 +14,10 @@ use base_redis::native_rules::{COPY_FILTERS, COPY_NICKNAMES};
 use discord_shared::{
     failures::Failed,
     module::{Request, Requested},
+    turns::wait_for_turn,
 };
 use guild_automod::filters::of_server;
 
-use crate::turns::wait_for_turn;
 use written::OnDiscord;
 
 /// Asked by the dashboard, as the next one.

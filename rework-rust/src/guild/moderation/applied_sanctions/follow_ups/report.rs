@@ -21,7 +21,7 @@ use member_notifications::{
     sending::{Notice, Severity, Ways, send_or_log},
 };
 
-pub(super) async fn open(
+pub(crate) async fn open(
     db: &ADb,
     sanction_data_id: &str,
     order: Order<'_>,
@@ -50,7 +50,7 @@ pub(super) async fn open(
 }
 
 /// Whether the server wants its reports filled in, and whether bots are left out.
-async fn asked_for(db: &ADb, guild_id: &str) -> Result<(bool, bool), DbErr> {
+pub(crate) async fn asked_for(db: &ADb, guild_id: &str) -> Result<(bool, bool), DbErr> {
     let setting = guild::Entity::find_by_id(guild_id)
         .select_only()
         .columns([
@@ -65,7 +65,7 @@ async fn asked_for(db: &ADb, guild_id: &str) -> Result<(bool, bool), DbErr> {
     Ok((enabled && runs, skips_bots))
 }
 
-async fn is_bot(db: &ADb, data_id: &str, user_id: &str) -> Result<bool, DbErr> {
+pub(crate) async fn is_bot(db: &ADb, data_id: &str, user_id: &str) -> Result<bool, DbErr> {
     let is_bot = search!(profile::Entity => GuildId eq data_id, UserId eq user_id)
         .into_select()
         .select_only()

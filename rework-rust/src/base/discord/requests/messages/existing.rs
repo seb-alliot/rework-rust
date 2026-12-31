@@ -1,14 +1,14 @@
 //! A message already in a channel: read, pinned, removed.
 use reqwest::Method;
 use runique::{
-    prelude::{Deserialize, serde_json::Value},
+    prelude::{Deserialize, Serialize, serde_json::Value},
     serde::de::IgnoredAny,
 };
 
 use super::{IS_CONTAINERS, checked_id, messages_of, path_of};
 use crate::{
     DiscordError,
-    requests::api::{as_bot, change_at, remove as remove_at},
+    requests::api::{as_bot, change, change_at, remove as remove_at},
     server_content::expressions::Sticker,
 };
 
@@ -135,6 +135,25 @@ pub async fn remove(channel_id: &str, message_id: &str, reason: &str) -> Result<
         Ok(()) | Err(DiscordError::Refused(404)) => Ok(()),
         Err(error) => Err(error),
     }
+}
+
+/// Removes several messages at once: a hundred at the most, none older than two weeks.
+pub async fn remove_many(channel_id: &str, message_ids: &[&str]) -> Result<(), DiscordError> {
+    #[derive(Serialize)]
+    struct Removed<'a> {
+        messages: &'a [&'a str],
+    }
+
+    // Discord refuses a list of one.
+    if let [message_id] = message_ids {
+        return remove(channel_id, message_id, "").await;
+    }
+    let path = format!("{}/bulk-delete", messages_of(channel_id)?);
+    let removed = Removed {
+        messages: message_ids,
+    };
+    change(Method::POST, &path, &removed, "").await?;
+    Ok(())
 }
 
 /// The messages pinned in the channel, fifty at the most.

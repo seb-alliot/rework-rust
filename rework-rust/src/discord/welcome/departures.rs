@@ -7,7 +7,7 @@ use super::{
     admission::ask_again,
     kept_messages, marks,
     newcomer::{Newcomer, departed},
-    texts, turns,
+    texts,
 };
 use base_bot::told::welcome::{self, Card, Departure};
 use base_discord::{
@@ -17,8 +17,9 @@ use base_discord::{
     },
     server_content::server::Member,
 };
-use discord_shared::{failures::Failed, module::Heard};
+use discord_shared::{failures::Failed, module::Heard, turns};
 use entities_servers::welcome_config::Model as Settings;
+use guild_raid_protection::arrivals;
 use guild_welcome::messages;
 
 struct Leaving {
@@ -38,7 +39,7 @@ pub async fn follow(heard: &Heard) -> Result<(), Failed> {
     let settings = messages::settings_of(db, &guild_id).await?;
     if settings.welcome_delete_on_leave {
         // A welcome being written is waited for, or it would stay.
-        let _turn = turns::wait_for_turn(format!("{guild_id}:{user_id}")).await;
+        let _turn = turns::wait_for_turn(format!("welcome:{guild_id}:{user_id}")).await;
         kept_messages::take_back(db, &guild_id, &user_id).await?;
     }
     let is_told = settings.leave_enabled
@@ -46,7 +47,11 @@ pub async fn follow(heard: &Heard) -> Result<(), Failed> {
             .leave_channel_id
             .as_deref()
             .is_some_and(|id| !id.is_empty());
-    if !is_told || marks::was_refused(&heard.engine, &guild_id, &user_id).await {
+    // Turned away by this bot, they are known before they are noted: the kick comes first.
+    if !is_told
+        || arrivals::was_refused(&guild_id, &user_id).await
+        || marks::was_refused(&heard.engine, &guild_id, &user_id).await
+    {
         return Ok(());
     }
     let Some(member) = departed(&left.user) else {

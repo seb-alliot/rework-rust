@@ -7,7 +7,7 @@ use runique::prelude::*;
 use base_database::db::{now, read_column};
 use entities_protection::raid_protection_config::Model;
 use entities_servers::guild;
-use entities_wrapped_recaps::shield_raid_log::{ActiveModel, Entity};
+use entities_wrapped_recaps::shield_raid_log::{ActiveModel, Column, Entity};
 
 /// The level of Shield from which a raid is under way; the first is the worst.
 const SERIOUS: i32 = 2;
@@ -65,4 +65,20 @@ async fn align(db: &ADb, settings: &Model) -> Result<(), DbErr> {
     .insert(db)
     .await?;
     Ok(())
+}
+
+/// Counts who was turned away on arrival in the raid under way, if there is one.
+pub(crate) async fn count_refusal(db: &ADb, guild_id: &str) {
+    use runique::sea_orm::ExprTrait;
+
+    let one_more = Expr::col(Column::RefusedCount).add(1);
+    let counted = Entity::update_many()
+        .col_expr(Column::RefusedCount, one_more)
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::EndedAt.is_null())
+        .exec(db)
+        .await;
+    if let Err(error) = counted {
+        tracing::error!(%error, guild_id, "arrivée refusée non comptée");
+    }
 }

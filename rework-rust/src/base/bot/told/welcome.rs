@@ -49,9 +49,14 @@ pub enum Card {
     Boost,
 }
 
-/// Whether who arrives stays, once the bot has checked them.
-pub async fn admission(guild_id: &str, user_id: &str) -> Result<Admission, String> {
-    let asked = json!({ "guildId": guild_id, "userId": user_id });
+/// Whether who arrives stays, once the bot has checked them. `is_checked` when they were
+/// already let in: only whether they are still there is asked.
+pub async fn admission(
+    guild_id: &str,
+    user_id: &str,
+    is_checked: bool,
+) -> Result<Admission, String> {
+    let asked = json!({ "guildId": guild_id, "userId": user_id, "isChecked": is_checked });
     super::ask("welcome/admission", &asked, LONGEST_WAIT).await
 }
 

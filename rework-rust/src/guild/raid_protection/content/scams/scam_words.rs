@@ -84,7 +84,7 @@ fn without_mentions(text: &str) -> String {
 fn without_addresses(text: &str) -> String {
     let (mut whole, mut rest) = (String::new(), text);
     // Unlike a domain, an address replaced here may touch a word.
-    while let Some((starts, after)) = next_scheme(rest) {
+    while let Some((starts, after)) = next_scheme(rest, true) {
         whole.push_str(&rest[..starts]);
         whole.push_str(ADDRESS);
         let address = &rest[after..];

@@ -3,7 +3,7 @@
 // Bot: reportService.ts, `settlePreventive`.
 use runique::{prelude::*, translation::Lang};
 
-use super::Settled;
+use super::decision::Settled;
 use crate::public_journal;
 use base_database::db::now;
 use base_discord::{members::sanctions, server_content::server};
@@ -13,14 +13,14 @@ use entities_sanctions::sanction::{ActiveModel, Entity, Model, SanctionStatus};
 use guild_moderation::bot_texts::said;
 
 /// What the bot starts the reason of such a silence with.
-const PREFIX: &str = "[Signalement]";
+pub const PREFIX: &str = "[Signalement]";
 const LONGEST_REASON: usize = 1000;
 
 pub(super) async fn settle(db: &ADb, settled: &Settled, lang: Lang) -> Result<(), Failure> {
     let Some(id) = settled.incident.preventive_sanction_id.as_deref() else {
         return Ok(());
     };
-    let given = search!(Entity => Id eq id, GuildId eq settled.data_id.as_str())
+    let given = search!(Entity => Id eq id, GuildId eq settled.incident.guild_id.as_str())
         .first(db)
         .await?;
     match given {

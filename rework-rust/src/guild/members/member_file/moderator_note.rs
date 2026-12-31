@@ -45,7 +45,29 @@ pub async fn write(
         Some(_) => return Err(invalid("api.payload_invalid")),
     };
 
-    let data_id = data_server(db, &member.guild_id).await;
+    keep(db, &member.guild_id, user_id, note.clone()).await?;
+
+    let details = format!("Note mise à jour pour l'utilisateur {user_id}.");
+    let entry = journal::Entry {
+        module: "Members",
+        action: "Mise à jour note modérateur",
+        details: &details,
+        kind: "Manuel",
+        channel_id: None,
+    };
+    journal::note(db, &member, entry).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
+    Ok(Json(json!({ "ok": true, "note": note })).into_response())
+}
+
+/// Writes `note` over the one before; `None` erases it.
+pub async fn keep(
+    db: &ADb,
+    guild_id: &str,
+    user_id: &str,
+    note: Option<String>,
+) -> Result<(), DbErr> {
+    let data_id = data_server(db, guild_id).await;
     let changed = Entity::update_many()
         .set(ActiveModel {
             moderator_note: Set(note.clone()),
@@ -59,26 +81,15 @@ pub async fn write(
     if changed.rows_affected == 0 {
         // Discord not answering leaves a profile without a name: the bot fills
         // it when it next sees the member.
-        let known = ask_member(&member.guild_id, user_id).await.ok().flatten();
+        let known = ask_member(guild_id, user_id).await.ok().flatten();
         let mut profile = known
             .as_ref()
-            .map(|known| profile_of(&member.guild_id, known))
+            .map(|known| profile_of(guild_id, known))
             .unwrap_or_default();
         profile.guild_id = Set(data_id);
         profile.user_id = Set(user_id.to_string());
-        profile.moderator_note = Set(note.clone());
+        profile.moderator_note = Set(note);
         create_or_change(db, profile, &[Column::GuildId, Column::UserId]).await?;
     }
-
-    let details = format!("Note mise à jour pour l'utilisateur {user_id}.");
-    let entry = journal::Entry {
-        module: "Members",
-        action: "Mise à jour note modérateur",
-        details: &details,
-        kind: "Manuel",
-        channel_id: None,
-    };
-    journal::note(db, &member, entry).await;
-    forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true, "note": note })).into_response())
+    Ok(())
 }

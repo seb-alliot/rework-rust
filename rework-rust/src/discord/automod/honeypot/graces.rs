@@ -15,7 +15,7 @@ use super::{
     remove, sanction,
     settings::Settings,
 };
-use crate::{AUTOMOD, turns::wait_for_turn};
+use crate::AUTOMOD;
 use base_discord::{
     DiscordError,
     requests::messages::{
@@ -24,7 +24,7 @@ use base_discord::{
         post_or_why,
     },
 };
-use discord_shared::{failures::Failed, owner, servers};
+use discord_shared::{failures::Failed, owner, servers, turns::wait_for_turn};
 use guild_core::language;
 use guild_moderation::bot_texts::said;
 

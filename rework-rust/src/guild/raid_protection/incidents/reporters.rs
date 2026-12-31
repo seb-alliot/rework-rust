@@ -4,7 +4,7 @@
 use runique::chrono::TimeDelta;
 use runique::{prelude::*, translation::Lang};
 
-use super::Settled;
+use super::decision::Settled;
 use base_database::db::{create_or_change, now};
 use base_discord::server_content::server::{self, User};
 use base_web::response::Failure;
@@ -60,12 +60,19 @@ async fn tell(db: &ADb, settled: &Settled, settings: &Settings, reporters: &[Str
     let server = server::server(guild_id).await.ok();
     let name = server.as_deref().and_then(Option::as_ref);
     let name = name.map_or(guild_id, |server| server.name.as_str());
+    let mut message = said(lang, text, &[("guild", name)]);
+    if settings.reports_notify_reporter == "DETAILED"
+        && let Some(note) = settled.incident.note.as_deref()
+    {
+        message.push('\n');
+        message.push_str(&said(lang, "rpi_dm_note", &[("note", note)]));
+    }
     let notice = Notice {
         guild_id,
         user_id: "",
         kind: &kinds::REPORT_UPDATED,
         title: &said(lang, "rpi_dm_title", &[]),
-        message: &said(lang, text, &[("guild", name)]),
+        message: &message,
         severity: Severity::Info,
         link: None,
         actor_id: None,
@@ -90,7 +97,7 @@ async fn watch(
     }
     let days = i64::from(settings.reports_abuse_window_days.max(1));
     let since = now() - TimeDelta::days(days);
-    let data_id = settled.data_id.as_str();
+    let data_id = settled.incident.guild_id.as_str();
     let refused = search!(report::Entity =>
         GuildId eq data_id, ReporterId eq reporter_id,
         Status eq "DISMISSED", HandledAt gte since)

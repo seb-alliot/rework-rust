@@ -12,17 +12,13 @@ use twilight_model::gateway::event::Event;
 
 use self::memory::Remembered;
 use crate::changes_kept;
-use base_discord::{
-    requests::{
-        attached_files::AttachedFile,
-        messages::components::{Button, Style},
-    },
-    server_content::emojis::Emojis,
-};
-use discord_shared::{failures::Failed, language::said, module::Heard};
+use base_discord::requests::attached_files::AttachedFile;
+use discord_shared::{failures::Failed, module::Heard};
 use guild_core::language::spoken_on;
 use guild_discord_logs::publication_settings;
 use runique::translation::Lang;
+
+pub use discord_shared::member_case::case_button;
 
 /// Said to be so by who opens the file: accents and emojis are else read wrong.
 const UTF_8_MARK: &str = "\u{feff}";
@@ -117,13 +113,6 @@ pub async fn kept_hours(db: &ADb, guild: u64) -> Result<i32, DbErr> {
 /// In the language of the server.
 pub async fn lang_of(db: &ADb, guild: u64) -> Lang {
     spoken_on(db, &guild.to_string()).await
-}
-
-/// Opens the case of the member: the module of the cases answers it.
-pub async fn case_button(user: u64, lang: Lang) -> Button {
-    let label = said(lang, "y4_memberCase_view_case");
-    let emoji = Emojis::of_discord().await.draw(":moderation:");
-    Button::new(Style::Primary, format!("case:open:{user}"), label).with_emoji(&emoji)
 }
 
 /// A text too long for the journal, whole.

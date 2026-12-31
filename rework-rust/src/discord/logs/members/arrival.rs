@@ -126,10 +126,7 @@ async fn tell(db: &ADb, lang: Lang, guild: u64, member: &Member, invite: Option<
         (text(lang, "invite_creator"), creator, true),
         (text(lang, "account_age"), days(lang, age), true),
     ]);
-    let button = match user_id.parse() {
-        Ok(user) => Some(case_button(user, lang).await),
-        Err(_) => None,
-    };
+    let button = Some(case_button(user_id, lang).await);
     let entry = Entry {
         guild,
         channel: None,

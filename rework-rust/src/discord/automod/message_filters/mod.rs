@@ -155,7 +155,7 @@ fn hate_symbol(posted: &Posted<'_>, filters: &Filters) -> Option<&'static str> {
 }
 
 /// The members and the roles mentioned, each once.
-fn mentions(posted: &Posted<'_>) -> usize {
+pub fn mentions(posted: &Posted<'_>) -> usize {
     let mut users: Vec<_> = posted.message.mentions.iter().map(|user| user.id).collect();
     let mut roles = posted.message.mention_roles.clone();
     users.sort_unstable();

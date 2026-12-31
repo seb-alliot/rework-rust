@@ -1,7 +1,7 @@
 //! The modules written in Rust. Adding one here is all it takes for the bot to know it.
 use discord_shared::module::Module;
 
-pub static MODULES: [&Module; 20] = [
+pub static MODULES: [&Module; 21] = [
     &discord_general_commands::MODULE,
     &discord_analytics::MODULE,
     &discord_auto_responses::MODULE,
@@ -18,6 +18,7 @@ pub static MODULES: [&Module; 20] = [
     &discord_reaction_roles::MODULE,
     &discord_reminders::MODULE,
     &discord_reputation::MODULE,
+    &discord_sanctions::MODULE,
     &discord_starboard::MODULE,
     &discord_suggestions::MODULE,
     &discord_temp_voice::MODULE,

@@ -101,10 +101,7 @@ impl Changed {
         };
         lines::add(db, line);
 
-        let button = match self.user_id.parse() {
-            Ok(user) => Some(case_button(user, lang).await),
-            Err(_) => None,
-        };
+        let button = Some(case_button(&self.user_id, lang).await);
         let entry = Entry {
             guild,
             channel: None,

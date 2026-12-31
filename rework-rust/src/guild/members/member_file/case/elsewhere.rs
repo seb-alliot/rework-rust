@@ -36,26 +36,26 @@ const KINDS: [SanctionType; 7] = [
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct Sanctions {
+pub struct Sanctions {
     /// Whether the server shares what it decides.
-    enabled: bool,
-    server_count: usize,
-    total: i64,
-    breakdown: HashMap<&'static str, i64>,
-    recent: Vec<Recent>,
+    pub enabled: bool,
+    pub server_count: usize,
+    pub total: i64,
+    pub breakdown: HashMap<&'static str, i64>,
+    pub recent: Vec<Recent>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Recent {
+pub struct Recent {
     #[serde(rename = "type")]
-    kind: &'static str,
-    status: &'static str,
-    duration_seconds: Option<i32>,
-    reason: String,
-    created_at: IsoDate,
-    guild_id: String,
-    guild_name: String,
+    pub kind: &'static str,
+    pub status: &'static str,
+    pub duration_seconds: Option<i32>,
+    pub reason: String,
+    pub created_at: IsoDate,
+    pub guild_id: String,
+    pub guild_name: String,
 }
 
 /// A recent sanction as the database gives it.
@@ -69,11 +69,7 @@ type Row = (
 );
 
 /// The sanctions of `accounts` on the other servers that share theirs.
-pub(super) async fn sanctions(
-    db: &ADb,
-    guild_id: &str,
-    accounts: &[String],
-) -> Result<Sanctions, DbErr> {
+pub async fn sanctions(db: &ADb, guild_id: &str, accounts: &[String]) -> Result<Sanctions, DbErr> {
     let servers = cross_server::sharing_servers(db, guild_id).await?;
     let mut found = Sanctions {
         enabled: servers.is_some(),

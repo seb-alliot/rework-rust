@@ -1,5 +1,5 @@
-//! One thing at a time about a member: their goodbye waits for their welcome, and of two
-//! clicks at once the second sees what the first gave.
+//! One thing at a time about a member, or whatever else has a name: of two events that come
+//! together, the second sees what the first did.
 use std::{
     collections::HashMap,
     sync::{Arc, LazyLock, Mutex, PoisonError, Weak},
