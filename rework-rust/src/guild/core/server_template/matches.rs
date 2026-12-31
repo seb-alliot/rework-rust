@@ -9,7 +9,7 @@ use crate::{
     plan::{self, Item, Kind, PLAN},
 };
 use base_discord::server_content::server::{Channel, Server, kind};
-use base_writing::format::without_accents;
+use base_writing::{format::without_accents, languages::AVAILABLE};
 
 #[derive(Clone, Serialize)]
 pub struct Match {
@@ -106,6 +106,8 @@ pub fn kind_of_id(server: &Server, id: &str) -> Option<Kind> {
 }
 
 /// By the key of the plan. Two channels of the same name: the first one counts.
+/// A server laid out before it changed its language kept the names of the former one:
+/// they are looked for after those of `lang`.
 pub fn existing(server: &Server, lang: Lang, known: &KnownIds) -> HashMap<&'static str, Match> {
     PLAN.iter()
         .filter(|item| item.kind != Kind::Module)
@@ -113,7 +115,11 @@ pub fn existing(server: &Server, lang: Lang, known: &KnownIds) -> HashMap<&'stat
             let sure = known
                 .get(item.key)
                 .and_then(|id| sure_match(server, item, id));
-            let found = sure.or_else(|| match_by_name(server, item, &plain(&item.name(lang))));
+            let found = sure.or_else(|| {
+                std::iter::once(lang)
+                    .chain(AVAILABLE.into_iter().map(Lang::from))
+                    .find_map(|lang| match_by_name(server, item, &plain(&item.name(lang))))
+            });
             Some((item.key, found?))
         })
         .collect()
