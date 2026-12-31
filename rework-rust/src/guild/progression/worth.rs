@@ -7,11 +7,18 @@ use entities_games::{
     economy_config, rpg_guild_building as building, rpg_item as item, rpg_item_instance as copy,
     rpg_profile as player, rpg_skill_unlock as learnt, rpg_title as title,
 };
-use guild_rpg::characters::{
-    bonuses::Bonuses,
-    skill_tree,
-    statistics::{Character, Piece, Statistics, open_accessories, statistics},
-    village::{PerkCaps, perks_of},
+use guild_rpg::{
+    characters::{
+        bonuses::Bonuses,
+        skill_tree,
+        statistics::{Character, Piece, Statistics, open_accessories, statistics},
+        village::{PerkCaps, perks_of},
+    },
+    fighters::{
+        classes::{Skill, skills_at},
+        combatant::Fights,
+        learnt_skills::TEACHING_NODES,
+    },
 };
 
 /// The weapon and the armor, open to everyone.
@@ -27,6 +34,24 @@ pub struct Belongings<'a> {
     learnt: Vec<learnt::Model>,
     buildings: Vec<building::Model>,
     titles: HashMap<String, title::Model>,
+}
+
+/// A player ready to fight: their numbers, and the skills of their class then those of
+/// their tree.
+#[derive(Clone, Debug)]
+pub struct Fighter {
+    pub statistics: Statistics,
+    pub skills: Vec<Skill>,
+}
+
+impl Fights for Fighter {
+    fn statistics(&self) -> Statistics {
+        self.statistics
+    }
+
+    fn skills(&self) -> &[Skill] {
+        &self.skills
+    }
 }
 
 /// What a player wears, `None` for an empty slot. The slots their level
@@ -116,6 +141,23 @@ impl<'a> Belongings<'a> {
         statistics(&character, &pieces, &self.bonuses_of(player))
     }
 
+    /// `player` with what they fight with.
+    pub fn fighter_of(&self, player: &player::Model) -> Fighter {
+        let learnt = self.learnt.iter();
+        let taught = learnt
+            .filter(|node| node.rpg_profile_id == player.id)
+            .filter_map(|node| TEACHING_NODES.iter().find(|one| one.id == node.node_id))
+            .map(|node| &node.skill)
+            .filter(|skill| player.level >= skill.level_required);
+        Fighter {
+            statistics: self.statistics_of(player),
+            skills: skills_at(player.class_name.as_deref(), player.level)
+                .chain(taught)
+                .copied()
+                .collect(),
+        }
+    }
+
     fn piece(&self, player: &player::Model, item_id: &str) -> Option<Piece<'_>> {
         let item = self.items.get(item_id)?;
         let copy = self
@@ -162,7 +204,8 @@ impl<'a> Belongings<'a> {
     }
 }
 
-fn perk_caps(settings: &economy_config::Model) -> PerkCaps {
+/// The most a village may give, as the server set it.
+pub fn perk_caps(settings: &economy_config::Model) -> PerkCaps {
     let cap = |name| game_rules::in_place(settings, name);
     PerkCaps {
         shop_discount: cap("guildShopDiscountCapPct"),

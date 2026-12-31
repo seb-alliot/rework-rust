@@ -6,6 +6,7 @@ use runique::{prelude::*, translation::tf};
 use super::{
     capacity::{Full, Limit},
     order::{Order, Workspace},
+    waiting::opened_on,
 };
 use crate::{
     cycle::{NotDone, embed, said, said_with},
@@ -44,8 +45,10 @@ pub(super) async fn wait(
     row.thread_id = Set(None);
     let ticket = again.save(engine, row).await?;
 
+    // Bot: counted the queues of the whole network. The staff of a server wasn't told its own
+    // began while another one had tickets waiting.
     let position = Entity::find()
-        .filter(Column::GuildId.eq(order.data_id))
+        .filter(opened_on(order.guild_id))
         .filter(Column::Status.eq(TicketStatus::Queued))
         .filter(Column::QueuedAt.lte(queued_at))
         .count(db)

@@ -5,7 +5,7 @@ use runique::prelude::serde_json::{Value, json};
 use super::bonuses::Bonuses;
 use crate::chance::js_numbers::floor_i32;
 
-const MOST_TIER: i32 = 3;
+pub const MOST_TIER: i32 = 3;
 
 /// What an enchantment gives at its first tier, `None` for an unknown one.
 fn first_tier(id: &str) -> Option<Bonuses> {

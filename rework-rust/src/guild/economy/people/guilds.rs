@@ -20,7 +20,7 @@ use guild_core::{access::InGuild, language, network::data_server_of};
 
 /// The buildings of the game (`rpgGuildBuildings.ts`), their names and what
 /// they bring being texts of the bot.
-const BUILDINGS: [(&str, &str); 5] = [
+pub const BUILDINGS: [(&str, &str); 5] = [
     ("market", "🏪"),
     ("forge", "⚒️"),
     ("tavern", "🍺"),
@@ -28,12 +28,12 @@ const BUILDINGS: [(&str, &str); 5] = [
     ("vault", "🏦"),
 ];
 /// How many times a building grows.
-const TIERS: i32 = 3;
+pub const TIERS: i32 = 3;
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 128;
 
 /// How many members a guild may count.
-fn capacity(level: i32) -> i32 {
+pub fn capacity(level: i32) -> i32 {
     10 + level * 2
 }
 

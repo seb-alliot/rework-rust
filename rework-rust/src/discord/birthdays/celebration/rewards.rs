@@ -16,7 +16,7 @@ use guild_core::{network::data_server_of, placeholders};
 use guild_progression::{
     belongings, coins,
     levels::xp::{self, Given, LEVELING},
-    role_gifts,
+    silent_role_gifts,
 };
 
 /// How long the role of the day is worn, and the XP boost lasts.
@@ -59,8 +59,9 @@ async fn give_role(
     let Some(role_id) = role_id else {
         return;
     };
-    let (db, guild_id) = (&party.engine.db, party.guild_id);
-    if let Err(error) = role_gifts::give(db, guild_id, user_id, role_id, hours, reason).await {
+    let (engine, guild_id) = (party.engine, party.guild_id);
+    let given = silent_role_gifts::give(engine, guild_id, user_id, role_id, hours, reason).await;
+    if let Err(error) = given {
         tracing::warn!(%error, guild_id, user_id, role_id, "rôle d'anniversaire non donné");
     }
 }

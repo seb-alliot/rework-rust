@@ -3,10 +3,10 @@ use runique::prelude::*;
 use runique::sea_orm::{Condition, ExprTrait};
 use sea_query::SimpleExpr;
 
-use crate::people::bags;
 use base_database::db::now;
 use entities_games::{rpg_item as item, rpg_item_instance as copy, rpg_profile as player};
 use entities_settings::marketplace_listing::{ActiveModel, Column, Entity, ListingStatus, Model};
+use guild_progression::players::bag::Bag;
 use guild_rpg::characters::enchantments;
 
 fn cancelled() -> ActiveModel {
@@ -83,7 +83,8 @@ pub(super) async fn give_back(db: &impl ConnectionTrait, listing: &Model) -> Res
         tracing::warn!(item_id, "objet du marché supprimé : non rendu");
         return Ok(());
     }
-    bags::add(db, &seller, item_id, listing.quantity).await?;
+    let bag = seller.as_str();
+    bag.put(db, item_id, listing.quantity).await?;
     let enchantments = enchantments::cleaned(&listing.enchants);
     if listing.upgrade <= 0 && enchantments.is_empty() {
         return Ok(());

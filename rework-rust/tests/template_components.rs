@@ -42,10 +42,12 @@ fn runique_templates() -> Vec<(String, String)> {
         .collect()
 }
 
-/// Tera with the filters Runique gives the templates.
-fn runique_tera() -> Tera {
+/// Tera with what Runique and `main.rs` give the templates.
+fn site_tera() -> Tera {
     let mut tera = Tera::default();
     register_asset_filters(&mut tera, &StaticConfig::default(), Arc::default());
+    shared_ui::register(&mut tera).expect("the shared components parse");
+    import_maps::register(&mut tera).expect("the import maps are registered");
     tera
 }
 
@@ -61,12 +63,6 @@ fn rendered(tera: &Tera, component: &str, context: &Context, expected: &str) -> 
 struct OptionItem {
     id: &'static str,
     name: &'static str,
-}
-
-#[derive(Serialize)]
-struct Crumb {
-    label: &'static str,
-    href: &'static str,
 }
 
 #[derive(Serialize)]
@@ -102,14 +98,6 @@ struct TagMetrics {
     unknown_value: &'static str,
     unknown_hint: &'static str,
     days_text: &'static str,
-}
-
-#[derive(Serialize)]
-struct WrappedCard {
-    big: &'static str,
-    title: &'static str,
-    sub: &'static str,
-    rotation: i8,
 }
 
 #[derive(Serialize)]
@@ -185,25 +173,22 @@ fn nested_component_templates_parse_and_render() {
     collect_templates(Path::new("templates/components"), &mut templates);
     assert!(!templates.is_empty());
 
-    let mut tera = runique_tera();
+    let mut tera = site_tera();
     tera.add_raw_templates(templates)
         .expect("all nested component templates parse and resolve their component calls");
     assert!(tera.contains_component("user"));
     assert!(tera.contains_component("multi_select"));
     assert!(tera.contains_component("searchable_select"));
-    assert!(tera.contains_component("breadcrumbs"));
     assert!(tera.contains_component("metric_card"));
     assert!(tera.contains_component("simple_mode_notice"));
     assert!(tera.contains_component("privacy_notice"));
     assert!(tera.contains_component("discord_events_notice"));
     assert!(tera.contains_component("inline_feedback"));
     assert!(tera.contains_component("kpi_tile"));
-    assert!(tera.contains_component("birthday_section_header"));
     assert!(tera.contains_component("grade_chip"));
     assert!(tera.contains_component("bar_list"));
     assert!(tera.contains_component("share_bar"));
     assert!(tera.contains_component("sparkline"));
-    assert!(tera.contains_component("analytics_skeleton"));
     assert!(tera.contains_component("tournament_champion"));
     assert!(tera.contains_component("tournament_entrant_label"));
     assert!(tera.contains_component("selected_rule_chips"));
@@ -214,20 +199,14 @@ fn nested_component_templates_parse_and_render() {
     assert!(tera.contains_component("warn_meter"));
     assert!(tera.contains_component("login_dashboard_sketch"));
     assert!(tera.contains_component("site_template_thumb"));
-    assert!(tera.contains_component("wrapped_sticker"));
-    assert!(tera.contains_component("giveaway_preview"));
     assert!(tera.contains_component("admin_card"));
     assert!(tera.contains_component("admin_stat"));
     assert!(tera.contains_component("admin_content_mix"));
-    assert!(tera.contains_component("admin_dashboard_sketch"));
     assert!(tera.contains_component("admin_heatmap"));
     assert!(tera.contains_component("aegis_scale"));
-    assert!(tera.contains_component("trend_chart"));
     assert!(tera.contains_component("site_funnel_card"));
     assert!(tera.contains_component("tournament_mini_graph"));
     assert!(tera.contains_component("discord_message_preview"));
-    assert!(tera.contains_component("wrapped_global_slide"));
-    assert!(tera.contains_component("wrapped_logo"));
     assert!(tera.contains_component("kotbo_mark"));
     assert!(tera.contains_component("tag_joins_card"));
 
@@ -251,29 +230,6 @@ fn nested_component_templates_parse_and_render() {
     let html = rendered(&tera, "multi_select", &context, "multi-select renders");
     assert!(html.contains("value=\"staff\" selected"));
     assert!(html.contains("value=\"member\""));
-
-    let mut context = Context::new();
-    context.insert("label", "You are here");
-    context.insert(
-        "items",
-        &[
-            Crumb {
-                label: "Home",
-                href: "/",
-            },
-            Crumb {
-                label: "Servers",
-                href: "/servers",
-            },
-            Crumb {
-                label: "Kotbo",
-                href: "",
-            },
-        ],
-    );
-    let html = rendered(&tera, "breadcrumbs", &context, "breadcrumbs render");
-    assert!(html.contains("href=\"/servers\">Servers</a>"));
-    assert!(html.contains("<span aria-current=\"page\">Kotbo</span>"));
 
     let mut context = Context::new();
     context.insert("label", "Members");
@@ -361,18 +317,6 @@ fn nested_component_templates_parse_and_render() {
     let html = rendered(&tera, "kpi_tile", &context, "KPI tile renders");
     assert!(html.contains("kpi-tile__delta--up"));
     assert!(html.contains("+2.1%"));
-
-    let mut context = Context::new();
-    context.insert("icon", "cake");
-    context.insert("title", "Birthdays");
-    context.insert("description", "Upcoming member birthdays.");
-    let html = rendered(
-        &tera,
-        "birthday_section_header",
-        &context,
-        "birthday section header renders",
-    );
-    assert!(html.contains("Upcoming member birthdays."));
 
     let mut context = Context::new();
     context.insert("name", "Moderation");
@@ -485,23 +429,6 @@ fn nested_component_templates_parse_and_render() {
     assert!(html.contains("Kotbo Community"));
 
     let mut context = Context::new();
-    context.insert("title_html", "<h3>Community giveaway</h3>");
-    context.insert("description_html", "Win a <strong>VIP</strong> role!");
-    context.insert("footer_html", "Ends in 2 days");
-    context.insert("accent_color", "#5865f2");
-    context.insert("button_label", "Join");
-    context.insert("button_style", "success");
-    let html = rendered(
-        &tera,
-        "giveaway_preview",
-        &context,
-        "static giveaway preview renders prepared content",
-    );
-    assert!(html.contains("giveaway-preview__button--success"));
-    assert!(html.contains("Win a <strong>VIP</strong> role!"));
-    assert!(html.contains("Ends in 2 days"));
-
-    let mut context = Context::new();
     context.insert("number", "12");
     context.insert("aria_label", "Match 12");
     context.insert("status", "done");
@@ -610,22 +537,6 @@ fn nested_component_templates_parse_and_render() {
     assert!(html.contains("--site-radius: 8px"));
 
     let mut context = Context::new();
-    context.insert("size", &92);
-    context.insert("logo_size", &57);
-    context.insert("polygon_points", "50% 3.5%, 68% 7%, 83% 18%, 96.5% 50%");
-    context.insert("number_path", "M 28 20 H 80 V 72");
-    context.insert("word_path", "M 18 115 H 30");
-    context.insert("id", "sticker-test");
-    let html = rendered(
-        &tera,
-        "wrapped_sticker",
-        &context,
-        "wrapped sticker renders prepared outline and logo",
-    );
-    assert!(html.contains("clip-path: polygon(50% 3.5%"));
-    assert!(html.contains("id=\"sticker-test\""));
-
-    let mut context = Context::new();
     context.insert("total_value", &100);
     context.insert("show_counts", &true);
     context.insert(
@@ -661,26 +572,6 @@ fn nested_component_templates_parse_and_render() {
     let html = rendered(&tera, "sparkline", &context, "sparkline renders");
     assert!(html.contains("points=\"1.5,20 18,13 35,16\""));
     assert!(html.contains("spark-gradient-sparkline-test"));
-
-    let mut context = Context::new();
-    context.insert("compact", &true);
-    context.insert("compact_rows", &[1, 2, 3]);
-    let html = rendered(
-        &tera,
-        "analytics_skeleton",
-        &context,
-        "compact analytics skeleton renders",
-    );
-    assert!(html.contains("aria-busy=\"true\""));
-    assert_eq!(html.matches("analytics-skeleton__compact-row").count(), 3);
-    let html = rendered(
-        &tera,
-        "analytics_skeleton",
-        &Context::new(),
-        "full analytics skeleton renders",
-    );
-    assert_eq!(html.matches("analytics-skeleton__card").count(), 5);
-    assert!(html.contains("analytics-skeleton__chart-area"));
 
     let mut context = Context::new();
     context.insert("name", "Camille wins the tournament");
@@ -773,30 +664,9 @@ fn nested_component_templates_parse_and_render() {
 fn newly_added_presentational_components_render_prepared_data() {
     let mut templates = runique_templates();
     collect_templates(Path::new("templates/components"), &mut templates);
-    let mut tera = runique_tera();
+    let mut tera = site_tera();
     tera.add_raw_templates(templates)
         .expect("all component templates parse");
-
-    let mut context = Context::new();
-    context.insert("kind", "totals");
-    context.insert("lead", "Your year in Kotbo");
-    context.insert(
-        "cards",
-        &[WrappedCard {
-            big: "120",
-            title: "Messages",
-            sub: "",
-            rotation: 0,
-        }],
-    );
-    let html = rendered(
-        &tera,
-        "wrapped_global_slide",
-        &context,
-        "wrapped global slide renders",
-    );
-    assert!(html.contains("Your year in Kotbo"));
-    assert!(html.contains("Messages"));
 
     let mut context = Context::new();
     context.insert("channel", "welcome");
@@ -826,20 +696,6 @@ fn newly_added_presentational_components_render_prepared_data() {
     let html = rendered(&tera, "aegis_scale", &context, "moderation scale renders");
     assert!(html.contains("width: 25%;"));
     assert!(html.contains("left: 67%;"));
-
-    let mut context = Context::new();
-    context.insert("number_path", "M 10 10 L 80 80");
-    context.insert("word_path", "M 18 115 H 30");
-    context.insert("id", "wrapped-test");
-    context.insert("size", &64);
-    let html = rendered(
-        &tera,
-        "wrapped_logo",
-        &context,
-        "wrapped logo renders fixed path data",
-    );
-    assert!(html.contains("width=\"81."));
-    assert!(html.contains("url(#wrapped-test)"));
 
     let mut context = Context::new();
     context.insert("title", "Site funnel");

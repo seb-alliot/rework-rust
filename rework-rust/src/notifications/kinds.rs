@@ -118,6 +118,7 @@ pub const RECRUIT_PROMOTED: Kind = Kind::new("recruitment.promoted", RECRUITMENT
 pub const TUTOR_ASSIGNED: Kind = Kind::new("recruitment.tutor_assigned", RECRUITMENT);
 
 pub const TICKET_UPDATE: Kind = Kind::new("tickets.update", TICKETS).mandatory();
+pub const TICKET_STAFF_REMINDER: Kind = Kind::new("tickets.staff_reminder", TICKETS);
 
 pub const ACCOUNTS_LINKED: Kind = Kind::new("security.alt_linked", SECURITY).mandatory();
 pub const ACCOUNTS_UNLINKED: Kind = Kind::new("security.alt_unlinked", SECURITY).mandatory();
@@ -158,3 +159,5 @@ pub const REACTION_ROLE_BLOCKED: Kind = Kind::new("system.reaction_role_blocked"
 /// The message of a menu of roles was deleted.
 pub const REACTION_ROLE_MESSAGE_DELETED: Kind =
     Kind::new("system.reaction_role_message_deleted", SYSTEM);
+/// An automation just broke.
+pub const WORKFLOW_FAILED: Kind = Kind::new("system.workflow_failed", SYSTEM);

@@ -16,8 +16,14 @@
  * cascade, et le redémarrer à zéro relancerait « quand un rôle est retiré, le
  * redonner pour 10 min » à chaque échéance.
  *
- * Mémoire du processus : l'événement revient sur le shard qui a agi.
+ * Mémoire du processus : l'événement revient sur le shard qui a agi. Seuls les rôles
+ * donnés sans le staff (quête, anniversaire) passent aussi par Redis : le bot qui les donne
+ * n'est pas forcément celui qui a les automatisations. Même clé dans
+ * `rework-rust/src/base/redis/role_echoes.rs`.
  */
+import { getRedis } from '../../../infra/redis.js';
+import { logger } from '../../../utils/logger.js';
+import { isOwnedByRust } from '../../core/rustOwnership.js';
 
 const ECHO_TTL_MS = 30_000;
 
@@ -36,6 +42,26 @@ function echoKey(guildId: string, userId: string, roleId: string, kind: RoleChan
   return `${guildId}:${userId}:${roleId}:${kind}`;
 }
 
+const sharedEchoKey = (guildId: string, userId: string, roleId: string) =>
+  `workflow-echo:${guildId}:${userId}:${roleId}:added`;
+
+/**
+ * Annonce au bot Rust, qui a les automatisations, un rôle que celui-ci donne sans le staff.
+ * Sans attendre : la commande part avant l'appel à Discord, qui est bien plus long.
+ */
+function tellRustOfGift(key: string, isGiven: boolean): void {
+  const redis = getRedis();
+  if (!redis) return;
+  const written = isGiven ? redis.set(key, '1', 'EX', ECHO_TTL_MS / 1000) : redis.del(key);
+  void written.catch((err: unknown) => logger.warn('Workflow', `Rôle automatique non annoncé au bot Rust (${key}) :`, err));
+}
+
+/** Le bot Rust vient-il de donner ce rôle de lui-même ? Ne répond qu'une fois. */
+async function takeRustGift(guildId: string, userId: string, roleId: string): Promise<boolean> {
+  const told = await getRedis()?.getdel(sharedEchoKey(guildId, userId, roleId)).catch(() => null);
+  return Boolean(told);
+}
+
 /** Annonce un changement de rôle sur le point d'être posé ; la fonction rendue l'oublie. */
 export function expectBotRoleChange(
   guildId: string,
@@ -50,7 +76,12 @@ export function expectBotRoleChange(
   }
   const key = echoKey(guildId, userId, roleId, kind);
   expected.set(key, { expiresAt: now + ECHO_TTL_MS, depth });
-  return () => { expected.delete(key); };
+  const isGiftForRust = depth === null && kind === 'added' && isOwnedByRust('workflows');
+  if (isGiftForRust) tellRustOfGift(sharedEchoKey(guildId, userId, roleId), true);
+  return () => {
+    expected.delete(key);
+    if (isGiftForRust) tellRustOfGift(sharedEchoKey(guildId, userId, roleId), false);
+  };
 }
 
 /**
@@ -95,4 +126,17 @@ export function roleChangesToDispatch(
   collect(addedRoles, 'added');
   collect(removedRoles, 'removed');
   return changes;
+}
+
+/** `roleChangesToDispatch`, sans les rôles que le bot Rust vient de donner de lui-même. */
+export async function roleChangesFromBothBots(
+  guildId: string,
+  userId: string,
+  addedRoles: readonly string[],
+  removedRoles: readonly string[],
+): Promise<RoleChange[]> {
+  const changes = roleChangesToDispatch(guildId, userId, addedRoles, removedRoles);
+  const gifts = await Promise.all(changes.map(({ roleId, kind, echoDepth }) =>
+    kind === 'added' && echoDepth === undefined && takeRustGift(guildId, userId, roleId)));
+  return changes.filter((_, index) => !gifts[index]);
 }

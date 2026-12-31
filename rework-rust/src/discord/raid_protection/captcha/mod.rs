@@ -1,19 +1,17 @@
 //! The captcha that keeps the newcomers behind a role until they answer it, by a code read
-//! on a picture: typed in the channel, or pressed on a keypad.
-//!
-//! The code said in a voice channel isn't here yet: a server that chose it has the picture,
-//! as when the voice can't be used.
+//! on a picture: typed in the channel, or pressed on a keypad. The one said in a voice
+//! channel is in [`crate::voice_captcha`].
 // Bot: captchaService.ts, captchaKeypad.ts, captchaTrigger.ts, captchaReminder.ts,
 // reverifyService.ts.
 pub mod answers;
-mod challenge;
-mod chance;
+pub mod challenge;
+pub mod chance;
 pub mod decision;
 pub mod deleted;
 pub mod held;
-mod journal;
+pub mod journal;
 pub mod keypad;
-mod outcome;
+pub mod outcome;
 pub mod overdue;
 mod picture;
 pub mod reminders;
@@ -45,20 +43,20 @@ impl<'a> Captcha<'a> {
         }
     }
 
-    fn db(&self) -> &'a ADb {
+    pub fn db(&self) -> &'a ADb {
         &self.engine.db
     }
 
-    fn guild_id(&self) -> &'a str {
+    pub fn guild_id(&self) -> &'a str {
         &self.settings.guild_id
     }
 
-    fn channel_id(&self) -> Option<&'a str> {
+    pub fn channel_id(&self) -> Option<&'a str> {
         chosen(self.settings.captcha_channel_id.as_ref())
     }
 
     /// The role that holds the newcomers.
-    fn unverified_role_id(&self) -> Option<&'a str> {
+    pub fn unverified_role_id(&self) -> Option<&'a str> {
         chosen(self.settings.captcha_unverified_role_id.as_ref())
     }
 
@@ -67,7 +65,7 @@ impl<'a> Captcha<'a> {
     }
 
     /// When a challenge sent now is over.
-    fn ends_at(&self) -> NaiveDateTime {
+    pub fn ends_at(&self) -> NaiveDateTime {
         now() + self.time_given()
     }
 
@@ -76,12 +74,13 @@ impl<'a> Captcha<'a> {
     }
 }
 
-fn chosen(id: Option<&String>) -> Option<&str> {
+/// A setting left empty chooses nothing.
+pub fn chosen(id: Option<&String>) -> Option<&str> {
     id.map(String::as_str).filter(|id| !id.is_empty())
 }
 
 /// Says something in the channel, then takes it back.
-async fn say_for(channel_id: &str, notice: Message, stays: Duration) {
+pub async fn say_for(channel_id: &str, notice: Message, stays: Duration) {
     let notice_id = match messages::post(channel_id, &notice).await {
         Ok(notice_id) => notice_id,
         Err(error) => {

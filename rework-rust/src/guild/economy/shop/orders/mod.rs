@@ -1,7 +1,7 @@
 //! `POST /api/shop-admin/{guild_id}/orders/{order_id}/decide`: the staff
 //! delivers an order that waits for it, or refuses it and gives the coins back.
-mod delivery;
-mod told;
+pub mod delivery;
+pub mod told;
 
 use runique::sea_orm::TransactionTrait;
 use runique::{
@@ -10,13 +10,15 @@ use runique::{
 };
 use sea_query::ExprTrait;
 
-use super::{enter, refused};
+use super::{
+    enter, refused,
+    renewals::homes::{home_of_member, homes_of},
+};
 use base_bot::told::{
     after_write::tell_site,
     business_events::{BusinessEvent, announce},
 };
 use base_database::db::now;
-use base_discord::server_content::server;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::is_row_id, sent_values::cut_text};
 use entities_games::{
@@ -26,10 +28,10 @@ use entities_games::{
 };
 use guild_core::access::Own;
 use guild_progression::coins;
-use told::Told;
+use told::{News, Told};
 
 const LONGEST_REASON: usize = 500;
-const NOT_DELIVERED: &str = "delivery_failed";
+pub const NOT_DELIVERED: &str = "delivery_failed";
 
 #[derive(Deserialize)]
 pub struct OrderInPath {
@@ -57,21 +59,22 @@ pub async fn decide(
         return Err(decided());
     }
 
-    let (guild_id, staff_id) = (&member.guild_id, &member.session.user_id);
+    let (asked_from, staff_id) = (&member.guild_id, &member.session.user_id);
     let reason = body["reason"].as_str().unwrap_or_default().trim();
     let is_approved = body["approve"].as_bool() == Some(true);
-    let status = if is_approved {
-        approve(&engine, guild_id, &order, staff_id).await?;
-        ShopOrderStatus::Completed
+    let (guild_id, status, news) = if is_approved {
+        let home = approve(&engine, asked_from, &order, staff_id).await?;
+        (home, ShopOrderStatus::Completed, News::Approved)
     } else {
-        refuse(db, guild_id, &order, staff_id, reason).await?;
-        ShopOrderStatus::Refused
+        refuse(db, asked_from, &order, staff_id, reason).await?;
+        let news = News::Refused(reason.to_string());
+        (asked_from.clone(), ShopOrderStatus::Refused, news)
     };
     let status = status.db_value();
     let told = Told {
-        guild_id: guild_id.clone(),
+        guild_id,
         order,
-        reason: (!is_approved).then(|| reason.to_string()),
+        news,
     };
     told.in_background(&engine);
     Ok(Json(json!({ "ok": true, "status": status })).into_response())
@@ -90,7 +93,7 @@ async fn refuse(
     reason: &str,
 ) -> Result<(), Failure> {
     let kept = if reason.is_empty() { "refused" } else { reason };
-    if !refund(db, order, ShopOrderStatus::Pending, kept, staff_id).await? {
+    if !refund(db, order, ShopOrderStatus::Pending, kept, Some(staff_id)).await? {
         return Err(decided());
     }
     let event = BusinessEvent::ShopOrderRefused {
@@ -108,22 +111,27 @@ async fn refuse(
 }
 
 /// Delivers the order. What can't be delivered is refused, and paid back.
+///
+/// Gives the server it is delivered on: the staff may decide from another one of the
+/// network.
 async fn approve(
     engine: &AEngine,
-    guild_id: &str,
+    asked_from: &str,
     order: &Model,
     staff_id: &str,
-) -> Result<(), Failure> {
+) -> Result<String, Failure> {
     let db = &engine.db;
-    let recipient = server::member(guild_id, &order.recipient_id).await?;
     let offer = match &order.offer_id {
         Some(id) => offer::Entity::find_by_id(id.as_str()).one(db).await?,
         None => None,
     };
     let is_deliverable = offer.is_some() || order.kind == ShopOfferKind::Custom;
-    if recipient.is_none() || !is_deliverable {
+    let role_id = offer.as_ref().and_then(|offer| offer.role_id.as_deref());
+    let servers = homes_of(db, asked_from, &order.guild_id).await?;
+    let home = home_of_member(&servers, &order.recipient_id, role_id).await?;
+    let Some(guild_id) = home.filter(|_| is_deliverable) else {
         return Err(not_delivered(db, order, ShopOrderStatus::Pending, staff_id).await?);
-    }
+    };
 
     // The order is taken first: of two people of the staff who approve it at
     // once, only one delivers it.
@@ -154,6 +162,12 @@ async fn approve(
         return Err(not_delivered(db, order, ShopOrderStatus::Completed, staff_id).await?);
     }
 
+    completed(guild_id, order);
+    Ok(guild_id.to_string())
+}
+
+/// Tells the modules that follow the shop, and the website, that an order is delivered.
+pub fn completed(guild_id: &str, order: &Model) {
     let event = BusinessEvent::ShopOrderCompleted {
         order_id: order.id.clone(),
         offer_name: order.offer_name.clone(),
@@ -163,17 +177,16 @@ async fn approve(
     };
     announce(guild_id, &event);
     tell_visitors(guild_id, order);
-    Ok(())
 }
 
 /// Pays back the order nobody could deliver; gives what to answer.
-async fn not_delivered(
+pub async fn not_delivered(
     db: &ADb,
     order: &Model,
     held: ShopOrderStatus,
     staff_id: &str,
 ) -> Result<Failure, DbErr> {
-    let is_refunded = refund(db, order, held, NOT_DELIVERED, staff_id).await?;
+    let is_refunded = refund(db, order, held, NOT_DELIVERED, Some(staff_id)).await?;
     Ok(if is_refunded {
         refused(StatusCode::BAD_REQUEST, NOT_DELIVERED)
     } else {
@@ -183,20 +196,20 @@ async fn not_delivered(
 
 /// Refuses the order while it is still `held`: the buyer has their coins back,
 /// the shop its copy, the promo code its use. `false` when someone decided on
-/// it meanwhile, and nothing changes.
-async fn refund(
+/// it meanwhile, and nothing changes. Nobody of the staff decides on what fails at once.
+pub async fn refund(
     db: &ADb,
     order: &Model,
     held: ShopOrderStatus,
     reason: &str,
-    staff_id: &str,
+    staff_id: Option<&str>,
 ) -> Result<bool, DbErr> {
     let transaction = db.begin().await?;
     let changed = Entity::update_many()
         .set(ActiveModel {
             status: Set(ShopOrderStatus::Refused),
             refusal_reason: Set(Some(cut_text(reason, LONGEST_REASON).to_string())),
-            decided_by: Set(Some(staff_id.to_string())),
+            decided_by: Set(staff_id.map(str::to_string)),
             decided_at: Set(Some(now())),
             ..Default::default()
         })
@@ -232,7 +245,7 @@ async fn refund(
 }
 
 /// The website of the server shows the shop, and to each member their orders.
-fn tell_visitors(guild_id: &str, order: &Model) {
+pub fn tell_visitors(guild_id: &str, order: &Model) {
     tell_site(guild_id, "module:shop");
     tell_site(guild_id, format!("user:{}", order.buyer_id));
     if order.recipient_id != order.buyer_id {

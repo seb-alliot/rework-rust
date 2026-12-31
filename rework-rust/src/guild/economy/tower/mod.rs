@@ -6,12 +6,15 @@
 mod answers;
 pub mod clan;
 pub mod clan_changes;
-mod floors;
+pub mod climbs;
+pub mod floors;
 mod played;
-mod rankings;
+pub mod prizes;
+pub mod purchases;
+pub mod rankings;
 pub mod restarts;
 pub mod reward_changes;
-mod settings;
+pub mod settings;
 pub mod settings_changes;
 pub mod simulation;
 
@@ -61,7 +64,7 @@ fn with_identity<'a, T>(
 
 /// The drawn floors of a tower: those written since floors exist, else the
 /// only map of an older tower.
-fn floors_of(tower: &tower::Model) -> Vec<floors::Floor> {
+pub fn floors_of(tower: &tower::Model) -> Vec<floors::Floor> {
     let stored = tower.layouts.as_array().map(Vec::as_slice);
     if let Some(stored) = stored.filter(|floors| !floors.is_empty()) {
         return floors::read(stored);

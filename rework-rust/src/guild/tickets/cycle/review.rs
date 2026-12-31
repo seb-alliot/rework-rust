@@ -2,12 +2,13 @@
 //! as many people as the server wants, or refused.
 // Bot: ticketService.ts, `createPendingTicketRequest`, `approvePendingTicket` and
 // `rejectPendingTicket`.
-use runique::sea_orm::{QuerySelect, TransactionTrait};
 use runique::{prelude::*, translation::Lang};
 
 use super::{
-    Actor, NotDone, opening::Order, review_card as card, said, said_with, settings_of,
-    ticket_channel,
+    Actor, NotDone,
+    approvals::{approved_by, change_pending, release},
+    opening::Order,
+    review_card as card, said, said_with, settings_of, ticket_channel,
 };
 use crate::{cycle::panel_types::PanelType, records::journal};
 use base_bot::told::live_updates::{self, tell_pages};
@@ -16,7 +17,7 @@ use base_discord::{
     requests::messages,
     server_content::server::{self, ask_user},
 };
-use entities_support::ticket::{ActiveModel, Column, Entity, Model, TicketStatus};
+use entities_support::ticket::{ActiveModel, Model, TicketStatus};
 use member_notifications::{
     kinds::TICKET_UPDATE,
     sending::{Notice, Severity, Ways, send_or_log},
@@ -26,7 +27,7 @@ use member_notifications::{
 const MOST_APPROVALS: i32 = 3;
 
 /// What became of an approval.
-pub(crate) struct Approved {
+pub struct Approved {
     /// What the staff is told.
     pub told: String,
     /// The ticket, opened now; `None` while others have to accept too.
@@ -70,13 +71,15 @@ fn approvals(asked: i32) -> usize {
 
 /// Accepts the request of `ticket` on the server `guild_id`; the last approval needed
 /// opens the ticket.
-pub(crate) async fn approve(
+pub async fn approve(
     engine: &AEngine,
     guild_id: &str,
     ticket: Model,
     reviewer: &Actor<'_>,
 ) -> Result<Approved, NotDone> {
     let db = &engine.db;
+    let asked_on = asked_on(&ticket, guild_id);
+    let guild_id = asked_on.as_str();
     let lang = journal::spoken(engine, guild_id).await;
     let handled = || NotDone::Refused(said(&lang, "y3_ticket_already_handled"));
     if ticket.status != TicketStatus::Pending {
@@ -116,7 +119,7 @@ pub(crate) async fn approve(
     let workspace = match opened {
         Ok(workspace) => workspace,
         Err(why) => {
-            release(engine, &ticket.id).await;
+            release(engine, &ticket.id, reviewer.id).await;
             return Err(why);
         }
     };
@@ -142,34 +145,6 @@ pub(crate) async fn approve(
         told: workspace.told,
         ticket: Some(workspace.ticket),
     })
-}
-
-/// Adds the approval of `reviewer` to the request; two people at once count for two.
-async fn approved_by(
-    engine: &AEngine,
-    ticket: &Model,
-    reviewer: &Actor<'_>,
-    lang: &Lang,
-) -> Result<Model, NotDone> {
-    let transaction = engine.db.begin().await?;
-    let known = Entity::find_by_id(ticket.id.as_str())
-        .lock_exclusive()
-        .one(&transaction)
-        .await?;
-    let Some(known) = known.filter(|ticket| ticket.status == TicketStatus::Pending) else {
-        return Err(NotDone::Refused(said(lang, "y3_ticket_already_handled")));
-    };
-    let mut approved_by = known.approved_by.clone().unwrap_or_default();
-    if approved_by.iter().any(|id| id == reviewer.id) {
-        let why = said(lang, "tka_review_already_approved");
-        return Err(NotDone::Refused(why));
-    }
-    approved_by.push(reviewer.id.to_string());
-    let mut counted: ActiveModel = known.into();
-    counted.approved_by = Set(Some(approved_by));
-    let ticket = counted.update(&transaction).await?;
-    transaction.commit().await?;
-    Ok(ticket)
 }
 
 /// Opens the ticket accepted.
@@ -203,51 +178,16 @@ async fn open(
     order.fulfil(engine).await
 }
 
-/// Changes a request nobody has dealt with yet; whether it was one.
-async fn change_pending(
-    engine: &AEngine,
-    ticket_id: &str,
-    mut change: ActiveModel,
-) -> Result<bool, DbErr> {
-    change.updated_at = Set(now());
-    let changed = Entity::update_many()
-        .set(change)
-        .filter(Column::Id.eq(ticket_id))
-        .filter(Column::Status.eq(TicketStatus::Pending))
-        .filter(Column::ReviewedAt.is_null())
-        .exec(&engine.db)
-        .await?;
-    Ok(changed.rows_affected == 1)
-}
-
-/// The ticket couldn't open: someone else may deal with the request.
-async fn release(engine: &AEngine, ticket_id: &str) {
-    let free = ActiveModel {
-        reviewed_by_id: Set(None),
-        reviewed_by_name: Set(None),
-        reviewed_at: Set(None),
-        updated_at: Set(now()),
-        ..<ActiveModel as Default>::default()
-    };
-    let released = Entity::update_many()
-        .set(free)
-        .filter(Column::Id.eq(ticket_id))
-        .filter(Column::Status.eq(TicketStatus::Pending))
-        .exec(&engine.db)
-        .await;
-    if let Err(error) = released {
-        tracing::error!(%error, ticket_id, "demande de ticket non rendue au staff");
-    }
-}
-
 /// Refuses the request, and tells who asked, with the reason when there is one.
-pub(crate) async fn reject(
+pub async fn reject(
     engine: &AEngine,
     guild_id: &str,
     ticket: Model,
     reviewer: &Actor<'_>,
     reason: Option<&str>,
 ) -> Result<(), NotDone> {
+    let asked_on = asked_on(&ticket, guild_id);
+    let guild_id = asked_on.as_str();
     let lang = journal::spoken(engine, guild_id).await;
     let refused = ActiveModel {
         status: Set(TicketStatus::Rejected),
@@ -284,6 +224,13 @@ pub(crate) async fn reject(
     send_or_log(&engine.db, notice, Ways::default()).await;
     tell_pages(&ticket.guild_id, live_updates::TICKETS);
     Ok(())
+}
+
+/// The server the ticket was asked for on, where it opens from wherever it is accepted;
+/// an old request doesn't say it, and is of `guild_id`.
+fn asked_on(ticket: &Model, guild_id: &str) -> String {
+    let asked_on = ticket.origin_guild_id.as_deref();
+    asked_on.unwrap_or(guild_id).to_string()
 }
 
 async fn server_name(guild_id: &str) -> String {

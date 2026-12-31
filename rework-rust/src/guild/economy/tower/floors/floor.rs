@@ -20,17 +20,17 @@ use base_writing::sent_values::{clamped, length, text};
 /// each climb, by its weight.
 #[derive(Serialize)]
 pub struct Floor {
-    pub(crate) name: String,
-    width: i32,
-    height: i32,
+    pub name: String,
+    pub width: i32,
+    pub height: i32,
     #[serde(rename = "fog")]
-    has_fog: bool,
-    modifier: &'static str,
-    theme: &'static str,
+    pub has_fog: bool,
+    pub modifier: &'static str,
+    pub theme: &'static str,
     #[serde(rename = "variant")]
-    pub(super) is_variant: bool,
-    pub(super) weight: i32,
-    pub(super) rooms: Vec<Room>,
+    pub is_variant: bool,
+    pub weight: i32,
+    pub rooms: Vec<Room>,
 }
 
 impl Floor {

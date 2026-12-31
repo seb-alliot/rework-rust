@@ -13,7 +13,8 @@ use crate::tower::{
     },
 };
 
-const FOUNTAIN_HEAL: f64 = 0.4;
+/// The share of the health a drink at the fountain gives back.
+pub const FOUNTAIN_HEAL: f64 = 0.4;
 
 impl Play<'_> {
     pub fn meet_mercenary(&mut self, action: &Action) -> Result<(), Refusal> {

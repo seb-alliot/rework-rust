@@ -1,11 +1,12 @@
 //! The automatic answers on Discord: a message that holds the words, or follows the
-//! pattern, the staff chose. Those of the forms and of the tickets are still given by the
-//! TypeScript bot (`apps/bot/src/services/features/autoResponseService.ts`).
+//! pattern, the staff chose. Those of the tickets are given by `tickets::on_opening`, which
+//! their module calls; those of the forms still by the TypeScript bot
+//! (`apps/bot/src/services/features/autoResponseService.ts`).
 mod actions;
 mod messages;
 mod role_colors;
 mod threads;
-mod tickets;
+pub mod tickets;
 
 use discord_shared::module::{Listener, Module};
 use twilight_model::gateway::{Intents, event::EventType};

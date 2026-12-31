@@ -1,17 +1,22 @@
 //! `/api/dashboard/guilds/{guild_id}/workflows`: the automations of a server,
 //! a graph of nodes the bot runs when its trigger happens.
 //!
-//! The database is read and written here. The bot is asked what only it knows:
-//! whether a graph is valid, and whether its author may put in it what it does.
-//! The test of a graph (`/workflows/test`) needs the engine: the bot answers it.
+//! The database is read and written here, and a graph checked before it is saved
+//! (`checking`). Only its trial (`/workflows/test`) is asked of the bot.
 pub mod answering;
 mod auto_response_writes;
 pub mod auto_responses;
-mod checked_by_bot;
+pub mod checking;
+pub mod effects;
+pub mod engine;
 pub mod executions;
 pub mod formulaires;
+pub mod graph;
+pub mod kept;
 mod routes;
 mod sent_workflow;
+pub mod state;
+pub mod values;
 mod workflow_writes;
 
 use crate::sent_workflow::CompleteWorkflow;
@@ -19,15 +24,13 @@ use runique::prelude::Serialize;
 use runique::sea_orm::DerivePartialModel;
 use runique::{
     aliases::ADb,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::json, *},
     translation::t,
 };
 
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::iso_date;
+use checking::Issue;
 use entities_automations::workflow;
 use guild_core::{
     access::{Doing, InGuild, Own},
@@ -48,9 +51,9 @@ const WORKFLOWS: &str = "workflows";
 struct Entered {
     /// The server whose data theirs uses, where the workflows are kept.
     data_id: String,
-    /// The member, when they aren't an administrator: what they put in a graph
-    /// is then checked against their own rights on Discord.
-    author: Option<String>,
+    /// What the others put in a graph is checked against their own rights on
+    /// Discord.
+    is_admin: bool,
 }
 
 /// Refuses a server where the module is off, and what the member may not do
@@ -79,7 +82,7 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<Entered, Fail
     }
     Ok(Entered {
         data_id: data_server(db, &member.guild_id).await,
-        author: (!is_admin).then(|| member.session.user_id.clone()),
+        is_admin,
     })
 }
 
@@ -184,8 +187,8 @@ pub async fn read_one(
 }
 
 #[derive(Serialize)]
-pub struct IssuesAnswer {
-    pub issues: Vec<Value>,
+pub struct IssuesAnswer<'a> {
+    pub issues: Vec<Issue<'a>>,
 }
 
 /// `POST /workflows/validate`: what is wrong in the graph being drawn.
@@ -197,7 +200,8 @@ pub async fn validate(
     enter(&engine.db, &member, Doing::Writing).await?;
     let graph = graph_in(&body)
         .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.workflow_graph_invalid"))?;
-    let issues = checked_by_bot::issues_of(&graph).await?;
+    let graph = checking::graph_of(&graph)?;
+    let issues = checking::issues_of(&graph);
     Ok(Json(IssuesAnswer { issues }).into_response())
 }
 

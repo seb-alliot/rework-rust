@@ -68,6 +68,10 @@ peut pas écouter d'événements.
   (`packages/contracts/src/types/modules.ts`), sans rien ajouter. Eux seuls sont refusés quand le
   module est éteint, et comptés dans ses statistiques.
   Seule exception : `wpage_select`, oublié par le registre, donnait des rôles module éteint.
+- `prefixes_of_others` nomme les boutons du module que le registre donne à un autre (`vcaptcha:`, à
+  `security_verification`) : ils s'éteignent et se comptent avec cet autre module, mais passent au
+  bot Rust avec celui qui les déclare. Côté TypeScript, ils figurent dans `MISPLACED_PREFIXES`
+  (`apps/bot/src/services/core/rustOwnership.ts`).
 - Un bouton absent de cette liste (`suggest_form_open`, `bday:`) appartient quand même au module.
   Il doit alors figurer dans `UNDECLARED_PREFIXES`
   (`apps/bot/src/services/core/rustOwnership.ts`), sinon le bot TypeScript ne sait pas qu'il doit

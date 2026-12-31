@@ -65,7 +65,7 @@ pub(super) fn holder(lang: &Lang, user_id: &str) -> String {
 }
 
 /// The name of a clan, its Discord format shown as written.
-pub(super) fn clan_name(name: &str, longest: usize) -> String {
+pub fn clan_name(name: &str, longest: usize) -> String {
     if length(name) > longest {
         return without_format(&format!("{}…", cut_text(name, longest - 1)));
     }

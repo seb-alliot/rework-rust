@@ -41,6 +41,14 @@ pub fn as_js<S: Serializer>(number: &f64, serializer: S) -> Result<S::Ok, S::Err
     Number::from_f64(*number).serialize(serializer)
 }
 
+/// The same for a number that may be missing.
+pub fn some_as_js<S: Serializer>(number: &Option<f64>, serializer: S) -> Result<S::Ok, S::Error> {
+    match number {
+        Some(number) => as_js(number, serializer),
+        None => serializer.serialize_none(),
+    }
+}
+
 /// `Math.pow` with a whole exponent, squaring the base each time as Bun does
 /// up to an exponent of 1000: `powf` and `powi` may end one digit away.
 pub fn power(base: f64, mut exponent: i32) -> f64 {

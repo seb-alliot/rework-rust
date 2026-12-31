@@ -182,8 +182,7 @@ pub async fn credit_in(
     Ok(credited)
 }
 
-/// Tells what [`credit_in`] did besides the points: a debt repaid, in part or
-/// in full.
+/// Tells what [`credit_in`] did besides the points: a debt repaid, in part or in full.
 pub fn tell_credited(db: &ADb, guild_id: &str, points: Points<'_>, credited: &Credited) {
     if credited.debt_repaid <= 0 {
         return;
@@ -245,8 +244,7 @@ pub async fn write_line<C: ConnectionTrait>(
     Ok(())
 }
 
-/// Shows the line in the channel that follows the points, with those of the
-/// same few seconds.
+/// Shows the line in the channel that follows the points, with those of the same few seconds.
 pub fn relay(db: &ADb, guild_id: &str, line: &Line<'_>, group: Option<&Group>) {
     if line.amount == 0 && line.credit <= 0 {
         return;
@@ -271,6 +269,19 @@ pub async fn credit(
     written: impl FnOnce(&Credited) -> i64,
     group: Option<&Group>,
 ) -> Result<Credited, DbErr> {
+    let (credited, line) = credit_unshown(db, guild_id, points, from, written).await?;
+    relay(db, guild_id, &line, group);
+    Ok(credited)
+}
+
+/// [`credit`], for who tells of the points in a message of their own. Gives the line written.
+pub async fn credit_unshown<'a>(
+    db: &ADb,
+    guild_id: &str,
+    points: Points<'a>,
+    from: &'static str,
+    written: impl FnOnce(&Credited) -> i64,
+) -> Result<(Credited, Line<'a>), DbErr> {
     let data_id = data_server(db, guild_id).await;
     let transaction = db.begin().await?;
     let credited = credit_in(&transaction, &data_id, points).await?;
@@ -284,8 +295,6 @@ pub async fn credit(
     };
     write_line(&transaction, &data_id, &line).await?;
     transaction.commit().await?;
-
     tell_credited(db, guild_id, points, &credited);
-    relay(db, guild_id, &line, group);
-    Ok(credited)
+    Ok((credited, line))
 }

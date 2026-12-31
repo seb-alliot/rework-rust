@@ -24,9 +24,8 @@ use entities_games::rpg_raid_boss::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server_of};
 use next_raid::follow_in_settings;
 
-pub(super) use next_raid::boss_to_come;
-pub(crate) use next_raid::follow_in_next_raid;
-pub(crate) use shipped_bosses::{SHIPPED, Shipped};
+pub use next_raid::{boss_to_come, follow_in_next_raid};
+pub use shipped_bosses::{SHIPPED, Shipped};
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 
@@ -131,7 +130,7 @@ pub async fn remove(
 }
 
 /// Writes the shipped bosses the server doesn't have, and counts them.
-pub(super) async fn write_missing(db: &ADb, data_id: &str) -> Result<usize, DbErr> {
+pub async fn write_missing(db: &ADb, data_id: &str) -> Result<usize, DbErr> {
     let known: Vec<String> = search!(Entity => GuildId eq data_id)
         .into_select()
         .select_only()

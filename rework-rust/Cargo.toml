@@ -10,8 +10,7 @@ rust-version = "1.94"
 # others share is in `guild_core`, `tools` and `dashboard_frame`. The tables are in `entities_<theme>`,
 # under `src/entities`: a crate names only the themes it reads.
 [workspace]
-# The last two are named until the bot depends on them: these modules aren't complete.
-members = ["migration", "src/discord/raid_protection"]
+members = ["migration"]
 
 [workspace.package]
 version = "0.1.0"
@@ -40,11 +39,21 @@ base64 = "0.23"
 image = "0.25"
 moxcms = "0.8"
 webp = { version = "0.3", default-features = false }
+# Drawing the pictures of the game, and writing on them.
+tiny-skia = "0.12"
+cosmic-text = "0.19"
 getrandom = "0.4"
 # The events Discord sends the bot. What it is asked goes through `base_discord`, hence
 # no `twilight-http`.
 twilight-gateway = { version = "0.18", default-features = false, features = ["rustls-platform-verifier", "zlib"] }
 twilight-model = "0.18"
+# Speaking on a voice channel. Only the driver: its bindings to twilight stop at 0.17.
+songbird = { version = "0.6", default-features = false, features = ["driver", "rustls", "tungstenite"] }
+# For songbird to read the Ogg files of the voice captcha.
+symphonia = { version = "0.5.2", default-features = false, features = ["ogg"] }
+# Reading the text of the pictures.
+ocrs = "0.14"
+rten = "0.28"
 # Two providers are in the tree: the one of that connection has to be named.
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 # Server names sorted without their accents.
@@ -81,19 +90,26 @@ discord_channel_management = { path = "src/discord/channel_management" }
 discord_general_commands = { path = "src/discord/general_commands" }
 discord_confessions = { path = "src/discord/confessions" }
 discord_drops = { path = "src/discord/drops" }
+discord_economy = { path = "src/discord/economy" }
+discord_game_screens = { path = "src/discord/game_screens" }
 discord_giveaways = { path = "src/discord/giveaways" }
 discord_leveling = { path = "src/discord/leveling" }
 discord_logs = { path = "src/discord/logs" }
 discord_lotteries = { path = "src/discord/lotteries" }
+discord_raid_protection = { path = "src/discord/raid_protection" }
 discord_reaction_roles = { path = "src/discord/reaction_roles" }
 discord_reminders = { path = "src/discord/reminders" }
 discord_reputation = { path = "src/discord/reputation" }
+discord_rpg = { path = "src/discord/rpg" }
 discord_shared = { path = "src/discord/shared" }
 discord_sanctions = { path = "src/discord/sanctions" }
 discord_starboard = { path = "src/discord/starboard" }
 discord_suggestions = { path = "src/discord/suggestions" }
 discord_temp_voice = { path = "src/discord/temp_voice" }
+discord_tickets = { path = "src/discord/tickets" }
+discord_tower = { path = "src/discord/tower" }
 discord_welcome = { path = "src/discord/welcome" }
+discord_workflows = { path = "src/discord/workflows" }
 entities_automations = { path = "src/entities/automations" }
 entities_channels = { path = "src/entities/channels" }
 entities_community_life = { path = "src/entities/community_life" }
@@ -140,6 +156,7 @@ forms_welcome_messages = { path = "src/formulaires/welcome_messages" }
 frontend = { path = "src/frontend" }
 guild_ai_features = { path = "src/guild/ai_features" }
 guild_absences = { path = "src/guild/absences" }
+guild_adventures = { path = "src/guild/adventures" }
 guild_analytics = { path = "src/guild/analytics" }
 guild_automod = { path = "src/guild/automod" }
 guild_backups = { path = "src/guild/backups" }
@@ -186,6 +203,7 @@ guild_recruitment = { path = "src/guild/recruitment" }
 guild_recruitment_forms = { path = "src/guild/recruitment_forms" }
 guild_reputation = { path = "src/guild/reputation" }
 guild_rpg = { path = "src/guild/rpg" }
+guild_rpg_pictures = { path = "src/guild/rpg_pictures" }
 guild_scheduled_tasks = { path = "src/guild/scheduled_tasks" }
 guild_server_template = { path = "src/guild/server_template" }
 guild_settings = { path = "src/guild/settings" }
@@ -559,4 +577,8 @@ opt-level = 1
 opt-level = 3
 
 [profile.release.package.base_images]
+opt-level = 3
+
+# The pictures are compared here.
+[profile.release.package.guild_raid_protection]
 opt-level = 3

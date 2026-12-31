@@ -2,6 +2,8 @@
 //! a ticket from the server's web form and answers through the link they were
 //! given; a mail relay hands over the messages sent to the server's address.
 //! The staff reads and answers them from the dashboard.
+//! In `github`, the issue the staff makes of a ticket.
+pub mod github;
 mod received_mail;
 pub mod shown;
 mod web_form;

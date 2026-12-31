@@ -1,8 +1,10 @@
-//! Opening a ticket for a member who isn't in front of Discord: from the website of the
-//! server, by another module, or once the staff accepted the request.
+//! Opening a ticket: for a member who asks for one, by another module, or once the staff
+//! accepted the request.
 // Bot: ticketActionsService.ts, `openTicketForUser`; ticketService.ts,
 // `createTicketWorkspace`.
+mod by_member;
 mod capacity;
+mod direct;
 mod first_message;
 mod in_channel;
 mod in_private;
@@ -10,134 +12,26 @@ mod in_thread;
 mod order;
 mod queue;
 mod staff_server;
+pub mod waiting;
 
 use runique::prelude::*;
 
 use super::{
     Actor, NotDone,
     panel_types::{PanelType, Room},
-    quotas::{OverQuota, over_quota},
-    review,
-    roles::TicketRoles,
-    said, settings_of, support_hours,
+    said, settings_of,
 };
-use crate::{records::journal, setup::settings::TicketSettings};
+use crate::records::journal;
 use base_database::db::now;
-use base_discord::server_content::server;
 use entities_support::{
     ticket::{self, Model},
     ticket_blacklist as kept_out,
 };
-use guild_core::{network::data_server_of, provisioning::UnderWay};
+use guild_core::network::data_server_of;
+
+pub use by_member::{NotLetIn, NotOpened, Wanted, open_for, open_on_discord, refused_now};
+pub use direct::{going_on, open_direct};
 pub(super) use order::{Order, Workspace};
-
-/// Why no ticket was opened for the member.
-#[derive(Debug)]
-pub enum NotOpened {
-    /// The staff keeps them out, with its reason when it wrote one.
-    KeptOut(Option<String>),
-    /// All their places are taken, or they opened one too recently.
-    Quota,
-    /// A request of theirs still waits for the staff.
-    Pending,
-    /// Another one is being opened for them right now.
-    Busy,
-    /// With a text written for them, when there is one.
-    Failed(Option<String>),
-}
-
-/// What the member asks.
-pub struct Wanted<'a> {
-    /// The first type of the server when there is no such one.
-    pub type_id: Option<&'a str>,
-    pub subject: &'a str,
-    pub description: &'a str,
-}
-
-/// Opens a ticket for the member, by the same rules as the button of Discord; gives its
-/// identifier. It may wait for the staff, or for a place.
-pub async fn open_for(
-    engine: &AEngine,
-    guild_id: &str,
-    user: Actor<'_>,
-    wanted: Wanted<'_>,
-) -> Result<String, NotOpened> {
-    match opened_for(engine, guild_id, user, wanted).await {
-        Ok(opened) => opened,
-        Err(NotDone::Refused(why)) => Err(NotOpened::Failed(Some(why))),
-        Err(NotDone::Failed(why)) => {
-            tracing::error!(%why, guild_id, "ouverture d'un ticket impossible");
-            Err(NotOpened::Failed(None))
-        }
-    }
-}
-
-/// Why the server opens no ticket now, when it refuses them out of hours: to tell before
-/// [`open_for`], which doesn't look at the clock.
-pub async fn refused_now(engine: &AEngine, guild_id: &str) -> Result<Option<String>, DbErr> {
-    let Some(settings) = TicketSettings::of(&engine.db, guild_id).await? else {
-        return Ok(None);
-    };
-    let lang = journal::spoken(engine, guild_id).await;
-    Ok(support_hours::refusal(&settings, &lang))
-}
-
-async fn opened_for(
-    engine: &AEngine,
-    guild_id: &str,
-    user: Actor<'_>,
-    wanted: Wanted<'_>,
-) -> Result<Result<String, NotOpened>, NotDone> {
-    let db = &engine.db;
-    let lang = journal::spoken(engine, guild_id).await;
-    let settings = settings_of(engine, guild_id, &lang, "y3_ticket_no_config").await?;
-    let data_id = data_server_of(db, guild_id, kept_out::Entity).await;
-    if let Some(entry) = kept_out(db, &data_id, user.id).await? {
-        return Ok(Err(NotOpened::KeptOut(entry.reason)));
-    }
-
-    let Some(kind) = PanelType::chosen(&settings, wanted.type_id, &lang) else {
-        return Ok(Err(NotOpened::Failed(None)));
-    };
-    let member = server::member(guild_id, user.id).await?;
-    let roles = (*member)
-        .as_ref()
-        .into_iter()
-        .flat_map(|one| one.role_ids());
-    if !TicketRoles::of(&settings, Some(&kind.id), None).may_open(roles) {
-        let why = said(&lang, "y3_ticket_opener_refusal");
-        return Ok(Err(NotOpened::Failed(Some(why))));
-    }
-    match over_quota(db, &data_id, user.id, &settings, &kind).await? {
-        Some(OverQuota::Pending) => return Ok(Err(NotOpened::Pending)),
-        Some(OverQuota::Full) => return Ok(Err(NotOpened::Quota)),
-        None => {}
-    }
-
-    // The rules above only see a ticket once it is written: a second click would open
-    // another one meanwhile.
-    let Some(_opening) = UnderWay::start(&format!("ticket:{guild_id}:{}", user.id)) else {
-        return Ok(Err(NotOpened::Busy));
-    };
-    let order = Order {
-        guild_id,
-        data_id: &data_id,
-        user,
-        kind: &kind,
-        settings: &settings,
-        lang: &lang,
-        reason: wanted.subject,
-        description: wanted.description,
-        existing: None,
-        waits_for_room: true,
-    };
-    let ticket = if kind.is_reviewed(&settings) {
-        review::ask(engine, &order).await?
-    } else {
-        order.fulfil(engine).await?.ticket
-    };
-    Ok(Ok(ticket.id))
-}
 
 /// Opens a ticket of the first type of the server, whatever the member may open.
 // Bot: tagAutomodService.ts, `openTagTicket`.
@@ -162,6 +56,39 @@ pub async fn open_room(
 ) -> Result<Model, NotDone> {
     let kind = PanelType::of_module(id, room);
     open_as(engine, guild_id, user, Some(kind), (reason, description)).await
+}
+
+/// The ticket an automation asks for.
+#[derive(Clone, Copy)]
+pub struct Automated<'a> {
+    /// The identifier of its type or its name; empty, the ticket has none.
+    pub type_id: &'a str,
+    /// Empty for the usual one.
+    pub channel_name: &'a str,
+    pub subject: &'a str,
+}
+
+/// Opens a ticket for an automation, at once or not at all, whatever the member may open.
+// Bot: effects.ts, `createTicketChannel`: made apart from the other tickets, it was told to
+// nobody and had no button.
+pub async fn open_by_automation(
+    engine: &AEngine,
+    guild_id: &str,
+    user: Actor<'_>,
+    asked: Automated<'_>,
+) -> Result<Model, NotDone> {
+    let lang = journal::spoken(engine, guild_id).await;
+    let settings = settings_of(engine, guild_id, &lang, "y3_ticket_no_config").await?;
+    let name = match asked.channel_name.trim() {
+        "" => format!("ticket-{}", user.username),
+        name => name.to_string(),
+    };
+    let wanted = asked.type_id.trim();
+    let kind = PanelType::of_automation(&settings, wanted, name, &lang)
+        .ok_or_else(|| NotDone::Refused(format!("type de ticket « {wanted} » introuvable")))?;
+    let description = said(&lang, "x6_wf_ticket_description");
+    let texts = (asked.subject, description.as_str());
+    open_as(engine, guild_id, user, Some(kind), texts).await
 }
 
 /// `own` is the type of another module, which can't wait.
@@ -193,10 +120,10 @@ async fn open_as(
     Ok(order.fulfil(engine).await?.ticket)
 }
 
-/// Why the member may not open any ticket. An entry that ended is removed on the way:
-/// the list the staff reads would fill up with them.
+/// Why the member may not open any ticket; `data_id` is the server whose rows are used. An
+/// entry that ended is removed on the way: the list the staff reads would fill up with them.
 // Bot: ticketService.ts, `findActiveTicketBlacklist`.
-async fn kept_out(
+pub async fn kept_out(
     db: &ADb,
     data_id: &str,
     user_id: &str,

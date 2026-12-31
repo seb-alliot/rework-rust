@@ -12,6 +12,7 @@ use std::sync::{Mutex, PoisonError};
 use runique::prelude::*;
 use runique::translation::Lang;
 
+pub use self::lines::clan_name;
 use base_database::data_server::data_server;
 use base_discord::{
     requests::messages::{self, Message},

@@ -64,7 +64,7 @@ enum Trigger {
 }
 
 impl Rule {
-    fn new(settings: RuleSettings) -> Self {
+    pub fn new(settings: RuleSettings) -> Self {
         let words = || settings.trigger.to_lowercase();
         let trigger = match settings.match_type.as_str() {
             "EXACT" => Trigger::Exact(words()),

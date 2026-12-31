@@ -1,9 +1,7 @@
 //! What protects a server from raids: the locks and the raid mode, Shield and its levels,
 //! the channels closed, the invitations watched, the captcha, what the staff decides of the
-//! reports, and the role of those who show the tag of the server. What the dashboard shares is in `guild_raid_protection`.
-//!
-//! The captcha said by voice and what the pictures show are still with the TypeScript bot:
-//! the module can't be taken over yet.
+//! reports, what the pictures show, and the role of those who show the tag of the server.
+//! What the dashboard shares is in `guild_raid_protection`.
 mod arrivals;
 mod blocked_profiles;
 mod captcha;
@@ -17,6 +15,7 @@ mod member_changes;
 mod messages;
 mod new_channels;
 mod other_servers;
+mod pictures;
 mod protection;
 mod raid_mode;
 mod renewals;
@@ -27,6 +26,7 @@ mod settings;
 mod shield;
 mod spam;
 mod tag_role;
+mod voice_captcha;
 
 use runique::prelude::{DbErr, Serialize, StatusCode, serde_json, tracing};
 use twilight_model::gateway::{Intents, event::EventType};
@@ -50,6 +50,7 @@ pub static MODULE: Module = Module {
         }),
     ],
     registered_prefixes: &["rprot:"],
+    prefixes_of_others: &[(voice_captcha::buttons::PREFIX, "security_verification")],
     components: &[
         Component::button(CustomId::StartsWith(raid_mode::TURN_OFF), |call| {
             Box::pin(raid_mode::turn_off(call))
@@ -76,10 +77,20 @@ pub static MODULE: Module = Module {
         Component::button(CustomId::StartsWith(reports::DISMISS_ONE), |call| {
             Box::pin(reports::dismiss_one(call))
         }),
+        Component::button(CustomId::StartsWith(pictures::decisions::CONFIRM), |call| {
+            Box::pin(pictures::decisions::confirm(call))
+        }),
+        Component::button(CustomId::StartsWith(pictures::decisions::DISMISS), |call| {
+            Box::pin(pictures::decisions::dismiss(call))
+        }),
         // Neither does it know this one.
         Component::button(CustomId::StartsWith(captcha::keypad::PRESSED), |call| {
             Box::pin(captcha::keypad::press(call))
         }),
+        Component::button(
+            CustomId::StartsWith(voice_captcha::buttons::PREFIX),
+            |call| Box::pin(voice_captcha::buttons::press(call)),
+        ),
     ],
     // The registry forgets this one: it answers even once the module is off.
     forms: &[SentForm::new(
@@ -123,6 +134,11 @@ pub static MODULE: Module = Module {
             |heard| Box::pin(captcha::deleted::on_deletion(heard)),
         ),
         Listener::to(
+            &[EventType::VoiceStateUpdate],
+            Intents::GUILD_VOICE_STATES,
+            |heard| Box::pin(voice_captcha::entrances::on_move(heard)),
+        ),
+        Listener::to(
             &[EventType::TypingStart],
             Intents::GUILD_MESSAGE_TYPING,
             |heard| {
@@ -154,6 +170,7 @@ pub static MODULE: Module = Module {
         arrivals::asked::VERDICT,
         arrivals::asked::RAID_OVER,
         captcha::held::RELEASE,
+        pictures::CATALOGUE_CHANGED,
     ],
     ..Module::of(Some(RAID_PROTECTION))
 };

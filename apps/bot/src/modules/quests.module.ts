@@ -6,6 +6,9 @@
  */
 
 import type { Client } from 'discord.js';
+import { currentCascadeDepth, kotboEventBus, type KotboEventMap } from '@kotbo/core';
+import { tellRustBotEvent } from '../services/core/askRustBot.js';
+import { isModuleEnabled } from '../services/core/moduleGate.js';
 import { subscribeForModule } from '../services/core/moduleScope.js';
 import { guildHasQuestObjective, trackRpgQuest } from '../services/features/rpg/rpgQuestService.js';
 import type { QuestContext } from '../services/features/rpg/rpgQuestRules.js';
@@ -56,6 +59,33 @@ async function trackDailyPresence(client: Client, guildId: string, userId: strin
   if (daysWanted) await trackRpgQuest(client, guildId, userId, 'ACTIVE_DAYS', weekDays);
 }
 
+/** Ce que Discord n'envoie pas : le bot Rust ne l'apprend que d'ici (`discord/economy/quests/relayed.rs`). */
+type BusinessEvent =
+  | 'reputation:given'
+  | 'giveaway:entry'
+  | 'giveaway:winner'
+  | 'level:up'
+  | 'ticket:created'
+  | 'suggestion:created'
+  | 'member:join:invite';
+
+/** Un seul des deux bots compte l'événement : le bot Rust s'il a repris le module, sinon `handler`. */
+function subscribeOrHandOver<E extends BusinessEvent>(
+  client: Client,
+  event: E,
+  handler: (payload: KotboEventMap[E]) => Promise<void>,
+): void {
+  kotboEventBus.subscribe(event, async (payload) => {
+    const { guildId } = payload;
+    // En mode distribué, tous les processus reçoivent l'événement : celui qui voit le serveur agit.
+    if (!client.guilds.cache.has(guildId)) return;
+    if (!(await isModuleEnabled(guildId, MODULE_NAME))) return;
+    const told = { event, payload, cascade: currentCascadeDepth() };
+    if (await tellRustBotEvent(MODULE_NAME, 'quest_event', guildId, told)) return;
+    await handler(payload);
+  }, MODULE_NAME);
+}
+
 export function registerQuestsBusSubscribers(client: Client): void {
   subscribeForModule(MODULE_NAME, 'message:new', async (payload) => {
     if (payload.isBot || payload.isCommand || payload.isInteraction) return;
@@ -88,36 +118,36 @@ export function registerQuestsBusSubscribers(client: Client): void {
     await trackRpgQuest(client, payload.guildId, payload.creatorId, 'CREATE_THREADS', 1, channelContext(client, payload.guildId, payload.channelId));
   }, MODULE_NAME);
 
-  subscribeForModule(MODULE_NAME, 'reputation:given', async (payload) => {
+  subscribeOrHandOver(client, 'reputation:given', async (payload) => {
     await trackRpgQuest(client, payload.guildId, payload.giverId, 'GIVE_REP', 1,
       payload.channelId ? channelContext(client, payload.guildId, payload.channelId) : {});
-  }, MODULE_NAME);
+  });
 
-  subscribeForModule(MODULE_NAME, 'giveaway:entry', async (payload) => {
+  subscribeOrHandOver(client, 'giveaway:entry', async (payload) => {
     await trackRpgQuest(client, payload.guildId, payload.userId, 'GIVEAWAYS_JOINED', 1, channelContext(client, payload.guildId, payload.channelId));
-  }, MODULE_NAME);
+  });
 
-  subscribeForModule(MODULE_NAME, 'giveaway:winner', async (payload) => {
+  subscribeOrHandOver(client, 'giveaway:winner', async (payload) => {
     await trackRpgQuest(client, payload.guildId, payload.userId, 'GIVEAWAYS_WON', 1, channelContext(client, payload.guildId, payload.channelId));
-  }, MODULE_NAME);
+  });
 
-  subscribeForModule(MODULE_NAME, 'level:up', async (payload) => {
+  subscribeOrHandOver(client, 'level:up', async (payload) => {
     await trackRpgQuest(client, payload.guildId, payload.userId, 'LEVEL_REACHED', payload.level);
-  }, MODULE_NAME);
+  });
 
-  subscribeForModule(MODULE_NAME, 'ticket:created', async (payload) => {
+  subscribeOrHandOver(client, 'ticket:created', async (payload) => {
     await trackRpgQuest(client, payload.guildId, payload.userId, 'TICKETS_OPENED', 1);
-  }, MODULE_NAME);
+  });
 
-  subscribeForModule(MODULE_NAME, 'suggestion:created', async (payload) => {
+  subscribeOrHandOver(client, 'suggestion:created', async (payload) => {
     await trackRpgQuest(client, payload.guildId, payload.userId, 'SUGGESTIONS_SENT', 1, channelContext(client, payload.guildId, payload.channelId));
-  }, MODULE_NAME);
+  });
 
   // L'invitation compte quand le nouveau est un vrai membre, pour celui qui l'a invité.
-  subscribeForModule(MODULE_NAME, 'member:join:invite', async (payload) => {
+  subscribeOrHandOver(client, 'member:join:invite', async (payload) => {
     if (payload.isBot || !payload.inviterId || payload.inviterId === payload.userId) return;
     await trackRpgQuest(client, payload.guildId, payload.inviterId, 'INVITES', 1);
-  }, MODULE_NAME);
+  });
 
   logger.info('Modules', `Quêtes enregistrées sur le bus d'events.`);
 }

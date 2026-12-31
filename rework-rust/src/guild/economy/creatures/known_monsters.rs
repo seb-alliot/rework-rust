@@ -7,10 +7,10 @@ use entities_games::rpg_monster::{Column, Entity, Model};
 
 /// The monsters of a server and the shipped ones, by level then by name.
 /// `M` holds the columns to read, all of them unless it is another than `Model`.
-pub(crate) struct Bestiary<M = Model>(Vec<M>);
+pub struct Bestiary<M = Model>(Vec<M>);
 
 /// A monster as a bestiary sorts it out: whose it is, and its name.
-pub(crate) trait Listed {
+pub trait Listed {
     fn server(&self) -> Option<&str>;
     fn name(&self) -> &str;
 }
@@ -28,7 +28,7 @@ impl Listed for Model {
 /// A monster without its texts nor its rewards.
 #[derive(DerivePartialModel)]
 #[sea_orm(entity = "Entity")]
-pub(crate) struct Creature {
+pub struct Creature {
     pub guild_id: Option<String>,
     pub name: String,
     pub emoji: String,
@@ -54,7 +54,7 @@ impl Listed for Creature {
 }
 
 impl<M: PartialModelTrait + Listed + Send + Sync> Bestiary<M> {
-    pub(crate) async fn of_server(db: &ADb, data_id: &str) -> Result<Self, DbErr> {
+    pub async fn of_server(db: &ADb, data_id: &str) -> Result<Self, DbErr> {
         let monsters = Entity::find()
             .filter(
                 Condition::any()
@@ -71,7 +71,7 @@ impl<M: PartialModelTrait + Listed + Send + Sync> Bestiary<M> {
 
     /// The same, with the shipped monsters written first on a database that has
     /// none yet: what is built out of them needs them there.
-    pub(crate) async fn complete(db: &ADb, data_id: &str) -> Result<Self, DbErr> {
+    pub async fn complete(db: &ADb, data_id: &str) -> Result<Self, DbErr> {
         let known = Self::of_server(db, data_id).await?;
         if known.shipped().next().is_some() {
             return Ok(known);
@@ -81,12 +81,12 @@ impl<M: PartialModelTrait + Listed + Send + Sync> Bestiary<M> {
     }
 
     /// The shipped monsters, those the server rewrote included.
-    pub(crate) fn shipped(&self) -> impl Iterator<Item = &M> {
+    pub fn shipped(&self) -> impl Iterator<Item = &M> {
         self.0.iter().filter(|monster| monster.server().is_none())
     }
 
     /// The monsters the server plays with, those it switched off included.
-    pub(crate) fn shown(&self) -> impl Iterator<Item = &M> {
+    pub fn shown(&self) -> impl Iterator<Item = &M> {
         let rewritten: HashSet<&str> = self
             .0
             .iter()

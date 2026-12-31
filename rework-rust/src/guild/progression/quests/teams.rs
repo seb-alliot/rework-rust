@@ -76,6 +76,22 @@ async fn guild_of(db: &ADb, data_id: &str, user_id: &str) -> Result<Option<Strin
     Ok(guild.flatten())
 }
 
+/// Whether [`award`] has a team to give the points of the member to: asked before they pay
+/// for some.
+pub async fn may_receive(db: &ADb, guild_id: &str, user_id: &str) -> Result<bool, DbErr> {
+    let teams = TeamsInForce::read(db, guild_id).await?;
+    if teams.are_guilds {
+        let guild = of_member(db, guild_id, user_id, GUILDS).await?;
+        return Ok(teams.guilds_opened && guild.is_some());
+    }
+    let settings = ServerClans::read(db, guild_id).await?;
+    if !settings.is_some_and(|settings| settings.clans_enabled && settings.clan_points_from_rpg) {
+        return Ok(false);
+    }
+    // Any mode but the guilds is the clans.
+    Ok(of_member(db, guild_id, user_id, "CLAN").await?.is_some())
+}
+
 /// What a member's own action brought to their team.
 #[derive(Clone, Copy, Default)]
 pub struct Brought {
@@ -143,6 +159,44 @@ async fn try_to_award(
         amount: granted.get(user_id).copied().unwrap_or(0),
         is_to_guild: false,
     })
+}
+
+/// What a team did together, and the points its members are owed for it. They go to the team
+/// that did it, whatever the one of each member is by now.
+pub trait PaidTogether: Sync {
+    /// Where the points come from, among `contributions::source`.
+    const SOURCE: &'static str;
+
+    /// What teams are made of: clans, unless it is `RPG_GUILD`.
+    fn mode(&self) -> &str;
+
+    fn team_key(&self) -> &str;
+
+    fn awards(&self) -> Vec<Award>;
+
+    /// Gives the points, and says what each member really brought.
+    fn give_points(
+        &self,
+        engine: &AEngine,
+        guild_id: &str,
+    ) -> impl Future<Output = Result<HashMap<String, i64>, DbErr>> + Send {
+        async move {
+            let (db, awards) = (&engine.db, self.awards());
+            if self.mode() == GUILDS {
+                let whole: i64 = Iterator::sum(awards.iter().map(|award| award.amount));
+                let given = characters::give_to_guild(db, self.team_key(), whole).await?;
+                let brought = awards.into_iter().filter(|_| given.is_some());
+                return Ok(brought.map(|award| (award.user_id, award.amount)).collect());
+            }
+            let settings = ServerClans::read(db, guild_id).await?;
+            let is_open = settings
+                .is_some_and(|settings| settings.clans_enabled && settings.clan_points_from_rpg);
+            if !is_open {
+                return Ok(HashMap::new());
+            }
+            member_points::award(engine, guild_id, Self::SOURCE, &awards, None).await
+        }
+    }
 }
 
 /// Shares `whole` between those who did `done`, in the same order:

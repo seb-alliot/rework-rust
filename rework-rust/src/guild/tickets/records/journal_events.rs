@@ -10,7 +10,7 @@ use entities_support::ticket::Model;
 const BLACK: u32 = 0;
 
 /// What happened to the ticket.
-pub(crate) enum Event<'a> {
+pub enum Event<'a> {
     Opened,
     Claimed,
     Closed,
@@ -60,8 +60,10 @@ impl Event<'_> {
         let about = |key: &str, values: &[(&str, &str)]| {
             said_with(lang, &format!("y3_ticket_{key}"), values)
         };
-        // Written by the bot's own texts for a ticket without a channel.
-        let channel = ticket.channel_id.as_deref().unwrap_or("null");
+        // In private messages, the staff answers in the thread. "null" is what the bot writes
+        // when there is neither.
+        let channel = ticket.channel_id.as_deref();
+        let channel = channel.or(ticket.thread_id.as_deref()).unwrap_or("null");
         let in_channel = |key: &str| about(key, &[("channelId", channel), ("id", actor.id)]);
         let of_owner = |key: &str| about(key, &[("user", &ticket.username), ("id", actor.id)]);
         let by = format!("<@{}>", actor.id);

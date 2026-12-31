@@ -33,7 +33,7 @@ use guild_core::{access::InGuild, journal};
 use secret::read_secret;
 use webhook_writes::MOST_WEBHOOKS;
 
-pub use self::sending::{MOST_FAILURES, post_plain};
+pub use self::sending::{MOST_FAILURES, post_plain, put_plain};
 pub use routes::routes;
 pub use secret::{reveal, rotate_secret};
 pub use shown_webhook::{LastDay, Limits, ListedWebhook, ShownWebhook, WebhooksAnswer};

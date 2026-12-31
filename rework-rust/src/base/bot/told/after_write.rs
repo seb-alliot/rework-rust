@@ -43,9 +43,6 @@ pub const SITE: &str = "site";
 /// A version of a page of the website is its draft again: the bot closes the shared editing
 /// of the page, which starts from that draft. Told with `pageId`.
 pub const SITE_PAGE_RESTORED: &str = "site_page_restored";
-/// The transcript of a ticket was written: the bot copies it to the storage the
-/// server chose, if any. Told with `transcriptId` and `ticketId`.
-pub const TICKET_TRANSCRIPT: &str = "ticket_transcript";
 /// A ticket was opened: the bot applies the automatic answers of the tickets,
 /// and asks in the ticket the questions of its type that wait for an answer.
 /// Told with `ticketId` and `asksQuestions`.
@@ -92,9 +89,7 @@ pub const HELD_NEWCOMERS: &str = "held_newcomers";
 /// What each signal of the anti-spam weighs was worked out again: the bot keeps it in
 /// memory.
 pub const SPAM_WEIGHTS: &str = "spam_weights";
-/// The staff judged an image: the bot reads its catalogue again, and shares the image
-/// `confirmedHash` with every server once enough of them know it. Told with
-/// `confirmedHash` and `fingerprint`, null for one that isn't shared.
+/// The images a server refuses changed: the bot reads its catalogue again.
 pub const VISION_REVIEW: &str = "vision_review";
 /// The channels whose name counts the members or who is online were laid out: the bot
 /// writes their numbers now, without waiting for its next round.

@@ -26,8 +26,16 @@ use self::play::Play;
 use super::{map::Floor, numbers::foes::FoePool, rules::ClimbRules};
 use state::ClimbState;
 
-pub use play::{apply_clan_conquests, climb_stats_of, rooms_explored};
-pub use start::{NewClimb, new_climb};
+pub use fight::{is_too_weak_for_auto, may_flee};
+pub use finds::GREED;
+pub use opponents::FEROCITY;
+pub use people::FOUNTAIN_HEAL;
+pub use play::{
+    FAMINE_HEAL, apply_clan_conquests, climb_stats_of, fighting_stats_of, level_of, mood_of,
+    rooms_explored,
+};
+pub use progress::HEAT_SHARDS;
+pub use start::{MOST_POTIONS, NewClimb, new_climb};
 
 /// What a player may ask for.
 #[derive(Clone, Debug, PartialEq, Eq)]

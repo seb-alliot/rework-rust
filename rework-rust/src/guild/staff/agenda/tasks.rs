@@ -18,7 +18,10 @@ use guild_core::{
     network::{data_server, data_server_of},
     staff_rows::{StaffMember, Task, staff_by_id},
 };
-use guild_doing_lists::planning_tasks::{self, ToldTask, tell_of_task};
+use guild_doing_lists::{
+    finished_tasks::tell_finished,
+    planning_tasks::{self, ToldTask, tell_of_task},
+};
 use guild_staff_file::stopped;
 
 /// How long the planning may draw a task, in minutes.
@@ -217,12 +220,10 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
-    let known = search!(task::Entity => Id eq task_id.as_str(), GuildId eq data_id)
-        .count(db)
-        .await?;
-    if known == 0 {
-        return Err(refused(StatusCode::NOT_FOUND, "api.task_not_found"));
-    }
+    let before = search!(task::Entity => Id eq task_id.as_str(), GuildId eq data_id)
+        .first(db)
+        .await?
+        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.task_not_found"))?;
     let mut changes = changes_in(&sent)
         .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.task_value_invalid"))?;
     if let Set(Some(minutes)) = &changes.duration_minutes
@@ -251,6 +252,9 @@ pub async fn change(
     let task = changes.update(&transaction).await?;
     planning_tasks::follow_task(&transaction, &task).await?;
     transaction.commit().await?;
+    if before.status != TaskStatus::Completed {
+        tell_finished(db, std::slice::from_ref(&task.id)).await;
+    }
 
     let people = [task.assignee_id.as_str(), task.creator_id.as_str()];
     let staff = staff_by_id(db, people.into_iter()).await?;

@@ -17,6 +17,10 @@ use entities_servers::guild;
 /// Who holds the points given to a clan as a whole.
 pub const WHOLE_CLAN: &str = "system_manual_points";
 
+/// What the bot is asked before a season of clans ends: to settle the raid they fight, whose
+/// points belong to it.
+pub const SETTLE_RAID: &str = "raid_settled_for_season";
+
 /// What the row of a server says of its clans.
 #[derive(DerivePartialModel)]
 #[sea_orm(entity = "guild::Entity")]

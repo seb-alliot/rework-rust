@@ -11,7 +11,7 @@ pub mod creatures;
 pub mod fishing;
 pub mod formulaires;
 pub mod game_settings;
-mod many_rows;
+pub mod many_rows;
 pub mod marketplace;
 pub mod objects;
 pub mod people;
@@ -19,6 +19,7 @@ pub mod public_page;
 pub mod raids;
 pub mod rewards;
 mod routes;
+pub mod shipped_content;
 pub mod shop;
 pub mod tower;
 

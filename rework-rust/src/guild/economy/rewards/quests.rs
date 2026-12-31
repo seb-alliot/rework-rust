@@ -68,12 +68,12 @@ fn window_of(window_hours: i32, now: DateTime<Utc>) -> (i64, i64) {
 }
 
 /// The window running now, as the progress of the teams names it.
-pub(crate) fn window_key(window_hours: i32, now: DateTime<Utc>) -> String {
+pub fn window_key(window_hours: i32, now: DateTime<Utc>) -> String {
     window_of(window_hours, now).0.to_string()
 }
 
 /// When the window running now closes.
-pub(crate) fn window_end(window_hours: i32, now: DateTime<Utc>) -> NaiveDateTime {
+pub fn window_end(window_hours: i32, now: DateTime<Utc>) -> NaiveDateTime {
     let (number, span) = window_of(window_hours, now);
     let end = (number + 1) * span;
     DateTime::from_timestamp(end, 0).map_or(now.naive_utc(), |end| end.naive_utc())

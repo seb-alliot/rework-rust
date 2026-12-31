@@ -6,4 +6,5 @@ pub mod hours_of_staff;
 pub mod macros;
 pub mod settings;
 pub mod signature;
+pub mod suggested_articles;
 pub(super) mod ticket_types;

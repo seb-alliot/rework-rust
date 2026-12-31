@@ -1,10 +1,23 @@
 //! `/raid-protection/vision`: the images the server forbids, grouped in
 //! lists, those waiting for the staff to judge, and what was blocked.
 //!
-//! The lists and their images are written by the bot, which keeps the catalogue in memory
-//! to compare each image posted against it. A review is decided here.
+//! The lists and their images are written by the bot. A review is decided here, and the
+//! pictures posted on Discord are compared here with the catalogue.
 mod answers;
+pub mod catalogue;
+mod comparison;
+mod fingerprint;
+mod hashes;
+pub mod learning;
+pub mod matching;
+pub mod pictures;
+mod promotion;
+mod qr_codes;
 pub mod review_decisions;
+pub mod sanction;
+mod seed;
+mod shades;
+mod windows;
 
 pub use answers::{
     BlocksAnswer, ImagesAnswer, ShownBlock, ShownImage, ShownList, ShownReview, ShownVision,

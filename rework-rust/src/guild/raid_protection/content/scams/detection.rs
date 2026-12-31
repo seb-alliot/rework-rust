@@ -125,6 +125,29 @@ fn lowered(domains: Option<&[String]>) -> Vec<String> {
 
 /// What in the text alone gives a scam away.
 pub fn found_in(text: &str, settings: &Settings) -> Option<Detected> {
+    found(text, settings, by_address)
+}
+
+/// The same for a text read in a picture, then what the traps caught. Letters are misread
+/// just as a scam disguises them: only the domains of the lists count.
+pub async fn found_in_picture(
+    db: &ADb,
+    guild_id: &str,
+    text: &str,
+    settings: &Settings,
+) -> Result<Option<Detected>, DbErr> {
+    let direct = found(text, settings, |host| by_list(ascii_name_of(host)?));
+    if direct.is_some() {
+        return Ok(direct);
+    }
+    known_in(db, guild_id, text, settings).await
+}
+
+fn found(
+    text: &str,
+    settings: &Settings,
+    by_address: impl Fn(&str) -> Option<Detected>,
+) -> Option<Detected> {
     let allowed = lowered(settings.scam_filter_whitelist.as_deref());
     let refused = lowered(settings.scam_filter_custom_domains.as_deref());
 
@@ -164,13 +187,21 @@ pub fn found_in(text: &str, settings: &Settings) -> Option<Detected> {
     sign.map(Detected::by)
 }
 
-fn by_address(host: &str) -> Option<Detected> {
+/// As the lists write it; `None` for one nobody should be refused for.
+fn ascii_name_of(host: &str) -> Option<String> {
     let plain = host.strip_prefix("www.").unwrap_or(host);
-    let plain = ascii_of(plain.trim_end_matches('.')).filter(|host| !is_official(host));
-    if let Some(plain) = &plain
-        && is_listed(plain)
-    {
-        return Some(Detected::at(plain.clone(), Sign::Listed));
+    ascii_of(plain.trim_end_matches('.')).filter(|host| !is_official(host))
+}
+
+fn by_list(plain: String) -> Option<Detected> {
+    is_listed(&plain).then(|| Detected::at(plain, Sign::Listed))
+}
+
+fn by_address(host: &str) -> Option<Detected> {
+    let plain = ascii_name_of(host);
+    let listed = plain.clone().and_then(by_list);
+    if listed.is_some() {
+        return listed;
     }
     if is_like_one_of(&DOMAIN_PATTERNS, host) {
         return Some(Detected::at(host.to_string(), Sign::Address));

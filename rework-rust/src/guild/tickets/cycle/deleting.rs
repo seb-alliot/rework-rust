@@ -3,48 +3,57 @@
 // Bot: modules/tickets.ts, `POST /tickets/:ticketId/delete`.
 use std::time::Duration;
 
-use runique::{prelude::*, translation::Lang};
+use runique::{prelude::*, sea_orm::Condition, translation::Lang};
 
-use super::{Actor, NotDone, said, said_with, settings_of, ticket_channel, transcript_writing};
+use super::{
+    Actor, NotDone, closing, finding::home_of, said, said_with, settings_of,
+    single_change::change_while, success, ticket_channel, transcript_writing,
+};
 use crate::{
     records::journal::{self, Event},
     setup::settings::TicketSettings,
 };
 use base_bot::told::live_updates::{self, tell_pages};
-use base_discord::server_content::{channel_changes, channels, server};
-use entities_support::ticket::{ActiveModel, Model, TicketStatus};
+use base_discord::{
+    requests::messages::Message,
+    server_content::{channel_changes, channels, server},
+};
+use entities_support::ticket::{ActiveModel, Column, Model, TicketStatus};
 use member_notifications::{
     kinds::TICKET_UPDATE,
     sending::{Notice, Severity, Ways, send_to_each},
 };
 
-/// Left to who is in the channel before it goes.
-const LAST_SECOND: Duration = Duration::from_secs(1);
+/// How the channel goes, for who is still in it.
+pub struct Leaving {
+    /// Left to them before it does.
+    pub wait: Duration,
+    /// Whether they are given the address of the transcript there.
+    pub says_goodbye: bool,
+}
 
 /// Deletes a ticket that has no channel. Who calls checked the right to.
-pub(crate) async fn erase(
-    engine: &AEngine,
-    ticket: Model,
-    actor: &Actor<'_>,
-) -> Result<(), NotDone> {
+pub async fn erase(engine: &AEngine, ticket: Model, actor: &Actor<'_>) -> Result<(), NotDone> {
     ticket.clone().delete(&engine.db).await?;
-    let guild_id = &ticket.guild_id;
-    journal::tell_ticket_event(engine, guild_id, &ticket, actor, Event::Deleted(None)).await;
+    journal::tell_ticket_event(engine, &ticket, actor, Event::Deleted(None)).await;
     Ok(())
 }
 
-/// Deletes the channel of the ticket, once written down; gives the identifier of the
-/// transcript, `None` when Discord no longer had the channel.
-pub(crate) async fn remove_channel(
+/// Deletes the channel or the thread of the ticket, once written down; gives the identifier
+/// of the transcript, `None` when Discord no longer had it, or when someone else is
+/// deleting it. A ticket still open is closed first.
+pub async fn remove_channel(
     engine: &AEngine,
     ticket: Model,
     channel_id: &str,
     actor: &Actor<'_>,
+    leaving: Leaving,
 ) -> Result<Option<String>, NotDone> {
     let db = &engine.db;
     // An outage of Discord isn't a channel gone: the ticket would lose it for good.
     let channel = channels::read(channel_id).await?;
-    let Some(channel) = channel.filter(channels::Found::is_text) else {
+    let channel = channel.filter(|channel| channel.is_text() || channel.is_thread());
+    let Some(channel) = channel else {
         let guild_id = ticket.guild_id.clone();
         let mut without: ActiveModel = ticket.into();
         without.channel_id = Set(None);
@@ -53,33 +62,68 @@ pub(crate) async fn remove_channel(
         return Ok(None);
     };
 
-    let lang = journal::spoken(engine, &ticket.guild_id).await;
-    let settings = settings_of(engine, &ticket.guild_id, &lang, "y3_ticket_no_config").await?;
+    let lang = journal::spoken(engine, home_of(&ticket)).await;
+    let settings = settings_of(engine, home_of(&ticket), &lang, "y3_ticket_no_config").await?;
     let transcript_id = transcript_writing::write(db, &channel, &ticket, &settings).await?;
-    let mut closed: ActiveModel = ticket.clone().into();
-    closed.channel_id = Set(None);
-    closed.status = Set(TicketStatus::Closed);
-    closed.transcript_id = Set(Some(transcript_id.clone()));
-    closed.update(db).await?;
+    let ticket = closed_before(engine, ticket, actor).await?;
+    let mut gone = ActiveModel {
+        channel_id: Set(None),
+        status: Set(TicketStatus::Closed),
+        transcript_id: Set(Some(transcript_id.clone())),
+        ..<ActiveModel as Default>::default()
+    };
+    if channel.is_thread() {
+        // Bot: it stayed on the ticket, which seemed to have a place still.
+        gone.thread_id = Set(None);
+    }
+    let same_transcript = match ticket.transcript_id.as_deref() {
+        Some(id) => Column::TranscriptId.eq(id),
+        None => Column::TranscriptId.is_null(),
+    };
+    let still = Condition::all().add(same_transcript);
+    let Some(ticket) = change_while(db, &ticket, still, gone).await? else {
+        return Ok(None);
+    };
 
+    let address = transcript_writing::address_of(&transcript_id);
+    if leaving.says_goodbye {
+        let title = said(&lang, "c7_ticket_delete_embed_title");
+        let link = [("link", address.as_str())];
+        let goodbye = said_with(&lang, "c7_ticket_delete_embed_desc", &link);
+        let goodbye = Message::embed(success(title, goodbye).await);
+        ticket_channel::post(&channel.id, &goodbye).await;
+    }
     let reason = said_with(
         &lang,
-        "y3_ticket_log_deleted_desc",
-        &[("user", &ticket.username), ("id", actor.id)],
+        "y3_ticket_delete_reason",
+        &[("user", actor.username), ("id", &transcript_id)],
     );
     let channel_id = channel.id;
     tokio::spawn(async move {
-        tokio::time::sleep(LAST_SECOND).await;
+        tokio::time::sleep(leaving.wait).await;
         let removed = channel_changes::remove(&channel_id, &reason).await;
         ticket_channel::log_failure(removed, "suppression du salon");
     });
 
-    let address = transcript_writing::address_of(&transcript_id);
     send_transcript(db, &ticket, &settings, actor, &address, &lang).await;
     let log_channel = settings.ticket_log_channel_id.as_deref();
     let deleted = Event::Deleted(Some(&address));
     journal::tell(log_channel, &lang, &ticket, actor, deleted).await;
     Ok(Some(transcript_id))
+}
+
+/// The ticket, closed by `actor` if nobody had closed it.
+// Bot: the button and the dashboard only wrote `CLOSED`: without a date nor an author, untold
+// to who listens to the tickets, and its member asked nothing.
+async fn closed_before(engine: &AEngine, ticket: Model, actor: &Actor<'_>) -> Result<Model, DbErr> {
+    if !matches!(ticket.status, TicketStatus::Open | TicketStatus::Claimed) {
+        return Ok(ticket);
+    }
+    let Some(mut closed) = closing::close(engine, &ticket.id, actor).await? else {
+        return Ok(ticket);
+    };
+    closed.origin_guild_id = ticket.origin_guild_id;
+    Ok(closed)
 }
 
 /// Sends the address of the transcript to those the server chose: who opened the
@@ -106,9 +150,10 @@ async fn send_transcript(
     if told.is_empty() {
         return;
     }
-    let server = server::server(&ticket.guild_id).await.ok();
+    let guild_id = home_of(ticket);
+    let server = server::server(guild_id).await.ok();
     let server = server.as_deref().and_then(Option::as_ref);
-    let name = server.map_or(ticket.guild_id.as_str(), |server| server.name.as_str());
+    let name = server.map_or(guild_id, |server| server.name.as_str());
     let title = said(lang, "y3_ticket_transcript_dm_title");
     let about = [
         ("reason", ticket.reason.as_str()),
@@ -117,7 +162,7 @@ async fn send_transcript(
     ];
     let message = said_with(lang, "y3_ticket_transcript_dm_body", &about);
     let notice = Notice {
-        guild_id: &ticket.guild_id,
+        guild_id,
         user_id: "",
         kind: &TICKET_UPDATE,
         title: &title,

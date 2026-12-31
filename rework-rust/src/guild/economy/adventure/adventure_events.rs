@@ -18,7 +18,7 @@ use entities_games::rpg_adventure_event::{Column, Entity, Model};
 use guild_core::{access::InGuild, network::data_server_of};
 
 /// A title as two events are compared by.
-pub(crate) fn title_key(title: &str) -> String {
+pub fn title_key(title: &str) -> String {
     title.trim().to_lowercase()
 }
 
@@ -35,7 +35,7 @@ pub struct ShownChoice<'a> {
 
 /// The choices of an event as stored. A damaged line simply has none, and an
 /// effect that isn't a number is no effect.
-pub(crate) fn choices(stored: &Value) -> Vec<ShownChoice<'_>> {
+pub fn choices(stored: &Value) -> Vec<ShownChoice<'_>> {
     let Some(list) = stored.as_array() else {
         return Vec::new();
     };
@@ -95,7 +95,7 @@ pub(crate) fn shown(event: &Model, has_original: bool) -> ShownEvent<'_> {
 }
 
 /// The events of a server: its own, and the shipped ones it didn't rewrite.
-fn resolved(events: &[Model]) -> Vec<ShownEvent<'_>> {
+pub fn resolved(events: &[Model]) -> Vec<ShownEvent<'_>> {
     let titles: Vec<String> = events.iter().map(|event| title_key(&event.title)).collect();
     let titles_of = |is_shipped: bool| -> HashSet<&str> {
         let events = events.iter().zip(&titles);
@@ -114,7 +114,7 @@ fn resolved(events: &[Model]) -> Vec<ShownEvent<'_>> {
 }
 
 /// The events a server knows, its own and the shipped ones, by title.
-pub(crate) async fn of_server(db: &ADb, data_id: &str) -> Result<Vec<Model>, DbErr> {
+pub async fn of_server(db: &ADb, data_id: &str) -> Result<Vec<Model>, DbErr> {
     Entity::find()
         .filter(
             Condition::any()

@@ -68,7 +68,7 @@ pub struct Statistics {
 
 /// What a number of a piece becomes once forged: 12 % more a level, and at
 /// least one point.
-fn forged(number: i32, upgrade: i32) -> f64 {
+pub fn forged(number: i32, upgrade: i32) -> f64 {
     let plain = f64::from(number);
     if number <= 0 || upgrade <= 0 {
         return plain;

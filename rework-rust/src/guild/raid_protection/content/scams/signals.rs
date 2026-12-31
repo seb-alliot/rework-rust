@@ -130,6 +130,14 @@ fn heavy_signals(text: &str, signals: &[Signal]) -> Option<Vec<&'static str>> {
     (weight >= LEAST_WEIGHT).then_some(names)
 }
 
+/// All the signals of the text, whatever they weigh.
+pub(super) fn all_in(text: &str) -> Vec<String> {
+    let text = unmasked(text);
+    let all = GIVEAWAY_SIGNALS.iter().chain(FAKE_JOB_SIGNALS.iter());
+    let found = all.filter(|signal| signal.words.is_match(&text));
+    found.map(|signal| signal.name.to_string()).collect()
+}
+
 /// The signals of a fake giveaway: a bait, a casino or somebody famous, and enough around.
 pub(super) fn of_fake_giveaway(text: &str) -> Option<Vec<&'static str>> {
     let names = heavy_signals(text, &GIVEAWAY_SIGNALS)?;

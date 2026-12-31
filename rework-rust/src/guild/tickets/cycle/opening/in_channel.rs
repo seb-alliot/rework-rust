@@ -60,6 +60,7 @@ pub(super) async fn open(engine: &AEngine, order: &Order<'_>) -> Result<Workspac
         ping.extend(staff_role.clone());
     }
 
+    let bot_id = server::bot_id().await.map_err(NotDone::from)?;
     let is_locked = order.is_locked_until_claim();
     let reads = VIEW_CHANNEL | READ_MESSAGE_HISTORY | EMBED_LINKS | ATTACH_FILES;
     // Refused, not left out: the category could allow it.
@@ -71,6 +72,9 @@ pub(super) async fn open(engine: &AEngine, order: &Order<'_>) -> Result<Workspac
     let mut rules = vec![
         NewRule::new(Target::Role(&place.guild_id), 0, VIEW_CHANNEL),
         NewRule::new(Target::Member(order.user.id), allow, deny),
+        // Bot: had no rule of its own. Unless it administers the server, it was kept out of
+        // the channel it had just made, and couldn't write the welcome.
+        NewRule::new(Target::Member(&bot_id), reads | SEND_MESSAGES, 0),
     ];
     rules.extend(
         access
@@ -87,7 +91,10 @@ pub(super) async fn open(engine: &AEngine, order: &Order<'_>) -> Result<Workspac
     let about = [("user", order.user.username), ("reason", order.reason)];
     let topic = said_with(order.lang, "y3_ticket_channel_topic", &about);
     let made = ChannelSettings {
-        name: Some(name_of(order.user.username)),
+        name: Some(match &order.kind.channel_name {
+            Some(name) => cut(name.clone()),
+            None => name_of(order.user.username),
+        }),
         kind: Some(kind::TEXT),
         topic: Some(cut_text(&topic, LONGEST_TOPIC).to_string()),
         parent_id: category_id.clone(),
@@ -105,7 +112,15 @@ pub(super) async fn open(engine: &AEngine, order: &Order<'_>) -> Result<Workspac
     row.staff_role_id = Set(staff_role);
     row.category_id = Set(place.category_id.clone());
     row.staff_server_guild_id = Set(place.is_of_staff.then(|| place.guild_id.clone()));
-    let ticket = order.save(engine, row).await?;
+    let ticket = match order.save(engine, row).await {
+        Ok(ticket) => ticket,
+        Err(error) => {
+            // Bot: left the channel there, a ticket for nobody.
+            let removed = channel_changes::remove(&channel.id, "").await;
+            ticket_channel::log_failure(removed, "salon sans ticket");
+            return Err(error.into());
+        }
+    };
 
     let mention = mentions(&ping);
     let first = welcome(order, &ticket, ping, mention.as_deref());

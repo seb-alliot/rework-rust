@@ -22,14 +22,17 @@ use super::{
 use base_bot::presence;
 use base_discord::requests::api::as_bot;
 use base_settings::SETTINGS;
-use discord_shared::{counts, flags, latency, owner, servers, voice};
+use discord_shared::{counts, flags, latency, owner, servers, voice, voice_connection};
 
 /// What is read of all that Discord sends, with what the modules listen to; the rest is
 /// passed over unread.
 const HEARD: EventTypeFlags = EventTypeFlags::INTERACTION_CREATE
     .union(EventTypeFlags::READY)
     .union(EventTypeFlags::RESUMED)
-    .union(EventTypeFlags::GATEWAY_HEARTBEAT_ACK);
+    .union(EventTypeFlags::GATEWAY_HEARTBEAT_ACK)
+    // For the bot itself to speak in voice.
+    .union(EventTypeFlags::VOICE_STATE_UPDATE)
+    .union(EventTypeFlags::VOICE_SERVER_UPDATE);
 
 /// What says who is in voice.
 const WHO_IS_WHERE: EventTypeFlags = EventTypeFlags::VOICE_STATE_UPDATE
@@ -74,6 +77,8 @@ pub async fn run(engine: AEngine) -> Result<(), Box<dyn Error>> {
         () = asked_to_stop() => false,
         () = all_ended(&mut connections) => true,
     };
+    // While Discord can still be told.
+    voice_connection::end_all().await;
     _ = stop.send(true);
     all_ended(&mut connections).await;
     if let Err(error) = on_time.await {
@@ -132,6 +137,7 @@ async fn listen(
     mut stopped: watch::Receiver<bool>,
 ) {
     let id = shard.id();
+    voice_connection::reached_by(id, shard.sender());
     let heard = HEARD | events::wanted();
     let mut answers = JoinSet::new();
     let mut hearing = Hearing::new(engine.clone());

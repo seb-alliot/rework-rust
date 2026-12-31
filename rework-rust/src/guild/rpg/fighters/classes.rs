@@ -10,18 +10,34 @@ pub struct SkillEffect {
     #[serde(serialize_with = "crate::chance::js_numbers::as_js")]
     pub damage_multiplier: f64,
     /// The share of the defense that is ignored.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::chance::js_numbers::some_as_js"
+    )]
     pub armor_piercing: Option<f64>,
     /// The share of the damage given back in health.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::chance::js_numbers::some_as_js"
+    )]
     pub lifesteal: Option<f64>,
     /// What the defense is multiplied by until the next blow received.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::chance::js_numbers::some_as_js"
+    )]
     pub defense_multiplier: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evade_next_attack: Option<bool>,
     /// The share of the full health it gives back.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "crate::chance::js_numbers::some_as_js"
+    )]
     pub heal_percent: Option<f64>,
 }
 

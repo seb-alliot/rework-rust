@@ -1,7 +1,9 @@
 //! Reading and changing the database.
 use runique::prelude::serde_json::Value;
 use runique::prelude::*;
-use runique::sea_orm::{ActiveValue, IdenStatic, IntoActiveModel, Iterable, TryGetableMany};
+use runique::sea_orm::{
+    ActiveValue, IdenStatic, IntoActiveModel, Iterable, PrimaryKeyToColumn, TryGetableMany,
+};
 use sea_query::OnConflict;
 
 use base_web::response::Failure;
@@ -52,10 +54,15 @@ where
     <A::Entity as EntityTrait>::Model: IntoActiveModel<A>,
 {
     // Stamped as a change first: the identifier and the creation date an
-    // insert adds stay out of what is written on a row already there.
+    // insert adds stay out of what is written on a row already there. An
+    // identifier chosen by `row` is for a new row only.
     let row = row.before_save(db, false).await?;
     let mut written: Vec<_> = <A::Entity as EntityTrait>::Column::iter()
         .filter(|column| key.iter().all(|part| part.as_str() != column.as_str()))
+        .filter(|column| {
+            <<A::Entity as EntityTrait>::PrimaryKey as Iterable>::iter()
+                .all(|part| part.into_column().as_str() != column.as_str())
+        })
         .filter(|column| row.get(*column).is_set())
         .collect();
     if written.is_empty() {

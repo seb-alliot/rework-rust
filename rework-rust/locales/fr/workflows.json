@@ -1267,7 +1267,7 @@
   "trigger_on_clan_debt_opened_example": "Alerter le staff quand quelqu'un s'endette lourdement.",
   "trigger_on_clan_debt_opened_sentence": "Quand un membre mise des points qu'il n'a pas",
   "trigger_on_clan_debt_opened_short": "Dette ouverte",
-  "trigger_on_confession_posted_example": "Ouvrir un fil sous chaque confession pour en discuter.",
+  "trigger_on_confession_posted_example": "Prévenir un salon qu'une nouvelle confession attend des réponses.",
   "trigger_on_confession_posted_sentence": "Quand une confession est publiée",
   "trigger_on_confession_posted_short": "Confession",
   "trigger_on_counting_broken_example": "Donner un rôle de fautif pour la journée à celui qui a cassé la série.",

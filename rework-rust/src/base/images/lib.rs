@@ -10,6 +10,10 @@ use moxcms::{ColorProfile, DataColorSpace, Layout, TransformOptions};
 use runique::{axum::body::Bytes, tokio::task::spawn_blocking};
 use webp::Encoder;
 
+mod grey;
+
+pub use grey::Grey;
+
 /// A picture written again.
 pub struct Written {
     pub content: Vec<u8>,
@@ -28,15 +32,30 @@ pub async fn as_cover(picture: Bytes, width: u32, height: u32, quality: u8) -> O
     apart(move || cover(&picture, width, height, quality)).await
 }
 
+/// `picture` in JPEG, no side over `longest_side`; `None` when it can't be read.
+pub async fn as_thumbnail(picture: Bytes, longest_side: u32, quality: u8) -> Option<Vec<u8>> {
+    apart(move || thumbnail(&picture, longest_side, quality)).await
+}
+
+/// `picture` in shades of grey, `widest` at the most; `None` when it can't be read or when a
+/// side is under `smallest_side`. It holds its thread: to be called away from the requests.
+pub fn in_grey(picture: &[u8], widest: u32, smallest_side: u32) -> Option<Grey> {
+    let image = read(picture)?;
+    let is_big_enough = image.width().min(image.height()) >= smallest_side;
+    is_big_enough.then(|| Grey::of(&image, widest))
+}
+
 /// Runs `work` away from the requests, which it would hold. A picture made to break its
 /// reader only ends `work`.
-async fn apart<T: Send + 'static>(work: impl FnOnce() -> Option<T> + Send + 'static) -> Option<T> {
+pub async fn apart<T: Send + 'static>(
+    work: impl FnOnce() -> Option<T> + Send + 'static,
+) -> Option<T> {
     spawn_blocking(work).await.ok().flatten()
 }
 
 /// The picture, upright and in the usual colours: a phone writes how it was held, and
-/// what its own colours mean.
-fn read(picture: &[u8]) -> Option<DynamicImage> {
+/// what its own colours mean. `None` when it can't be read. It holds its thread.
+pub fn read(picture: &[u8]) -> Option<DynamicImage> {
     let reader = ImageReader::new(Cursor::new(picture));
     let mut decoder = reader.with_guessed_format().ok()?.into_decoder().ok()?;
     Limits::default().reserve(decoder.total_bytes()).ok()?;
@@ -106,6 +125,16 @@ fn within(width: u32, height: u32, longest: u32) -> (u32, u32) {
 
 fn cover(picture: &[u8], width: u32, height: u32, quality: u8) -> Option<Vec<u8>> {
     let image = read(picture)?.resize_to_fill(width, height, FilterType::CatmullRom);
+    jpeg(image, quality)
+}
+
+fn thumbnail(picture: &[u8], longest_side: u32, quality: u8) -> Option<Vec<u8>> {
+    let image = read(picture)?;
+    let (width, height) = within(image.width(), image.height(), longest_side);
+    jpeg(image.resize_exact(width, height, FilterType::CatmullRom), quality)
+}
+
+fn jpeg(image: DynamicImage, quality: u8) -> Option<Vec<u8>> {
     let mut content = Vec::new();
     let encoder = JpegEncoder::new_with_quality(&mut content, quality);
     on_black(image).write_with_encoder(encoder).ok()?;

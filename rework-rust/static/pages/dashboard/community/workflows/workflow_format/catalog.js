@@ -1582,6 +1582,7 @@ const TRIGGERS            = [
     description:
       T.BLOCK_ON_CONFESSION_POSTED_DESCRIPTION,
     event: 'confession:posted',
+    module: 'confessions',
     inputs: [],
     outputs: [
       EXEC_OUT,

@@ -10,7 +10,9 @@ use runique::{
 
 use super::{CardInPath, place_card, sent_fields::changes_in};
 use crate::{
-    Board, Doing, answer_of, note,
+    Board, Doing, answer_of,
+    finished_tasks::{is_finished, tell_finished},
+    note,
     planning_tasks::{GivenTask, give, priority_of, progress_in, steps_of, tell_assignee},
     refused,
     sent::{self, TASKS},
@@ -85,6 +87,10 @@ pub async fn change(
         before: &before,
         given,
     };
+    let was_finished = match &before.staff_task_id {
+        Some(task_id) => is_finished(&transaction, task_id).await?,
+        None => false,
+    };
     let card = board.card(&transaction, &before.id).await?;
     let (card, handed) = changing.give_out(&transaction, card).await?;
     // The task follows the card: its title, its details, how far it is.
@@ -96,6 +102,9 @@ pub async fn change(
     }
     transaction.commit().await?;
 
+    if !was_finished {
+        tell_finished(db, card.staff_task_id.as_slice()).await;
+    }
     changing.tell_handed(db, &card, handed).await;
     changing.tell(db, &card, fields).await;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);

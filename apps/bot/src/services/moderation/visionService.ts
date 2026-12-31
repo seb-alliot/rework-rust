@@ -36,6 +36,8 @@ import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
 import { COLORS } from '../../utils/embeds.js';
 import { fetchExternal } from '../../utils/http.js';
+import { tellRustBot } from '../core/askRustBot.js';
+import { isOwnedByRust } from '../core/rustOwnership.js';
 import { getRaidProtectionConfig } from './raidProtectionService.js';
 import {
   analyzeImage,
@@ -180,7 +182,11 @@ let globalCache: { entries: CatalogEntry[]; expiresAt: number } | null = null;
 const guildCache = new Map<string, GuildCatalog & { expiresAt: number }>();
 
 export function invalidateVisionCache(guildId?: string): void {
-  if (guildId) guildCache.delete(guildId);
+  if (guildId) {
+    guildCache.delete(guildId);
+    // Repris, le module compare les images avec son propre catalogue en mémoire.
+    if (isOwnedByRust('raid_protection')) tellRustBot('raid_protection', 'vision_catalogue', guildId);
+  }
   else {
     guildCache.clear();
     globalCache = null;

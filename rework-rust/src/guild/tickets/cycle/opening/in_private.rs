@@ -31,10 +31,32 @@ use base_discord::{
 use entities_support::ticket::{ActiveModel, Model, TicketStatus};
 
 pub(super) async fn open(engine: &AEngine, order: &Order<'_>) -> Result<Workspace, NotMade> {
-    let (relay, staff_guild_id) = relay_channel(engine, order).await?;
+    let (relay, staff_guild_id) = relay_channel(engine, order, true).await?;
     let missing = || NotDone::Refused(said(order.lang, "y3_ticket_no_relay_channel"));
     let relay = relay.ok_or_else(missing)?;
+    let why = "y3_ticket_dm_thread_reason";
+    let (ticket, thread_id) = open_thread(engine, order, (&relay, staff_guild_id), why).await?;
 
+    let color = colour(&order.settings.ticket_welcome_color);
+    tell_staff(order, &ticket, &thread_id, color).await?;
+    let telling = Telling {
+        color,
+        notice: support_hours::notice(order.settings, order.lang),
+        blocked: "y3_ticket_dm_blocked_mode",
+    };
+    tell_opener(order, &ticket, &thread_id, telling).await;
+    let told = said(order.lang, "y3_ticket_created_dm");
+    Ok(order.finish(engine, ticket, told).await)
+}
+
+/// Writes the ticket, then opens the thread of the staff under `relay`; `why` names the text
+/// the audit log of Discord keeps.
+pub(super) async fn open_thread(
+    engine: &AEngine,
+    order: &Order<'_>,
+    (relay, staff_guild_id): (&Found, Option<String>),
+    why: &str,
+) -> Result<(Model, String), NotMade> {
     let lang = order.lang;
     let is_anonymous = order.kind.is_anonymous;
     let mut row = order.row(TicketStatus::Open);
@@ -57,7 +79,7 @@ pub(super) async fn open(engine: &AEngine, order: &Order<'_>) -> Result<Workspac
         minutes_before_archive: A_WEEK,
         ..NewThread::default()
     };
-    let reason = said_with(lang, "y3_ticket_dm_thread_reason", &[("user", shown)]);
+    let reason = said_with(lang, why, &[("user", shown)]);
     let thread_id = threads::open_or_why(&relay.id, relay.kind, &thread, &reason).await;
     let thread_id = thread_id.map_err(|refusal| {
         let guild_id = relay.guild_id.as_deref().unwrap_or(order.guild_id);
@@ -65,18 +87,15 @@ pub(super) async fn open(engine: &AEngine, order: &Order<'_>) -> Result<Workspac
     })?;
     let mut placed: ActiveModel = ticket.into();
     placed.thread_id = Set(Some(thread_id.clone()));
-    let ticket = placed.update(&engine.db).await?;
-
-    tell_staff(order, &ticket, &thread_id).await?;
-    tell_opener(order, &ticket, &thread_id).await;
-    let told = said(lang, "y3_ticket_created_dm");
-    Ok(order.finish(engine, ticket, told).await)
+    Ok((placed.update(&engine.db).await?, thread_id))
 }
 
-/// Where the staff answers, and its server when it is another one.
-async fn relay_channel(
+/// Where the staff answers, and its server when it is another one. There, `takes_any` channel
+/// named after the tickets when none is chosen.
+pub(super) async fn relay_channel(
     engine: &AEngine,
     order: &Order<'_>,
+    takes_any: bool,
 ) -> Result<(Option<Found>, Option<String>), NotMade> {
     let mut staff_guild_id = None;
     if order.kind.is_relayed_to_staff_server
@@ -88,7 +107,8 @@ async fn relay_channel(
             let chosen = link.staff_log_channel_id.as_deref();
             let chosen = chosen.and_then(|id| server.channel(id)).filter(is_text);
             let mut channels = server.channels.iter().filter(is_text);
-            let chosen = chosen.or_else(|| channels.find(|one| one.name.contains("ticket")));
+            let named = |one: &&server::Channel| takes_any && one.name.contains("ticket");
+            let chosen = chosen.or_else(|| channels.find(named));
             if let Some(chosen) = chosen
                 && let Some(found) = ticket_channel::read(&chosen.id).await
             {
@@ -113,12 +133,13 @@ async fn relay_channel(
     Ok((relay.filter(is_there), staff_guild_id))
 }
 
-fn color(order: &Order<'_>) -> u32 {
-    colour(&order.settings.ticket_welcome_color)
-}
-
 /// Tells the staff who asks and what, in the thread.
-async fn tell_staff(order: &Order<'_>, ticket: &Model, thread_id: &str) -> Result<(), NotDone> {
+pub(super) async fn tell_staff(
+    order: &Order<'_>,
+    ticket: &Model,
+    thread_id: &str,
+    color: u32,
+) -> Result<(), NotDone> {
     let lang = order.lang;
     let about = [("reason", order.reason), ("description", order.description)];
     let creator = if ticket.is_anonymous {
@@ -134,7 +155,7 @@ async fn tell_staff(order: &Order<'_>, ticket: &Model, thread_id: &str) -> Resul
         ..embed(
             said_with(lang, "y3_ticket_new_dm_ticket_title", &label),
             format!("{creator}\n{body}"),
-            color(order),
+            color,
         )
     };
     let ping = TicketRoles::of(order.settings, Some(&order.kind.id), None).ping;
@@ -151,15 +172,29 @@ async fn tell_staff(order: &Order<'_>, ticket: &Model, thread_id: &str) -> Resul
     Ok(())
 }
 
+/// How the member is told of their ticket.
+pub(super) struct Telling {
+    pub color: u32,
+    /// Added when the support is closed.
+    pub notice: Option<String>,
+    /// Names the text the staff reads when they can't be written to.
+    pub blocked: &'static str,
+}
+
 /// Tells the member to answer in private; the staff knows when they can't be written to.
-async fn tell_opener(order: &Order<'_>, ticket: &Model, thread_id: &str) {
+pub(super) async fn tell_opener(
+    order: &Order<'_>,
+    ticket: &Model,
+    thread_id: &str,
+    telling: Telling,
+) {
     let lang = order.lang;
     let server = server::server(order.guild_id).await.ok();
     let server = server.as_deref().and_then(Option::as_ref);
     let name = server.map_or(order.guild_id, |server| server.name.as_str());
     let about = [("reason", order.reason), ("description", order.description)];
     let mut body = said_with(lang, "y3_ticket_dm_opened_body", &about);
-    if let Some(notice) = support_hours::notice(order.settings, lang) {
+    if let Some(notice) = telling.notice {
         body.push_str("\n\n");
         body.push_str(&notice);
     }
@@ -168,7 +203,7 @@ async fn tell_opener(order: &Order<'_>, ticket: &Model, thread_id: &str) {
         ..embed(
             said_with(lang, "y3_ticket_dm_opened_title", &[("guild", name)]),
             body,
-            color(order),
+            telling.color,
         )
     };
     let sent = tell_member(order.guild_id, lang, order.user.id, Message::embed(told)).await;
@@ -179,7 +214,7 @@ async fn tell_opener(order: &Order<'_>, ticket: &Model, thread_id: &str) {
         );
         let blocked = failure(
             said(lang, "y3_ticket_dm_blocked_title"),
-            said_with(lang, "y3_ticket_dm_blocked_mode", &[("id", order.user.id)]),
+            said_with(lang, telling.blocked, &[("id", order.user.id)]),
         );
         ticket_channel::post(thread_id, &Message::embed(blocked.await)).await;
     }

@@ -3,7 +3,7 @@
 use runique::{
     aliases::ADb,
     chrono::TimeDelta,
-    prelude::{AEngine, tracing},
+    prelude::{AEngine, Duration, tokio, tracing},
     translation::Lang,
 };
 
@@ -13,7 +13,7 @@ use super::{
     settings::Settings,
 };
 use crate::failed;
-use base_bot::told::scam_dataset;
+use base_bot::told::after_write::{VISION_REVIEW, tell_bot};
 use base_discord::{requests::messages::Message, server_content::invitations};
 use base_writing::sent_values::cut_text;
 use discord_shared::{embeds, failures::Failed};
@@ -31,12 +31,16 @@ use guild_moderation::{
     },
     bot_texts::said,
 };
+use guild_raid_protection::content::{scams::trapped, vision::pictures::Source as Picture};
 
 const REASON: &str = "Kotbo Honeypot: Sent a message in the restricted honeypot channel (possible hacked account / spam bot).";
 const DAY: u32 = 24 * 3600;
 /// A minute less than what Discord allows: twenty-eight days.
 const LONGEST_TIMEOUT: i32 = 28 * 24 * 60 - 1;
 const LONGEST_QUOTE: usize = 1000;
+/// Several pictures are downloaded, then read one after the other. The member waits for
+/// their sanction meanwhile.
+const LONGEST_READING: Duration = Duration::from_secs(20);
 
 /// Sanctions the member, once whatever they sent at the same time. `message_id` is their
 /// message, when it is still in the channel.
@@ -67,10 +71,8 @@ async fn sanction(
     let guild_id = caught.guild_id.as_str();
     let lang = language::spoken_on(db, guild_id).await;
     // Before the message is removed: Discord soon forgets its pictures.
-    if (!caught.content.is_empty() || !caught.images.is_empty())
-        && let Err(why) = scam_dataset::record(caught).await
-    {
-        tracing::error!(why, guild_id, "arnaque du salon piège non enregistrée");
+    if !caught.content.is_empty() || !caught.images.is_empty() {
+        learn_from(db, caught).await;
     }
     if let Some(message_id) = message_id {
         remove(&caught.channel_id, message_id).await;
@@ -116,6 +118,26 @@ async fn sanction(
     }
     tell_staff(db, caught, deed, lang).await;
     Ok(())
+}
+
+/// Adds what they sent to the known scams. Too long, it goes on by itself.
+async fn learn_from(db: &ADb, caught: &Caught) {
+    let (db, caught) = (db.clone(), caught.clone());
+    let learning = tokio::spawn(async move {
+        let (guild_id, has_pictures) = (caught.guild_id, !caught.images.is_empty());
+        let pictures = caught.images.into_iter().map(|image| Picture {
+            url: image.url,
+            name: image.name,
+        });
+        let (user_id, pictures) = (caught.user_id, pictures.collect());
+        trapped::record(&db, &guild_id, &user_id, &caught.content, pictures).await;
+        if has_pictures {
+            tell_bot(&guild_id, VISION_REVIEW);
+        }
+    });
+    if tokio::time::timeout(LONGEST_READING, learning).await.is_err() {
+        tracing::warn!("arnaque du salon piège longue à enregistrer");
+    }
 }
 
 async fn deed_of(db: &ADb, guild_id: &str, settings: &Settings) -> Result<Deed, Failed> {

@@ -42,12 +42,24 @@ impl RuniqueForm for PromoCode {
 }
 
 impl PromoCode {
+    /// A code as members type it: upper case, a letter or digit first, then
+    /// letters, digits, `_` or `-`, 2 to 32 in all.
+    pub fn written(typed: &str) -> Option<String> {
+        let code = typed.trim().to_uppercase();
+        let is_plain = |byte: u8| byte.is_ascii_uppercase() || byte.is_ascii_digit();
+        let mut bytes = code.bytes();
+        let is_code = (2..=LONGEST_CODE).contains(&code.len())
+            && bytes.next().is_some_and(is_plain)
+            && bytes.all(|byte| is_plain(byte) || byte == b'_' || byte == b'-');
+        is_code.then_some(code)
+    }
+
     /// The code `sent` describes, over `existing` for a change. Refuses a
     /// code of the wrong form and one that takes nothing off. The error is a code the page
     /// translates.
     pub fn read(sent: &Value, existing: Option<&Model>) -> Result<ActiveModel, &'static str> {
         let code = match sent.get("code") {
-            Some(sent) => code_in(sent),
+            Some(sent) => sent.as_str().and_then(Self::written),
             None => existing.map(|existing| existing.code.clone()),
         };
         let Some(code) = code else {
@@ -131,18 +143,6 @@ impl PromoCode {
             ..Default::default()
         })
     }
-}
-
-/// A code as members type it: upper case, a letter or digit first, then
-/// letters, digits, `_` or `-`, 2 to 32 in all.
-fn code_in(sent: &Value) -> Option<String> {
-    let code = sent.as_str()?.trim().to_uppercase();
-    let is_plain = |byte: u8| byte.is_ascii_uppercase() || byte.is_ascii_digit();
-    let mut bytes = code.bytes();
-    let is_code = (2..=LONGEST_CODE).contains(&code.len())
-        && bytes.next().is_some_and(is_plain)
-        && bytes.all(|byte| is_plain(byte) || byte == b'_' || byte == b'-');
-    is_code.then_some(code)
 }
 
 /// The identifier of an offer, as the bot writes them.

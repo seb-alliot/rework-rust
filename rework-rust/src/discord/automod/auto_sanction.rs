@@ -36,8 +36,19 @@ pub async fn apply<'a>(
     engine: &AEngine,
     guild_id: &str,
     member: &Member,
-    (action, duration_min): (&'a str, Option<i32>),
+    chosen: (&'a str, Option<i32>),
     reason: &str,
+) -> Given<'a> {
+    apply_from(engine, guild_id, member, chosen, (Source::Manual, reason)).await
+}
+
+/// The same with what a quarantine is written under.
+pub async fn apply_from<'a>(
+    engine: &AEngine,
+    guild_id: &str,
+    member: &Member,
+    (action, duration_min): (&'a str, Option<i32>),
+    (source, reason): (Source, &str),
 ) -> Given<'a> {
     let told = |action, is_done| Given { action, is_done };
     if action == DELETE {
@@ -58,7 +69,7 @@ pub async fn apply<'a>(
         let chosen = Chosen {
             action,
             duration_min,
-            source: Source::Manual,
+            source,
         };
         let whom = (&Person::from(member), Some(member));
         let given = give(db, guild_id, whom, chosen, reason).await?;

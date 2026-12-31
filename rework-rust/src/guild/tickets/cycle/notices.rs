@@ -20,10 +20,36 @@ pub(super) fn lock_notice(staff: Option<&str>, lang: &Lang) -> Message {
     Message::embed(embed(title, description, journal::WARNING))
 }
 
-/// Tells who took the ticket, in place of the notice that it was locked when it
-/// is still there. It mentions who it was `given_to` by someone else.
+/// Tells who took the ticket, and calls who it was `given_to` by someone else.
 // Bot: ticketService.ts, `announceTicketClaim`.
-pub(crate) async fn announce_claim(channel_id: &str, claimed: Embed, given_to: Option<&str>) {
+pub async fn announce_claim(channel_id: &str, claimed: Embed, given_to: Option<&str>) {
+    let mut told = Message::embed(claimed);
+    let Some(user_id) = given_to else {
+        tell_claim(channel_id, &told).await;
+        return;
+    };
+    let named = format!("<@{user_id}>");
+    told.mentions = Mentions::of_member(user_id);
+    if write_over_lock(channel_id, &told).await {
+        // A message written over notifies nobody.
+        let call = Message::text(named).notifying(told.mentions);
+        post(channel_id, &call).await;
+    } else {
+        told.content = Some(named);
+        post(channel_id, &told).await;
+    }
+}
+
+/// Tells who took the ticket, in place of the notice that it was locked when it is still
+/// there.
+pub(super) async fn tell_claim(channel_id: &str, claimed: &Message) {
+    if !write_over_lock(channel_id, claimed).await {
+        post(channel_id, claimed).await;
+    }
+}
+
+/// Writes `claimed` over the notice that the ticket was locked; whether it was still there.
+async fn write_over_lock(channel_id: &str, claimed: &Message) -> bool {
     let titles = ["fr", "en"].map(|lang| said(&Lang::from(lang), "y3_ticket_lock_notice_title"));
     let is_notice = |message: &Posted| {
         let texts = message
@@ -39,18 +65,13 @@ pub(crate) async fn announce_claim(channel_id: &str, claimed: Embed, given_to: O
             })
     };
     let posted = messages_of_bot(channel_id, 50).await;
-    let mut claimed = Message::embed(claimed);
-    if let Some(user_id) = given_to {
-        claimed.content = Some(format!("<@{user_id}>"));
-        claimed.mentions = Mentions::of_member(user_id);
-    }
     if let Some(notice) = posted.iter().find(|message| is_notice(message)) {
-        match messages::edit(channel_id, &notice.id, &claimed).await {
-            Ok(()) => return,
+        match messages::edit(channel_id, &notice.id, claimed).await {
+            Ok(()) => return true,
             Err(error) => tracing::warn!(%error, "avis de verrou non remplacé"),
         }
     }
-    post(channel_id, &claimed).await;
+    false
 }
 
 /// Tells in the ticket that it was closed, with what the staff may do next.

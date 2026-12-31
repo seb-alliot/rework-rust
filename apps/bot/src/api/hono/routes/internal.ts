@@ -2,11 +2,8 @@ import { Hono, type Context } from 'hono';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { ActivityType, ButtonBuilder, ButtonStyle, type Client } from 'discord.js';
 import { NOTIFICATION_KINDS, type NotificationSeverity } from '@kotbo/contracts';
-import { kotboEventBus, type KotboEventMap, type KotboEventName } from '@kotbo/core';
-import { validateGraph, type WorkflowGraph } from '@kotbo/shared';
+import { kotboEventBus, runWithCascadeDepth, type KotboEventMap, type KotboEventName } from '@kotbo/core';
 import { broadcastDashboardStateChange } from '../../shared.js';
-import { workflowActorRefusal } from '../../shared/workflowActorGuard.js';
-import { collectSaveWarnings, inspectGraphForSave, type WorkflowWarning } from '../../../services/features/workflow/workflowService.js';
 import { sendDmNow } from '../../../services/notifications/notifyService.js';
 import { annoncerIntentionVocale, prendreIntentionVocale } from '../../../services/moderation/voiceIntentRegistry.js';
 import { refreshAchievementsInBackground } from '../../../services/progression/achievementService.js';
@@ -25,9 +22,8 @@ import { registerWelcomeRoutes } from './welcomeForRust.js';
  *
  * Les routes du dashboard réécrites en Rust lisent et écrivent la base
  * elles-mêmes. Elles demandent ici ce que seul ce processus sait faire : prévenir
- * les pages ouvertes (le WebSocket vit ici), vider le cache gardé en mémoire, et
- * juger un graphe d'automatisation avec le catalogue des nœuds, écrire à un
- * membre sur Discord, refaire ce qui suit une écriture (mémoires, AutoMod,
+ * les pages ouvertes (le WebSocket vit ici), vider le cache gardé en mémoire,
+ * écrire à un membre sur Discord, refaire ce qui suit une écriture (mémoires, AutoMod,
  * apprentissage des doubles comptes, clans). Aucune de ces routes n'écrit la
  * donnée demandée par le dashboard ni ne décide d'un droit d'accès : le serveur
  * Rust l'a fait avant d'appeler.
@@ -99,14 +95,6 @@ function parseButtons(raw: unknown): ButtonBuilder[] | null {
     buttons.push(new ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(BUTTON_STYLES[style as keyof typeof BUTTON_STYLES]));
   }
   return buttons;
-}
-
-/** Un graphe reçu n'a aucune garantie de forme : on n'en garde que les nœuds et les fils. */
-function parseGraph(raw: unknown): WorkflowGraph | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const candidate = raw as { nodes?: unknown; edges?: unknown };
-  if (!Array.isArray(candidate.nodes) || !Array.isArray(candidate.edges)) return null;
-  return { nodes: candidate.nodes, edges: candidate.edges } as WorkflowGraph;
 }
 
 async function readJson(c: Context): Promise<Record<string, unknown>> {
@@ -189,20 +177,23 @@ export function createInternalRouter(client: Client) {
     }
   });
 
-  // POST /api/internal/events/announce : { event, payload }
+  // POST /api/internal/events/announce : { event, payload, cascade? }
   // Un événement métier né d'une écriture faite en Rust. Les automatisations, les
   // quêtes et les succès l'écoutent sur le bus de ce processus, comme s'il venait d'ici.
+  // `cascade` : combien d'automatisations du bot Rust y ont mené, pour borner leur chaîne.
   router.post('/api/internal/events/announce', async (c) => {
-    const { event, payload } = await readJson(c);
+    const { event, payload, cascade } = await readJson(c);
     if (typeof event !== 'string' || !EVENT_NAME.test(event) || !payload || typeof payload !== 'object'
       || !isDiscordId((payload as Record<string, unknown>).guildId)) {
       return c.json({ error: 'Événement illisible.' }, 400);
     }
     const name = event as KotboEventName;
-    kotboEventBus.publish(name, payload as KotboEventMap[typeof name]);
-    // Une montée de niveau fait aussi relire les succès du membre, comme `levelingService`.
-    const { userId } = payload as Record<string, unknown>;
-    if (name === 'level:up' && isDiscordId(userId)) refreshAchievementsInBackground(userId);
+    runWithCascadeDepth(typeof cascade === 'number' && Number.isFinite(cascade) ? cascade : 0, () => {
+      kotboEventBus.publish(name, payload as KotboEventMap[typeof name]);
+      // Une montée de niveau fait aussi relire les succès du membre, comme `levelingService`.
+      const { userId } = payload as Record<string, unknown>;
+      if (name === 'level:up' && isDiscordId(userId)) refreshAchievementsInBackground(userId);
+    });
     return c.body(null, 204);
   });
 
@@ -269,41 +260,6 @@ export function createInternalRouter(client: Client) {
       return c.json({ valid: true });
     } catch {
       return c.json({ valid: false });
-    }
-  });
-
-  // POST /api/internal/workflows/validate : { graph }
-  router.post('/api/internal/workflows/validate', async (c) => {
-    const graph = parseGraph((await readJson(c)).graph);
-    if (!graph) return c.json({ error: 'Graphe invalide' }, 400);
-    return c.json({ issues: validateGraph(graph) });
-  });
-
-  // POST /api/internal/workflows/check : { guildId, graph, actorUserId }
-  // Tout ce que l'enregistrement d'une automatisation vérifie, sans l'écrire.
-  // `actorUserId` absent : l'auteur est administrateur, rien ne lui est refusé.
-  router.post('/api/internal/workflows/check', async (c) => {
-    const { guildId, graph: rawGraph, actorUserId } = await readJson(c);
-    const graph = parseGraph(rawGraph);
-    if (!isDiscordId(guildId) || !graph) return c.json({ error: 'Graphe invalide' }, 400);
-    if (actorUserId !== undefined && actorUserId !== null && !isDiscordId(actorUserId)) {
-      return c.json({ error: 'Auteur inconnu.' }, 400);
-    }
-    try {
-      const refusal = isDiscordId(actorUserId) ? await workflowActorRefusal(client, guildId, actorUserId, graph) : null;
-      const { issues, trigger } = inspectGraphForSave(graph);
-      let warnings: WorkflowWarning[] = [];
-      const guild = client.guilds.cache.get(guildId);
-      if (guild && trigger) {
-        warnings = await collectSaveWarnings(guild, graph).catch((err) => {
-          logger.warn(LOG, "Vérification à l'enregistrement impossible :", err);
-          return [];
-        });
-      }
-      return c.json({ refusal, issues, trigger, warnings });
-    } catch (err) {
-      logger.error(LOG, 'Vérification du graphe impossible :', err);
-      return c.json({ error: 'Vérification impossible.' }, 500);
     }
   });
 

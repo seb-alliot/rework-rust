@@ -6,11 +6,12 @@ use super::{Author, Sent};
 use crate::{
     cycle::{
         NotDone,
+        finding::home_of,
         ready_texts::{Place, filled},
         said,
     },
     records::journal,
-    setup::{settings::TicketSettings, ticket_types},
+    setup::{settings::TicketSettings, signature, ticket_types},
 };
 use base_database::db::now;
 use base_discord::{
@@ -26,7 +27,7 @@ use base_writing::{
     format::IsoDate,
     sent_values::{cut_text, length},
 };
-use entities_support::{ticket::Model, ticket_staff_signature as signature};
+use entities_support::ticket::Model;
 use guild_core::access::InGuild;
 
 const LONGEST_ON_DISCORD: usize = 2000;
@@ -38,13 +39,13 @@ const BOT: &str = "Kotbo";
 const PICTURE: u16 = 128;
 
 /// The name of a team the staff answers under.
-pub(super) struct Profile {
+pub struct Profile {
     name: String,
     avatar_url: Option<String>,
 }
 
 // Bot: tickets.ts, `replyProfileList`.
-pub(super) async fn profile(db: &ADb, guild_id: &str, id: &str) -> Result<Option<Profile>, DbErr> {
+pub async fn profile(db: &ADb, guild_id: &str, id: &str) -> Result<Option<Profile>, DbErr> {
     let Some(settings) = TicketSettings::of(db, guild_id).await? else {
         return Ok(None);
     };
@@ -59,25 +60,35 @@ pub(super) async fn profile(db: &ADb, guild_id: &str, id: &str) -> Result<Option
     }))
 }
 
+/// What the staff answers.
+pub struct Answer<'a> {
+    pub content: &'a str,
+    pub place: &'a Place<'a>,
+    /// The channel of the thread it goes to, when it is one: the webhooks are the channel's.
+    pub parent_id: Option<&'a str>,
+    /// The team they answer for.
+    pub profile: Option<Profile>,
+    /// Whom the text may mention.
+    pub notified: Mentions,
+}
+
 /// Posts as the member, or as the team they answer for, with their signature; as the
 /// bot when they chose so, or when no webhook takes it.
-pub(super) async fn as_staff(
+pub async fn as_staff(
     engine: &AEngine,
     ticket: &Model,
     staff: &Member,
-    profile: Option<Profile>,
-    content: &str,
-    place: &Place<'_>,
+    answer: Answer<'_>,
 ) -> Result<Sent, NotDone> {
-    let own: Option<(String, bool)> = search!(signature::Entity =>
-        GuildId eq ticket.guild_id.as_str(), UserId eq staff.id())
-    .into_select()
-    .select_only()
-    .columns([signature::Column::Content, signature::Column::SendAsMe])
-    .into_tuple()
-    .one(&engine.db)
-    .await?;
-    let (signed, is_sent_as_me) = own.unwrap_or_else(|| (String::new(), true));
+    let Answer {
+        content,
+        place,
+        parent_id,
+        profile,
+        notified,
+    } = answer;
+    let (signed, is_sent_as_me) =
+        signature::of_member(&engine.db, &ticket.guild_id, staff.id()).await?;
     let signed = (!signed.is_empty() && profile.is_none())
         .then(|| filled(&signed, ticket, &format!("<@{}>", staff.id()), place));
 
@@ -87,14 +98,15 @@ pub(super) async fn as_staff(
         None => is_sent_as_me.then(|| (staff.shown_name(), Some(own_picture.as_str()))),
     };
     let webhook = match shown {
-        Some(_) => webhook_of(engine, ticket, place.channel_id).await,
+        Some(_) => webhook_of(engine, ticket, parent_id.unwrap_or(place.channel_id)).await,
         None => None,
     };
+    let thread_id = parent_id.map(|_| place.channel_id);
     let mut message_id = None;
     for part in with_signature(content, signed) {
-        let part = Message::text(part).notifying(Mentions::Closed);
+        let part = Message::text(part).notifying(notified.clone());
         let sent = match (&webhook, shown) {
-            (Some(key), Some(shown)) => under_name(key, &part, shown).await,
+            (Some(key), Some(shown)) => under_name(key, &part, shown, thread_id).await,
             _ => None,
         };
         let sent = match sent {
@@ -144,7 +156,7 @@ async fn webhook_of(engine: &AEngine, ticket: &Model, channel_id: &str) -> Optio
     if let Some(key) = known.iter().find_map(webhooks::Webhook::key) {
         return Some(key);
     }
-    let lang = journal::spoken(engine, &ticket.guild_id).await;
+    let lang = journal::spoken(engine, home_of(ticket)).await;
     let reason = said(&lang, "y3_ticket_webhook_reason");
     let made = webhooks::create(channel_id, WEBHOOK, &reason).await;
     made.inspect_err(log_webhook).ok()?.key()
@@ -159,10 +171,12 @@ async fn under_name(
     webhook: &WebhookKey,
     message: &Message,
     (name, avatar_url): (&str, Option<&str>),
+    thread_id: Option<&str>,
 ) -> Option<String> {
     let shown = Appearance {
         name: Some(name),
         avatar_url,
+        thread_id,
         keeps_embeds: true,
         ..Appearance::default()
     };

@@ -1,47 +1,30 @@
 //! `POST /raid-protection/vision/reviews/{review_id}`: whether an image close to one the
 //! server refuses is one of them. Its author is then treated as if it had been known.
 // Bot: visionService.ts, `decideVisionReview`.
-use runique::chrono::TimeDelta;
 use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::json, *},
-    translation::{Lang, current_lang, t, with_lang},
+    prelude::*,
+    translation::{current_lang, t, with_lang},
 };
 use sea_query::OnConflict;
 
-use super::BLOCKED;
-use crate::{Doing, enter, settings};
-use base_bot::told::after_write::{VISION_REVIEW, tell_bot_about};
-use base_database::db::now;
-use base_discord::{
-    requests::messages::remove,
-    server_content::{
-        channels,
-        server::{self, User},
-    },
+use super::{
+    BLOCKED, catalogue,
+    promotion::{self, Shared},
+    sanction::punish,
 };
+use crate::{Doing, enter};
+use base_bot::told::after_write::{VISION_REVIEW, tell_bot};
+use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
-use entities_protection::{scam_image_hash as image, vision_list as list, vision_review as review};
-use entities_sanctions::sanction;
+use entities_protection::{scam_image_hash as image, vision_review as review};
 use guild_core::{
     access::{InGuild, Own},
     journal, language,
-    network::{data_server, data_server_of},
+    network::data_server,
 };
-use guild_moderation::{
-    applied_sanctions::{
-        Person, Source,
-        by_filter::{Chosen, give, label},
-    },
-    bot_texts::said,
-};
-
-const ACTIONS: [&str; 7] = [
-    "DELETE", "WARN", "TIMEOUT", "KICK", "SOFTBAN", "BAN", "JAIL",
-];
-/// Several images of a member judged in a row cost one sanction.
-const BETWEEN_SANCTIONS: TimeDelta = TimeDelta::minutes(1);
+use guild_moderation::bot_texts::said;
 
 #[derive(Deserialize)]
 pub struct ReviewInPath {
@@ -69,7 +52,7 @@ pub async fn send(
     Ok(Json(decided).into_response())
 }
 
-/// Decides a review once: of two decisions sent together, the second is refused.
+/// Decides a review from the dashboard.
 pub async fn decide(
     engine: &AEngine,
     member: &InGuild,
@@ -78,55 +61,18 @@ pub async fn decide(
 ) -> Result<Decision, Failure> {
     let db = &engine.db;
     enter(db, member, Doing::Writing).await?;
-    let guild_id = member.guild_id.as_str();
-    let data_id = data_server(db, guild_id).await;
-    let known = search!(review::Entity => Id eq review_id, GuildId eq data_id.as_str())
-        .count(db)
-        .await?;
-    if known == 0 {
-        let why = t("api.vision_review_not_found");
-        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
-    }
-    let lang = language::spoken_on(db, guild_id).await;
-
-    let changes = db.begin().await?;
-    let status = if is_refused { "CONFIRMED" } else { "DISMISSED" };
-    let user_id = member.session.user_id.as_str();
-    let claimed = review::Entity::update_many()
-        .set(review::ActiveModel {
-            status: Set(status.to_string()),
-            handled_by: Set(Some(user_id.to_string())),
-            handled_at: Set(Some(now())),
-            ..Default::default()
-        })
-        .filter(review::Column::Id.eq(review_id))
-        .filter(review::Column::Status.eq("PENDING"))
-        .exec_with_returning(&changes)
-        .await?;
-    let Some(judged) = claimed.into_iter().next() else {
-        let why = said(lang, "x9_vision_err_already_handled", &[]);
-        return Err(Failure::refused(StatusCode::CONFLICT, &why));
-    };
-    keep_image(&changes, &judged, is_refused, user_id).await?;
-    changes.commit().await?;
-
-    let shared = is_refused && judged.list_id.is_none();
-    let about = json!({
-        "confirmedHash": shared.then_some(&judged.sha256),
-        "fingerprint": shared.then_some(&judged.fingerprint),
-    });
-    tell_bot_about(guild_id, VISION_REVIEW, about);
-
-    let sanction = if is_refused {
-        // To the end, even when the page is closed meanwhile.
-        let work = punish(db.clone(), guild_id.to_string(), judged, lang);
-        let given = tokio::spawn(with_lang(current_lang(), work)).await;
-        given.unwrap_or_else(|error| {
-            tracing::error!(%error, "sanction d'une image refusée interrompue");
-            None
-        })
-    } else {
-        None
+    let (guild_id, user_id) = (member.guild_id.as_str(), member.session.user_id.as_str());
+    let (status, sanction) = match settle(db, guild_id, user_id, review_id, is_refused).await? {
+        Settled::Done { status, sanction } => (status, sanction),
+        Settled::Unknown => {
+            let why = t("api.vision_review_not_found");
+            return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
+        }
+        Settled::AlreadyHandled => {
+            let lang = language::spoken_on(db, guild_id).await;
+            let why = said(lang, "x9_vision_err_already_handled", &[]);
+            return Err(Failure::refused(StatusCode::CONFLICT, &why));
+        }
     };
     let action = if is_refused {
         "Image Kotbo Vision confirmée"
@@ -139,6 +85,88 @@ pub async fn decide(
         status,
         sanction,
     })
+}
+
+/// What became of a decision.
+pub enum Settled {
+    Done {
+        status: &'static str,
+        /// What the author got.
+        sanction: Option<String>,
+    },
+    Unknown,
+    AlreadyHandled,
+}
+
+/// Decides a review once: of two decisions sent together, the second is too late. The author
+/// is sanctioned on `guild_id`, where the staff decides.
+pub async fn settle(
+    db: &ADb,
+    guild_id: &str,
+    user_id: &str,
+    review_id: &str,
+    is_refused: bool,
+) -> Result<Settled, Failure> {
+    let data_id = data_server(db, guild_id).await;
+    let known = search!(review::Entity => Id eq review_id, GuildId eq data_id.as_str())
+        .count(db)
+        .await?;
+    if known == 0 {
+        return Ok(Settled::Unknown);
+    }
+    let lang = language::spoken_on(db, guild_id).await;
+
+    let changes = db.begin().await?;
+    let status = if is_refused { "CONFIRMED" } else { "DISMISSED" };
+    let claimed = review::Entity::update_many()
+        .set(review::ActiveModel {
+            status: Set(status.to_string()),
+            handled_by: Set(Some(user_id.to_string())),
+            handled_at: Set(Some(now())),
+            ..Default::default()
+        })
+        .filter(review::Column::Id.eq(review_id))
+        .filter(review::Column::Status.eq("PENDING"))
+        .exec_with_returning(&changes)
+        .await?;
+    let Some(judged) = claimed.into_iter().next() else {
+        return Ok(Settled::AlreadyHandled);
+    };
+    keep_image(&changes, &judged, is_refused, user_id).await?;
+    changes.commit().await?;
+
+    if is_refused && judged.list_id.is_none() {
+        share(db, &judged).await;
+    }
+    catalogue::forget(db, guild_id).await;
+    tell_bot(guild_id, VISION_REVIEW);
+
+    let sanction = if is_refused {
+        // To the end, even when the page is closed meanwhile.
+        let work = punish(db.clone(), guild_id.to_string(), judged, lang);
+        let given = tokio::spawn(with_lang(current_lang(), work)).await;
+        given.unwrap_or_else(|error| {
+            tracing::error!(%error, "sanction d'une image refusée interrompue");
+            None
+        })
+    } else {
+        None
+    };
+    Ok(Settled::Done { status, sanction })
+}
+
+/// Refuses the image on every server, once enough of them know it.
+async fn share(db: &ADb, judged: &review::Model) {
+    let shared = Shared {
+        sha256: judged.sha256.clone(),
+        first_hash: None,
+        filename: None,
+        fingerprint: judged.fingerprint.clone(),
+        thumb: judged.thumb.clone(),
+    };
+    if let Err(error) = promotion::share(db, shared).await {
+        tracing::error!(%error, "image confirmée non partagée");
+    }
 }
 
 /// Writes the image in the catalogue: refused from now on, or never pointed at again.
@@ -178,99 +206,4 @@ async fn keep_image(
         .exec_without_returning(changes)
         .await?;
     Ok(())
-}
-
-/// Removes the message left waiting and sanctions its author; tells what they got.
-async fn punish(db: ADb, guild_id: String, judged: review::Model, lang: Lang) -> Option<String> {
-    let given = try_punish(&db, &guild_id, &judged, lang).await;
-    given.unwrap_or_else(|why| {
-        let user_id = &judged.author_id;
-        tracing::warn!(
-            ?why,
-            guild_id,
-            user_id,
-            "auteur d'une image refusée non sanctionné"
-        );
-        None
-    })
-}
-
-async fn try_punish(
-    db: &ADb,
-    guild_id: &str,
-    judged: &review::Model,
-    lang: Lang,
-) -> Result<Option<String>, Failure> {
-    let channel_id = judged.channel_id.as_str();
-    if let Some(message_id) = judged.message_id.as_deref()
-        && channels::is_of_server(channel_id, guild_id).await?
-        && let Err(error) = remove(channel_id, message_id, "").await
-    {
-        tracing::warn!(%error, message_id, "message d'une image refusée non supprimé");
-    }
-    let settings = settings::of_server(db, guild_id).await?;
-    let list = match judged.list_id.as_deref() {
-        Some(id) => {
-            search!(list::Entity => Id eq id, GuildId eq judged.guild_id.as_str())
-                .first(db)
-                .await?
-        }
-        None => None,
-    };
-    // A list without a sanction of its own takes the usual one.
-    let own = list.as_ref();
-    let own = own.and_then(|list| Some((list.sanction.as_deref()?, list.duration_min)));
-    let own = own.filter(|(action, _)| !action.is_empty());
-    let usual = (
-        settings.vision_sanction.as_str(),
-        settings.vision_duration_min,
-    );
-    let (action, duration_min) = own.unwrap_or(usual);
-    let action = Some(action).filter(|action| ACTIONS.contains(action));
-    let action = action.unwrap_or("TIMEOUT");
-    let duration_min = duration_min.filter(|minutes| *minutes > 0);
-    if action == "DELETE" {
-        return Ok(Some(label("DELETE", duration_min)));
-    }
-
-    let author_id = judged.author_id.as_str();
-    if was_just_sanctioned(db, guild_id, judged).await? {
-        return Ok(None);
-    }
-    let (account, author) = tokio::try_join!(
-        server::ask_user(author_id),
-        server::ask_member(guild_id, author_id),
-    )?;
-    let Some(account) = account else {
-        return Ok(None);
-    };
-    let reason = match &list {
-        Some(list) => said(lang, "x9_vision_reason_staff_list", &[("name", &list.name)]),
-        None => said(lang, "x9_vision_reason_staff_scam", &[]),
-    };
-    let target = Person::new(author_id, User::tag(&account));
-    let chosen = Chosen {
-        action,
-        duration_min,
-        source: Source::Vision,
-    };
-    let given = give(db, guild_id, (&target, author.as_ref()), chosen, &reason).await?;
-    Ok(given.map(|action| label(action, duration_min)))
-}
-
-/// Whether the bot sanctioned the author a moment ago.
-async fn was_just_sanctioned(
-    db: &ADb,
-    guild_id: &str,
-    judged: &review::Model,
-) -> Result<bool, Failure> {
-    let data_id = data_server_of(db, guild_id, sanction::Entity).await;
-    let bot_id = server::bot_id().await?;
-    let since = now() - BETWEEN_SANCTIONS;
-    let given = search!(sanction::Entity =>
-        GuildId eq data_id, TargetUserId eq judged.author_id.as_str(),
-        ModeratorUserId eq bot_id, CreatedAt gte since)
-    .count(db)
-    .await?;
-    Ok(given > 0)
 }

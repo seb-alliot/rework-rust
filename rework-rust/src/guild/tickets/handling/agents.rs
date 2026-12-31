@@ -105,7 +105,7 @@ async fn staff_ids(db: &ADb, data_id: &str) -> Result<Vec<String>, DbErr> {
 }
 
 /// How many tickets going on each one has taken.
-pub(crate) async fn loads(db: &ADb, data_id: &str) -> Result<HashMap<String, i64>, DbErr> {
+pub async fn loads(db: &ADb, data_id: &str) -> Result<HashMap<String, i64>, DbErr> {
     let rows: Vec<(String, i64)> = ticket::Entity::find()
         .select_only()
         .column(ticket::Column::ClaimedById)

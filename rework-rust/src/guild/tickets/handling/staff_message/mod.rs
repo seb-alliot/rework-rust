@@ -1,6 +1,6 @@
 //! `POST /tickets/{ticket_id}/message`: the staff answers from the dashboard, as it would
 //! in the channel: signed, under its name or the one of a team.
-mod on_discord;
+pub mod on_discord;
 
 // Bot: modules/tickets.ts; ticketService.ts, `postStaffMessage`.
 use runique::prelude::Serialize;
@@ -13,10 +13,11 @@ use super::{
     one_ticket::{TicketInPath, not_done},
     ticket_steps::ticket_to_change,
 };
-use crate::cycle::{NotDone, ready_texts::Place};
+use crate::cycle::{NotDone, finding::home_of, ready_texts::Place};
 use base_database::db::now;
 use base_discord::{
     DiscordError,
+    requests::messages::Mentions,
     server_content::{channels, server},
 };
 use base_web::{request::JsonBody, response::Failure};
@@ -29,7 +30,7 @@ use entities_support::{
     ticket_web_message as outside,
 };
 use guild_core::access::{InGuild, Own};
-use on_discord::{as_bot, as_staff, profile};
+use on_discord::{Answer as Answered, as_bot, as_staff, profile};
 
 /// Shorter than what Discord takes: a name put before has its part.
 const LONGEST: usize = 1800;
@@ -41,21 +42,21 @@ const FAILED: &str = "api.ticket_message_failed";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Author {
-    id: String,
-    username: String,
-    display_name: String,
-    avatar: String,
-    bot: bool,
+pub struct Author {
+    pub id: String,
+    pub username: String,
+    pub display_name: String,
+    pub avatar: String,
+    pub bot: bool,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Sent {
-    id: String,
-    author: Author,
-    content: String,
-    created_at: IsoDate,
+pub struct Sent {
+    pub id: String,
+    pub author: Author,
+    pub content: String,
+    pub created_at: IsoDate,
 }
 
 #[derive(Serialize)]
@@ -99,7 +100,7 @@ pub async fn send(
     let profile = match text(sent.get("profileId")) {
         "" => None,
         id => {
-            let profile = profile(&engine.db, &ticket.guild_id, id).await?;
+            let profile = profile(&engine.db, home_of(&ticket), id).await?;
             let missing = || refused(&t("api.ticket_reply_profile_not_found"));
             Some(profile.ok_or_else(missing)?)
         }
@@ -114,7 +115,14 @@ pub async fn send(
                 channel_id,
                 server_name: &server_name(&guild_id).await,
             };
-            as_staff(&engine, &ticket, staff, profile, content, &place).await
+            let answered = Answered {
+                content,
+                place: &place,
+                parent_id: None,
+                profile,
+                notified: Mentions::Closed,
+            };
+            as_staff(&engine, &ticket, staff, answered).await
         }
         None => as_bot(&member, channel_id, profile.is_some(), content).await,
     };
@@ -173,7 +181,7 @@ async fn keep_answer(
 
 /// Whose turn it is to speak, and how long the first answer took. The answer is sent: a
 /// failure is only logged.
-async fn count_answer(db: &ADb, ticket: &Model, user_id: &str) {
+pub async fn count_answer(db: &ADb, ticket: &Model, user_id: &str) {
     let now = now();
     let mut answered = ticket::ActiveModel {
         last_staff_message_at: Set(Some(now)),

@@ -9,7 +9,7 @@ use crate::formulaires::towers::tower_settings::*;
 use base_writing::sent_values::length;
 use entities_games::rpg_tower_config::Model;
 
-pub(super) fn number_within(number: i32, limits: RangeInclusive<i32>) -> i32 {
+pub fn number_within(number: i32, limits: RangeInclusive<i32>) -> i32 {
     Ord::clamp(number, *limits.start(), *limits.end())
 }
 
@@ -120,7 +120,7 @@ fn normalized(tower: &Model) -> Option<TowerRules<'_>> {
 }
 
 /// The settings of the tower, the usual ones for a server that has none.
-pub(super) fn of_tower(tower: Option<&Model>) -> TowerRules<'_> {
+pub fn of_tower(tower: Option<&Model>) -> TowerRules<'_> {
     let Some(tower) = tower else {
         return usual_settings();
     };

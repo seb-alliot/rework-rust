@@ -197,6 +197,12 @@ static NODES: [Node; 22] = [
     },
 ];
 
+/// How many times a node may be bought. Those that teach a skill are bought once.
+pub fn most_rank(id: &str) -> i32 {
+    let node = NODES.iter().find(|node| node.id == id);
+    node.map_or(1, |node| node.most_rank)
+}
+
 /// Everything the nodes bought give, each with its rank. A node gone from the
 /// tree gives nothing.
 pub fn bonuses_of<'a>(bought: impl IntoIterator<Item = (&'a str, i32)>) -> Bonuses {

@@ -5,7 +5,7 @@ use runique::prelude::*;
 use runique::sea_orm::ActiveValue::Unchanged;
 
 use crate::{in_words_of_bot, shop::refused};
-use base_database::db::{create_or_change, now};
+use base_database::db::{create_or_change, now, short_id};
 use base_discord::{members::roles, server_content::server};
 use base_web::response::Failure;
 use base_writing::sent_values::cut_text;
@@ -29,7 +29,7 @@ const LONGEST_REASON: usize = 512;
 const USUAL_PERIOD: i32 = 30;
 
 /// Gives what was bought to who it is for.
-pub(super) async fn deliver(
+pub async fn deliver(
     engine: &AEngine,
     guild_id: &str,
     offer: &Offer,
@@ -140,6 +140,8 @@ async fn extend(
 async fn subscribe(db: &ADb, offer: &Offer, order: &Order, role_id: &str) -> Result<(), DbErr> {
     let days = offer.duration_days.unwrap_or(USUAL_PERIOD);
     let row = subscription::ActiveModel {
+        // The button that ends it carries it, and takes no dashes.
+        id: Set(short_id()),
         guild_id: Set(order.guild_id.clone()),
         offer_id: Set(offer.id.clone()),
         user_id: Set(order.recipient_id.clone()),

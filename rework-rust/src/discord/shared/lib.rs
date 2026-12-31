@@ -25,6 +25,7 @@ pub mod server_settings;
 pub mod servers;
 pub mod turns;
 pub mod voice;
+pub mod voice_connection;
 pub mod voice_moves;
 pub mod voice_silence;
 pub mod written_time;

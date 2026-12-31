@@ -156,7 +156,10 @@ pub async fn sent(call: &FormCall) -> Result<(), Failed> {
         receiver_id: &receiver_id,
         amount,
     };
-    if let Some(why) = offer.economy.transfer(db, &transfer, lang).await? {
+    let moved = offer
+        .economy
+        .transfer(&call.engine, guild_id, &transfer, lang);
+    if let Some(why) = moved.await? {
         return tell(call, why).await;
     }
     note(db, message_id, &transfer).await;

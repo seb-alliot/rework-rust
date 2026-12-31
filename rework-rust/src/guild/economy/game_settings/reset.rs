@@ -227,8 +227,73 @@ async fn reset_players(
     Ok((players, coins))
 }
 
-/// `POST /economy/reset`. All of it or nothing: what fails leaves the game as
-/// it was.
+/// What the players keep of what they had: the coins of their levels.
+pub struct Restored {
+    pub players: u64,
+    pub coins: i64,
+}
+
+/// Starting the game over, from the dashboard or from Discord.
+pub trait StartsOver {
+    /// Puts `part`, one of those [`Reset`] knows, back as it was the first day. All of it
+    /// or nothing: what fails leaves the game as it was.
+    fn start_over(
+        &self,
+        guild_id: &str,
+        part: &str,
+    ) -> impl Future<Output = Result<Restored, DbErr>> + Send;
+}
+
+impl StartsOver for AEngine {
+    async fn start_over(&self, guild_id: &str, part: &str) -> Result<Restored, DbErr> {
+        let db = &self.db;
+        let data_id = data_server_of(db, guild_id, player::Entity).await;
+        let data_id = data_id.as_str();
+        let level_data_id = data_server_of(db, guild_id, member_level::Entity).await;
+        let is_whole = part == "all";
+        let includes = |other: &str| is_whole || part == other;
+
+        let transaction = db.begin().await?;
+        let lost_bids = if includes("items") {
+            reset_items(&transaction, data_id, is_whole).await?
+        } else {
+            Vec::new()
+        };
+        if includes("guilds") {
+            clear::<team::Entity>(&transaction, team::Column::GuildId, data_id).await?;
+        }
+        if is_whole {
+            clear::<raid::Entity>(&transaction, raid::Column::GuildId, data_id).await?;
+            clear::<raid_boss::Entity>(&transaction, raid_boss::Column::GuildId, data_id).await?;
+            clear::<quest::Entity>(&transaction, quest::Column::GuildId, data_id).await?;
+            clear::<fish::Entity>(&transaction, fish::Column::GuildId, data_id).await?;
+            clear::<book::Entity>(&transaction, book::Column::GuildId, data_id).await?;
+        }
+        if includes("bestiary") {
+            reset_bestiary(&transaction, data_id).await?;
+        }
+        if includes("titles") {
+            reset_titles(&transaction, data_id).await?;
+        }
+        let (players, coins) = if includes("profiles") {
+            close_all(&transaction, data_id).await?;
+            reset_players(&transaction, data_id, &level_data_id).await?
+        } else {
+            (0, 0)
+        };
+        if includes("config") {
+            reset_settings(&transaction, data_id, is_whole).await?;
+        }
+        transaction.commit().await?;
+        if includes("profiles") {
+            tell_site(guild_id, MARKET_BLOCK);
+        }
+        notices::tell(db, guild_id, data_id, lost_bids);
+        Ok(Restored { players, coins })
+    }
+}
+
+/// `POST /economy/reset`.
 pub async fn reset_game(
     Extension(engine): Extension<AEngine>,
     member: InGuild,
@@ -237,48 +302,7 @@ pub async fn reset_game(
     let db = &engine.db;
     enter(db, &member).await?;
     let (part, label) = Reset::read(&body)?;
-    let data_id = data_server_of(db, &member.guild_id, player::Entity).await;
-    let data_id = data_id.as_str();
-    let level_data_id = data_server_of(db, &member.guild_id, member_level::Entity).await;
-    let is_whole = part == "all";
-    let includes = |other: &str| is_whole || part == other;
-
-    let transaction = db.begin().await?;
-    let lost_bids = if includes("items") {
-        reset_items(&transaction, data_id, is_whole).await?
-    } else {
-        Vec::new()
-    };
-    if includes("guilds") {
-        clear::<team::Entity>(&transaction, team::Column::GuildId, data_id).await?;
-    }
-    if is_whole {
-        clear::<raid::Entity>(&transaction, raid::Column::GuildId, data_id).await?;
-        clear::<raid_boss::Entity>(&transaction, raid_boss::Column::GuildId, data_id).await?;
-        clear::<quest::Entity>(&transaction, quest::Column::GuildId, data_id).await?;
-        clear::<fish::Entity>(&transaction, fish::Column::GuildId, data_id).await?;
-        clear::<book::Entity>(&transaction, book::Column::GuildId, data_id).await?;
-    }
-    if includes("bestiary") {
-        reset_bestiary(&transaction, data_id).await?;
-    }
-    if includes("titles") {
-        reset_titles(&transaction, data_id).await?;
-    }
-    let (players, coins) = if includes("profiles") {
-        close_all(&transaction, data_id).await?;
-        reset_players(&transaction, data_id, &level_data_id).await?
-    } else {
-        (0, 0)
-    };
-    if includes("config") {
-        reset_settings(&transaction, data_id, is_whole).await?;
-    }
-    transaction.commit().await?;
-    if includes("profiles") {
-        tell_site(&member.guild_id, MARKET_BLOCK);
-    }
-    notices::tell(db, &member.guild_id, data_id, lost_bids);
+    let Restored { players, coins } = engine.start_over(&member.guild_id, part).await?;
 
     let mut details = format!("Composant réinitialisé : {label}");
     if players > 0 {

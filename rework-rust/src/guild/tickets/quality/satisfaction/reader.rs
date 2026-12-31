@@ -173,6 +173,13 @@ type Written = (
     Option<String>,
 );
 
+/// The name of one member, as [`people`] finds it.
+pub async fn name_of(db: &ADb, guild_id: &str, user_id: &str) -> Result<String, DbErr> {
+    let mut found = people(db, guild_id, &[user_id]).await?;
+    let person = found.remove(user_id);
+    Ok(person.map_or_else(|| user_id.to_owned(), |person| person.shown_name))
+}
+
 /// Who `user_ids` are: their profile, else their staff file, else Discord for
 /// a few of those neither knows.
 pub(super) async fn people(db: &ADb, guild_id: &str, user_ids: &[&str]) -> Result<People, DbErr> {

@@ -15,7 +15,7 @@ const SCHEDULED: &str = "SCHEDULED";
 
 /// The boss the raid to come should have: the one the server chose, else the
 /// one already drawn, else another one drawn.
-pub(in crate::raids) async fn boss_to_come(
+pub async fn boss_to_come(
     db: &impl ConnectionTrait,
     chosen: &config::Model,
     drawn: Option<&str>,
@@ -41,7 +41,7 @@ pub(in crate::raids) async fn boss_to_come(
 /// Writes the boss again on the raid to come: it keeps a copy of it, drawn up
 /// to a week ahead. What fails is told, nothing more: the change that calls
 /// this is already written.
-pub(crate) async fn follow_in_next_raid(db: &ADb, chosen: &config::Model) {
+pub async fn follow_in_next_raid(db: &ADb, chosen: &config::Model) {
     if let Err(error) = try_follow(db, chosen).await {
         tracing::error!(%error, "boss du raid à venir non repris");
     }

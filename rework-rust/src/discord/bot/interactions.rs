@@ -173,8 +173,10 @@ async fn run_component<C: Deref<Target = Call>>(custom_id: &str, run: Run<C>, ca
 /// The module a component stops with, by the longest prefix registered for it.
 fn module_stopping(custom_id: &str) -> Option<&'static str> {
     let prefixes = MODULES.iter().flat_map(|module| {
-        let prefixes = module.registered_prefixes.iter();
-        prefixes.map(move |prefix| (*prefix, module.key))
+        let own = module.registered_prefixes.iter();
+        let own = own.map(move |prefix| (*prefix, module.key));
+        let of_others = module.prefixes_of_others.iter();
+        own.chain(of_others.map(|(prefix, key)| (*prefix, Some(*key))))
     });
     let of_this = prefixes.filter(|(prefix, _)| custom_id.starts_with(prefix));
     of_this.max_by_key(|(prefix, _)| prefix.len())?.1

@@ -19,7 +19,8 @@ const TRAIT_CHANCE: f64 = 0.2;
 
 /// The shield of a guardian, as a share of its health.
 const SHIELD: f64 = 0.35;
-const FEROCITY: f64 = 1.2;
+/// How much stronger the monsters are for who chose it.
+pub const FEROCITY: f64 = 1.2;
 /// What each cursed pact adds to the attack of the monsters.
 const CURSE: f64 = 0.1;
 

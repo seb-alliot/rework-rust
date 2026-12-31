@@ -4,12 +4,15 @@
 use runique::prelude::*;
 
 use super::{
-    Actor, NotDone, claiming, own_channel,
+    Actor, NotDone, auto_assignment,
+    finding::home_of,
+    own_channel,
     panel_types::PanelType,
     roles::{TicketRoles, access_roles, mentions},
     said, said_with, settings_of, ticket_channel,
 };
 use crate::records::journal::{self, Event};
+use base_database::db::now;
 use base_discord::{
     requests::{
         changes::Target,
@@ -24,7 +27,7 @@ use base_discord::{
     },
 };
 use base_writing::sent_values::cut_text;
-use entities_support::ticket::{ActiveModel, Model, TicketStatus};
+use entities_support::ticket::{ActiveModel, Column, Entity, Model, TicketStatus};
 
 const LONGEST_REASON: usize = 300;
 
@@ -37,8 +40,8 @@ pub async fn transfer(
     actor: &Actor<'_>,
     reason: &str,
 ) -> Result<Option<Model>, NotDone> {
-    let lang = journal::spoken(engine, &ticket.guild_id).await;
-    let settings = settings_of(engine, &ticket.guild_id, &lang, "tkx_err_not_open").await?;
+    let lang = journal::spoken(engine, home_of(&ticket)).await;
+    let settings = settings_of(engine, home_of(&ticket), &lang, "tkx_err_not_open").await?;
     let types = PanelType::all(&settings, &lang);
     let Some(target) = types.iter().find(|kind| kind.id == type_id) else {
         return Ok(None);
@@ -63,17 +66,39 @@ pub async fn transfer(
     let category_id = category_id.or_else(|| settings.ticket_category_id.clone());
 
     // Nobody has it any more: the team it goes to decides who takes it.
-    let mut passed: ActiveModel = ticket.into();
-    passed.ticket_type_id = Set(Some(target.id.clone()));
-    passed.ticket_type_label = Set(Some(target.label.clone()));
+    let mut passed = ActiveModel {
+        ticket_type_id: Set(Some(target.id.clone())),
+        ticket_type_label: Set(Some(target.label.clone())),
+        staff_role_id: Set(staff_role.clone()),
+        status: Set(TicketStatus::Open),
+        claimed_by_id: Set(None),
+        claimed_by_name: Set(None),
+        updated_at: Set(now()),
+        ..<ActiveModel as Default>::default()
+    };
     if category_id.is_some() {
         passed.category_id = Set(category_id.clone());
     }
-    passed.staff_role_id = Set(staff_role.clone());
-    passed.status = Set(TicketStatus::Open);
-    passed.claimed_by_id = Set(None);
-    passed.claimed_by_name = Set(None);
-    let ticket = passed.update(&engine.db).await?;
+    // Closed in the meantime, it stays so.
+    let written = Entity::update_many()
+        .set(passed)
+        .filter(Column::Id.eq(ticket.id.as_str()))
+        .filter(Column::Status.is_in([TicketStatus::Open, TicketStatus::Claimed]))
+        .exec(&engine.db)
+        .await?;
+    let now_passed = if written.rows_affected == 0 {
+        None
+    } else {
+        search!(Entity => Id eq ticket.id.as_str())
+            .first(&engine.db)
+            .await?
+    };
+    let Some(mut now_passed) = now_passed else {
+        return Err(NotDone::Refused(said(&lang, "tkx_err_not_open")));
+    };
+    // Read again, it lost the server it was found from: an old row doesn't say it.
+    now_passed.origin_guild_id = ticket.origin_guild_id;
+    let ticket = now_passed;
 
     // A ticket relayed to the server of the staff has neither these roles nor this
     // category.
@@ -117,7 +142,7 @@ pub async fn transfer(
     let log_channel = settings.ticket_log_channel_id.as_deref();
     let transferred = Event::Transferred(&change);
     journal::tell(log_channel, &lang, &ticket, actor, transferred).await;
-    let ticket = claiming::give_to_someone(engine, ticket, &settings).await;
+    let ticket = auto_assignment::give_to_someone(engine, ticket, &settings).await;
     Ok(Some(ticket))
 }
 

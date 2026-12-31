@@ -8,8 +8,7 @@ import { logger } from '../../../utils/logger.js';
 import { cache } from '../../../utils/cache.js';
 import { resolveGuildTimezone } from '../../../utils/timezone.js';
 import { isModuleEnabled } from '../../core/moduleGate.js';
-import { checkActionAhead, createWorkflowEffects, toChannelValue, toMemberValue, toMessageValue, toRoleValue } from './effects.js';
-import { fixedEntityInputs } from './staticChecks.js';
+import { createWorkflowEffects, toChannelValue, toMemberValue, toMessageValue, toRoleValue } from './effects.js';
 import { failureAlertFor, failureAlertLink } from './failureAlert.js';
 import { pruneExpiredCooldowns } from './workflowStore.js';
 import { crossingRange, nextSweptUntil } from './memberDays.js';
@@ -73,7 +72,7 @@ async function invalidateTriggerEvents(guildId: string): Promise<void> {
  * requête SQL par message. La liste tient dans le cache mémoire de premier
  * niveau, et toute écriture sur un workflow la périme.
  */
-async function activeTriggerEvents(guildId: string): Promise<string[]> {
+export async function activeTriggerEvents(guildId: string): Promise<string[]> {
   const key = triggerEventsKey(guildId);
 
   const cached = await cache.get<string[]>(key);
@@ -126,24 +125,6 @@ function assertValid(graph: WorkflowGraph): void {
   const issues = [...validateGraph(graph), ...pausedModuleIssues(graph, isModulePaused)];
   if (hasBlockingIssue(issues)) {
     throw new WorkflowValidationError(issues.filter((i) => i.severity === 'error'));
-  }
-}
-
-/**
- * Ce que l'enregistrement vérifie d'un graphe, sans rien écrire : pour le
- * serveur Rust, qui tient la base et demande ici si le graphe est enregistrable.
- * `issues` est vide quand il l'est ; `trigger` est alors toujours renseigné.
- */
-export function inspectGraphForSave(graph: WorkflowGraph): {
-  issues: { code: string; message: string }[];
-  trigger: { triggerType: string; triggerEvent: string } | null;
-} {
-  try {
-    assertValid(graph);
-    return { issues: [], trigger: extractTrigger(graph) };
-  } catch (error) {
-    if (error instanceof WorkflowValidationError) return { issues: error.issues, trigger: null };
-    throw error;
   }
 }
 
@@ -289,56 +270,6 @@ export async function testWorkflow(
     triggerOutputs,
   });
   return { ...result, source: replayed ? 'last' : 'sample' };
-}
-
-/** Étape que le bot ne pourra pas faire, signalée à l'enregistrement. */
-export interface WorkflowWarning {
-  nodeId: string;
-  message: string;
-}
-
-/**
- * Ce que le bot ne pourra pas faire, vérifiable dès l'enregistrement : module
- * éteint, permission manquante dans un salon choisi, rôle hors de sa portée,
- * salon ou rôle supprimé. Ce qui dépend du déclencheur attend l'exécution.
- *
- * Un avertissement, pas un refus : la permission peut être donnée ensuite, et
- * le module activé après coup.
- */
-export async function collectSaveWarnings(guild: Guild, graph: WorkflowGraph): Promise<WorkflowWarning[]> {
-  const effects = createWorkflowEffects(guild);
-  const warnings: WorkflowWarning[] = [];
-
-  for (const node of graph.nodes) {
-    const def = getNodeDef(node.type);
-    if (def?.category !== 'action') continue;
-
-    const inputs: Record<string, unknown> = {};
-    let missing = false;
-    for (const [port, entity] of Object.entries(fixedEntityInputs(graph, node.id))) {
-      const value = entity.kind === 'channel' ? await effects.getChannel(entity.id) : await effects.getRole(entity.id);
-      if (value) {
-        inputs[port] = value;
-        continue;
-      }
-      missing = true;
-      warnings.push({
-        nodeId: node.id,
-        message: `${def.label} : ${entity.kind === 'channel' ? 'le salon choisi' : 'le rôle choisi'} n'existe plus`,
-      });
-    }
-    if (missing) continue;
-
-    try {
-      await checkActionAhead(guild, node.type, inputs);
-    } catch (error) {
-      // Seules les raisons rédigées pour l'utilisateur deviennent des
-      // avertissements ; une panne de Discord ne dit rien de l'automatisation.
-      if (error instanceof UserFacingError) warnings.push({ nodeId: node.id, message: error.message });
-      else logger.debug('Workflow', 'Vérification à l\'enregistrement impossible :', error);
-    }
-  }
-  return warnings;
 }
 
 export async function deleteWorkflow(guildId: string, id: string): Promise<boolean> {

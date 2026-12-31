@@ -44,7 +44,7 @@ fn under_way(dungeon_id: &str) -> Select<run::Entity> {
 /// Pays the games under way in the dungeon and counts them. One left idle for
 /// too long is lost, as everywhere else. `db` is a transaction that then
 /// deletes the dungeon: it stays locked until there.
-pub(super) async fn pay_under_way(
+pub async fn pay_under_way(
     db: &impl ConnectionTrait,
     settings: &economy_config::Model,
     dungeon_id: &str,

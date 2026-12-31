@@ -19,7 +19,8 @@ const MOST_DEPTH_OF_FLOOR: i32 = 20;
 
 const FLOODED_SPEED: f64 = 0.8;
 const BLESSED_HEAL: f64 = 1.25;
-const FAMINE_HEAL: f64 = 0.5;
+/// What is left of a heal for who chose it.
+pub const FAMINE_HEAL: f64 = 0.5;
 
 pub(super) struct Play<'a> {
     pub state: ClimbState,
@@ -33,6 +34,27 @@ pub(super) struct Play<'a> {
 /// The numbers of the player, without the mood of the floor.
 pub fn climb_stats_of(climb: &ClimbState) -> ClimbStats {
     climb_stats(&climb.base, &climb.gear, &climb.blessings)
+}
+
+/// The same in a fight, slowed down by water.
+pub fn fighting_stats_of(climb: &ClimbState) -> ClimbStats {
+    let mut stats = climb_stats_of(climb);
+    if mood_of(climb) == Mood::Flooded {
+        stats.core.speed = rounded(stats.core.speed * FLOODED_SPEED).max(1.0);
+    }
+    stats
+}
+
+/// The mood of the floor the climb is on.
+pub fn mood_of(climb: &ClimbState) -> Mood {
+    let place = climb.map.as_ref();
+    place.map_or(Mood::None, |place| place.layout.mood)
+}
+
+/// What the strength of the monsters, the gold and the prices follow at `floor`.
+pub fn level_of(climb: &ClimbState, floor: i32) -> i32 {
+    let place = climb.map.as_ref();
+    place.map_or(floor, |place| place.level(floor))
 }
 
 /// The rooms explored, or the doors opened without any map: it settles the
@@ -147,16 +169,11 @@ impl<'a> Play<'a> {
 
     /// The numbers of the player in a fight, slowed down by water.
     pub fn fighting_stats(&self) -> ClimbStats {
-        let mut stats = self.stats();
-        if self.mood() == Mood::Flooded {
-            stats.core.speed = rounded(stats.core.speed * FLOODED_SPEED).max(1.0);
-        }
-        stats
+        fighting_stats_of(&self.state)
     }
 
     pub fn mood(&self) -> Mood {
-        let place = self.state.map.as_ref();
-        place.map_or(Mood::None, |place| place.layout.mood)
+        mood_of(&self.state)
     }
 
     pub fn has_heat(&self, heat: Heat) -> bool {
@@ -170,8 +187,7 @@ impl<'a> Play<'a> {
 
     /// What the strength of the monsters, the gold and the prices follow.
     pub fn level(&self) -> i32 {
-        let place = self.state.map.as_ref();
-        place.map_or(self.floor, |place| place.level(self.floor))
+        level_of(&self.state, self.floor)
     }
 
     /// Gives back a share of the full health, and gives how much it was.

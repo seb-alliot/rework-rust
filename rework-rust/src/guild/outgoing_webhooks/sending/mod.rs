@@ -24,7 +24,7 @@ use base_security::crypto::random_text;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_channels::{outgoing_webhook as webhook, outgoing_webhook_delivery as delivery};
-pub use plain::post_plain;
+pub use plain::{post_plain, put_plain};
 
 /// How many times the bot sends an event before giving up.
 pub const MOST_ATTEMPTS: u32 = 8;

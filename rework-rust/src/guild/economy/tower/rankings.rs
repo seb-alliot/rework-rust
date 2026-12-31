@@ -6,10 +6,10 @@ use entities_games::{rpg_tower_profile as climber, rpg_tower_run as run};
 const RANKED: u64 = 10;
 
 /// A climber: their best floor, its rooms and its date, and their climbs.
-pub(super) type Climber = (String, i32, i32, Option<NaiveDateTime>, i32);
+pub type Climber = (String, i32, i32, Option<NaiveDateTime>, i32);
 
 /// The ten who climbed the highest this season.
-pub(super) async fn ranking(db: &ADb, data_id: &str) -> Result<Vec<Climber>, DbErr> {
+pub async fn ranking(db: &ADb, data_id: &str) -> Result<Vec<Climber>, DbErr> {
     search!(climber::Entity =>
         GuildId eq data_id, BestFloor gt 0, desc BestFloor, desc BestRooms, asc BestFloorAt)
     .into_select()
@@ -28,10 +28,10 @@ pub(super) async fn ranking(db: &ADb, data_id: &str) -> Result<Vec<Climber>, DbE
 }
 
 /// The climbs of the day, which are the same for everybody: one by player.
-pub(super) type Climb = (String, i32, i32, String, Option<NaiveDateTime>);
+pub type Climb = (String, i32, i32, String, Option<NaiveDateTime>);
 
 /// The ten who climbed the highest today.
-pub(super) async fn daily_ranking(db: &ADb, data_id: &str, day: &str) -> Result<Vec<Climb>, DbErr> {
+pub async fn daily_ranking(db: &ADb, data_id: &str, day: &str) -> Result<Vec<Climb>, DbErr> {
     search!(run::Entity =>
         GuildId eq data_id, Mode eq "DAILY", DailyKey eq day, Status ne "ACTIVE",
         desc FloorsCleared, desc RoomsExplored, asc EndedAt)

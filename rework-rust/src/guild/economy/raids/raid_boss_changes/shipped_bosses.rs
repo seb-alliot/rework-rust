@@ -1,18 +1,18 @@
 //! The bosses Kotbo comes with.
 
 /// A boss the game ships with.
-pub(crate) struct Shipped {
+pub struct Shipped {
     pub name: &'static str,
-    pub(super) description: &'static str,
-    pub(super) emoji: &'static str,
-    pub(super) level: i32,
-    pub(super) attack: i32,
-    pub(super) defense: i32,
-    pub(super) speed: i32,
-    pub(super) spells: &'static [&'static str],
+    pub description: &'static str,
+    pub emoji: &'static str,
+    pub level: i32,
+    pub attack: i32,
+    pub defense: i32,
+    pub speed: i32,
+    pub spells: &'static [&'static str],
 }
 
-pub(crate) const SHIPPED: [Shipped; 4] = [
+pub const SHIPPED: [Shipped; 4] = [
     Shipped {
         name: "Colosse de Rouille",
         description: "Une carcasse de siège que personne n'a fini de démonter. Elle encaisse plus qu'elle ne frappe.",

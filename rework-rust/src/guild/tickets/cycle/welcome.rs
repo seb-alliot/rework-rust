@@ -12,7 +12,7 @@ use base_writing::sent_values::cut_text;
 use entities_support::ticket::Model;
 
 /// The flag of a message made of containers.
-const IS_CONTAINERS: u64 = 1 << 15;
+pub(super) const IS_CONTAINERS: u64 = 1 << 15;
 
 const ROW: u64 = 1;
 const BUTTON: u64 = 2;
@@ -110,6 +110,13 @@ pub(super) async fn claim_welcome(
     let said = ("y3_ticket_body_claimed", journal::WARNING);
     let claim = can_be_taken_over.then_some("overclaim");
     let buttons = json!(staff_buttons(&ticket.id, lang, claim));
+    rewrite_welcome(channel_id, ticket, lang, by, said, |_| vec![buttons]).await;
+}
+
+/// The first message of a ticket opened again: its buttons answer again.
+pub async fn open_welcome(channel_id: &str, ticket: &Model, lang: &Lang, by: &Actor<'_>) {
+    let said = ("y3_ticket_body_reopened", journal::PRIMARY);
+    let buttons = json!(staff_buttons(&ticket.id, lang, Some("claim")));
     rewrite_welcome(channel_id, ticket, lang, by, said, |_| vec![buttons]).await;
 }
 

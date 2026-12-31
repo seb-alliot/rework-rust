@@ -37,7 +37,7 @@ pub struct ShownItem<'a> {
     pub salvageable: bool,
 }
 
-pub(crate) fn item_as_json(item: &Model) -> ShownItem<'_> {
+pub fn item_as_json(item: &Model) -> ShownItem<'_> {
     ShownItem {
         id: &item.id,
         guild_id: item.guild_id.as_deref(),

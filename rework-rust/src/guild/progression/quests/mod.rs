@@ -12,6 +12,7 @@ pub mod teams;
 use runique::prelude::*;
 use runique::sea_orm::Condition;
 
+use base_bot::told::cascade;
 use base_database::data_server::data_server_of;
 pub use conditions::Action;
 use conditions::Judge;
@@ -77,9 +78,11 @@ pub fn track_in_background(
     action: Action,
 ) {
     let (engine, guild_id, user_id) = (engine.clone(), guild_id.to_string(), user_id.to_string());
-    tokio::spawn(async move {
+    let followed = async move {
         track(&engine, &guild_id, &user_id, objective, amount, action).await;
-    });
+    };
+    // A quest completed by an automation may start another one, as deep as this one.
+    tokio::spawn(cascade::at(cascade::current(), followed));
 }
 
 async fn follow(

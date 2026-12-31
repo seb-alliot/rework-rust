@@ -12,6 +12,7 @@ use runique::{
 use super::pinned_element::{Pinned, pinned_in};
 use crate::{
     Board, Doing, ListInPath, answer_of,
+    finished_tasks::tell_finished,
     planning_tasks::{self, progress_in, steps_of},
     refused,
     sent::{CARD_KINDS, LONGEST_TITLE, TASKS, known_value, non_empty_text},
@@ -125,13 +126,16 @@ async fn add_sent(
     }
     .insert(&transaction)
     .await?;
+    let mut changed_task = None;
     if let Some(task) = from_planning {
         let progress = progress_in(&steps, &step.id);
         if task.progress.as_ref() != Some(&progress) {
             planning_tasks::set_progress(&transaction, &task.id, progress).await?;
+            changed_task = Some(task.id.clone());
         }
     }
     transaction.commit().await?;
+    tell_finished(db, changed_task.as_slice()).await;
     Ok((card, pinned))
 }
 

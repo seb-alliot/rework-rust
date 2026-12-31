@@ -10,9 +10,10 @@ use runique::{
 
 use super::NotDone;
 use crate::{
-    handling::live_conversation, records::journal::timestamp, setup::settings::TicketSettings,
+    handling::live_conversation,
+    records::{journal::timestamp, kept_elsewhere},
+    setup::settings::TicketSettings,
 };
-use base_bot::told::after_write::{TICKET_TRANSCRIPT, tell_bot_about};
 use base_database::{data_server::data_server_of, db::now};
 use base_discord::{requests::api::as_bot, server_content::channels::Found};
 use base_settings::SETTINGS;
@@ -75,9 +76,7 @@ pub(super) async fn write(
     let guild_id = channel.guild_id.as_deref().unwrap_or(&ticket.guild_id);
     let written = write_some(db, channel, guild_id, |message| kept.holds(message)).await?;
 
-    // The copy to the storage of the server, which only the bot knows how to make.
-    let about = json!({ "transcriptId": written, "ticketId": ticket.id });
-    tell_bot_about(guild_id, TICKET_TRANSCRIPT, about);
+    kept_elsewhere::copy_later(db, guild_id, &ticket.id, &written);
     Ok(written)
 }
 
@@ -152,8 +151,7 @@ pub async fn write_picked(
         .first(db)
         .await?;
     if let Some(ticket) = of_channel {
-        let about = json!({ "transcriptId": written, "ticketId": ticket.id });
-        tell_bot_about(guild_id, TICKET_TRANSCRIPT, about);
+        kept_elsewhere::copy_later(db, guild_id, &ticket.id, &written);
     }
     Ok(written)
 }

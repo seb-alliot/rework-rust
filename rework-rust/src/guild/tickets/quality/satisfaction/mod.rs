@@ -18,6 +18,7 @@ use reader::{
 use reviews::COMMENTS_EACH;
 
 pub use one_staff_member::read_of_staff;
+pub use reader::name_of;
 pub use reviews::read_reviews;
 pub use trend::read_trend;
 

@@ -148,6 +148,8 @@
   "workflow_graph_invalid": "Invalid graph",
   "workflow_name_or_graph_missing": "Name or graph missing",
   "workflow_check_unavailable": "The bot isn't answering: the automation can't be checked right now.",
+  "workflow_rights_missing": "This workflow acts on members or channels: you need the “{}” permission yourself.",
+  "workflow_test_failed": "The automation could not be tested",
   "recruitment_form_name_missing": "The form's name is required",
   "recruitment_form_structure_missing": "The form's structure is required",
   "recruitment_form_no_staff": "No staff member found for this server. Add at least one staff member before creating a form.",

@@ -24,13 +24,13 @@ use entities_support::ticket::Model;
 const LONGEST_NAME: usize = 100;
 
 /// The channel of the ticket, its thread without one.
-pub(crate) fn place_of(ticket: &Model) -> Option<&str> {
+pub fn place_of(ticket: &Model) -> Option<&str> {
     let place = ticket.channel_id.as_deref().or(ticket.thread_id.as_deref());
     place.filter(|id| !id.is_empty())
 }
 
 /// The channel or the thread as Discord tells it; `None`, logged, out of reach.
-pub(crate) async fn read(channel_id: &str) -> Option<Found> {
+pub async fn read(channel_id: &str) -> Option<Found> {
     match channels::read(channel_id).await {
         Ok(found) => found,
         Err(error) => {
@@ -47,7 +47,7 @@ pub(super) fn log_failure(done: Result<(), DiscordError>, what: &str) {
     }
 }
 
-pub(crate) async fn post(channel_id: &str, message: &Message) {
+pub async fn post(channel_id: &str, message: &Message) {
     let posted = messages::post(channel_id, message).await;
     log_failure(posted.map(drop), "message");
 }
@@ -66,12 +66,7 @@ pub(super) async fn set_rule(channel: &Found, target: Target<'_>, allow: u128, d
 
 /// Opens or closes the writing in the ticket: everybody still sees it.
 // Bot: ticketService.ts, `applyTicketLockState`.
-pub(crate) async fn set_writing(
-    ticket: &Model,
-    settings: &TicketSettings,
-    lang: &Lang,
-    is_locked: bool,
-) {
+pub async fn set_writing(ticket: &Model, settings: &TicketSettings, lang: &Lang, is_locked: bool) {
     let Some(channel) = (match place_of(ticket) {
         Some(channel_id) => read(channel_id).await,
         None => None,
@@ -107,6 +102,26 @@ pub(super) async fn lock_thread(thread_id: &str, lang: &Lang, is_locked: bool) {
     } else {
         "y3_ticket_claimed_reason"
     };
+    lock_for(thread_id, lang, is_locked, reason).await;
+}
+
+/// Ends the writing in the thread of a ticket that closes, or gives it back when it opens
+/// again. The thread of a ticket in private messages is only the staff's: it stays.
+// Bot: `closeTicket` only changed the rights of a channel; a thread has none, and its member
+// went on writing in a closed ticket.
+pub(super) async fn close_thread(ticket: &Model, thread: &Found, lang: &Lang, is_closed: bool) {
+    if ticket.mode != Mode::Thread.name() || !thread.is_thread() {
+        return;
+    }
+    let reason = if is_closed {
+        "y3_ticket_closed_reason"
+    } else {
+        "y3_ticket_reopened_title"
+    };
+    lock_for(&thread.id, lang, is_closed, reason).await;
+}
+
+async fn lock_for(thread_id: &str, lang: &Lang, is_locked: bool, reason: &str) {
     let state = ThreadState {
         is_locked: Some(is_locked),
         is_archived: None,

@@ -78,19 +78,15 @@ impl Deed {
     }
 }
 
-/// The bot does it while the clans fight a raid, which only it settles.
+/// The TypeScript bot does it while the clans fight a raid that only it can settle.
 async fn end_season(visit: &Visit) -> Result<Value, Refusal> {
     let (Extension(engine), member) = (visit.engine(), &visit.member);
-    let waits = seasons::waits_for_raid(&engine.db, &member.guild_id).await;
-    let waits = waits.map_err(|cause| {
-        tracing::error!(%cause, "combat de clans en cours illisible");
-        Refusal::from(StatusCode::INTERNAL_SERVER_ERROR)
-    })?;
-    if waits {
+    let ended = Box::pin(seasons::end_season(&engine, member)).await;
+    let Some(ended) = ended.transpose() else {
         let path = format!("{PATH}/reset-season");
         return visit.send_to_bot(Method::POST, &path, &json!({})).await;
-    }
-    read_long_answer_or_why(seasons::end_season(&engine, member)).await
+    };
+    read_long_answer_or_why(async { ended }).await
 }
 
 /// `POST /clans/deeds/{deed}`: what is done to all the clans.

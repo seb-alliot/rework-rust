@@ -1,9 +1,10 @@
 //! The scams: the message is removed, its author sanctioned and the staff told. Those of the
-//! images are looked for by Vision.
+//! pictures are looked for by Vision, or here while it is off.
 // Bot: scamFilterService.ts, `handleScamMessage`.
 mod alert;
+mod pictures;
 
-use runique::{chrono::TimeDelta, prelude::tracing};
+use runique::{chrono::TimeDelta, prelude::tracing, translation::Lang};
 use twilight_model::{channel::message::Embed, gateway::payload::incoming::MessageCreate};
 
 use base_discord::rights::permissions::MANAGE_MESSAGES;
@@ -23,18 +24,19 @@ pub async fn refuse(posted: &Posted<'_>, settings: &Settings) -> bool {
     }
     scams::keep_fresh();
     let text = text_of(posted.message);
-    if text.is_empty() || posted.server.grants(posted.author, MANAGE_MESSAGES) {
+    let is_empty = text.is_empty() && posted.message.attachments.is_empty();
+    if is_empty || posted.server.grants(posted.author, MANAGE_MESSAGES) {
         return false;
     }
-    let Some(found) = find(posted, settings, &text).await else {
+    let lang = posted.lang().await;
+    let Some(reason) = reason_against(posted, settings, &text, lang).await else {
         return false;
     };
     let (guild_id, user_id) = (posted.guild_id, posted.author.id());
-    tracing::warn!(guild_id, user_id, sign = ?found.sign, "arnaque supprimée");
+    tracing::warn!(guild_id, user_id, reason, "arnaque supprimée");
     posted.remove().await;
 
-    let lang = posted.lang().await;
-    if let Err(failure) = sanction(posted, settings, &found.reason(lang)).await {
+    if let Err(failure) = sanction(posted, settings, &reason).await {
         tracing::error!(
             ?failure,
             guild_id,
@@ -44,6 +46,22 @@ pub async fn refuse(posted: &Posted<'_>, settings: &Settings) -> bool {
     }
     alert::send(posted, settings, &text, lang).await;
     true
+}
+
+/// Why the message is a scam: its text, else its pictures.
+async fn reason_against(
+    posted: &Posted<'_>,
+    settings: &Settings,
+    text: &str,
+    lang: Lang,
+) -> Option<String> {
+    if !text.is_empty()
+        && let Some(found) = find(posted, settings, text).await
+    {
+        tracing::debug!(sign = ?found.sign, "texte d'arnaque reconnu");
+        return Some(found.reason(lang));
+    }
+    pictures::find(posted, settings, lang).await
 }
 
 /// The text of the message, of its embeds and of those it forwards.

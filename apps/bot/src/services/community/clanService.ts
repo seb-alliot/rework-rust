@@ -1145,6 +1145,9 @@ async function migrateContributions(
   }
 }
 
+/** Le bot Rust paie les équipes une à une avant de répondre. */
+const RUST_RAID_SETTLING_MS = 45_000;
+
 /**
  * Gère le sacre et l'attribution des bonus de fin de saison.
  */
@@ -1158,9 +1161,22 @@ async function migrateContributions(
  *
  * Les autres traitements de fin de saison ne s'y trompent pas : ils reçoivent la saison en
  * paramètre plutôt que de la relire.
+ *
+ * Quand le bot Rust a l'économie, c'est lui qui solde (`SETTLE_RAID` dans
+ * `rework-rust/src/guild/progression/clans/mod.rs`).
  */
 export async function settleRaidBeforeSeasonEnd(guildId: string, client: Client, season: number): Promise<void> {
   try {
+    const { askRustBot } = await import('../core/askRustBot.js');
+    const asked = await askRustBot('economy', 'raid_settled_for_season', guildId, {}, RUST_RAID_SETTLING_MS);
+    if (asked.state === 'unanswered') throw new Error(asked.reason);
+    if (asked.state === 'answered') {
+      if ((asked.answer as { settled?: boolean } | null)?.settled) {
+        logger.info('ClanService', `Raid soldé par le bot Rust à la clôture de la saison ${season} sur ${guildId}.`);
+      }
+      return;
+    }
+
     const { settleRaidForSeasonEnd } = await import('../features/rpg/rpgRaidService.js');
     if (await settleRaidForSeasonEnd(client, guildId)) {
       logger.info('ClanService', `Raid soldé à la clôture de la saison ${season} sur ${guildId}.`);

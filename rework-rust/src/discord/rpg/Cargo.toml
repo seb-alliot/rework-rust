@@ -1,0 +1,28 @@
+[package]
+name = "discord_rpg"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_database.workspace = true
+base_discord.workspace = true
+base_discord_people.workspace = true
+base_writing.workspace = true
+discord_game_screens.workspace = true
+discord_shared.workspace = true
+discord_tower.workspace = true
+entities_games.workspace = true
+guild_adventures.workspace = true
+guild_economy.workspace = true
+guild_progression.workspace = true
+guild_rpg.workspace = true
+guild_rpg_pictures.workspace = true
+
+runique.workspace = true
+twilight-model.workspace = true

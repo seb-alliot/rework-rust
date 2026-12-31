@@ -15,7 +15,7 @@ use guild_core::access::InGuild;
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 
 /// The items a server plays with: its own and the shipped ones.
-pub(crate) fn items_of(data_id: &str) -> Condition {
+pub fn items_of(data_id: &str) -> Condition {
     Condition::any()
         .add(item::Column::GuildId.is_null())
         .add(item::Column::GuildId.eq(data_id))

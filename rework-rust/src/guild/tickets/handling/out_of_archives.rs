@@ -32,8 +32,7 @@ pub async fn unarchive(
         tracing::warn!(%why, "ticket non désarchivé");
         Failure::refused(StatusCode::BAD_REQUEST, &t("api.unexpected_error"))
     })?;
-    let guild_id = &member.guild_id;
-    forget_server_at_once(&engine, guild_id).await;
-    journal::tell_ticket_event(&engine, guild_id, &ticket, &actor, Event::Unarchived).await;
+    forget_server_at_once(&engine, &member.guild_id).await;
+    journal::tell_ticket_event(&engine, &ticket, &actor, Event::Unarchived).await;
     Ok(changed_ticket(&ticket))
 }

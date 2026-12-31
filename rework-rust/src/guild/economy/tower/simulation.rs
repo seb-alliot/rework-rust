@@ -177,7 +177,7 @@ fn every_skill(class: &Class) -> Vec<TowerSkill> {
 }
 
 /// The settings in the words of the game: both read the same names.
-fn climb_rules(settings: &TowerRules<'_>) -> Result<ClimbRules, serde_json::Error> {
+pub(super) fn climb_rules(settings: &TowerRules<'_>) -> Result<ClimbRules, serde_json::Error> {
     Ok(ClimbRules {
         floor_growth_percent: settings.floor_growth_percent,
         boss_every: settings.boss_every,
@@ -193,7 +193,7 @@ fn climb_rules(settings: &TowerRules<'_>) -> Result<ClimbRules, serde_json::Erro
 }
 
 /// The creatures drawn at random are those left on; a room may ask for any.
-fn foes(bestiary: &Bestiary<Creature>) -> FoePool {
+pub(super) fn foes(bestiary: &Bestiary<Creature>) -> FoePool {
     let mut pool = FoePool::default();
     for monster in bestiary.shown() {
         let foe = Foe {
@@ -220,7 +220,7 @@ fn foes(bestiary: &Bestiary<Creature>) -> FoePool {
 }
 
 /// Drawn by the system; without it the same climbs come back each time.
-fn new_seed() -> i32 {
+pub(super) fn new_seed() -> i32 {
     let mut drawn = [0_u8; 4];
     if getrandom::fill(&mut drawn).is_err() {
         return 0;

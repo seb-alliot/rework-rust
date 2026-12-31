@@ -1,27 +1,38 @@
 //! The life of a ticket: opened, taken, passed to another team, closed, opened
 //! again, archived, brought back, deleted. Other modules open and close tickets
 //! through here.
+mod approvals;
 pub mod archiving;
-pub(crate) mod buttons;
+pub mod auto_assignment;
+pub mod buttons;
 pub mod claiming;
+pub mod close_requests;
 pub mod closing;
 pub mod deleting;
-pub(crate) mod notices;
+pub mod deletion_locks;
+pub mod finding;
+pub mod macro_actions;
+pub mod notices;
 pub mod opening;
-pub(crate) mod panel_types;
-pub(crate) mod quotas;
-pub(crate) mod ready_texts;
+pub mod panel_types;
+pub mod pauses;
+pub mod quotas;
+pub mod ready_texts;
+pub mod renaming;
 pub mod reopening;
 pub mod restoring;
-pub(crate) mod review;
+pub mod review;
 mod review_card;
-pub(crate) mod roles;
-mod satisfaction_survey;
-pub(crate) mod support_hours;
-pub(crate) mod ticket_channel;
+pub mod roles;
+pub mod satisfaction_survey;
+mod single_change;
+pub mod staff_notes;
+mod state_names;
+pub mod support_hours;
+pub mod ticket_channel;
 pub mod transcript_writing;
 pub mod transferring;
-mod welcome;
+pub mod welcome;
 
 pub use panel_types::Room;
 pub use roles::is_ticket_staff;
@@ -133,7 +144,7 @@ pub(crate) fn replaced(text: &str, values: &[(&str, &str)]) -> String {
 }
 
 /// An embed dated now.
-pub(crate) fn embed(title: String, description: String, color: u32) -> Embed {
+pub fn embed(title: String, description: String, color: u32) -> Embed {
     Embed {
         title,
         description: Some(description),
@@ -145,12 +156,12 @@ pub(crate) fn embed(title: String, description: String, color: u32) -> Embed {
 
 /// What the bot says once something is done.
 // Bot: embeds.ts, `successEmbed`: its foot is always in French.
-pub(crate) async fn success(title: String, description: String) -> Embed {
+pub async fn success(title: String, description: String) -> Embed {
     assistant(":ktb_check:", title, description, journal::SUCCESS).await
 }
 
 // Bot: embeds.ts, `errorEmbed`.
-pub(crate) async fn failure(title: String, description: String) -> Embed {
+pub async fn failure(title: String, description: String) -> Embed {
     assistant(":ktb_cross:", title, description, journal::DANGER).await
 }
 
@@ -163,7 +174,7 @@ async fn assistant(emoji: &str, title: String, description: String, color: u32) 
 }
 
 /// Writes to a member alone, a button telling which server it comes from.
-pub(crate) async fn tell_member(
+pub async fn tell_member(
     guild_id: &str,
     lang: &Lang,
     user_id: &str,
@@ -194,17 +205,23 @@ async fn settings_of(
 /// Forgets what was planned for the ticket: its closing request, its reminder of
 /// inactivity, its pause.
 // Bot: ticketCloseRequestService.ts, `RESET_AUTOMATIONS`.
-pub(crate) fn forget_automations(ticket: &mut ActiveModel) {
-    ticket.close_requested_at = Set(None);
-    ticket.close_requested_by_id = Set(None);
-    ticket.close_request_reason = Set(None);
-    ticket.close_request_auto_hours = Set(None);
-    ticket.close_request_message_id = Set(None);
+pub fn forget_automations(ticket: &mut ActiveModel) {
+    forget_close_request(ticket);
     ticket.inactivity_alert_sent = Set(false);
     ticket.inactivity_alert_at = Set(None);
     ticket.paused = Set(false);
     ticket.paused_until = Set(None);
     ticket.paused_by_id = Set(None);
+}
+
+/// Forgets that the staff asked to close the ticket: its member wrote again, or answered.
+// Bot: ticketCloseRequestService.ts, `CLEAR_CLOSE_REQUEST`.
+pub fn forget_close_request(ticket: &mut ActiveModel) {
+    ticket.close_requested_at = Set(None);
+    ticket.close_requested_by_id = Set(None);
+    ticket.close_request_reason = Set(None);
+    ticket.close_request_auto_hours = Set(None);
+    ticket.close_request_message_id = Set(None);
 }
 
 /// Takes the ticket out of the archives.
@@ -218,7 +235,7 @@ pub(crate) fn forget_archives(ticket: &mut ActiveModel) {
 /// The channel of the ticket on its own server. In private messages the thread is
 /// the staff's, and a relayed ticket lives on the server of the staff.
 // Bot: ticketGuildChannel.ts.
-pub(crate) fn own_channel(ticket: &Model) -> Option<&str> {
+pub fn own_channel(ticket: &Model) -> Option<&str> {
     if ticket.mode == "DM" || ticket.staff_server_guild_id.is_some() {
         return None;
     }

@@ -4,7 +4,6 @@ use runique::prelude::serde_json::{Value, json};
 use runique::prelude::*;
 use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 
-use super::bags;
 use crate::{
     answer_of, enter,
     formulaires::{GivenItem, PlayerStatistics},
@@ -16,14 +15,15 @@ use base_database::{db::read_column, whole_row::whole_row};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::number;
 use entities_games::{
-    rpg_inventory_item as owned, rpg_item as item, rpg_item_instance as copy,
+    rpg_inventory_item as owned, rpg_item as item,
     rpg_profile::{Column, Entity},
 };
 use guild_core::{access::InGuild, network::data_server_of};
+use guild_progression::players::bag::Bag;
 
 const WRONG: StatusCode = StatusCode::BAD_REQUEST;
 /// Where a player wears an item.
-pub(crate) const SLOTS: [Column; 5] = [
+pub const SLOTS: [Column; 5] = [
     Column::WeaponId,
     Column::ArmorId,
     Column::AccessoryId,
@@ -130,38 +130,12 @@ pub async fn give(
         return Err(refused_by_bot(db, &member, StatusCode::NOT_FOUND, why, &[]).await);
     };
 
-    bags::add(db, &profile_id, item_id, quantity).await?;
+    let bag = profile_id.as_str();
+    bag.put(db, item_id, quantity).await?;
 
     let details = format!("{quantity} x {name} donné(s) à {user_id}");
     record_write(&engine, &member, "Manuel", "Don objet RPG joueur", &details).await;
     Ok(answer_of("success", true))
-}
-
-/// Removes the forged copies the pile no longer holds: the least forged
-/// first, the one worn last.
-async fn trim_copies(
-    db: &impl ConnectionTrait,
-    profile_id: &str,
-    item_id: &str,
-    left: i32,
-) -> Result<(), DbErr> {
-    let copies: Vec<String> = search!(copy::Entity =>
-        RpgProfileId eq profile_id, ItemId eq item_id, asc Equipped, asc Upgrade,
-        asc CreatedAt)
-    .into_select()
-    .select_only()
-    .column(copy::Column::Id)
-    .into_tuple()
-    .all(db)
-    .await?;
-    let surplus = copies.len().saturating_sub(Ord::max(left, 0) as usize);
-    if surplus > 0 {
-        copy::Entity::delete_many()
-            .filter(copy::Column::Id.is_in(copies.into_iter().take(surplus)))
-            .exec(db)
-            .await?;
-    }
-    Ok(())
 }
 
 /// `DELETE /economy/players/{user_id}/inventory/{item_id}?quantity=`: takes
@@ -217,7 +191,8 @@ pub async fn take(
             .exec(&transaction)
             .await?;
     }
-    trim_copies(&transaction, &profile_id, &item_id, left).await?;
+    let bag = profile_id.as_str();
+    bag.trim_copies(&transaction, &item_id).await?;
     if left == 0 {
         unequipped(|slot| slot.eq(item_id.as_str()))
             .filter(Column::Id.eq(profile_id.as_str()))

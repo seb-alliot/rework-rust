@@ -150,7 +150,7 @@ import { getModuleDefinition, getModuleForCustomId } from '@kotbo/contracts';
 import { isModuleEnabled } from './services/core/moduleGate.js';
 import { isProgressionBlocked, PROGRESSION_MODULES } from './services/progression/progressionBlacklist.js';
 import { scopeClientToModule } from './services/core/moduleScope.js';
-import { isLeftToRust, startRustOwnershipSync } from './services/core/rustOwnership.js';
+import { isLeftToRust, isOwnedByRust, startRustOwnershipSync } from './services/core/rustOwnership.js';
 import { reconcileGuildCommands } from './services/core/commandDeployment.js';
 
 installErrorCapture();
@@ -600,9 +600,12 @@ client.once(Events.ClientReady, async (c) => {
 
   // Un arrêt en plein tour de captcha vocal laisse des autorisations
   // individuelles sur le salon, qui l'ouvriraient pendant le tour d'un autre.
-  void import('./services/moderation/voiceCaptchaService.js')
-    .then(({ sweepStaleOverwrites }) => sweepStaleOverwrites(client))
-    .catch((error) => logger.error('System', 'Nettoyage du captcha vocal impossible', error));
+  // Le bot Rust fait ce ménage lui-même : ici, il couperait le tour en cours.
+  if (!isOwnedByRust('raid_protection')) {
+    void import('./services/moderation/voiceCaptchaService.js')
+      .then(({ sweepStaleOverwrites }) => sweepStaleOverwrites(client))
+      .catch((error) => logger.error('System', 'Nettoyage du captcha vocal impossible', error));
+  }
 
   // Les commandes sont publiées par serveur, en fonction des modules allumés.
   // Cette réconciliation rattrape ce qui a changé pendant que le bot était

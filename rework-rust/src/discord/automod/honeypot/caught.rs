@@ -16,8 +16,8 @@ const JUST_SANCTIONED: i64 = 30;
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Image {
-    url: String,
-    name: String,
+    pub url: String,
+    pub name: String,
 }
 
 #[derive(Clone, Deserialize, Serialize)]

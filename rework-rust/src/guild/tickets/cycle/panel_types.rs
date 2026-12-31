@@ -12,11 +12,13 @@ use base_discord::requests::messages::components::Style;
 use base_writing::sent_values::{cut_text, text};
 
 /// The emoji of a type that has none.
-pub(crate) const USUAL_EMOJI: &str = "📩";
+pub const USUAL_EMOJI: &str = "📩";
+/// Over what an automation says of the ticket it opens.
+const OPENED_ALONE: &str = "🎫 Ticket ouvert automatiquement";
 
 /// Where a ticket lives.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Mode {
+pub enum Mode {
     Channel,
     Thread,
     /// Through private messages, the staff answering in a thread.
@@ -33,7 +35,7 @@ impl Mode {
         }
     }
 
-    pub(crate) fn name(self) -> &'static str {
+    pub fn name(self) -> &'static str {
         match self {
             Self::Channel => "CHANNEL",
             Self::Thread => "THREAD",
@@ -56,35 +58,37 @@ pub struct Room {
 pub struct PanelType {
     pub id: String,
     pub label: String,
-    pub(crate) description: Option<String>,
-    pub(crate) emoji: Option<String>,
-    pub(crate) category_id: Option<String>,
-    pub(crate) button_style: Style,
-    pub(crate) welcome_title: Option<String>,
-    pub(crate) welcome_desc: Option<String>,
-    pub(crate) embed_color: Option<String>,
-    pub(crate) embed_thumbnail: Option<String>,
-    pub(crate) embed_image: Option<String>,
-    pub(crate) embed_footer: Option<String>,
-    pub(crate) panel_channel_id: Option<String>,
-    pub(crate) panel_title: Option<String>,
-    pub(crate) panel_desc: Option<String>,
+    pub description: Option<String>,
+    pub emoji: Option<String>,
+    pub category_id: Option<String>,
+    pub button_style: Style,
+    pub welcome_title: Option<String>,
+    pub welcome_desc: Option<String>,
+    pub embed_color: Option<String>,
+    pub embed_thumbnail: Option<String>,
+    pub embed_image: Option<String>,
+    pub embed_footer: Option<String>,
+    pub panel_channel_id: Option<String>,
+    pub panel_title: Option<String>,
+    pub panel_desc: Option<String>,
     mode: Option<Mode>,
-    pub(crate) is_anonymous: bool,
-    pub(crate) is_relayed_to_staff_server: bool,
-    pub(crate) is_on_staff_server: bool,
-    pub(crate) staff_server_category_id: Option<String>,
+    pub is_anonymous: bool,
+    pub is_relayed_to_staff_server: bool,
+    pub is_on_staff_server: bool,
+    pub staff_server_category_id: Option<String>,
+    /// The name of its channel, the one of who opens it when it isn't said.
+    pub channel_name: Option<String>,
     lock_until_claim: Option<bool>,
     require_approval: Option<bool>,
-    pub(crate) most_open: Option<i32>,
-    pub(crate) minutes_between: Option<i32>,
-    pub(crate) most_in_period: Option<i32>,
-    pub(crate) most_reopened: Option<i32>,
+    pub most_open: Option<i32>,
+    pub minutes_between: Option<i32>,
+    pub most_in_period: Option<i32>,
+    pub most_reopened: Option<i32>,
 }
 
 impl PanelType {
     /// The types of the server; one made of its settings when it has none.
-    pub(crate) fn all(settings: &TicketSettings, lang: &Lang) -> Vec<Self> {
+    pub fn all(settings: &TicketSettings, lang: &Lang) -> Vec<Self> {
         let or_said = |written: &str, key: &str| {
             if written.is_empty() {
                 said(lang, key)
@@ -98,11 +102,7 @@ impl PanelType {
     }
 
     /// [`Self::all`], the only type of a server without any being named `label`.
-    pub(crate) fn all_or(
-        settings: &TicketSettings,
-        label: String,
-        description: String,
-    ) -> Vec<Self> {
+    pub fn all_or(settings: &TicketSettings, label: String, description: String) -> Vec<Self> {
         let types = settings.ticket_types.as_ref().and_then(Value::as_array);
         match types {
             Some(types) if !types.is_empty() => {
@@ -138,12 +138,55 @@ impl PanelType {
         only
     }
 
-    /// The type `type_id`, the first one when it is no longer there.
-    pub(crate) fn chosen(
+    /// The type an automation opens a ticket of, always in the channel `channel_name` of the
+    /// server, where the member writes at once. `wanted` is its identifier or its name; without
+    /// any, the ticket has no type and follows the server. `None` for one that doesn't exist.
+    // Bot: ticketTypeRef.ts, `findTicketType`.
+    pub(super) fn of_automation(
         settings: &TicketSettings,
-        type_id: Option<&str>,
+        wanted: &str,
+        channel_name: String,
         lang: &Lang,
     ) -> Option<Self> {
+        let mut kind = match wanted.trim() {
+            "" => {
+                let room = Room {
+                    label: String::new(),
+                    category_id: None,
+                    is_on_staff_server: false,
+                    staff_server_category_id: None,
+                };
+                Self::of_module("", room)
+            }
+            wanted => {
+                let mut types = Self::all(settings, lang);
+                let name = wanted.to_lowercase();
+                let place = types.iter().position(|kind| kind.id == wanted);
+                let named = |kind: &Self| kind.label.trim().to_lowercase() == name;
+                let place = place.or_else(|| types.iter().position(named))?;
+                let known = types.swap_remove(place);
+                Self {
+                    mode: Some(Mode::Channel),
+                    is_on_staff_server: false,
+                    lock_until_claim: Some(false),
+                    ..known
+                }
+            }
+        };
+        kind.channel_name = Some(channel_name);
+        kind.welcome_title = Some(OPENED_ALONE.to_string());
+        kind.welcome_desc = Some("{user} {staff_mention}\n\n{reason}".to_string());
+        Some(kind)
+    }
+
+    /// The same type in the mode `name`, whatever it says today.
+    pub(crate) fn in_mode(mut self, name: &str) -> Self {
+        self.mode = Some(Mode::named(name).unwrap_or(Mode::Channel));
+        self
+    }
+
+    /// The type `type_id`, the first one when it is no longer there.
+    pub fn chosen(settings: &TicketSettings, type_id: Option<&str>, lang: &Lang) -> Option<Self> {
         let mut types = Self::all(settings, lang);
         let place = types
             .iter()
@@ -152,14 +195,14 @@ impl PanelType {
         (place < types.len()).then(|| types.swap_remove(place))
     }
 
-    pub(crate) fn mode(&self, settings: &TicketSettings) -> Mode {
+    pub fn mode(&self, settings: &TicketSettings) -> Mode {
         let of_server = || Mode::named(&settings.ticket_mode).unwrap_or(Mode::Channel);
         self.mode.unwrap_or_else(of_server)
     }
 
     /// Whether nobody writes in the ticket before the staff takes it. One in
     /// private messages has no channel to lock.
-    pub(crate) fn is_locked_until_claim(&self, settings: &TicketSettings) -> bool {
+    pub fn is_locked_until_claim(&self, settings: &TicketSettings) -> bool {
         self.mode(settings) != Mode::Private
             && self
                 .lock_until_claim
@@ -167,7 +210,7 @@ impl PanelType {
     }
 
     /// Whether the staff accepts the request before the ticket opens.
-    pub(crate) fn is_reviewed(&self, settings: &TicketSettings) -> bool {
+    pub fn is_reviewed(&self, settings: &TicketSettings) -> bool {
         self.require_approval
             .unwrap_or(settings.ticket_approval_enabled)
     }
@@ -220,6 +263,7 @@ impl PanelType {
             is_relayed_to_staff_server: is("staffServerRelay"),
             is_on_staff_server: is("staffServerChannel"),
             staff_server_category_id: kept("staffServerCategoryId"),
+            channel_name: None,
             lock_until_claim: flag("lockUntilClaim"),
             require_approval: flag("requireApproval"),
             most_open: number("quotaOpenMax"),
@@ -231,7 +275,7 @@ impl PanelType {
 }
 
 /// A colour as the settings write it, the bot's own when it isn't one.
-pub(crate) fn colour(written: &str) -> u32 {
+pub fn colour(written: &str) -> u32 {
     u32::from_str_radix(written.trim_start_matches('#'), 16)
         .unwrap_or(crate::records::journal::PRIMARY)
 }

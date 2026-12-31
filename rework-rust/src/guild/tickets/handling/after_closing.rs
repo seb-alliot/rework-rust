@@ -1,6 +1,8 @@
 //! `POST /tickets/{ticket_id}/archive`, `/restore` and `/delete`: what becomes of a
 //! ticket once closed.
 // Bot: modules/tickets.ts.
+use std::time::Duration;
+
 use runique::prelude::Serialize;
 use runique::prelude::serde_json::json;
 use runique::{
@@ -14,7 +16,13 @@ use super::{
 };
 use crate::{
     TICKETS,
-    cycle::{archiving, buttons::is_kept, deleting, restoring},
+    cycle::{
+        archiving,
+        buttons::is_kept,
+        deleting::{self, Leaving},
+        finding::home_of,
+        restoring,
+    },
     setup::settings::TicketSettings,
 };
 use base_bot::told::live_updates::{self, tell_pages};
@@ -73,7 +81,7 @@ pub async fn restore(
     Path(TicketInPath { ticket_id }): Path<TicketInPath>,
 ) -> Result<Response, Failure> {
     let ticket = ticket_to_change(&engine, &member, ticket_id).await?;
-    let settings = TicketSettings::of(&engine.db, &ticket.guild_id).await?;
+    let settings = TicketSettings::of(&engine.db, home_of(&ticket)).await?;
     let settings = settings.ok_or_else(|| {
         let why = t("api.server_not_found");
         Failure::refused(StatusCode::NOT_FOUND, &why)
@@ -84,10 +92,10 @@ pub async fn restore(
 
     // It takes a while: a page left meanwhile must not leave half a channel.
     let (working, by) = (engine.clone(), member.clone());
-    let restored =
-        tokio::spawn(
-            async move { restoring::restore(&working, ticket, &settings, &acting(&by)).await },
-        );
+    let restored = tokio::spawn(async move {
+        let origin = restoring::Origin::Dashboard;
+        restoring::restore(&working, ticket, &settings, &acting(&by), origin).await
+    });
     let why = match restored.await {
         Ok(Ok(ticket)) => {
             forget_server_at_once(&engine, &member.guild_id).await;
@@ -131,7 +139,11 @@ pub async fn delete(
         }
         return Ok(Json(json!({ "success": true })).into_response());
     };
-    let removed = deleting::remove_channel(&engine, ticket, &channel_id, &actor).await;
+    let leaving = Leaving {
+        wait: Duration::from_secs(1),
+        says_goodbye: false,
+    };
+    let removed = deleting::remove_channel(&engine, ticket, &channel_id, &actor, leaving).await;
     let transcript_id = removed.map_err(failed)?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(match transcript_id {

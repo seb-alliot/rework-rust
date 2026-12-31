@@ -4,12 +4,12 @@ use std::ops::RangeInclusive;
 use runique::prelude::serde_json::Value;
 
 /// The sides of a floor, from the smallest to the largest.
-pub(crate) const SIDE: RangeInclusive<i32> = 3..=20;
+pub const SIDE: RangeInclusive<i32> = 3..=20;
 
-pub(crate) const MOST_ROOMS: usize = 300;
+pub const MOST_ROOMS: usize = 300;
 
 /// The drawn floors at most, their variants included.
-pub(crate) const MOST_FLOORS: u16 = 300;
+pub const MOST_FLOORS: u16 = 300;
 
 pub(super) const LONGEST_NAME: usize = 40;
 

@@ -148,6 +148,8 @@
   "workflow_graph_invalid": "Graphe invalide",
   "workflow_name_or_graph_missing": "Nom ou graphe manquant",
   "workflow_check_unavailable": "Le bot ne répond pas : l'automatisation ne peut pas être vérifiée pour le moment.",
+  "workflow_rights_missing": "Ce workflow agit sur des membres ou des salons : il vous faut vous-même le droit « {} ».",
+  "workflow_test_failed": "Erreur lors de l'essai de l'automatisation",
   "recruitment_form_name_missing": "Le nom du formulaire est requis",
   "recruitment_form_structure_missing": "La structure du formulaire est requise",
   "recruitment_form_no_staff": "Aucun membre staff trouvé pour ce serveur. Ajoutez au moins un membre staff avant de créer un formulaire.",

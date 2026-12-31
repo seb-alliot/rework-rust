@@ -13,7 +13,7 @@ const ROWS_AT_ONCE: usize = 1_000;
 /// Writes on each of the `rows` the `columns` it sets, in one query instead of one
 /// for each row. For the tables without a date of change: `before_save` is skipped.
 /// As when written one by one, a row that is gone is an error.
-pub(crate) async fn update_each<A: ActiveModelTrait>(
+pub async fn update_each<A: ActiveModelTrait>(
     db: &impl ConnectionTrait,
     id: <A::Entity as EntityTrait>::Column,
     columns: &[<A::Entity as EntityTrait>::Column],
@@ -59,9 +59,7 @@ fn kept(column: impl ColumnTrait) -> SimpleExpr {
 
 /// The write that takes off the players, from every slot at once, the items
 /// `is_taken` tells of.
-pub(crate) fn unequipped(
-    is_taken: impl Fn(player::Column) -> SimpleExpr,
-) -> UpdateMany<player::Entity> {
+pub fn unequipped(is_taken: impl Fn(player::Column) -> SimpleExpr) -> UpdateMany<player::Entity> {
     let write = player::Entity::update_many()
         .col_expr(player::Column::UpdatedAt, Expr::value(now()))
         .filter(

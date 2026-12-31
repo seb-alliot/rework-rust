@@ -28,7 +28,9 @@ entities_team.workspace = true
 form_shared.workspace = true
 guild_core.workspace = true
 guild_members.workspace = true
+guild_outgoing_webhooks.workspace = true
 member_notifications.workspace = true
 
+reqwest.workspace = true
 runique.workspace = true
 serde.workspace = true

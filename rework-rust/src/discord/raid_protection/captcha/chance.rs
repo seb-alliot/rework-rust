@@ -20,8 +20,8 @@ pub fn place_in(length: usize) -> Result<usize, Failed> {
     Ok(below(length as u32)? as usize)
 }
 
-pub fn code(length: usize) -> Result<String, Failed> {
+pub fn code(symbols: &[u8], length: usize) -> Result<String, Failed> {
     (0..length)
-        .map(|_| Ok(char::from(SYMBOLS[place_in(SYMBOLS.len())?])))
+        .map(|_| Ok(char::from(symbols[place_in(symbols.len())?])))
         .collect()
 }

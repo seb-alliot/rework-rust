@@ -27,6 +27,8 @@ import { ticketTranscriptFilter, transcriptDmRecipients, withClosedSpan } from '
 import { beginTicketOpening, endTicketOpening, showRecordingNotice } from './ticketRecordingNotice.js';
 import { resolveExecutor } from '../analytics/auditDiffService.js';
 import { buildMemberCasePanel } from '../moderation/memberCaseService.js';
+import { tellRustBot } from '../core/askRustBot.js';
+import { isOwnedByRust } from '../core/rustOwnership.js';
 import { handleTicketTrigger } from './autoResponseService.js';
 import { embedToV2 } from '../../utils/patchV2.js';
 import { refusalLevel } from '../../utils/errors.js';
@@ -2281,6 +2283,16 @@ async function autoAssign(client: Client, ticket: Ticket): Promise<void> {
   await autoAssignTicket(client, ticket).catch((err: unknown) => logger.error('Ticket', `Attribution automatique impossible (${ticket.id})`, err));
 }
 
+/**
+ * Le module repris, le bot Rust donne la suite d'un ticket ouvert ici (MCP, automod des
+ * tags) : réponses automatiques, première réponse de l'IA, questions du type.
+ */
+function isFollowedByRust(guildId: string, ticket: Ticket, asksQuestions: boolean): boolean {
+  if (!isOwnedByRust('tickets')) return false;
+  tellRustBot('tickets', 'ticket_opened', guildId, { ticketId: ticket.id, asksQuestions });
+  return true;
+}
+
 function publishTicketCreated(ticket: Ticket, channelId: string | null): void {
   kotboEventBus.publish('ticket:created', {
     guildId: ticket.guildId,
@@ -2610,12 +2622,13 @@ async function buildTicketWorkspace(
     }
 
     await logTicketEvent(client, guildConfig, 'OPENED', ticket, user);
-    await handleTicketTrigger(guildId, user.id, ticketType.id, reason, description, client, ticket.id);
+    const byRust = isFollowedByRust(guildId, ticket, true);
+    if (!byRust) await handleTicketTrigger(guildId, user.id, ticketType.id, reason, description, client, ticket.id);
     publishTicketCreated(ticket, null);
     await autoAssign(client, ticket);
 
     client.users.fetch(user.id).then(dmUser => {
-      if (dmUser) setupInteractiveTicketQuestions(client, dmUser, user.id, ticketType, guildConfig).catch(console.error);
+      if (dmUser && !byRust) setupInteractiveTicketQuestions(client, dmUser, user.id, ticketType, guildConfig).catch(console.error);
     }).catch(console.error);
 
     return {
@@ -2694,11 +2707,12 @@ async function buildTicketWorkspace(
     await sendAutoMacros({ channel: thread, guildId, guildName: guild.name, ticket }).catch(() => null);
 
     await logTicketEvent(client, guildConfig, 'OPENED', ticket, user);
-    await handleTicketTrigger(guildId, user.id, ticketType.id, reason, description, client, ticket.id);
+    const byRust = isFollowedByRust(guildId, ticket, !lockUntilClaim);
+    if (!byRust) await handleTicketTrigger(guildId, user.id, ticketType.id, reason, description, client, ticket.id);
     publishTicketCreated(ticket, thread.id);
     await autoAssign(client, ticket);
 
-    if (!lockUntilClaim) {
+    if (!lockUntilClaim && !byRust) {
       setupInteractiveTicketQuestions(client, thread, user.id, ticketType, guildConfig).catch(console.error);
     }
 
@@ -2833,13 +2847,14 @@ async function buildTicketWorkspace(
     await sendAutoMacros({ channel: ticketChannel, guildId, guildName: targetGuild.name, ticket }).catch(() => null);
 
     await logTicketEvent(client, guildConfig, 'OPENED', ticket, user);
-    await handleTicketTrigger(guildId, user.id, ticketType.id, reason, description, client, ticket.id);
+    const byRust = isFollowedByRust(guildId, ticket, !lockUntilClaim);
+    if (!byRust) await handleTicketTrigger(guildId, user.id, ticketType.id, reason, description, client, ticket.id);
     publishTicketCreated(ticket, onStaffServer ? null : ticketChannel.id);
     await autoAssign(client, ticket);
 
     // Les questions interactives attendent des reponses de l'auteur : les
     // poser dans un salon verrouille ne ferait qu'accumuler des expirations.
-    if (!lockUntilClaim) {
+    if (!lockUntilClaim && !byRust) {
       setupInteractiveTicketQuestions(client, ticketChannel, user.id, ticketType, guildConfig).catch(console.error);
     }
 

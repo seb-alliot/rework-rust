@@ -11,10 +11,7 @@ use runique::{
     translation::Lang,
 };
 
-use super::{
-    raid_boss_changes::{boss_to_come, write_missing},
-    raid_spells,
-};
+use super::{raid_boss_changes::write_missing, week::Raising};
 use crate::{
     enter, formulaires::TEAM_MODES, game_settings::settings, in_words_of_bot, record_write, refused,
 };
@@ -26,16 +23,16 @@ use base_discord::requests::messages::{
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_games::{
-    economy_config::{Column as Setting, Entity as Settings, Model as Chosen},
+    economy_config::Model as Chosen,
     rpg_raid::{ActiveModel, Column, Entity, Model},
 };
 use guild_core::{access::InGuild, language, network::data_server_of};
 
-const SCHEDULED: &str = "SCHEDULED";
-const OPEN: &str = "OPEN";
+pub(super) const SCHEDULED: &str = "SCHEDULED";
+pub(super) const OPEN: &str = "OPEN";
 
 /// What the bot answers the button of the announcement by.
-const ATTACK: &str = "rpg_raid_attack";
+pub const ATTACK: &str = "rpg_raid_attack";
 const DANGER: u32 = 0xed_42_45;
 
 /// The bot tries an announcement again for that long after the opening.
@@ -46,7 +43,7 @@ const REWARD: RangeInclusive<i32> = 0..=1_000_000;
 
 /// The numbers of a raid, frozen when it opens: the team that strikes first
 /// and the one that strikes the next day run the same race.
-fn frozen_settings(chosen: &Chosen) -> ActiveModel {
+pub fn frozen_settings(chosen: &Chosen) -> ActiveModel {
     let within = |number: i32, limits: RangeInclusive<i32>| {
         Set(Ord::clamp(number, *limits.start(), *limits.end()))
     };
@@ -94,18 +91,11 @@ pub async fn start(
 
 /// Opens the raid to come, or a new one: two raids at once would pay the
 /// rewards of the week twice.
-async fn open(db: &ADb, chosen: &Chosen) -> Result<Model, Failure> {
+pub async fn open(db: &ADb, chosen: &Chosen) -> Result<Model, Failure> {
     let data_id = chosen.guild_id.as_str();
     let transaction = db.begin().await?;
     // Two members who start it together: the second one waits, then finds it.
-    Settings::find()
-        .filter(Setting::GuildId.eq(data_id))
-        .select_only()
-        .column(Setting::GuildId)
-        .lock_exclusive()
-        .into_tuple::<String>()
-        .one(&transaction)
-        .await?;
+    chosen.hold_raids(&transaction).await?;
     // Read before the open one: the clock of the bot may be opening it.
     let next = search!(Entity => GuildId eq data_id, Status eq SCHEDULED, asc OpensAt)
         .into_select()
@@ -137,23 +127,8 @@ async fn open(db: &ADb, chosen: &Chosen) -> Result<Model, Failure> {
         };
         row.update(&transaction).await?
     } else {
-        let boss = boss_to_come(&transaction, chosen, None).await?;
-        let Some(boss) = boss else {
-            return Err(refused(StatusCode::CONFLICT, "api.raid_without_boss"));
-        };
-        let row = ActiveModel {
-            guild_id: Set(data_id.to_string()),
-            boss_id: Set(Some(boss.id)),
-            boss_name: Set(boss.name),
-            boss_emoji: Set(boss.emoji),
-            boss_level: Set(boss.level),
-            boss_attack: Set(boss.attack),
-            boss_defense: Set(boss.defense),
-            boss_speed: Set(boss.speed),
-            boss_spells: Set(json!(raid_spells::of_boss(&boss.spells))),
-            ..window
-        };
-        row.insert(&transaction).await?
+        let raid = chosen.new_raid(&transaction, window).await?;
+        raid.ok_or_else(|| refused(StatusCode::CONFLICT, "api.raid_without_boss"))?
     };
     transaction.commit().await?;
     Ok(raid)
@@ -161,7 +136,7 @@ async fn open(db: &ADb, chosen: &Chosen) -> Result<Model, Failure> {
 
 /// Announces the raid, unless the bot did. What fails is told, nothing more:
 /// the raid is open, and the bot tries again for a while.
-async fn announce(db: &ADb, raid: &Model, chosen: &Chosen) {
+pub async fn announce(db: &ADb, raid: &Model, chosen: &Chosen) {
     let channel_id = raid.announce_channel_id.as_deref();
     let Some(channel_id) = channel_id.filter(|id| !id.is_empty()) else {
         return;
@@ -187,7 +162,7 @@ async fn announce(db: &ADb, raid: &Model, chosen: &Chosen) {
     let role_id = chosen.raid_role_id.as_deref();
     let role_id = role_id.filter(|id| !id.is_empty() && chosen.raid_announce == "CHANNEL_ROLE");
     let lang = language::chosen(db, &raid.guild_id).await;
-    let message = announcement(raid, role_id, &lang);
+    let message = announcement(raid, None, role_id, &lang);
     let kept = match messages::post(channel_id, &message).await {
         Ok(message_id) => {
             let written = Expr::value(message_id);
@@ -210,8 +185,25 @@ async fn announce(db: &ADb, raid: &Model, chosen: &Chosen) {
     }
 }
 
-/// The announcement, whose button is the only way to strike.
-fn announcement(raid: &Model, role_id: Option<&str>, lang: &Lang) -> Message {
+/// The announcement and its button. `teams` tells how far each one is, once one struck.
+pub fn announcement(
+    raid: &Model,
+    teams: Option<String>,
+    role_id: Option<&str>,
+    lang: &Lang,
+) -> Message {
+    let attack = in_words_of_bot(lang, "rpg_raid_button_attack", &[]);
+    let attack = Button::new(Style::Danger, ATTACK, attack).with_emoji("⚔️");
+    Message {
+        content: role_id.map(|id| format!("<@&{id}>")),
+        mentions: role_id.map_or_else(Mentions::default, Mentions::of_role),
+        ..Message::embed(raid_embed(raid, teams, lang))
+    }
+    .with_components(vec![Component::buttons(vec![attack])])
+}
+
+/// The raid under way, the same in its announcement and on the screen of a player.
+pub fn raid_embed(raid: &Model, teams: Option<String>, lang: &Lang) -> Embed {
     let said = |text: &str, values: &[(&str, &str)]| in_words_of_bot(lang, text, values);
     let level = raid.boss_level.to_string();
     let closes = format!("<t:{}:R>", raid.closes_at.and_utc().timestamp());
@@ -226,14 +218,14 @@ fn announcement(raid: &Model, role_id: Option<&str>, lang: &Lang) -> Message {
         raid.energy_cost.to_string(),
     );
     let costs = [("assaults", assaults.as_str()), ("energy", energy.as_str())];
-    let embed = Embed {
+    Embed {
         title: said("rpg_raid_announce_title", &[]),
         description: Some(said("rpg_raid_announce_desc", &about)),
         color: DANGER,
         fields: vec![
             (
                 said("rpg_raid_field_teams", &[]),
-                said("rpg_raid_no_teams", &[]),
+                teams.unwrap_or_else(|| said("rpg_raid_no_teams", &[])),
                 false,
             ),
             (
@@ -243,13 +235,5 @@ fn announcement(raid: &Model, role_id: Option<&str>, lang: &Lang) -> Message {
             ),
         ],
         ..Embed::default()
-    };
-    let attack =
-        Button::new(Style::Danger, ATTACK, said("rpg_raid_button_attack", &[])).with_emoji("⚔️");
-    Message {
-        content: role_id.map(|id| format!("<@&{id}>")),
-        mentions: role_id.map_or_else(Mentions::default, Mentions::of_role),
-        ..Message::embed(embed)
     }
-    .with_components(vec![Component::buttons(vec![attack])])
 }

@@ -8,6 +8,8 @@
 // English is read from `locales/en/workflows.json`, never written: the keys it
 // lacks are listed, and stay in French meanwhile.
 //
+// The nodes go to `src/guild/workflows/graph/nodes.json` too, for the engine in Rust.
+//
 //   node scripts/workflow_from_shared.mjs
 //
 // To run again whenever `packages/shared/src/workflow` changes.
@@ -114,6 +116,28 @@ const labelsAt = join(here, '..', 'src/pages/dashboard/community/workflows/catal
 mkdirSync(dirname(labelsAt), { recursive: true });
 writeFileSync(labelsAt, `${JSON.stringify(labels, null, 2)}\n`);
 console.log('-> src/pages/dashboard/community/workflows/catalog.json');
+
+// What the engine in Rust needs of the nodes: their ports and settings. In French, read
+// from the source itself: a run keeps these words, whoever looks at it.
+const shared = await import(pathToFileURL(join(kotbo, 'packages/shared/src/workflow/catalog.ts')).href);
+const FAMILIES = {
+  banAppealDecision: shared.BAN_APPEAL_DECISION_LABELS,
+  channelHealth: shared.CHANNEL_HEALTH_STATUS_LABELS,
+  dropReward: shared.DROP_REWARD_LABELS,
+  fishRarity: shared.FISH_RARITY_LABELS,
+  funGame: shared.FUN_GAME_LABELS,
+  sanctionType: shared.SANCTION_TYPE_LABELS,
+  starboardRemoval: shared.STARBOARD_REMOVAL_LABELS,
+  suggestionStatus: shared.SUGGESTION_STATUS_LABELS,
+  taskPriority: shared.TASK_PRIORITY_LABELS,
+};
+const nodes = shared.NODE_CATALOG.map(({ type, label, category, event, module, inputs, outputs, config }) => ({
+  type, label, category, event, module, inputs, outputs,
+  config: config?.map(({ placeholder, ...setting }) => setting),
+}));
+const nodesAt = join(here, '..', 'src/guild/workflows/graph/nodes.json');
+writeFileSync(nodesAt, `${JSON.stringify({ nodes, labels: FAMILIES }, null, 2)}\n`);
+console.log(`-> src/guild/workflows/graph/nodes.json (${nodes.length} nodes)`);
 
 // ── What the translation lacks ──
 const holesOf = (text) => [...text.matchAll(/\{[\w.]+\}/g)].map(([hole]) => hole).sort().join();

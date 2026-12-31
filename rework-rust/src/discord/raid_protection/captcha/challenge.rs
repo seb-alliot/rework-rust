@@ -2,11 +2,12 @@
 use runique::prelude::tracing;
 
 use super::{Captcha, keypad, picture, sessions};
+use crate::voice_captcha;
 use base_discord::{
     DiscordError,
     requests::{
         attached_files::AttachedFile,
-        messages::{Embed, Message, post},
+        messages::{Embed, Mentions, Message, post},
     },
     server_content::channels,
 };
@@ -22,17 +23,25 @@ pub async fn send(captcha: &Captcha<'_>, session: &Session) -> Result<(), Failed
     let Some(channel_id) = captcha.channel_id() else {
         return Ok(());
     };
-    let picture = picture::of_code(captcha, &session.code).await?;
     let shown = match session.mode.as_str() {
         sessions::KEYPAD => keypad::shown(captcha, session, None),
+        sessions::VOICE => match voice_captcha::challenge::shown(captcha, session) {
+            Some(shown) => shown,
+            None => return Ok(()),
+        },
         _ => to_type(captcha, session),
+    };
+    let files = if session.mode == sessions::VOICE {
+        Vec::new()
+    } else {
+        let content = picture::of_code(captcha, &session.code).await?;
+        let name = "captcha.png".to_string();
+        vec![AttachedFile { name, content }]
     };
     let message = Message {
         content: Some(format!("<@{}>", session.user_id)),
-        files: vec![AttachedFile {
-            name: "captcha.png".to_string(),
-            content: picture,
-        }],
+        mentions: Mentions::of_member(&session.user_id),
+        files,
         ..shown
     };
     let guild_id = captcha.guild_id();

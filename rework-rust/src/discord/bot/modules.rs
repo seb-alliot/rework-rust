@@ -1,7 +1,7 @@
 //! The modules written in Rust. Adding one here is all it takes for the bot to know it.
 use discord_shared::module::Module;
 
-pub static MODULES: [&Module; 21] = [
+pub static MODULES: [&Module; 27] = [
     &discord_general_commands::MODULE,
     &discord_analytics::MODULE,
     &discord_auto_responses::MODULE,
@@ -11,18 +11,25 @@ pub static MODULES: [&Module; 21] = [
     &discord_channel_management::MODULE,
     &discord_confessions::MODULE,
     &discord_drops::MODULE,
+    &discord_economy::MODULE,
     &discord_giveaways::MODULE,
     &discord_leveling::MODULE,
     &discord_logs::MODULE,
     &discord_lotteries::MODULE,
+    &discord_raid_protection::MODULE,
     &discord_reaction_roles::MODULE,
     &discord_reminders::MODULE,
     &discord_reputation::MODULE,
+    // Before `/rpg`: the button of the raid would be taken for one of its own.
+    &discord_tower::MODULE,
+    &discord_rpg::MODULE,
     &discord_sanctions::MODULE,
     &discord_starboard::MODULE,
     &discord_suggestions::MODULE,
     &discord_temp_voice::MODULE,
+    &discord_tickets::MODULE,
     &discord_welcome::MODULE,
+    &discord_workflows::MODULE,
 ];
 
 /// Whether `name` can be taken over: a command (`/ping`) or a module.

@@ -11,10 +11,12 @@ use base_writing::format::created_at_of_id;
 /// What was done, under Discord's numbers.
 #[derive(Clone, Copy)]
 pub enum Kind {
+    ChannelDeleted = 12,
     MemberKicked = 20,
     MemberBanned = 22,
     BotAdded = 28,
     MessageDeleted = 72,
+    ThreadDeleted = 112,
 }
 
 #[derive(Deserialize)]

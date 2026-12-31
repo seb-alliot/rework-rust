@@ -500,6 +500,23 @@ async function buildSellPickView(guildId: string, ownerId: string, locale: Local
   return { embeds: [], components, container };
 }
 
+type SellableCopy = Awaited<ReturnType<typeof getMarketSellableCopies>>[number];
+
+/**
+ * Ce qu'un bouton porte d'un exemplaire. Deux identifiants de 36 caractères dépassent les
+ * 100 que Discord accorde : un exemplaire forgé est nommé seul.
+ */
+function copyRef(copy: SellableCopy): string {
+  return copy.instanceId ? `:${copy.instanceId}` : `${copy.item.id}:-`;
+}
+
+/** L'exemplaire qu'un bouton nomme, y compris ceux déjà envoyés, qui portent les deux identifiants. */
+function findSellable(copies: SellableCopy[], itemId: string, instanceId: string | null): SellableCopy | undefined {
+  return copies.find((copy) => (instanceId
+    ? copy.instanceId === instanceId
+    : copy.item.id === itemId && !copy.instanceId));
+}
+
 /**
  * Second écran de la mise en vente : l'exemplaire choisi et le prix moyen du marché, avec
  * les deux façons de vendre. La fenêtre de saisie s'ouvre pré-remplie avec ce prix.
@@ -512,12 +529,12 @@ async function buildSellSetupView(
   instanceId: string | null,
 ): Promise<PanelView> {
   const copies = await getMarketSellableCopies(guildId, ownerId);
-  const copy = copies.find((candidate) => candidate.item.id === itemId && candidate.instanceId === instanceId);
+  const copy = findSellable(copies, itemId, instanceId);
   if (!copy) return withNote(await buildSellPickView(guildId, ownerId, locale, 0), m.mkt_sell_gone({}, { locale }));
 
   const [config, suggested] = await Promise.all([
     getOrCreateEconomyConfig(guildId),
-    getSuggestedPrice(guildId, itemId, copy.upgrade),
+    getSuggestedPrice(guildId, copy.item.id, copy.upgrade),
   ]);
 
   const container = new ContainerBuilder().setAccentColor(RPG_COLORS.trade);
@@ -540,15 +557,15 @@ async function buildSellSetupView(
     ));
   }
 
-  const copyRef = `${itemId}:${instanceId ?? '-'}`;
+  const ref = copyRef(copy);
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
-      .setCustomId(`mkt:sellopen:${ownerId}:F:${copyRef}`)
+      .setCustomId(`mkt:sellopen:${ownerId}:F:${ref}`)
       .setLabel(m.mkt_btn_sell_fixed({}, { locale }))
       .setEmoji(icon('rpgShop'))
       .setStyle(ButtonStyle.Success),
     new ButtonBuilder()
-      .setCustomId(`mkt:sellopen:${ownerId}:A:${copyRef}`)
+      .setCustomId(`mkt:sellopen:${ownerId}:A:${ref}`)
       .setLabel(m.mkt_btn_sell_auction({}, { locale }))
       .setEmoji('🔨')
       .setStyle(ButtonStyle.Primary),
@@ -572,7 +589,7 @@ async function openSellModal(
   const [mode, itemId, rawInstance] = rest;
   const instanceId = rawInstance && rawInstance !== '-' ? rawInstance : null;
   const copies = await getMarketSellableCopies(guildId, ownerId);
-  const copy = copies.find((candidate) => candidate.item.id === itemId && candidate.instanceId === instanceId);
+  const copy = findSellable(copies, itemId, instanceId);
   if (!copy) {
     await replyPanelError(interaction, new Error(m.mkt_sell_gone({}, { locale })), locale);
     return;
@@ -586,7 +603,7 @@ async function openSellModal(
   const auction = mode === 'A';
 
   const modal = new ModalBuilder()
-    .setCustomId(`mkt:sellsubmit:${ownerId}:${auction ? 'A' : 'F'}:${itemId}:${instanceId ?? '-'}`)
+    .setCustomId(`mkt:sellsubmit:${ownerId}:${auction ? 'A' : 'F'}:${copyRef(copy)}`)
     .setTitle(truncate(auction ? m.mkt_modal_auction_title({}, { locale }) : m.mkt_modal_fixed_title({}, { locale }), 45));
 
   const priceInput = new TextInputBuilder()
@@ -647,9 +664,18 @@ async function handleSellSubmit(
     return;
   }
 
+  // Un exemplaire forgé est nommé seul : c'est lui qui dit de quel objet il est.
+  const soldItemId = instanceId
+    ? findSellable(await getMarketSellableCopies(guildId, ownerId), itemId, instanceId)?.item.id
+    : itemId;
+  if (!soldItemId) {
+    await replyPanelError(interaction, new Error(m.mkt_sell_gone({}, { locale })), locale);
+    return;
+  }
+
   const type = mode === 'A' ? 'AUCTION' : 'FIXED_PRICE';
   const result = await createListing(guildId, ownerId, {
-    itemId,
+    itemId: soldItemId,
     instanceId,
     quantity,
     // Le prix d'une annonce couvre tout le lot : c'est ce que l'acheteur paie d'un coup.

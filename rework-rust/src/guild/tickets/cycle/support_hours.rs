@@ -72,7 +72,7 @@ fn stamp(at: NaiveDateTime, style: char) -> String {
 }
 
 /// The hours under a panel, `None` for a server without any.
-pub(crate) fn shown(settings: &TicketSettings, lang: &Lang) -> Option<String> {
+pub fn shown(settings: &TicketSettings, lang: &Lang) -> Option<String> {
     let now = now();
     let mut ahead = windows(settings, now)?;
     ahead.retain(|open| open.end > now);
@@ -107,12 +107,12 @@ fn closed(settings: &TicketSettings, lang: &Lang, usual: &str) -> Option<String>
 }
 
 /// What a member who opens a ticket out of hours is told.
-pub(crate) fn notice(settings: &TicketSettings, lang: &Lang) -> Option<String> {
+pub fn notice(settings: &TicketSettings, lang: &Lang) -> Option<String> {
     closed(settings, lang, "tkh_closed_notice")
 }
 
 /// Why no ticket opens now, when the server refuses them out of hours.
-pub(crate) fn refusal(settings: &TicketSettings, lang: &Lang) -> Option<String> {
+pub fn refusal(settings: &TicketSettings, lang: &Lang) -> Option<String> {
     let is_blocked = settings.ticket_out_of_hours_mode == "BLOCK";
     is_blocked.then(|| closed(settings, lang, "tkh_closed_refusal"))?
 }

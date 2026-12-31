@@ -15,6 +15,27 @@ use entities_automations::workflow_temporary_role::{ActiveModel, Column, Entity}
 pub enum NotGiven {
     Database(DbErr),
     Discord(DiscordError),
+    /// The role makes an administrator, or is the one everybody has.
+    Administrator,
+    /// The member left.
+    Gone,
+}
+
+/// What became of a role given for a time.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Given {
+    Added,
+    /// The member had it from here already: its end may only have moved further.
+    Kept,
+    /// Somebody else gave it to them: nothing was written.
+    BySomeoneElse,
+}
+
+#[derive(Clone, Copy)]
+struct Gift<'a> {
+    guild_id: &'a str,
+    user_id: &'a str,
+    role_id: &'a str,
 }
 
 impl std::fmt::Display for NotGiven {
@@ -22,6 +43,8 @@ impl std::fmt::Display for NotGiven {
         match self {
             Self::Database(error) => error.fmt(f),
             Self::Discord(error) => error.fmt(f),
+            Self::Administrator => f.write_str("rôle non attribuable automatiquement"),
+            Self::Gone => f.write_str("membre introuvable sur le serveur"),
         }
     }
 }
@@ -70,20 +93,86 @@ pub async fn give(
         }
         return Ok(!has_role);
     };
-    let known: Option<NaiveDateTime> =
-        search!(Entity => GuildId eq guild_id, UserId eq user_id, RoleId eq role_id)
-            .into_select()
-            .select_only()
-            .column(Column::ExpiresAt)
-            .into_tuple()
-            .one(db)
-            .await?;
+    let gift = Gift {
+        guild_id,
+        user_id,
+        role_id,
+    };
+    let known = known_end(db, gift).await?;
+    let lasts = TimeDelta::hours(i64::from(hours));
+    let given = give_until(db, gift, (known, has_role), lasts, reason).await?;
+    Ok(given != Given::BySomeoneElse)
+}
+
+/// Gives the role for as long as `lasts`, and says what became of it. A role that has to be
+/// taken back is written under the server it is on, whatever its network.
+// Bot: effects.ts, `AddTemporaryRole`, which wrote it under the main server of the network:
+// it was never taken back from a member of another one.
+pub async fn give_for(
+    db: &ADb,
+    guild_id: &str,
+    user_id: &str,
+    role_id: &str,
+    lasts: TimeDelta,
+    reason: &str,
+) -> Result<Given, NotGiven> {
+    let gift = Gift {
+        guild_id,
+        user_id,
+        role_id,
+    };
+    let member = server::ask_member(guild_id, user_id).await?;
+    let has_role = member.ok_or(NotGiven::Gone)?.has_role(role_id);
+    let known = known_end(db, gift).await?;
+    let is_someone_elses = known.is_none() && has_role;
+    if !is_someone_elses && !may_be_given(guild_id, role_id).await? {
+        return Err(NotGiven::Administrator);
+    }
+    give_until(db, gift, (known, has_role), lasts, reason).await
+}
+
+async fn may_be_given(guild_id: &str, role_id: &str) -> Result<bool, DiscordError> {
+    let known = server::server(guild_id).await?;
+    if let Some(server) = known.as_ref()
+        && server.roles.iter().any(|role| role.id == role_id)
+    {
+        return Ok(is_given_by_itself(server, role_id));
+    }
+    // Made since the server was last asked for.
+    let server = server::ask_server(guild_id).await?;
+    Ok(server.is_some_and(|server| is_given_by_itself(&server, role_id)))
+}
+
+/// When the role, given for a time already, is taken back.
+async fn known_end(db: &ADb, gift: Gift<'_>) -> Result<Option<NaiveDateTime>, DbErr> {
+    search!(Entity =>
+        GuildId eq gift.guild_id, UserId eq gift.user_id, RoleId eq gift.role_id)
+    .into_select()
+    .select_only()
+    .column(Column::ExpiresAt)
+    .into_tuple()
+    .one(db)
+    .await
+}
+
+async fn give_until(
+    db: &ADb,
+    gift: Gift<'_>,
+    (known, has_role): (Option<NaiveDateTime>, bool),
+    lasts: TimeDelta,
+    reason: &str,
+) -> Result<Given, NotGiven> {
+    let Gift {
+        guild_id,
+        user_id,
+        role_id,
+    } = gift;
     // Someone else gave it: taking it back at the end would be wrong.
     if known.is_none() && has_role {
-        return Ok(false);
+        return Ok(Given::BySomeoneElse);
     }
 
-    let asked = now() + TimeDelta::hours(i64::from(hours));
+    let asked = now() + lasts;
     let ends_at = known.map_or(asked, |known| Ord::max(known, asked));
     let row = ActiveModel {
         id: Set(Uuid::now_v7().to_string()),
@@ -106,7 +195,7 @@ pub async fn give(
         .exec_without_returning(db)
         .await?;
     if has_role {
-        return Ok(true);
+        return Ok(Given::Kept);
     }
     if let Err(error) = roles::give(guild_id, user_id, role_id, reason).await {
         if known.is_none() {
@@ -119,5 +208,5 @@ pub async fn give(
         }
         return Err(error.into());
     }
-    Ok(true)
+    Ok(Given::Added)
 }

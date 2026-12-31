@@ -9,10 +9,16 @@ pub mod clans;
 pub mod coins;
 pub mod daily_gains;
 pub mod game_rules;
+pub mod game_settings;
 pub mod levels;
 pub mod member_gains;
+pub mod objectives;
+pub mod players;
+pub mod purses;
 pub mod quests;
+pub mod refusals;
 pub mod role_gifts;
+pub mod silent_role_gifts;
 pub mod worth;
 
 use runique::prelude::*;

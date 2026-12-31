@@ -25,7 +25,7 @@ pub fn xp_to_leave(level: i32) -> i32 {
 }
 
 /// The experience a guild of the game needs to leave `level`.
-fn guild_xp_to_leave(level: i32) -> i32 {
+pub fn guild_xp_to_leave(level: i32) -> i32 {
     Ord::max(1, level).saturating_mul(1000)
 }
 
@@ -168,12 +168,23 @@ pub async fn give_to_guild(
         return Ok(None);
     }
     let transaction = db.begin().await?;
+    let level = give_to_guild_in(&transaction, rpg_guild_id, amount).await?;
+    transaction.commit().await?;
+    Ok(level)
+}
+
+/// The same, with what gives it.
+pub async fn give_to_guild_in(
+    transaction: &DatabaseTransaction,
+    rpg_guild_id: &str,
+    amount: i64,
+) -> Result<Option<i32>, DbErr> {
     let held = rpg_guild::Entity::find_by_id(rpg_guild_id)
         .select_only()
         .columns([rpg_guild::Column::Level, rpg_guild::Column::Xp])
         .lock_exclusive()
         .into_tuple::<(i32, i32)>()
-        .one(&transaction)
+        .one(transaction)
         .await?;
     let Some((level, xp)) = held else {
         return Ok(None);
@@ -192,9 +203,8 @@ pub async fn give_to_guild(
             ..Default::default()
         })
         .filter(rpg_guild::Column::Id.eq(rpg_guild_id))
-        .exec(&transaction)
+        .exec(transaction)
         .await?;
-    transaction.commit().await?;
     Ok(Some(level))
 }
 
@@ -228,4 +238,4 @@ impl TeamsInForce {
 }
 
 /// How the teams made of the guilds of the game are named.
-pub(crate) const GUILDS: &str = "RPG_GUILD";
+pub const GUILDS: &str = "RPG_GUILD";

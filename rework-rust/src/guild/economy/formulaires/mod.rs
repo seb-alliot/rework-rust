@@ -14,6 +14,8 @@ use runique::{prelude::*, translation::t};
 
 use base_web::response::Failure;
 
+pub use guild_progression::refusals::Refusal as BotRefusal;
+
 pub use adventure::adventure_event::{
     AdventureEvent, CHOICES, LONGEST_CHOICE, LONGEST_EVENT, LONGEST_EVENT_TITLE, MOST_CHOICES,
 };
@@ -41,26 +43,6 @@ pub use towers::tower_settings::{MOST_UPGRADES, TowerSettings};
 
 /// The offers of a shop at most.
 pub const MOST_OFFERS: usize = 100;
-
-/// What a form refuses in the words of the bot, which the route says in the language of the
-/// server: the key of the text, and what goes in it.
-#[derive(Debug)]
-pub struct BotRefusal {
-    pub text: &'static str,
-    pub values: Vec<(&'static str, String)>,
-}
-
-impl BotRefusal {
-    fn of(text: &'static str, values: &[(&'static str, &str)]) -> Self {
-        let values = values
-            .iter()
-            .map(|(name, value)| (*name, (*value).to_string()));
-        Self {
-            text,
-            values: values.collect(),
-        }
-    }
-}
 
 /// Refuses what was sent, with the text of the key `why`.
 fn bad_request(why: &str) -> Failure {

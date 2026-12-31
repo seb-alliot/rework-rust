@@ -7,27 +7,16 @@ use super::{
 };
 use crate::{
     chance::SeededRng,
-    fighters::{attack::Blow, classes::Skill},
+    characters::statistics::Statistics,
+    fighters::{
+        attack::Blow,
+        classes::Skill,
+        combatant::{Fights, MONSTER_CRITICAL},
+    },
 };
 
 /// Beyond, neither the player nor the boss moves enough any more.
 pub const MOST_TURNS: usize = 30;
-
-const BOSS_CRITICAL: f64 = 0.08;
-
-/// Who strikes, with everything they wear. The shares go from 0 to 1.
-#[derive(Clone, Copy, Debug)]
-pub struct Fighter {
-    pub attack: f64,
-    pub defense: f64,
-    pub speed: f64,
-    pub max_health: f64,
-    pub critical_chance: f64,
-    pub armor_piercing: f64,
-    pub damage_reduction: f64,
-    pub lifesteal: f64,
-    pub thorns: f64,
-}
 
 pub struct Boss<'a> {
     pub attack: f64,
@@ -37,7 +26,8 @@ pub struct Boss<'a> {
 }
 
 pub struct Assault<'a> {
-    pub fighter: Fighter,
+    /// Who strikes, with everything they wear.
+    pub fighter: Statistics,
     pub health: f64,
     pub skills: &'a [Skill],
     pub boss: Boss<'a>,
@@ -124,18 +114,15 @@ impl Assault<'_> {
             turns: fight.turns,
         }
     }
+}
 
-    /// The skill that strikes the hardest, the first of them when several do.
-    fn best_skill(&self) -> Option<&Skill> {
-        let striking = self.skills.iter();
-        let striking = striking.filter(|skill| skill.effect.damage_multiplier > 0.0);
-        striking.reduce(|best, skill| {
-            if skill.effect.damage_multiplier > best.effect.damage_multiplier {
-                skill
-            } else {
-                best
-            }
-        })
+impl Fights for Assault<'_> {
+    fn statistics(&self) -> Statistics {
+        self.fighter
+    }
+
+    fn skills(&self) -> &[Skill] {
+        self.skills
     }
 }
 
@@ -211,7 +198,7 @@ impl<'a> Fight<'a> {
             attack: boss.attack,
             target_defense: fighter.defense,
             speed: boss.speed,
-            critical_chance: BOSS_CRITICAL,
+            critical_chance: MONSTER_CRITICAL,
             armor_piercing: effect.map_or(0.0, |effect| effect.armor_piercing),
             skill: effect.map_or(1.0, |effect| effect.damage_multiplier),
             damage_reduction: fighter.damage_reduction,

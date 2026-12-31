@@ -145,14 +145,6 @@ export async function beginTicketArchive(guildId: string, channelId: string): Pr
   return archiveOf(storage, ticket.id);
 }
 
-/** Copie d'une transcription de ticket que le serveur Rust a écrite, si le serveur archive. */
-export async function archiveWrittenTranscript(guildId: string, ticketId: string, transcriptId: string): Promise<void> {
-  const storage = await storageInUse(guildId);
-  if (!storage) return;
-  const transcript = await prisma.transcript.findFirst({ where: { id: transcriptId, guildId }, select: { data: true, createdAt: true } });
-  if (transcript) await archiveOf(storage, ticketId).upload(transcriptId, transcript.data, transcript.createdAt);
-}
-
 /** Le stockage du serveur, s'il est allumé et compris dans son offre. */
 async function storageInUse(guildId: string): Promise<TicketTranscriptStorage | null> {
   const storage = await prisma.ticketTranscriptStorage.findUnique({ where: { guildId } });

@@ -65,8 +65,9 @@ pub fn priority_of(card: &card::Model) -> TaskPriority {
 }
 
 /// After the steps of a list changed (their order, the one marked as done, one
-/// removed), brings the tasks of its cards to where their step says.
-pub async fn follow_steps<C: ConnectionTrait>(db: &C, list_id: &str) -> Result<(), DbErr> {
+/// removed), brings the tasks of its cards to where their step says. Gives those it
+/// finished, for `finished_tasks::tell_finished` once this is committed.
+pub async fn follow_steps<C: ConnectionTrait>(db: &C, list_id: &str) -> Result<Vec<String>, DbErr> {
     let given = search!(card::Entity => ListId eq list_id, StaffTaskId not_null)
         .into_select()
         .select_only()
@@ -75,7 +76,7 @@ pub async fn follow_steps<C: ConnectionTrait>(db: &C, list_id: &str) -> Result<(
         .all(db)
         .await?;
     if given.is_empty() {
-        return Ok(());
+        return Ok(Vec::new());
     }
     let steps = steps_of(db, list_id).await?;
     let tasks = task::Entity::find()
@@ -106,7 +107,11 @@ pub async fn follow_steps<C: ConnectionTrait>(db: &C, list_id: &str) -> Result<(
             None => late.push((progress, vec![task_id])),
         }
     }
+    let mut finished = Vec::new();
     for (progress, task_ids) in late {
+        if progress == TaskStatus::Completed {
+            finished.clone_from(&task_ids);
+        }
         task::Entity::update_many()
             .set(task::ActiveModel {
                 status: Set(progress),
@@ -117,7 +122,7 @@ pub async fn follow_steps<C: ConnectionTrait>(db: &C, list_id: &str) -> Result<(
             .exec(db)
             .await?;
     }
-    Ok(())
+    Ok(finished)
 }
 
 /// After a task was changed from the planning, brings its card up to date, and

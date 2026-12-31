@@ -37,7 +37,7 @@ pub struct Risk {
     warn_count: i64,
     warn_score: i64,
     weighting_enabled: bool,
-    risk_level: u32,
+    pub(super) risk_level: u32,
     risk_label: &'static str,
     guild_average_warn_score: f64,
     sanctions_by_type: BTreeMap<&'static str, u32>,

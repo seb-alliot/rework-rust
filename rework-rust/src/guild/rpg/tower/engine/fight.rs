@@ -3,8 +3,8 @@ use super::{
     Action, Refusal,
     encounter::Encounter,
     notices::{LogEntry, Notice},
-    play::Play,
-    state::Phase,
+    play::{Play, climb_stats_of},
+    state::{ClimbState, Phase},
 };
 use crate::{
     chance::js_numbers::rounded,
@@ -50,12 +50,17 @@ fn change_phase(foe: &mut Encounter, log: &mut Vec<LogEntry>) {
     }
 }
 
-impl Play<'_> {
-    /// Neither a guardian, nor a trial, nor an ambush can be fled from.
-    const fn may_flee(&self, foe: &Encounter) -> bool {
-        !matches!(foe.rank, FoeRank::Boss) && self.state.trial.is_none() && !foe.is_ambush
-    }
+/// Neither a guardian, nor a trial, nor an ambush can be fled from.
+pub const fn may_flee(climb: &ClimbState, foe: &Encounter) -> bool {
+    !matches!(foe.rank, FoeRank::Boss) && climb.trial.is_none() && !foe.is_ambush
+}
 
+/// Whether the player has too little health left to let the fight go on by itself.
+pub fn is_too_weak_for_auto(climb: &ClimbState) -> bool {
+    climb.hp < climb_stats_of(climb).core.max_health * AUTO_STOP
+}
+
+impl Play<'_> {
     /// Plays a turn. Gives whether the fight is over.
     pub fn fight(&mut self, action: &Action) -> Result<bool, Refusal> {
         let mut foe = self.state.encounter.take().ok_or(Refusal::WrongPhase)?;
@@ -66,7 +71,7 @@ impl Play<'_> {
 
         let flees = *action == Action::Flee;
         if flees {
-            if !self.may_flee(&foe) {
+            if !may_flee(&self.state, &foe) {
                 return Err(Refusal::NoFlee);
             }
             self.foe_strikes(&mut foe, &stats.core, &mut log);
@@ -176,21 +181,18 @@ impl Play<'_> {
         Ok(())
     }
 
-    fn is_too_weak_for_auto(&self) -> bool {
-        self.state.hp < self.full_health() * AUTO_STOP
-    }
-
     /// Fights a plain monster until it falls or the player gets weak.
     pub fn fight_alone(&mut self) -> Result<(), Refusal> {
         let rank = self.state.encounter.as_ref().map(|foe| foe.rank);
-        if rank != Some(FoeRank::Combat) || self.is_too_weak_for_auto() {
+        if rank != Some(FoeRank::Combat) || is_too_weak_for_auto(&self.state) {
             return Err(Refusal::NoAuto);
         }
         for _ in 0..MOST_AUTO_TURNS {
             let action = self.next_blow();
             // The next wave of a trial is another fight too.
             let is_over = self.fight(&action)?;
-            if is_over || self.state.phase != Phase::Combat || self.is_too_weak_for_auto() {
+            let is_weak = is_too_weak_for_auto(&self.state);
+            if is_over || self.state.phase != Phase::Combat || is_weak {
                 break;
             }
         }

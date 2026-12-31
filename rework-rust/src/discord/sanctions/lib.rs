@@ -6,7 +6,7 @@
 //! With them, what the members report, the convocations, and what ends or is asked for with
 //! time.
 mod by_hand;
-mod case;
+pub mod case;
 mod command;
 mod convocations;
 mod deleted;

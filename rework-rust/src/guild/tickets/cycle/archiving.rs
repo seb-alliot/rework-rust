@@ -4,8 +4,9 @@
 use runique::{prelude::*, translation::Lang};
 
 use super::{
-    Actor, NotDone, embed, forget_archives, forget_automations, roles::access_roles, said,
-    said_with, settings_of, ticket_channel, transcript_writing,
+    Actor, NotDone, embed, finding::home_of, forget_archives, forget_automations,
+    roles::access_roles, said, said_with, settings_of, single_change::change,
+    state_names::name_for, ticket_channel, transcript_writing,
 };
 use crate::{
     records::journal::{self, Event, message_footer},
@@ -37,13 +38,10 @@ pub(super) const STAFF_RIGHTS: u128 =
 
 const READ_ONLY: u128 = VIEW_CHANNEL | READ_MESSAGE_HISTORY;
 
-/// What a channel's name starts with, by the state of its ticket.
-const STATES: [&str; 4] = ["ticket-", "fermé-", "fermer-", "archive-"];
-
 /// Archives the ticket, its transcript written again: things may have been said since
 /// it was closed.
 pub async fn archive(engine: &AEngine, ticket: Model, actor: &Actor<'_>) -> Result<Model, NotDone> {
-    let lang = journal::spoken(engine, &ticket.guild_id).await;
+    let lang = journal::spoken(engine, home_of(&ticket)).await;
     let refused = |why: &str| Err(NotDone::Failed(why.to_string()));
     match ticket.status {
         TicketStatus::Archived => return refused("ticket déjà archivé"),
@@ -52,22 +50,14 @@ pub async fn archive(engine: &AEngine, ticket: Model, actor: &Actor<'_>) -> Resu
         }
         _ => {}
     }
-    let settings = settings_of(engine, &ticket.guild_id, &lang, "y3_ticket_no_config").await?;
+    let settings = settings_of(engine, home_of(&ticket), &lang, "y3_ticket_no_config").await?;
 
     let channel = match ticket_channel::place_of(&ticket) {
         Some(channel_id) => ticket_channel::read(channel_id).await,
         None => None,
     };
-    let mut transcript_id = ticket.transcript_id.clone();
-    let mut category_id = None;
-    if let Some(channel) = channel.filter(Found::is_text) {
-        match transcript_writing::write(&engine.db, &channel, &ticket, &settings).await {
-            Ok(written) => transcript_id = Some(written),
-            Err(why) => tracing::error!(%why, "ticket archivé sans transcription"),
-        }
-        category_id = channel.parent_id.clone();
-        put_away(&channel, &ticket, &settings, actor, &lang).await;
-    }
+    let channel = channel.filter(Found::is_text);
+    let category_id = channel.as_ref().and_then(|found| found.parent_id.clone());
 
     let now = now();
     let closed_at = ticket.closed_at.unwrap_or(now);
@@ -75,17 +65,34 @@ pub async fn archive(engine: &AEngine, ticket: Model, actor: &Actor<'_>) -> Resu
     let closed_by = closed_by.unwrap_or_else(|| actor.id.to_string());
     let closed_by_name = ticket.closed_by_name.clone();
     let closed_by_name = closed_by_name.unwrap_or_else(|| actor.username.to_string());
-    let mut archived: ActiveModel = ticket.into();
-    archived.status = Set(TicketStatus::Archived);
-    archived.transcript_id = Set(transcript_id);
-    archived.archived_by_id = Set(Some(actor.id.to_string()));
-    archived.archived_by_name = Set(Some(actor.username.to_string()));
-    archived.archived_at = Set(Some(now));
-    archived.archived_from_category_id = Set(category_id);
-    archived.closed_at = Set(Some(closed_at));
-    archived.closed_by_id = Set(Some(closed_by));
-    archived.closed_by_name = Set(Some(closed_by_name));
-    let ticket = archived.update(&engine.db).await?;
+    let archived = ActiveModel {
+        status: Set(TicketStatus::Archived),
+        archived_by_id: Set(Some(actor.id.to_string())),
+        archived_by_name: Set(Some(actor.username.to_string())),
+        archived_at: Set(Some(now)),
+        archived_from_category_id: Set(category_id),
+        closed_at: Set(Some(closed_at)),
+        closed_by_id: Set(Some(closed_by)),
+        closed_by_name: Set(Some(closed_by_name)),
+        ..<ActiveModel as Default>::default()
+    };
+    // Written first: of two people at once, one puts the channel away.
+    let Some(mut ticket) = change(&engine.db, &ticket, archived).await? else {
+        return refused("ticket changé entre-temps");
+    };
+    if let Some(channel) = channel {
+        let written = transcript_writing::write(&engine.db, &channel, &ticket, &settings).await;
+        put_away(&channel, &ticket, &settings, actor, &lang).await;
+        match written {
+            Ok(written) => {
+                let mut kept: ActiveModel = ticket.clone().into();
+                kept.transcript_id = Set(Some(written.clone()));
+                kept.update(&engine.db).await?;
+                ticket.transcript_id = Some(written);
+            }
+            Err(why) => tracing::error!(%why, "ticket archivé sans transcription"),
+        }
+    }
 
     let address = ticket.transcript_id.as_deref();
     let address = address.map(transcript_writing::address_of);
@@ -198,20 +205,13 @@ async fn move_to(channel: &Found, category_id: &str, reason: &str) {
     }
 }
 
-/// The name of the channel in another state.
-// Bot: ticketLifecycleService.ts, `archivedChannelName` and `activeChannelName`.
-fn name_for(state: &str, current: &str) -> String {
-    let base = STATES.iter().find_map(|state| current.strip_prefix(state));
-    ticket_channel::cut(format!("{state}{}", base.unwrap_or(current)))
-}
-
 fn button(ticket: &Model, lang: &Lang, action: &str, style: Style, emoji: &str) -> Button {
     let label = said(lang, &format!("y5_ticketLifecycleService_button_{action}"));
     Button::new(style, format!("ticket:{action}:{}", ticket.id), label).with_emoji(emoji)
 }
 
 /// Takes the ticket back among the closed ones. Who calls tells the journal.
-pub(crate) async fn unarchive(
+pub async fn unarchive(
     engine: &AEngine,
     ticket: Model,
     actor: &Actor<'_>,
@@ -219,21 +219,26 @@ pub(crate) async fn unarchive(
     if ticket.status != TicketStatus::Archived {
         return Err(NotDone::Failed("ticket pas archivé".to_string()));
     }
-    let lang = journal::spoken(engine, &ticket.guild_id).await;
-    let settings = settings_of(engine, &ticket.guild_id, &lang, "y3_ticket_no_config").await?;
+    let lang = journal::spoken(engine, home_of(&ticket)).await;
+    let settings = settings_of(engine, home_of(&ticket), &lang, "y3_ticket_no_config").await?;
     let channel = match ticket_channel::place_of(&ticket) {
         Some(channel_id) => ticket_channel::read(channel_id).await,
         None => None,
     };
-    if let Some(channel) = channel.filter(Found::is_text) {
-        take_back(&channel, &ticket, &settings, actor, &lang).await;
-    }
-
-    let mut closed: ActiveModel = ticket.into();
-    closed.status = Set(TicketStatus::Closed);
+    let mut closed = ActiveModel {
+        status: Set(TicketStatus::Closed),
+        ..<ActiveModel as Default>::default()
+    };
     forget_archives(&mut closed);
     forget_automations(&mut closed);
-    Ok(closed.update(&engine.db).await?)
+    let taken_back = change(&engine.db, &ticket, closed).await?;
+    let missed = || NotDone::Failed("ticket changé entre-temps".to_string());
+    let taken_back = taken_back.ok_or_else(missed)?;
+    if let Some(channel) = channel.filter(Found::is_text) {
+        // As it was read: it still says where the channel comes from.
+        take_back(&channel, &ticket, &settings, actor, &lang).await;
+    }
+    Ok(taken_back)
 }
 
 /// Puts the channel back where it was, opens it to the staff, renames it and says so
@@ -264,9 +269,10 @@ async fn take_back(
             ticket_channel::set_rule(channel, role, STAFF_RIGHTS, 0).await;
         }
     }
+    let closed = format!("{}-", said(lang, "y3_ticket_closed_prefix"));
     ticket_channel::rename_later(
         channel.id.clone(),
-        name_for("fermé-", &channel.name),
+        name_for(&closed, &channel.name),
         said(lang, "y5_ticketLifecycleService_audit_unarchived"),
     );
 

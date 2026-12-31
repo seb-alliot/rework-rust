@@ -8,6 +8,7 @@
 mod card_search;
 pub mod card_thread;
 pub mod cards;
+pub mod finished_tasks;
 pub mod formulaires;
 mod list_changes;
 mod new_list;

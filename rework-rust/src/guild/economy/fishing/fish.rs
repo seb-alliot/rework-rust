@@ -14,7 +14,7 @@ use runique::sea_orm::QueryTrait;
 
 /// The rarities, the most common first, and the weight of each when a fish
 /// bites.
-pub(crate) const RARITIES: [(&str, u8); 5] = [
+pub const RARITIES: [(&str, u8); 5] = [
     ("COMMON", 60),
     ("UNCOMMON", 25),
     ("RARE", 10),
@@ -23,7 +23,7 @@ pub(crate) const RARITIES: [(&str, u8); 5] = [
 ];
 
 /// The species the game ships with: name, emoji, rarity, value and XP.
-pub(crate) const SHIPPED: [(&str, &str, &str, u16, u8); 13] = [
+pub const SHIPPED: [(&str, &str, &str, u16, u8); 13] = [
     ("Sardine", "🐟", "COMMON", 5, 5),
     ("Truite", "🐟", "COMMON", 8, 5),
     ("Maquereau", "🐟", "COMMON", 6, 5),
@@ -41,7 +41,7 @@ pub(crate) const SHIPPED: [(&str, &str, &str, u16, u8); 13] = [
 
 /// The steps of the fish book and what each gives when the server set
 /// nothing: coins and XP.
-pub(crate) const BOOK: [(&str, u16, u16); 6] = [
+pub const BOOK: [(&str, u16, u16); 6] = [
     ("COMMON", 100, 50),
     ("UNCOMMON", 250, 100),
     ("RARE", 500, 200),
@@ -50,7 +50,7 @@ pub(crate) const BOOK: [(&str, u16, u16); 6] = [
     ("COMPLETE", 5000, 1500),
 ];
 
-pub(crate) fn is_shipped(name: &str) -> bool {
+pub fn is_shipped(name: &str) -> bool {
     SHIPPED.iter().any(|(shipped, ..)| *shipped == name)
 }
 
@@ -128,7 +128,7 @@ fn of_server(row: &rpg_fish::Model, replaces_shipped: bool, caught: i64) -> Show
 }
 
 /// The species that are fished: the shipped ones, then those the server created.
-fn species<'a>(rows: &'a [rpg_fish::Model], caught: &HashMap<String, i64>) -> Vec<ShownFish<'a>> {
+pub fn species<'a>(rows: &'a [rpg_fish::Model], caught: &HashMap<String, i64>) -> Vec<ShownFish<'a>> {
     let caught = |name: &str| caught.get(name).copied().unwrap_or(0);
     let mut species: Vec<ShownFish<'_>> = Vec::with_capacity(SHIPPED.len() + rows.len());
     for (name, emoji, rarity, value, xp) in SHIPPED {
@@ -160,7 +160,7 @@ fn species<'a>(rows: &'a [rpg_fish::Model], caught: &HashMap<String, i64>) -> Ve
 }
 
 /// What each step of the fish book gives, the usual reward where the server set none.
-fn rewards<'a>(
+pub fn rewards<'a>(
     rows: &'a [book_reward::Model],
     titles: &'a HashMap<String, String>,
 ) -> Vec<ShownBookReward<'a>> {

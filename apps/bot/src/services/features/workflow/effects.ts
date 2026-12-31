@@ -348,12 +348,8 @@ async function checkAction(
   guild: Guild,
   type: string,
   inputs: Record<string, unknown>,
-  ahead = false,
 ): Promise<void> {
   const action = actionLabel(type);
-  // À l'avance, une entrée encore inconnue (membre, message, salon venus du
-  // déclencheur) ne se vérifie pas : seule l'exécution la fournira.
-  const unknown = (value: unknown) => ahead && (value === undefined || value === null);
 
   const gate = MODULE_REQUIREMENTS[type];
   if (gate && !(await isModuleEnabled(guild.id, gate.module))) {
@@ -369,8 +365,7 @@ async function checkAction(
   );
 
   const requirement = CHANNEL_REQUIREMENTS[type];
-  const channelInput = requirement?.target === 'channel' ? inputs.channel : requirement?.target === 'message' ? inputs.message : true;
-  if (requirement && !unknown(channelInput)) {
+  if (requirement) {
     const channel = requirement.target === 'channel'
       ? await resolveTextChannel(guild, inputs.channel)
       : requirement.target === 'message'
@@ -385,21 +380,13 @@ async function checkAction(
     );
   }
 
-  if (ROLE_ACTIONS.has(type) && !unknown(inputs.role)) await resolveManageableRole(guild, inputs.role, action);
+  if (ROLE_ACTIONS.has(type)) await resolveManageableRole(guild, inputs.role, action);
 
   const target = MEMBER_REQUIREMENTS[type];
-  if (target && !unknown(inputs.member)) {
+  if (target) {
     const member = await resolveMember(guild, inputs.member);
     if (!target.allowed(member)) throw new WorkflowActionError(action, `${member.user.tag} ${target.refusal}`);
   }
-}
-
-/**
- * Vérifie une action avant toute exécution, avec les seules entrées connues à
- * l'enregistrement (salons et rôles choisis dans l'éditeur).
- */
-export function checkActionAhead(guild: Guild, type: string, inputs: Record<string, unknown>): Promise<void> {
-  return checkAction(guild, type, inputs, true);
 }
 
 /**

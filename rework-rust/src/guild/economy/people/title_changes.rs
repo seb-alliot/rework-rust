@@ -5,14 +5,15 @@ use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{prelude::*, translation::tf};
 
 use crate::{answer_of, enter, formulaires::Title, many_rows::update_each, record_write, refused};
-use base_database::{db::now, whole_row::whole_row};
+use base_database::whole_row::whole_row;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::is_discord_id, sent_values::text};
 use entities_games::{
-    rpg_adventure_event as adventure, rpg_profile as player, rpg_profile_title as owned,
+    rpg_adventure_event as adventure, rpg_profile as player,
     rpg_title::{ActiveModel, Column, Entity},
 };
 use guild_core::{access::InGuild, network::data_server_of};
+use guild_progression::players::titles::Titles;
 
 #[derive(Deserialize)]
 pub struct TitleInPath {
@@ -183,28 +184,13 @@ pub async fn give(
     let (title, profile_id) = (title?, profile_id?);
 
     let transaction = db.begin().await?;
-    let added = owned::Entity::insert_many([owned::ActiveModel {
-        id: Set(Uuid::now_v7().to_string()),
-        profile_id: Set(profile_id.clone()),
-        title_id: Set(title_id.clone()),
-        obtained_at: Set(now()),
-    }])
-    .on_conflict_do_nothing_on([owned::Column::ProfileId, owned::Column::TitleId])
-    .exec_with_returning_many(&transaction)
-    .await?;
-    if !matches!(added, runique::sea_orm::TryInsertResult::Inserted(added) if !added.is_empty()) {
+    let character = profile_id.as_str();
+    if character.grant(&transaction, &title_id).await?.is_none() {
         return Err(refused(
             StatusCode::CONFLICT,
             "api.game_title_already_owned",
         ));
     }
-    player::Entity::update_many()
-        .col_expr(player::Column::ActiveTitleId, Expr::value(title_id))
-        .col_expr(player::Column::UpdatedAt, Expr::value(now()))
-        .filter(player::Column::Id.eq(profile_id))
-        .filter(player::Column::ActiveTitleId.is_null())
-        .exec(&transaction)
-        .await?;
     transaction.commit().await?;
 
     let details = format!("{title} - membre {user_id}");
@@ -235,18 +221,7 @@ pub async fn take_back(
     let (title, profile_id) = (title?, profile_id?);
 
     let transaction = db.begin().await?;
-    owned::Entity::delete_many()
-        .filter(owned::Column::ProfileId.eq(profile_id.as_str()))
-        .filter(owned::Column::TitleId.eq(title_id.as_str()))
-        .exec(&transaction)
-        .await?;
-    player::Entity::update_many()
-        .col_expr(player::Column::ActiveTitleId, Expr::value(None::<String>))
-        .col_expr(player::Column::UpdatedAt, Expr::value(now()))
-        .filter(player::Column::Id.eq(profile_id))
-        .filter(player::Column::ActiveTitleId.eq(title_id))
-        .exec(&transaction)
-        .await?;
+    profile_id.as_str().revoke(&transaction, &title_id).await?;
     transaction.commit().await?;
 
     let details = format!("{title} - membre {user_id}");

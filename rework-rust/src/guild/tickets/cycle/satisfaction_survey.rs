@@ -2,7 +2,7 @@
 // Bot: ticketSatisfactionService.ts, `sendSatisfactionSurvey`.
 use runique::prelude::*;
 
-use super::{embed, said, said_with, tell_member};
+use super::{embed, finding::home_of, said, said_with, tell_member};
 use crate::records::journal;
 use base_discord::requests::messages::{
     Embed, Message,
@@ -23,8 +23,21 @@ const MARKS: [(&str, &str, Style); 5] = [
 /// How many letters of the ticket's identifier the member is shown.
 const SHOWN_LETTERS: usize = 6;
 
+/// The face of a mark from 1 to 5; nothing for another.
+pub fn emoji_of(rating: i32) -> &'static str {
+    let mut marks = MARKS.into_iter().zip(1..);
+    let found = marks.find(|(_, mark)| *mark == rating);
+    found.map_or("", |((_, emoji, _), _)| emoji)
+}
+
+/// What the member is shown of the identifier of their ticket.
+pub fn end_of_id(ticket_id: &str) -> &str {
+    let start = ticket_id.char_indices().rev().nth(SHOWN_LETTERS - 1);
+    start.map_or(ticket_id, |(at, _)| &ticket_id[at..])
+}
+
 /// Asks once: a ticket closed again after an answer asks nothing.
-pub(super) async fn send(db: &ADb, ticket: &Model) -> Result<(), DbErr> {
+pub async fn send(db: &ADb, ticket: &Model) -> Result<(), DbErr> {
     let (guild_id, user_id) = (&ticket.guild_id, &ticket.user_id);
     // A ticket from the web or by mail names no Discord account.
     if !is_discord_id(user_id) {
@@ -38,14 +51,12 @@ pub(super) async fn send(db: &ADb, ticket: &Model) -> Result<(), DbErr> {
         return Ok(());
     }
 
-    let lang = language::chosen(db, guild_id).await;
-    let start = ticket.id.char_indices().rev().nth(SHOWN_LETTERS - 1);
-    let end_of_id = start.map_or(ticket.id.as_str(), |(at, _)| &ticket.id[at..]);
+    let lang = language::spoken_on(db, home_of(ticket)).await;
     let asked = Embed {
         footer: Some(said_with(
             &lang,
             "y6_tsat_survey_footer",
-            &[("id", end_of_id)],
+            &[("id", end_of_id(&ticket.id))],
         )),
         ..embed(
             said(&lang, "y6_tsat_survey_title"),
@@ -58,7 +69,7 @@ pub(super) async fn send(db: &ADb, ticket: &Model) -> Result<(), DbErr> {
         Button::new(style, name, mark).with_emoji(emoji)
     });
     let message = Message::embed(asked).with_components(vec![Component::buttons(buttons.into())]);
-    if let Err(refusal) = tell_member(guild_id, &lang, user_id, message).await {
+    if let Err(refusal) = tell_member(home_of(ticket), &lang, user_id, message).await {
         tracing::debug!(%refusal, "enquête de satisfaction non remise");
     }
     Ok(())

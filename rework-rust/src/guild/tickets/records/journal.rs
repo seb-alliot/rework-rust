@@ -3,8 +3,8 @@
 use runique::chrono::SecondsFormat;
 use runique::{prelude::*, translation::Lang};
 
-pub(crate) use super::journal_events::Event;
-use crate::cycle::Actor;
+pub use super::journal_events::Event;
+use crate::cycle::{Actor, finding::home_of};
 use base_bot::told::{
     business_events::announce,
     live_updates::{self, tell_pages},
@@ -20,14 +20,14 @@ use entities_support::ticket;
 use guild_core::language;
 
 /// The bot's colours.
-pub(crate) const PRIMARY: u32 = 0x58_65_f2;
-pub(crate) const SUCCESS: u32 = 0x57_f2_87;
-pub(crate) const WARNING: u32 = 0xfe_e7_5c;
-pub(crate) const DANGER: u32 = 0xed_42_45;
+pub const PRIMARY: u32 = 0x58_65_f2;
+pub const SUCCESS: u32 = 0x57_f2_87;
+pub const WARNING: u32 = 0xfe_e7_5c;
+pub const DANGER: u32 = 0xed_42_45;
 
 /// The language the bot speaks on the server of the ticket.
 // Bot: ticketService.ts, `ticketLocale`.
-pub(crate) async fn spoken(engine: &AEngine, guild_id: &str) -> Lang {
+pub async fn spoken(engine: &AEngine, guild_id: &str) -> Lang {
     let chosen = server_language::chosen(engine, guild_id).await;
     language::spoken(guild_id, chosen.as_deref()).await
 }
@@ -38,15 +38,14 @@ pub(crate) fn timestamp(date: NaiveDateTime) -> String {
 }
 
 /// The foot of every message about a ticket.
-pub(crate) fn message_footer(ticket_id: &str) -> String {
+pub fn message_footer(ticket_id: &str) -> String {
     format!("Kotbo · Ticket ID: {ticket_id}")
 }
 
-/// Tells the event in the journal of `settings_of`, the server whose dashboard
-/// is open. Never fails: a journal out of reach doesn't undo what was done.
-pub(crate) async fn tell_ticket_event(
+/// Tells the event in the journal of the server the ticket was opened on. Never fails: a
+/// journal out of reach doesn't undo what was done.
+pub async fn tell_ticket_event(
     engine: &AEngine,
-    settings_of: &str,
     ticket: &ticket::Model,
     actor: &Actor<'_>,
     event: Event<'_>,
@@ -54,7 +53,7 @@ pub(crate) async fn tell_ticket_event(
     let chosen = read_column::<guild::Entity, Option<String>>(
         &engine.db,
         guild::Column::TicketLogChannelId,
-        (guild::Column::Id, settings_of),
+        (guild::Column::Id, home_of(ticket)),
     )
     .await;
     let chosen = chosen.unwrap_or_else(|error| {
@@ -62,14 +61,14 @@ pub(crate) async fn tell_ticket_event(
         None
     });
     let channel_id = chosen.flatten();
-    let lang = spoken(engine, &ticket.guild_id).await;
+    let lang = spoken(engine, home_of(ticket)).await;
     tell(channel_id.as_deref(), &lang, ticket, actor, event).await;
 }
 
 /// Tells the event to the pages and to who listens to the tickets, then in the
-/// journal `channel_id` when the server has one.
+/// journal `channel_id` when the server it was opened on has one.
 // Bot: ticketService.ts, `logTicketEvent`.
-pub(crate) async fn tell(
+pub async fn tell(
     channel_id: Option<&str>,
     lang: &Lang,
     ticket: &ticket::Model,
@@ -88,12 +87,12 @@ pub(crate) async fn tell(
         timestamp: timestamp(event.at(ticket).unwrap_or_else(now)),
         ..event.embed(lang, ticket, actor)
     };
-    write(channel_id, &ticket.guild_id, embed).await;
+    write(channel_id, home_of(ticket), embed).await;
 }
 
 /// Writes `embed` in the journal. The channel has to be one of the server: the
 /// setting comes from the dashboard, and the bot can write on other servers.
-pub(crate) async fn write(channel_id: &str, guild_id: &str, embed: Embed) {
+pub async fn write(channel_id: &str, guild_id: &str, embed: Embed) {
     match channels::to_write_in(guild_id, channel_id).await {
         Ok(Some(_)) => {}
         Ok(None) => {

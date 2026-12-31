@@ -1,6 +1,7 @@
 //! `GET /economy/tower/clan`: the tower the clans climb against each other
 //! once a week, its settings, the climb under way and how the last one ended.
 mod climb_settings;
+pub mod week;
 
 use runique::prelude::Serialize;
 use runique::sea_orm::DerivePartialModel;
@@ -32,12 +33,12 @@ pub use climb_settings::Settings;
 const CLIMBERS_SHOWN: usize = 3;
 
 /// Where a clan stands: the highest floor it took, and by whom each was.
-struct Standing {
-    clan_id: String,
-    floors: i32,
-    reached_at: NaiveDateTime,
+pub struct Standing {
+    pub clan_id: String,
+    pub floors: i32,
+    pub reached_at: NaiveDateTime,
     /// The floors each member took, the most first.
-    climbers: Vec<(String, i64)>,
+    pub climbers: Vec<(String, i64)>,
 }
 
 /// A floor taken for a clan.
@@ -90,6 +91,16 @@ fn ranked(conquests: Vec<Taken>) -> Vec<Standing> {
     standings
 }
 
+/// Where each clan stands in the climb of a week, the first one ahead.
+pub async fn standings(db: &ADb, climb_id: &str) -> Result<Vec<Standing>, DbErr> {
+    let conquests = search!(conquest::Entity => EventId eq climb_id)
+        .into_select()
+        .into_partial_model()
+        .all(db)
+        .await?;
+    Ok(ranked(conquests))
+}
+
 /// The climb under way: where each clan stands, the floors it climbed in all,
 /// and who its climbers are.
 struct Contest {
@@ -101,12 +112,8 @@ struct Contest {
 
 impl Contest {
     async fn of(db: &ADb, guild_id: &str, open: climb::Model) -> Result<Self, DbErr> {
-        let conquests = search!(conquest::Entity => EventId eq open.id.as_str())
-            .into_select()
-            .into_partial_model()
-            .all(db);
-        let (conquests, climbed) = tokio::try_join!(conquests, floors_climbed(db, &open.id))?;
-        let mut standings = ranked(conquests);
+        let (mut standings, climbed) =
+            tokio::try_join!(standings(db, &open.id), floors_climbed(db, &open.id))?;
         for standing in &mut standings {
             standing.climbers.truncate(CLIMBERS_SHOWN);
         }
@@ -163,7 +170,10 @@ impl Contest {
 
 /// The floors each clan climbed in all, those of the climbs under way
 /// included: someone on the third floor climbed two.
-async fn floors_climbed(db: &ADb, climb_id: &str) -> Result<HashMap<String, i64>, DbErr> {
+pub(super) async fn floors_climbed(
+    db: &ADb,
+    climb_id: &str,
+) -> Result<HashMap<String, i64>, DbErr> {
     let climbed: Vec<(String, Option<i64>, i64)> = run::Entity::find()
         .select_only()
         .column(run::Column::ClanId)

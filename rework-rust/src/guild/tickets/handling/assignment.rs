@@ -12,7 +12,7 @@ use super::{
     ticket_steps::ticket_to_change,
 };
 use crate::{
-    cycle::{NotDone, notices, replaced, step, success, ticket_channel},
+    cycle::{NotDone, finding::home_of, notices, replaced, step, success, ticket_channel},
     records::journal,
     setup::settings::TicketSettings,
 };
@@ -80,7 +80,7 @@ async fn back_in_queue(
     announce(&ticket.guild_id, &unclaimed);
 
     if let Some(channel) = channel_of(&ticket).await {
-        let lang = journal::spoken(engine, &ticket.guild_id).await;
+        let lang = journal::spoken(engine, home_of(&ticket)).await;
         let title = in_server(&lang, "ticket_unassigned_title", &[]);
         let by = [("by", session.username.as_str())];
         let description = in_server(&lang, "ticket_unassigned_text", &by);
@@ -110,8 +110,8 @@ async fn give(
     let claimed = BusinessEvent::TicketClaimed(step(&ticket, &session.user_id));
     announce(&ticket.guild_id, &claimed);
 
-    let lang = journal::spoken(engine, &ticket.guild_id).await;
-    if was_locked && let Some(settings) = TicketSettings::of(db, &ticket.guild_id).await? {
+    let lang = journal::spoken(engine, home_of(&ticket)).await;
+    if was_locked && let Some(settings) = TicketSettings::of(db, home_of(&ticket)).await? {
         ticket_channel::set_writing(&ticket, &settings, &lang, false).await;
     }
     if let Some(channel) = channel_of(&ticket).await {

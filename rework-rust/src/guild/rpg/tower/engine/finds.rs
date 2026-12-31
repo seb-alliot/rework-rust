@@ -24,7 +24,7 @@ const TRAP_SPEED: f64 = 1.2;
 const CHEST_GEAR: f64 = 0.2;
 const MIST_GOLD: f64 = 1.25;
 /// How much dearer the merchants are for who chose it.
-const GREED: f64 = 1.5;
+pub const GREED: f64 = 1.5;
 /// The skills a mentor offers.
 const MENTOR_OFFERS: usize = 3;
 

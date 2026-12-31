@@ -14,7 +14,6 @@ import { startMessageLoggingBackfill } from '../../../services/features/messageL
 import { notifyStarboardChange, refreshEntry } from '../../../services/features/starboardService.js';
 import { followStickyMessage } from '../../../services/features/stickyMessageService.js';
 import { followOpenedTicket } from '../../../services/features/ticketService.js';
-import { archiveWrittenTranscript } from '../../../services/features/ticketTranscriptStorageService.js';
 import { followTournamentWrite } from '../../../services/features/tournaments/tournamentsService.js';
 import { refreshDecidedAdminLockRequest } from '../../../services/moderation/adminLockService.js';
 import {
@@ -29,7 +28,6 @@ import { onLabelsChanged } from '../../../services/moderation/dc/learning.js';
 import { invalidateEmojiBans } from '../../../services/moderation/emojiBanService.js';
 import { forgetSnipes } from '../../../services/moderation/messageSnipeCache.js';
 import { forgetRecentJoins } from '../../../services/moderation/raidProtectionService.js';
-import { promoteConfirmedImage } from '../../../services/moderation/scamDatasetService.js';
 import { invalidateSpamWeightsCache } from '../../../services/moderation/spam/learning.js';
 import { invalidateTagAutomod } from '../../../services/moderation/tagAutomod/tagAutomodService.js';
 import { invalidateVisionCache } from '../../../services/moderation/visionService.js';
@@ -139,9 +137,6 @@ export const AFTER_WRITE: Record<string, (client: Client, guildId: string, about
   tournament: async (client, guildId, about) => {
     inBackground('Suivi du tournoi', guildId, followTournamentWrite(client, text(about, 'tournamentId'), guildId));
   },
-  ticket_transcript: async (_client, guildId, about) => {
-    inBackground('Copie de la transcription', guildId, archiveWrittenTranscript(guildId, text(about, 'ticketId'), text(about, 'transcriptId')));
-  },
   // Les questions attendent les réponses du membre, jusqu'à cinq minutes chacune.
   ticket_opened: async (client, guildId, about) => {
     inBackground('Ouverture du ticket', guildId, followOpenedTicket(client, guildId, text(about, 'ticketId'), about.asksQuestions === true));
@@ -187,13 +182,8 @@ export const AFTER_WRITE: Record<string, (client: Client, guildId: string, about
     inBackground('Captchas retenus', guildId, releaseFrozenCaptchas(guild));
   },
   spam_weights: async (_client, guildId) => invalidateSpamWeightsCache(guildId),
-  // Image jugée par le staff : `confirmedHash` vaut null quand elle ne se partage pas.
-  vision_review: async (_client, guildId, about) => {
-    invalidateVisionCache(guildId);
-    const { confirmedHash, fingerprint } = about;
-    if (typeof confirmedHash !== 'string') return;
-    await promoteConfirmedImage(guildId, confirmedHash, typeof fingerprint === 'string' ? fingerprint : null);
-  },
+  // Image jugée ou apprise par le serveur Rust, qui la partage lui-même.
+  vision_review: async (_client, guildId) => invalidateVisionCache(guildId),
 };
 
 /** La fin de la cellule de suivi est demandée : ses membres sont prévenus. */

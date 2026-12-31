@@ -8,6 +8,8 @@ pub mod orders;
 pub mod overview;
 pub mod promo_codes;
 pub mod public_shop;
+pub mod purchase;
+pub mod renewals;
 pub mod settings;
 
 use runique::prelude::serde_json::json;
@@ -22,6 +24,11 @@ use guild_core::{access::InGuild, features::sections::Sections, network::data_se
 const ECONOMY: &str = "economy";
 /// The promo codes a server has at most.
 const MOST_CODES: u64 = 100;
+
+/// Whether the shop sells: one nobody has set up yet does.
+pub fn is_open(settings: Option<&shop_settings::Model>) -> bool {
+    settings.is_none_or(|settings| settings.enabled)
+}
 
 fn refused(status: StatusCode, code: &str) -> Failure {
     Failure::Refused(status, json!({ "error": code, "detail": null }))

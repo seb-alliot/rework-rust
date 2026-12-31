@@ -30,6 +30,9 @@ pub struct Module {
     /// components named so stop with it and are counted. The others are its own all the
     /// same, and `UNDECLARED_PREFIXES` of the TypeScript bot must name them.
     pub registered_prefixes: &'static [&'static str],
+    /// Those of its components the registry gives to another module, each with that module:
+    /// they stop with it, and are counted under it.
+    pub prefixes_of_others: &'static [(&'static str, &'static str)],
     pub components: &'static [Component],
     pub forms: &'static [SentForm],
     pub listeners: &'static [Listener],
@@ -49,6 +52,7 @@ impl Module {
             led_by: None,
             commands: &[],
             registered_prefixes: &[],
+            prefixes_of_others: &[],
             components: &[],
             forms: &[],
             listeners: &[],

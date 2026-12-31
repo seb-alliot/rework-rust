@@ -87,18 +87,11 @@ pub async fn statistics_of_member(
     days: i64,
     zone: Tz,
 ) -> Result<Statistics, DbErr> {
-    // Linked accounts count as one member: a second account must not thin out
-    // their risk nor their activity.
-    let (accounts, rules) = tokio::join!(
-        linked_accounts::of_member_or_alone(db, servers.data, user_id),
-        Rules::of(db, servers.own),
-    );
-    let rules = rules?;
-    let sanction_data_id = data_server_of(db, servers.own, sanction::Entity).await;
+    let (accounts, rules) = accounts_and_rules(db, servers, user_id).await?;
     let accounts: Vec<&str> = accounts.iter().map(String::as_str).collect();
     let (activity, risk, social, places) = tokio::try_join!(
         activity::activity_of_member(db, servers.own, &accounts, days, zone),
-        risk::risk_of_member(db, &sanction_data_id, &accounts, rules),
+        risk_of_accounts(db, servers, &accounts, rules),
         social::relations_of_member(db, servers, &accounts, days),
         ranking::Places::of(db, servers.data, &accounts),
     )?;
@@ -114,4 +107,38 @@ pub async fn statistics_of_member(
         social,
         ranking,
     })
+}
+
+/// How risky a member is, from 0 to 100, without the rest of their statistics.
+// Bot: memberInsightsService.ts, `getMemberRiskLevel`.
+pub async fn risk_level(db: &ADb, servers: Servers<'_>, user_id: &str) -> Result<u32, DbErr> {
+    let (accounts, rules) = accounts_and_rules(db, servers, user_id).await?;
+    let accounts: Vec<&str> = accounts.iter().map(String::as_str).collect();
+    let risk = risk_of_accounts(db, servers, &accounts, rules).await?;
+    Ok(risk.risk_level)
+}
+
+/// Linked accounts count as one member: a second account must not thin out their risk nor
+/// their activity.
+async fn accounts_and_rules(
+    db: &ADb,
+    servers: Servers<'_>,
+    user_id: &str,
+) -> Result<(Vec<String>, Rules), DbErr> {
+    let (accounts, rules) = tokio::join!(
+        linked_accounts::of_member_or_alone(db, servers.data, user_id),
+        Rules::of(db, servers.own),
+    );
+    Ok((accounts, rules?))
+}
+
+/// The sanctions may be kept apart from the rest of the network.
+async fn risk_of_accounts(
+    db: &ADb,
+    servers: Servers<'_>,
+    accounts: &[&str],
+    rules: Rules,
+) -> Result<risk::Risk, DbErr> {
+    let data_id = data_server_of(db, servers.own, sanction::Entity).await;
+    risk::risk_of_member(db, &data_id, accounts, rules).await
 }

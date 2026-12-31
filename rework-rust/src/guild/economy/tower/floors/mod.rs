@@ -14,8 +14,9 @@ use runique::{
     translation::{t, tf},
 };
 
-pub(super) use drawing_rules::{MOST_FLOORS, MOST_ROOMS, SIDE};
+pub use drawing_rules::{MOST_FLOORS, MOST_ROOMS, SIDE};
 pub use floor::Floor;
+pub use room::Room;
 
 /// Why a floor is refused, for whoever draws it.
 type Why = String;
@@ -26,7 +27,7 @@ fn reason_text(key: &str) -> Why {
 
 /// The floors sent by the page, in the order of the climb: one that can't be
 /// played refuses them all.
-pub(super) fn drawn(sent: &[Value]) -> Result<Vec<Floor>, Why> {
+pub fn drawn(sent: &[Value]) -> Result<Vec<Floor>, Why> {
     if sent.len() > usize::from(MOST_FLOORS) {
         return Err(tf("api.tower_too_many_floors", &[MOST_FLOORS]));
     }
@@ -46,7 +47,7 @@ pub(super) fn drawn(sent: &[Value]) -> Result<Vec<Floor>, Why> {
 }
 
 /// The drawn floors kept in the database, without those that can't be played.
-pub(super) fn read(stored: &[Value]) -> Vec<Floor> {
+pub fn read(stored: &[Value]) -> Vec<Floor> {
     let stored = stored.iter();
     let mut floors: Vec<Floor> = stored.filter_map(|floor| Floor::of(floor).ok()).collect();
     // The first one has no floor before it to be a variant of.
@@ -57,7 +58,7 @@ pub(super) fn read(stored: &[Value]) -> Vec<Floor> {
 }
 
 /// The floors in a line of the journal.
-pub(super) fn counted(floors: &[Floor]) -> String {
+pub fn counted(floors: &[Floor]) -> String {
     if floors.is_empty() {
         return "Aucun étage dessiné : étages générés".to_string();
     }
@@ -66,16 +67,16 @@ pub(super) fn counted(floors: &[Floor]) -> String {
 }
 
 /// Where a drawn floor stands in the climb.
-pub(super) struct Place {
-    pub(super) floor: i32,
+pub struct Place {
+    pub floor: i32,
     /// The letter of a variant, empty for a floor without any.
-    pub(super) variant: String,
+    pub variant: String,
     /// The chance of being drawn among the variants, as a percentage.
-    pub(super) chance: i32,
+    pub chance: i32,
 }
 
 /// The place of each of the `floors`, in their order.
-pub(super) fn places(floors: &[Floor]) -> Vec<Place> {
+pub fn places(floors: &[Floor]) -> Vec<Place> {
     // Each floor, with its variants after it.
     let mut groups: Vec<Vec<&Floor>> = Vec::new();
     for floor in floors {

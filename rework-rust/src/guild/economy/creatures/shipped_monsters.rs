@@ -32,22 +32,24 @@ struct Shipped {
     boss_respawn_hours: Option<i32>,
 }
 
-/// Writes them, unless another request just did.
-pub(super) async fn write(db: &ADb) -> Result<(), DbErr> {
+/// Writes those the database misses, by their name.
+pub(crate) async fn write(db: &ADb) -> Result<(), DbErr> {
     let _alone = WRITING.lock().await;
-    let is_written = Entity::find()
+    let known: HashSet<String> = Entity::find()
         .select_only()
-        .column(Column::Id)
+        .column(Column::Name)
         .filter(Column::GuildId.is_null())
         .into_tuple::<String>()
-        .one(db)
+        .all(db)
         .await?
-        .is_some();
-    if is_written {
+        .into_iter()
+        .collect();
+    let mut shipped: Vec<Shipped> =
+        serde_json::from_str(SHIPPED).map_err(|error| DbErr::Custom(error.to_string()))?;
+    shipped.retain(|monster| !known.contains(&monster.name));
+    if shipped.is_empty() {
         return Ok(());
     }
-    let shipped: Vec<Shipped> =
-        serde_json::from_str(SHIPPED).map_err(|error| DbErr::Custom(error.to_string()))?;
     let rows = shipped.into_iter().map(|monster| ActiveModel {
         id: Set(Uuid::now_v7().to_string()),
         guild_id: Set(None),

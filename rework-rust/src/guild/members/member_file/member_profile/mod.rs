@@ -24,6 +24,7 @@ use guild_core::{
     network::data_server,
 };
 
+pub use statistics::risk_level;
 pub(crate) use summary::{RECENT_WARNS, STILL_IN_FORCE};
 
 /// The module the sheet belongs to, and its section.

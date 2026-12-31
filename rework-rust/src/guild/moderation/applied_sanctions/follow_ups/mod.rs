@@ -8,6 +8,7 @@ use runique::prelude::*;
 
 use super::{Deed, Order, Person, Reach, Source, linked_accounts};
 use crate::{asked_verifications::threshold, ban_appeals::contest_notice};
+use base_bot::told::cascade;
 use entities_sanctions::sanction;
 
 pub(super) use notices::tell_of_copies;
@@ -36,7 +37,9 @@ pub(super) async fn follow(
             deed,
             given: given.clone(),
         };
-        tokio::spawn(go_everywhere(db.clone(), going));
+        // The copies are told of as sanctions: an automation that answers them stops there.
+        let depth = cascade::current();
+        tokio::spawn(cascade::at(depth, go_everywhere(db.clone(), going)));
     }
 }
 

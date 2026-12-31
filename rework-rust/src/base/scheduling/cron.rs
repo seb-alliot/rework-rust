@@ -5,7 +5,8 @@
 //! rather than misread.
 use std::collections::BTreeSet;
 
-use runique::chrono::{DateTime, Datelike, Local, TimeDelta, TimeZone, Timelike};
+use runique::chrono::{Datelike, Local, TimeDelta, TimeZone, Timelike};
+use runique::chrono_tz::Tz;
 use runique::prelude::NaiveDateTime;
 
 /// The least and the most of each field. Sunday is 0 and 7.
@@ -82,7 +83,7 @@ fn read(expression: &str) -> Option<Cron> {
 
 impl Cron {
     /// Whether the task runs within the hour `at` starts, minutes aside.
-    fn runs_within(&self, at: DateTime<Local>) -> bool {
+    fn runs_within(&self, at: &(impl Datelike + Timelike)) -> bool {
         if !self.hours.values.contains(&at.hour()) || !self.months.values.contains(&at.month()) {
             return false;
         }
@@ -96,6 +97,19 @@ impl Cron {
             is_day || is_weekday
         }
     }
+}
+
+/// Whether `expression` can be read.
+pub fn is_valid(expression: &str) -> bool {
+    read(expression).is_some()
+}
+
+/// Whether `expression` falls on `minute`, read on the clock of `zone`: never for one that
+/// can't be read.
+pub fn falls_on(expression: &str, minute: NaiveDateTime, zone: Tz) -> bool {
+    let at = zone.from_utc_datetime(&minute);
+    read(expression)
+        .is_some_and(|cron| cron.minutes.values.contains(&at.minute()) && cron.runs_within(&at))
 }
 
 /// The times between `from` and `to` the task falls on, `most` at the most.
@@ -119,7 +133,7 @@ pub fn occurrences(
         + TimeDelta::nanoseconds(i64::from(from.nanosecond()));
     let mut hour = from - into_the_hour;
     while hour <= to {
-        if cron.runs_within(Local.from_utc_datetime(&hour)) {
+        if cron.runs_within(&Local.from_utc_datetime(&hour)) {
             let times = cron.minutes.values.iter();
             let times = times.map(|minute| hour + TimeDelta::minutes(i64::from(*minute)));
             found.extend(times.filter(|at| (from..=to).contains(at)));

@@ -3,7 +3,8 @@
 use runique::prelude::*;
 
 use super::{
-    Actor, forget_automations, notices, satisfaction_survey, ticket_channel, told, welcome,
+    Actor, finding::home_of, forget_automations, notices, satisfaction_survey, ticket_channel,
+    told, welcome,
 };
 use crate::{
     records::journal::{self, Event},
@@ -30,7 +31,7 @@ pub async fn close(
     if before.status == TicketStatus::Closed {
         return Ok(Some(before));
     }
-    let Some(settings) = TicketSettings::of(db, &before.guild_id).await? else {
+    let Some(settings) = TicketSettings::of(db, home_of(&before)).await? else {
         return Ok(None);
     };
 
@@ -58,7 +59,7 @@ pub async fn close(
         return Ok(Some(ticket));
     }
 
-    let lang = journal::spoken(engine, &ticket.guild_id).await;
+    let lang = journal::spoken(engine, home_of(&ticket)).await;
     let channel = match ticket_channel::place_of(&before) {
         Some(channel_id) => ticket_channel::read(channel_id).await,
         None => None,
@@ -70,6 +71,7 @@ pub async fn close(
         ticket_channel::hide_from_opener(&channel, &ticket.user_id).await;
         welcome::close_welcome(&channel.id, &ticket, &lang, actor).await;
         notices::tell_closed(&channel.id, &ticket, &lang, actor).await;
+        ticket_channel::close_thread(&ticket, &channel, &lang, true).await;
     }
 
     let log_channel = settings.ticket_log_channel_id.as_deref();

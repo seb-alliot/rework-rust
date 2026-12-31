@@ -14,9 +14,12 @@ use runique::{
     translation::{t, tf},
 };
 
-use crate::{cycle::NotDone, panel::admins_only};
+use crate::{TICKETS, cycle::NotDone, panel::admins_only};
 use base_bot::told::live_updates::{self, tell_pages};
-use base_redis::shared_with_bot::forget_server_at_once;
+use base_redis::{
+    asked_of_bot::{Unanswered, ask},
+    shared_with_bot::forget_server_at_once,
+};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::number;
 use guild_core::{
@@ -27,6 +30,11 @@ use taking_over::Wanted;
 
 /// The channels a write names, at the most.
 const MOST_NAMED: usize = 100;
+
+/// What the bot is asked: to look again at `channelIds` for a ticket.
+pub const FORGET_CHANNELS: &str = "ticket_channels_forgotten";
+
+const LONGEST_WAIT: Duration = Duration::from_secs(10);
 
 /// The server whose data is used. Every channel is read, those the staff doesn't see too.
 async fn enter(engine: &AEngine, member: &InGuild) -> Result<String, Failure> {
@@ -84,8 +92,33 @@ pub async fn apply(
         .await;
         forget_server_at_once(&engine, &member.guild_id).await;
         tell_pages(&member.guild_id, live_updates::TICKETS);
+        tell_bot(engine, member.guild_id.clone(), wanted.channel_ids);
     }
     Ok(Json(json!({ "imported": imported, "failed": left })).into_response())
+}
+
+/// The bot remembers for a while which channels hold no ticket: these ones now do.
+// Bot: `mayBeTicketChannel`, whose memory the import never told: until the bot started
+// again, nothing written in these tickets counted.
+fn tell_bot(engine: AEngine, guild_id: String, channel_ids: Vec<String>) {
+    tokio::spawn(async move {
+        let body = json!({ "channelIds": channel_ids });
+        let told = ask(
+            &engine,
+            TICKETS,
+            FORGET_CHANNELS,
+            &guild_id,
+            body,
+            LONGEST_WAIT,
+        )
+        .await;
+        // Without the module, or stopped, it remembers nothing.
+        if let Err(why) = told
+            && !matches!(why, Unanswered::NotTakenOver | Unanswered::NoBot)
+        {
+            tracing::warn!(?why, "salons repris non annoncés au bot");
+        }
+    });
 }
 
 fn failed(why: NotDone) -> Failure {

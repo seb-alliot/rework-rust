@@ -5,18 +5,17 @@
 pub mod after_write;
 pub mod analytics;
 pub mod business_events;
+pub mod cascade;
 pub mod custom_statuses;
 pub mod leveling;
 pub mod live_updates;
 pub mod logs;
 pub mod memory;
 pub mod notifications;
-pub mod scam_dataset;
 pub mod tag_automod;
 pub mod temp_voice;
 pub mod voice_intents;
 pub mod welcome;
-pub mod workflows;
 
 use reqwest::Client;
 use runique::prelude::{Duration, LazyLock, Serialize};
@@ -42,6 +41,22 @@ static SECRET: LazyLock<Option<String>> = LazyLock::new(|| {
     (!secret.is_empty()).then(|| sha256_hex(&format!("kotbo-internal:{secret}")))
 });
 
+/// Why the bot didn't answer as expected.
+struct Unanswered {
+    why: String,
+    /// It got nothing: the connection was refused.
+    is_absent: bool,
+}
+
+impl From<String> for Unanswered {
+    fn from(why: String) -> Self {
+        Self {
+            why,
+            is_absent: false,
+        }
+    }
+}
+
 /// Sends `body` to the bot's `/api/internal/{path}` and waits for it at most
 /// `wait`. The error says why it didn't answer as expected.
 async fn send_to_bot_and_wait<B: Serialize + ?Sized>(
@@ -49,8 +64,18 @@ async fn send_to_bot_and_wait<B: Serialize + ?Sized>(
     body: &B,
     wait: Duration,
 ) -> Result<reqwest::Response, String> {
+    let answer = try_sending(path, body, wait).await;
+    answer.map_err(|unanswered| unanswered.why)
+}
+
+/// The same, for who tells apart a bot that isn't there.
+async fn try_sending<B: Serialize + ?Sized>(
+    path: &str,
+    body: &B,
+    wait: Duration,
+) -> Result<reqwest::Response, Unanswered> {
     let Some(secret) = SECRET.as_deref() else {
-        return Err("no JWT_SECRET shared with the bot".to_string());
+        return Err("no JWT_SECRET shared with the bot".to_string().into());
     };
     let sent = HTTP
         .post(format!(
@@ -61,14 +86,18 @@ async fn send_to_bot_and_wait<B: Serialize + ?Sized>(
         .json(body)
         .send()
         .await;
-    if sent.as_ref().is_err_and(reqwest::Error::is_connect) {
+    let is_absent = sent.as_ref().is_err_and(reqwest::Error::is_connect);
+    if is_absent {
         presence::check_silence().await;
     }
-    let answer = sent.map_err(|error| error.to_string())?;
+    let answer = sent.map_err(|error| Unanswered {
+        why: error.to_string(),
+        is_absent,
+    })?;
     if answer.status().is_success() {
         Ok(answer)
     } else {
-        Err(format!("the bot answered {}", answer.status()))
+        Err(format!("the bot answered {}", answer.status()).into())
     }
 }
 

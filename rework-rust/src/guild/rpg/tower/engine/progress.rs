@@ -13,7 +13,7 @@ use crate::{
 };
 
 /// The shards each curse chosen at the start adds, then those of a relic.
-const HEAT_SHARDS: f64 = 0.25;
+pub const HEAT_SHARDS: f64 = 0.25;
 const SEEKER_SHARDS: f64 = 0.2;
 
 impl Play<'_> {

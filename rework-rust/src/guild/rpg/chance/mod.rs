@@ -2,6 +2,7 @@
 //! action again can't draw a better loot.
 pub mod js_numbers;
 
+use base_security::crypto::random_bytes;
 use js_numbers::floor_i32;
 
 /// The mulberry32 generator, bit for bit the bot's (`seededRng.ts`).
@@ -18,6 +19,11 @@ const fn shifted(number: i32, by: u32) -> i32 {
 impl SeededRng {
     pub const fn new(state: i32) -> Self {
         Self { state }
+    }
+
+    /// One nobody can guess, for what is drawn once and never again.
+    pub fn unguessable() -> Self {
+        Self::new(random_bytes::<4>().map_or(0, i32::from_le_bytes))
     }
 
     /// The next draw, from 0 included to 1 excluded.
@@ -39,6 +45,13 @@ impl SeededRng {
         // A list never has more than some hundreds of entries.
         let limit = u32::try_from(limit).unwrap_or(u32::MAX);
         usize::try_from(floor_i32(self.draw() * f64::from(limit))).unwrap_or(0)
+    }
+
+    /// A whole number between the two, both included, whichever is the lowest.
+    pub fn between(&mut self, one: i32, other: i32) -> i32 {
+        let (lowest, highest) = (Ord::min(one, other), Ord::max(one, other));
+        let choices = f64::from(highest) - f64::from(lowest) + 1.0;
+        floor_i32(f64::from(lowest) + (self.draw() * choices).floor())
     }
 
     /// One of `items`, `None` when there is none.

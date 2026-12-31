@@ -5,12 +5,7 @@ use runique::prelude::serde_json::{self, Value};
 use runique::{axum::body::Bytes, http::request::Request as Page, prelude::*, translation::t};
 
 use super::one_ticket::{Actor, TicketInPath, changed_ticket, find_ticket};
-use crate::{
-    enter_to_write,
-    formulaires::DeletionLock,
-    records::journal::{self, Event},
-};
-use base_bot::told::live_updates::{self, tell_pages};
+use crate::{cycle::deletion_locks, enter_to_write, formulaires::DeletionLock};
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
@@ -78,19 +73,8 @@ async fn lock_ticket(
     let session = &member.session;
     let actor = Actor::signed_in(&session.user_id, &session.username, UNNAMED);
 
-    // Bot: ticketLifecycleService.ts, `lockTicketDeletion`.
-    let mut locked: ticket::ActiveModel = ticket.into();
-    locked.deletion_locked = Set(true);
-    locked.deletion_locked_until = Set(until);
-    locked.deletion_locked_by_id = Set(Some(actor.id.to_string()));
-    locked.deletion_locked_by_name = Set(Some(actor.username.to_string()));
-    locked.deletion_lock_reason = Set(reason);
-    let ticket = locked.update(&engine.db).await?;
-
+    let ticket = deletion_locks::lock(engine, ticket, &actor, until, reason).await?;
     forget_server_at_once(engine, &member.guild_id).await;
-    tell_pages(&ticket.guild_id, live_updates::TICKETS);
-    let locked = Event::Locked(until);
-    journal::tell_ticket_event(engine, &member.guild_id, &ticket, &actor, locked).await;
     Ok(changed_ticket(&ticket))
 }
 
@@ -106,19 +90,8 @@ pub async fn unlock(
     let ticket = find_ticket(db, &data_id, ticket_id).await?;
     let session = &member.session;
     let actor = Actor::signed_in(&session.user_id, &session.username, UNNAMED);
-
-    // Bot: ticketLifecycleService.ts, `unlockTicketDeletion`.
-    let mut unlocked: ticket::ActiveModel = ticket.into();
-    unlocked.deletion_locked = Set(false);
-    unlocked.deletion_locked_until = Set(None);
-    unlocked.deletion_locked_by_id = Set(None);
-    unlocked.deletion_locked_by_name = Set(None);
-    unlocked.deletion_lock_reason = Set(None);
-    let ticket = unlocked.update(db).await?;
-
+    let ticket = deletion_locks::unlock(&engine, ticket, &actor).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    tell_pages(&ticket.guild_id, live_updates::TICKETS);
-    journal::tell_ticket_event(&engine, &member.guild_id, &ticket, &actor, Event::Unlocked).await;
     Ok(changed_ticket(&ticket))
 }
 

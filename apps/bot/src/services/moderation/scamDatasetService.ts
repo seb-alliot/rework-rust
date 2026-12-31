@@ -217,12 +217,6 @@ export async function promoteImageIfWidespread(
   }
 }
 
-/** Image confirmée par le staff depuis le serveur Rust, qui l'a déjà rangée au catalogue du serveur. */
-export async function promoteConfirmedImage(guildId: string, hash: string, fingerprint: string | null): Promise<void> {
-  const kept = await prisma.scamImageHash.findFirst({ where: { guildId, hash }, select: { thumb: true } });
-  await promoteImageIfWidespread(hash, null, null, fingerprint, kept?.thumb ?? null);
-}
-
 // ── Catalogue d'amorce ──────────────────────────────────────────────────────
 
 type SeedEntry = { h: string; f: string; s: string };

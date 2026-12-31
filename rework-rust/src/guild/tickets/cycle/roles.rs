@@ -3,8 +3,10 @@
 // Bot: ticketRoles.ts.
 use runique::prelude::{serde_json::Value, *};
 
+use super::finding;
 use crate::setup::settings::TicketSettings;
 use entities_support::ticket;
+use entities_team::staff_server_link;
 
 pub struct TicketRoles {
     /// Who handles the type: its roles, else the ones of the server.
@@ -19,7 +21,7 @@ pub struct TicketRoles {
 
 impl TicketRoles {
     /// `kept` is the role written on the ticket itself: it comes first.
-    pub(crate) fn of(settings: &TicketSettings, type_id: Option<&str>, kept: Option<&str>) -> Self {
+    pub fn of(settings: &TicketSettings, type_id: Option<&str>, kept: Option<&str>) -> Self {
         let types = settings.ticket_types.as_ref().and_then(Value::as_array);
         let kind = type_id.filter(|id| !id.is_empty()).and_then(|type_id| {
             let is_it = |kind: &&Value| kind["id"].as_str() == Some(type_id);
@@ -80,7 +82,7 @@ impl TicketRoles {
 
 /// The roles the channel of a ticket is open to, the moderators included.
 // Bot: ticketRoles.ts, `ticketAccessRoleIds`.
-pub(crate) fn access_roles(
+pub fn access_roles(
     settings: &TicketSettings,
     type_id: Option<&str>,
     kept: Option<&str>,
@@ -95,6 +97,31 @@ pub(crate) fn access_roles(
     roles
 }
 
+/// The roles that handle the ticket on the server `guild_id`; `settings` are those of its
+/// own server. Who administers `guild_id` does too: who calls looks at it.
+// Bot: ticketService.ts, `canManageTicket`, which read the roles of the server of the staff
+// in the settings of that server, where there are none.
+pub async fn handling_roles(
+    db: &ADb,
+    settings: &TicketSettings,
+    ticket: &ticket::Model,
+    guild_id: &str,
+) -> Result<Vec<String>, DbErr> {
+    let type_id = ticket.ticket_type_id.as_deref();
+    let mut roles = access_roles(settings, type_id, ticket.staff_role_id.as_deref());
+    if ticket.staff_server_guild_id.as_deref() == Some(guild_id) {
+        let link = search!(staff_server_link::Entity =>
+            MainGuildId eq finding::home_of(ticket), StaffGuildId eq guild_id, Enabled eq true)
+        .first(db)
+        .await?;
+        let role = link
+            .as_ref()
+            .and_then(|link| link.simple_staff_role_id.as_deref());
+        add(&mut roles, role);
+    }
+    Ok(roles)
+}
+
 /// Whether a member with these roles handles the ticket of the channel, or any ticket of the
 /// server where the channel is none's.
 pub async fn is_ticket_staff(
@@ -103,24 +130,22 @@ pub async fn is_ticket_staff(
     channel_id: &str,
     role_ids: &[String],
 ) -> Result<bool, DbErr> {
-    let Some(settings) = TicketSettings::of(db, guild_id).await? else {
+    let ticket = finding::in_channel(db, guild_id, channel_id).await?;
+    // The thread of a ticket follows the server, as in the TypeScript bot.
+    let ticket = ticket.filter(|ticket| ticket.channel_id.as_deref() == Some(channel_id));
+    let settings_of = ticket.as_ref().map_or(guild_id, finding::home_of);
+    let Some(settings) = TicketSettings::of(db, settings_of).await? else {
         return Ok(false);
     };
-    let ticket = search!(ticket::Entity => GuildId eq guild_id, ChannelId eq channel_id)
-        .first(db)
-        .await?;
-    let type_id = ticket
-        .as_ref()
-        .and_then(|ticket| ticket.ticket_type_id.as_deref());
-    let kept = ticket
-        .as_ref()
-        .and_then(|ticket| ticket.staff_role_id.as_deref());
-    let roles = access_roles(&settings, type_id, kept);
+    let roles = match &ticket {
+        Some(ticket) => handling_roles(db, &settings, ticket, guild_id).await?,
+        None => access_roles(&settings, None, None),
+    };
     Ok(roles.iter().any(|role| role_ids.contains(role)))
 }
 
 /// The mentions of these roles, `None` without any.
-pub(crate) fn mentions(roles: &[String]) -> Option<String> {
+pub fn mentions(roles: &[String]) -> Option<String> {
     let mentions: Vec<String> = roles.iter().map(|id| format!("<@&{id}>")).collect();
     (!mentions.is_empty()).then(|| mentions.join(" "))
 }

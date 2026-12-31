@@ -5,14 +5,14 @@ use super::replaced;
 use entities_support::ticket::Model;
 
 /// Where the text is sent.
-pub(crate) struct Place<'a> {
+pub struct Place<'a> {
     pub guild_id: &'a str,
     pub channel_id: &'a str,
     pub server_name: &'a str,
 }
 
 /// `text` with its `{names}` replaced; `staff` is who writes it.
-pub(crate) fn filled(text: &str, ticket: &Model, staff: &str, place: &Place<'_>) -> String {
+pub fn filled(text: &str, ticket: &Model, staff: &str, place: &Place<'_>) -> String {
     let user = format!("<@{}>", ticket.user_id);
     let (guild_id, channel_id) = (place.guild_id, place.channel_id);
     let channel = format!("<#{channel_id}>");

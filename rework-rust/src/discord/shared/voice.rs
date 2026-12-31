@@ -5,7 +5,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use runique::prelude::{HashMap, HashSet, LazyLock};
 use twilight_model::gateway::{event::Event, payload::incoming::GuildCreate};
 
-use super::{voice_moves, voice_silence};
+use super::{voice_connection, voice_moves, voice_silence};
 
 /// The channel of each member who is in one, by server.
 pub type Places = HashMap<String, HashMap<String, String>>;
@@ -27,6 +27,7 @@ fn known() -> MutexGuard<'static, Known> {
 /// Gives the channel the member was in until now.
 pub fn note(event: &Event) -> Option<String> {
     voice_silence::note(event);
+    voice_connection::note(event);
     match event {
         Event::GuildCreate(found) => {
             if let GuildCreate::Available(server) = &**found {
@@ -110,6 +111,7 @@ pub fn caught_up(is_wanted: impl Fn(&str) -> bool) {
 /// A new session began: Discord describes each of these servers anew.
 pub fn forget(is_wanted: impl Fn(&str) -> bool) {
     voice_silence::forget(&is_wanted);
+    voice_connection::forget(&is_wanted);
     let mut known = known();
     known.places.retain(|guild_id, _| !is_wanted(guild_id));
     known.is_catching_up.retain(|guild_id| !is_wanted(guild_id));

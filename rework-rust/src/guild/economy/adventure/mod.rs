@@ -3,5 +3,5 @@ pub mod adventure_changes;
 pub mod adventure_events;
 pub mod dungeon_changes;
 pub mod dungeon_first_clear;
-mod dungeon_settlement;
+pub mod dungeon_settlement;
 pub mod dungeons;

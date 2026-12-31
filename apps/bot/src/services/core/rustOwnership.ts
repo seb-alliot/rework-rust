@@ -107,11 +107,28 @@ const UNDECLARED_PREFIXES: Array<[prefix: string, moduleKey: string]> = [
   ['modtools:sheet:', 'sanctions'],
   ['report_form:', 'sanctions'],
   ['report_modal:', 'sanctions'],
+  ['wfbtn:', 'workflows'],
+  ['wfinfo:', 'workflows'],
+  ['shop:', 'economy'],
+];
+
+/**
+ * `customId` que le registre donne à un module alors que leur code est dans un
+ * autre : ce dernier seul dit à quel bot ils sont. La garde des modules éteints
+ * suit toujours le registre.
+ */
+const MISPLACED_PREFIXES: Array<[prefix: string, moduleKey: string]> = [
+  ['vcaptcha:', 'raid_protection'],
 ];
 
 const verdicts = new WeakMap<Interaction, Promise<boolean>>();
 
 function isInteractionOwned(interaction: Interaction, moduleKey: string | undefined): boolean {
+  if ('customId' in interaction) {
+    const { customId } = interaction;
+    const misplaced = MISPLACED_PREFIXES.find(([prefix]) => customId.startsWith(prefix));
+    if (misplaced) return isOwnedByRust(misplaced[1]);
+  }
   if (isOwnedByRust(moduleKey)) return true;
   if ('commandName' in interaction) return owned.has(`/${interaction.commandName}`);
   if (!('customId' in interaction)) return false;
@@ -208,6 +225,7 @@ const JOB_MODULES: Record<string, string> = {
   'raid-cycle': 'economy',
   'tower-idle-expiration': 'economy',
   'tower-daily-podium': 'economy',
+  'clan-tower-cycle': 'economy',
   'shop-renewals': 'economy',
   'marketplace-expiration': 'marketplace',
 
@@ -229,7 +247,6 @@ const JOB_MODULES: Record<string, string> = {
   'workflow-schedule': 'workflows',
   'workflow-member-days': 'workflows',
   'workflow-temporary-roles': 'workflows',
-  'workflow-rights-rescan': 'workflows',
   'workflow-executions-prune': 'workflows',
   'activity-10min-snapshot': 'analytics',
   'analytics-alerts': 'analytics',

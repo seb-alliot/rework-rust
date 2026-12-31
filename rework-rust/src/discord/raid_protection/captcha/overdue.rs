@@ -2,8 +2,11 @@
 // Bot: captchaService.ts, `expireOverdueCaptchaSessions` and `recoverStrandedVoiceSessions`.
 use runique::{chrono::TimeDelta, prelude::*, sea_orm::Condition};
 
-use super::{Captcha, challenge, decision::is_in_force, journal, outcome, sessions};
-use crate::{refused, settings};
+use super::{Captcha, decision::is_in_force, journal, outcome, sessions};
+use crate::{
+    refused, settings,
+    voice_captcha::{as_picture, line},
+};
 use base_database::db::now;
 use base_discord::server_content::server;
 use discord_shared::{failures::Failed, servers::is_still_served};
@@ -133,7 +136,6 @@ async fn free_those_of(engine: &AEngine, guild_id: &str) -> Result<(), Failed> {
         return Ok(());
     };
     let captcha = Captcha::of(engine, &settings).await;
-    // Who is still in the line of the voice would be left out here.
     let too_long_ago = now() - captcha.time_given();
     let waiting = search!(Entity => GuildId eq guild_id, CreatedAt lte too_long_ago)
         .filter(stranded())
@@ -141,6 +143,9 @@ async fn free_those_of(engine: &AEngine, guild_id: &str) -> Result<(), Failed> {
         .all(db)
         .await?;
     for session in waiting {
+        if line::is_in(guild_id, &session.user_id) {
+            continue;
+        }
         if let Err(failure) = free(&captcha, &session).await {
             let user_id = session.user_id.as_str();
             tracing::error!(%failure, guild_id, user_id, "captcha vocal bloqué non repris");
@@ -156,23 +161,9 @@ async fn free(captcha: &Captcha<'_>, session: &Session) -> Result<(), Failed> {
         sessions::close(db, session, sessions::EXPIRED).await?;
         return Ok(());
     }
-    // The message is forgotten before it is removed: it would be posted again.
-    let changes = ActiveModel {
-        mode: Set(sessions::IMAGE.to_string()),
-        awaiting_turn: Set(false),
-        message_id: Set(None),
-        expires_at: Set(captcha.ends_at()),
-        ..<ActiveModel as Default>::default()
-    };
-    if !sessions::change(db, session, changes).await? {
+    if !as_picture::show(captcha, session).await? {
         return Ok(());
     }
-    outcome::remove_challenge(captcha, session).await;
-    let shown = Session {
-        mode: sessions::IMAGE.to_string(),
-        ..session.clone()
-    };
-    challenge::send(captcha, &shown).await?;
     journal::log(captcha, "x7_captcha_log_stranded", &[("user", user_id)]).await;
     Ok(())
 }

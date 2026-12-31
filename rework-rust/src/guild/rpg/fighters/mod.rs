@@ -2,4 +2,6 @@
 //! and the blow both sides strike with.
 pub mod attack;
 pub mod classes;
+pub mod combatant;
+pub mod duel;
 pub mod learnt_skills;

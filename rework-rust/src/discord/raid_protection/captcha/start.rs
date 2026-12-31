@@ -3,7 +3,7 @@
 use runique::{chrono::TimeDelta, prelude::*};
 
 use super::{Captcha, challenge, chance, journal, keypad, sessions};
-use crate::refused;
+use crate::{refused, voice_captcha};
 use base_database::db::now;
 use base_discord::{
     members::roles,
@@ -117,20 +117,16 @@ async fn open(
     sessions::close_all(db, guild_id, user_id).await?;
 
     let is_pressed = !is_held && captcha.settings.captcha_mode == sessions::KEYPAD;
-    let (mode, length) = if is_pressed {
-        (sessions::KEYPAD, keypad::CODE_LENGTH)
+    let is_said = !is_held && voice_captcha::can_take_one(captcha).await;
+    let (mode, code) = if is_pressed {
+        let code = chance::code(chance::SYMBOLS, keypad::CODE_LENGTH)?;
+        (sessions::KEYPAD, code)
+    } else if is_said {
+        (sessions::VOICE, voice_captcha::new_code()?)
     } else {
-        // The voice would be chosen here.
-        (sessions::IMAGE, TYPED_LENGTH)
+        let code = chance::code(chance::SYMBOLS, TYPED_LENGTH)?;
+        (sessions::IMAGE, code)
     };
-    if !is_held && captcha.settings.captcha_mode == sessions::VOICE {
-        tracing::info!(
-            guild_id,
-            user_id,
-            "captcha vocal pas encore repris, image envoyée"
-        );
-    }
-    let code = chance::code(length)?;
     let mixed = is_pressed.then(|| keypad::mixed_for(&code)).transpose()?;
     let (status, expires_at) = if is_held {
         (sessions::FROZEN, now() + HELD_FOR)
@@ -146,6 +142,8 @@ async fn open(
         keypad: Set(mixed),
         reverify: Set(is_sent_back),
         held_role_ids: Set(Some(held)),
+        // Said by voice, the time to answer only starts with their turn.
+        awaiting_turn: Set(is_said),
         expires_at: Set(expires_at),
         ..<ActiveModel as Default>::default()
     };

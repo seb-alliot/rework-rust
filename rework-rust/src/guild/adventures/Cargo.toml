@@ -1,0 +1,25 @@
+[package]
+name = "guild_adventures"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_bot.workspace = true
+base_database.workspace = true
+base_discord.workspace = true
+base_redis.workspace = true
+base_writing.workspace = true
+entities_community_life.workspace = true
+entities_games.workspace = true
+guild_core.workspace = true
+guild_economy.workspace = true
+guild_progression.workspace = true
+guild_rpg.workspace = true
+
+runique.workspace = true

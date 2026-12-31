@@ -12,7 +12,15 @@ use runique::prelude::{
     tokio, tracing,
 };
 
+use super::cascade;
+
 const LONGEST_WAIT: Duration = Duration::from_secs(5);
+/// Between two tries, while the bot restarts.
+const BEFORE_RETRIES: [Duration; 3] = [
+    Duration::from_secs(5),
+    Duration::from_secs(10),
+    Duration::from_secs(15),
+];
 
 /// An amount a member gets back.
 #[derive(Serialize)]
@@ -58,6 +66,18 @@ pub struct TicketTold {
     pub subject: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub anonymous: Option<bool>,
+}
+
+/// Who was let in a ticket, or taken out of it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TicketParticipant {
+    pub ticket_id: String,
+    pub target_id: String,
+    /// `user`, `role`.
+    pub target_type: &'static str,
+    pub actor_id: String,
+    pub channel_id: Option<String>,
 }
 
 /// What became of a ticket, and by whom.
@@ -259,6 +279,47 @@ pub enum BusinessEvent {
         staff_id: Option<String>,
         reason: String,
     },
+    #[serde(rename = "rpg:arena-duel")]
+    RpgArenaDuel {
+        user_id: String,
+        opponent_id: String,
+        victory: bool,
+        rating: i64,
+        streak: i64,
+    },
+    #[serde(rename = "rpg:campaign-chapter")]
+    RpgCampaignChapter {
+        user_id: String,
+        chapter_title: String,
+        /// The last chapter: the campaign is over.
+        finished: bool,
+    },
+    #[serde(rename = "rpg:dungeon-cleared")]
+    RpgDungeonCleared {
+        user_id: String,
+        dungeon_name: String,
+        floors: i64,
+        xp: i64,
+        coins: i64,
+        first_clear: bool,
+    },
+    #[serde(rename = "rpg:fish-caught")]
+    RpgFishCaught {
+        user_id: String,
+        fish_name: String,
+        rarity: String,
+        coins: i64,
+        xp: i64,
+        new_species: bool,
+    },
+    #[serde(rename = "rpg:guild-building")]
+    RpgGuildBuilding {
+        user_id: String,
+        guild_name: String,
+        building_name: String,
+        level: i64,
+        cost: i64,
+    },
     #[serde(rename = "rpg:raid-rewarded")]
     RpgRaidRewarded {
         user_id: String,
@@ -266,6 +327,13 @@ pub enum BusinessEvent {
         victory: bool,
         xp: i64,
         coins: i64,
+    },
+    /// The floors cleared before the action, and after it.
+    #[serde(rename = "rpg:tower-climbed")]
+    RpgTowerClimbed {
+        user_id: String,
+        before: i64,
+        after: i64,
     },
     #[serde(rename = "sanction:applied")]
     SanctionApplied {
@@ -324,6 +392,16 @@ pub enum BusinessEvent {
         staff_id: String,
         price: i64,
         reason: String,
+    },
+    /// By the planning or a list: `title` as it was written, `priority` as it is kept.
+    #[serde(rename = "staff:task-completed")]
+    StaffTaskCompleted {
+        task_id: String,
+        /// Who had it to do.
+        user_id: String,
+        title: String,
+        /// `LOW`, `MEDIUM`, `HIGH`.
+        priority: String,
     },
     #[serde(rename = "starboard:featured")]
     StarboardFeatured {
@@ -442,6 +520,36 @@ pub enum BusinessEvent {
     TicketCreated(TicketTold),
     #[serde(rename = "ticket:deleted")]
     TicketDeleted(TicketStep),
+    /// Written in the ticket by anyone but a bot.
+    #[serde(rename = "ticket:message")]
+    TicketMessage {
+        ticket_id: String,
+        message_id: String,
+        author_id: String,
+        /// Who opened the ticket.
+        user_id: String,
+        anonymous: bool,
+        channel_id: Option<String>,
+    },
+    #[serde(rename = "ticket:participant_added")]
+    TicketParticipantAdded(TicketParticipant),
+    #[serde(rename = "ticket:participant_removed")]
+    TicketParticipantRemoved(TicketParticipant),
+    /// The first mark of the ticket, never one changed later.
+    #[serde(rename = "ticket:rated")]
+    TicketRated {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        anonymous: Option<bool>,
+        ticket_id: String,
+        user_id: String,
+        user_tag: String,
+        staff_id: Option<String>,
+        /// From 1 to 5.
+        rating: i64,
+        channel_id: Option<String>,
+        ticket_type_label: Option<String>,
+        subject: String,
+    },
     #[serde(rename = "ticket:reopened")]
     TicketReopened(TicketStep),
     #[serde(rename = "ticket:unclaimed")]
@@ -490,6 +598,8 @@ pub enum BusinessEvent {
 struct Announced {
     event: Value,
     payload: Map<String, Value>,
+    /// How many automations led to it.
+    cascade: u32,
 }
 
 impl Announced {
@@ -506,19 +616,30 @@ impl Announced {
         Some(Self {
             event: written.get_mut("event")?.take(),
             payload,
+            cascade: cascade::current(),
         })
     }
 }
 
-/// Announces an event without waiting for the bot: the write is already saved.
+/// Announces an event without waiting for the bot: the write is already saved. Only a bot
+/// that isn't there is asked again: one that is too slow may have published it.
 pub fn announce(guild_id: &str, event: &BusinessEvent) {
     let Some(announced) = Announced::new(guild_id, event) else {
         return;
     };
     tokio::spawn(async move {
-        let told = super::send_to_bot_and_wait("events/announce", &announced, LONGEST_WAIT).await;
-        if let Err(why) = told {
-            tracing::warn!(event = %announced.event, why, "événement non annoncé au bot");
+        let mut waits = BEFORE_RETRIES.into_iter();
+        loop {
+            let told = super::try_sending("events/announce", &announced, LONGEST_WAIT).await;
+            let Err(unanswered) = told else {
+                return;
+            };
+            let Some(wait) = waits.next().filter(|_| unanswered.is_absent) else {
+                let why = unanswered.why;
+                tracing::warn!(event = %announced.event, why, "événement non annoncé au bot");
+                return;
+            };
+            tokio::time::sleep(wait).await;
         }
     });
 }

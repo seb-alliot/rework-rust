@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use super::notices::LogEntry;
 use crate::{
-    chance::js_numbers::as_js,
+    chance::js_numbers::{as_js, some_as_js},
     tower::choices::{CaptiveKind, FoeRank, Mechanic, Trait},
 };
 
@@ -80,10 +80,18 @@ pub struct Encounter {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub captive: Option<CaptiveKind>,
     /// The strength set on the room, when it isn't the usual one.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "some_as_js"
+    )]
     pub power: Option<f64>,
     /// What the gold and the chance of loot are multiplied by.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "some_as_js"
+    )]
     pub bounty: Option<f64>,
 }
 

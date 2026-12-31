@@ -29,6 +29,11 @@ pub(super) async fn send(posted: &Posted<'_>, settings: &Settings, text: &str, l
     let member = format!("<@{user_id}> (`{user_id}`)");
     let channel = format!("<#{}>", posted.channel_id);
     let action = settings.scam_filter_action.clone();
+    let quoted = if text.is_empty() {
+        named("image_placeholder")
+    } else {
+        shortened(text)
+    };
     let embed = Embed {
         title: named("alert_title"),
         color: DANGER,
@@ -36,7 +41,7 @@ pub(super) async fn send(posted: &Posted<'_>, settings: &Settings, text: &str, l
             (named("field_member"), member, true),
             (named("field_channel"), channel, true),
             (named("field_action"), action, true),
-            (named("field_message"), shortened(text), false),
+            (named("field_message"), quoted, false),
         ],
         timestamp: iso_date(&now()),
         ..Embed::default()

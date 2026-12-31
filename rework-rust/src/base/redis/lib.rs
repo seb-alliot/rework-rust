@@ -7,6 +7,7 @@ pub mod from_discord;
 pub mod member_directory;
 pub mod native_rules;
 pub mod rank_cards;
+pub mod role_echoes;
 pub mod role_sizes;
 pub mod scheduled_events;
 pub mod server_language;

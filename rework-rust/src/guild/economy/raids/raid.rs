@@ -3,7 +3,7 @@
 use runique::prelude::serde_json::{Value, json};
 use runique::sea_orm::QueryTrait;
 use runique::{prelude::*, translation::tf};
-use sea_query::SelectStatement;
+use sea_query::{IntoCondition, SelectStatement};
 use std::borrow::Cow;
 
 use super::{
@@ -28,7 +28,7 @@ use entities_games::{
 use guild_core::{access::InGuild, network::data_server_of};
 
 const PAST_RAIDS: u64 = 8;
-const MOST_STRIKERS: u64 = 10;
+pub(super) const MOST_STRIKERS: u64 = 10;
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 128;
 
@@ -68,10 +68,10 @@ impl Raids {
 }
 
 /// A member, the damage they dealt and how many times they struck.
-pub(crate) type Striker = (String, Option<i64>, i64);
+pub type Striker = (String, Option<i64>, i64);
 
 /// The teams that fought the raid `raid_id`, to look for their assaults.
-fn teams_of(raid_id: &str) -> SelectStatement {
+pub(super) fn teams_of(raid_id: &str) -> SelectStatement {
     team::Entity::find()
         .select_only()
         .column(team::Column::Id)
@@ -80,13 +80,22 @@ fn teams_of(raid_id: &str) -> SelectStatement {
 }
 
 /// Who struck the hardest in the raid `raid_id`.
-pub(crate) async fn strikers_of(db: &ADb, raid_id: &str) -> Result<Vec<Striker>, DbErr> {
+pub async fn strikers_of(db: &ADb, raid_id: &str) -> Result<Vec<Striker>, DbErr> {
+    let of_raid = assault::Column::RaidTeamId.in_subquery(teams_of(raid_id));
+    hardest_strikers(db, of_raid).await
+}
+
+/// Who struck the hardest `among` some assaults.
+pub(super) async fn hardest_strikers(
+    db: &ADb,
+    among: impl IntoCondition,
+) -> Result<Vec<Striker>, DbErr> {
     assault::Entity::find()
         .select_only()
         .column(assault::Column::UserId)
         .column_as(assault::Column::Damage.sum(), "damage")
         .column_as(assault::Column::Id.count(), "assaults")
-        .filter(assault::Column::RaidTeamId.in_subquery(teams_of(raid_id)))
+        .filter(among)
         .group_by(assault::Column::UserId)
         .order_by_desc(assault::Column::Damage.sum())
         .limit(MOST_STRIKERS)

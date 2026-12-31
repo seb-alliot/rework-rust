@@ -9,8 +9,11 @@ use serde::{Deserialize, Serialize};
 use crate::connection::shared_redis;
 use base_settings::SETTINGS;
 
-/// Nobody waits any longer: what is left in Redis goes away by itself.
+/// An answer nobody came for goes away by itself.
 const KEPT_SECONDS: u64 = 60;
+/// Each thing asked puts back the end of the whole list: as long as what waits the longest,
+/// the events of the automations (`tellRustBotEvent` of `askRustBot.ts`).
+const LIST_KEPT_SECONDS: i64 = 600;
 const BETWEEN_LOOKS: Duration = Duration::from_millis(100);
 /// Below what a connection waits for an answer.
 const LISTENING_SECONDS: f64 = 1.0;
@@ -100,7 +103,7 @@ pub async fn ask(
     let _: () = pipe()
         .atomic()
         .lpush(&list, &written)
-        .expire(&list, KEPT_SECONDS as i64)
+        .expire(&list, LIST_KEPT_SECONDS)
         .query_async(&mut redis)
         .await?;
 

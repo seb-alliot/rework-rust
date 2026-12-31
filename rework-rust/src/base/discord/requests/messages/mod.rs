@@ -112,6 +112,15 @@ pub async fn edit(
     message_id: &str,
     message: &Message,
 ) -> Result<(), DiscordError> {
+    Ok(edit_or_why(channel_id, message_id, message).await?)
+}
+
+/// [`edit`], with the reason Discord gives for a refusal.
+pub async fn edit_or_why(
+    channel_id: &str,
+    message_id: &str,
+    message: &Message,
+) -> Result<(), Refusal> {
     let path = path_of(channel_id, message_id)?;
     let mut written = as_sent(message).await?;
     // Discord refuses a plain text over containers: only then is the message read.

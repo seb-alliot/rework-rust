@@ -63,7 +63,7 @@ pub(super) fn milestones(written: Option<&Vec<i32>>) -> [i32; 3] {
 }
 
 impl<'a> Settings<'a> {
-    pub(crate) fn of(tower: Option<&'a Model>) -> Self {
+    pub fn of(tower: Option<&'a Model>) -> Self {
         let Some(tower) = tower else {
             return Self {
                 enabled: false,
@@ -99,7 +99,7 @@ impl<'a> Settings<'a> {
     }
 
     /// When the next climb opens, at the hour of the server's time zone.
-    pub(super) fn next_opening(&self, zone: Tz) -> NaiveDateTime {
+    pub fn next_opening(&self, zone: Tz) -> NaiveDateTime {
         let now = now();
         let today = now.and_utc().with_timezone(&zone).date_naive();
         let weekday = today.weekday().num_days_from_sunday() as i32;

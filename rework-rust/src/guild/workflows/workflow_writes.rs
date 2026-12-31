@@ -6,11 +6,11 @@ use runique::prelude::{
 use runique::sea_orm::TransactionTrait;
 
 use super::{
-    Doing, Entered, WorkflowInPath, answer_success, checked_by_bot, enter, not_found, note,
+    Doing, Entered, WorkflowInPath, answer_success, enter, not_found, note,
     sent_workflow::{Sent, complete_workflow},
 };
-use crate::checked_by_bot::Trigger;
-use base_database::db::now;
+use crate::checking::{self, StepWarning, Trigger};
+use base_database::{data_server::data_server, db::now};
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use entities_automations::{workflow, workflow_sweep as sweep};
@@ -62,16 +62,15 @@ pub async fn duplicate(
     Ok(())
 }
 
-/// Writes a new workflow once the bot accepted its graph, with what it warns about.
+/// Writes a new workflow once its graph is accepted, with what the bot won't be able to do.
 async fn add(
     engine: &AEngine,
     member: &InGuild,
     entered: Entered,
     sent: Sent,
-) -> Result<(workflow::Model, Vec<Value>), Failure> {
+) -> Result<(workflow::Model, Vec<StepWarning>), Failure> {
     let db = &engine.db;
-    let accepted =
-        checked_by_bot::accepted(&member.guild_id, &sent.graph, entered.author.as_deref()).await?;
+    let accepted = checking::accepted(engine, member, &entered, &sent.graph).await?;
     let Trigger { kind, event } = accepted.trigger;
     let workflow = workflow::ActiveModel {
         guild_id: Set(entered.data_id),
@@ -86,7 +85,7 @@ async fn add(
     }
     .insert(db)
     .await?;
-    forget_server_at_once(engine, &member.guild_id).await;
+    forget(engine, member).await;
     let details = format!("« {} » sur {}.", workflow.name, workflow.trigger_type);
     note(db, member, "Création workflow", &details).await;
     Ok((workflow, accepted.warnings))
@@ -102,8 +101,7 @@ pub async fn change(
     let db = &engine.db;
     let entered = enter(db, &member, Doing::Writing).await?;
     let sent = Sent::read(&body)?;
-    let accepted =
-        checked_by_bot::accepted(&member.guild_id, &sent.graph, entered.author.as_deref()).await?;
+    let accepted = checking::accepted(&engine, &member, &entered, &sent.graph).await?;
     let Trigger { kind, event } = accepted.trigger;
     let enabled = sent.enabled;
     let transaction = db.begin().await?;
@@ -128,7 +126,7 @@ pub async fn change(
         forget_sweep(&transaction, &workflow_id).await?;
     }
     transaction.commit().await?;
-    forget_server_at_once(&engine, &member.guild_id).await;
+    forget(&engine, &member).await;
     let details = format!("« {} », actif : {}.", workflow.name, workflow.enabled);
     note(db, &member, "Mise à jour workflow", &details).await;
     let answer = json!({ "workflow": complete_workflow(workflow), "warnings": accepted.warnings });
@@ -174,7 +172,7 @@ pub async fn switch_workflow(
         forget_sweep(&transaction, workflow_id).await?;
     }
     transaction.commit().await?;
-    forget_server_at_once(engine, &member.guild_id).await;
+    forget(engine, member).await;
     let details = if enabled {
         "Workflow activé."
     } else {
@@ -206,10 +204,22 @@ pub async fn delete(engine: &AEngine, member: &InGuild, workflow_id: &str) -> Re
     if removed.rows_affected == 0 {
         return Err(not_found());
     }
-    forget_server_at_once(engine, &member.guild_id).await;
+    forget(engine, member).await;
     let details = format!("Workflow {workflow_id} supprimé.");
     note(db, member, "Suppression workflow", &details).await;
     Ok(())
+}
+
+/// Makes the bots read again which events start something. The main server of a network has
+/// the list for all of them: theirs alone would leave it as it was for a minute.
+// Bot: only the server the change came from was emptied.
+async fn forget(engine: &AEngine, member: &InGuild) {
+    let here = member.guild_id.as_str();
+    forget_server_at_once(engine, here).await;
+    let data_id = data_server(&engine.db, here).await;
+    if data_id != here {
+        forget_server_at_once(engine, &data_id).await;
+    }
 }
 
 /// Forgets how far the sweep of the seniority and inactivity triggers went.

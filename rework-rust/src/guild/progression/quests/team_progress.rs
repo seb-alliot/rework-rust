@@ -7,16 +7,12 @@ use sea_query::{ExprTrait, OnConflict};
 use super::{
     Counted, Quest, free_rewards,
     member_progress::{self, count_completed, held, reached},
-    teams::{self, Team},
+    teams::{self, PaidTogether, Team},
     window_of,
 };
 use crate::{
     as_column, characters,
-    clans::{
-        ServerClans,
-        contributions::source,
-        member_points::{self, Award},
-    },
+    clans::{contributions::source, member_points::Award},
     daily_gains::{self, Gained},
 };
 use base_database::db::now;
@@ -160,36 +156,39 @@ async fn follow_payment(counted: &Counted<'_>, quest: &Quest, team: &Team, share
         free_rewards::give(counted, quest, &share.user_id, None).await;
         count_completed(counted, quest, &share.user_id).await;
     }
-    if let Err(error) = give_points(counted, quest, team, shares).await {
+    let points = TeamPoints {
+        quest,
+        team,
+        shares,
+    };
+    if let Err(error) = points.give_points(engine, guild_id).await {
         tracing::error!(%error, guild_id, "points d'équipe d'une quête non versés");
     }
 }
 
 /// The points go to the team that completed the quest.
-async fn give_points(
-    counted: &Counted<'_>,
-    quest: &Quest,
-    team: &Team,
-    shares: &[Share],
-) -> Result<(), DbErr> {
-    let db = &counted.engine.db;
-    if quest.team_mode == characters::GUILDS {
-        let whole: i64 = Iterator::sum(shares.iter().map(|share| share.points));
-        characters::give_to_guild(db, &team.key, whole).await?;
-        return Ok(());
+struct TeamPoints<'a> {
+    quest: &'a Quest,
+    team: &'a Team,
+    shares: &'a [Share],
+}
+
+impl PaidTogether for TeamPoints<'_> {
+    const SOURCE: &'static str = source::RPG_QUEST;
+
+    fn mode(&self) -> &str {
+        &self.quest.team_mode
     }
-    let settings = ServerClans::read(db, counted.guild_id).await?;
-    if !settings.is_some_and(|settings| settings.clans_enabled && settings.clan_points_from_rpg) {
-        return Ok(());
+
+    fn team_key(&self) -> &str {
+        &self.team.key
     }
-    let awards: Vec<Award> = shares
-        .iter()
-        .map(|share| Award {
+
+    fn awards(&self) -> Vec<Award> {
+        let awards = self.shares.iter().map(|share| Award {
             user_id: share.user_id.clone(),
             amount: share.points,
-        })
-        .collect();
-    let from = source::RPG_QUEST;
-    member_points::award(counted.engine, counted.guild_id, from, &awards, None).await?;
-    Ok(())
+        });
+        awards.collect()
+    }
 }

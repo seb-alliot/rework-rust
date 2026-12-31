@@ -20,7 +20,7 @@ pub struct OfferInPath {
 }
 
 /// What the members may buy, in the order of the shop.
-pub(super) async fn on_sale(db: &ADb, data_id: &str) -> Result<Vec<offer::Model>, DbErr> {
+pub async fn on_sale(db: &ADb, data_id: &str) -> Result<Vec<offer::Model>, DbErr> {
     search!(offer::Entity =>
         GuildId eq data_id, Enabled eq true, asc SortOrder, asc CreatedAt)
     .all(db)

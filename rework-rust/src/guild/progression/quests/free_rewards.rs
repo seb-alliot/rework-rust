@@ -8,7 +8,7 @@ use super::{Counted, Quest};
 use crate::{
     belongings::give_item,
     levels::xp::{self, Given},
-    role_gifts,
+    silent_role_gifts,
 };
 use base_database::{data_server::data_server, db::now};
 use base_discord::{
@@ -67,7 +67,7 @@ async fn give_one(
             role_id,
             duration_hours,
         } => {
-            role_gifts::give(db, guild_id, user_id, &role_id, duration_hours, REASON)
+            silent_role_gifts::give(engine, guild_id, user_id, &role_id, duration_hours, REASON)
                 .await
                 .map_err(|error| error.to_string())?;
         }

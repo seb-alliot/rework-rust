@@ -21,7 +21,7 @@ const QUANTITY: (f64, f64) = (1.0, 999.0);
 
 /// The ingredients of a recipe. The first recipes stored them as JSON text,
 /// later ones as a list: both are read. An entry without a name is left out.
-pub(crate) fn ingredients(stored: &Value) -> Vec<Ingredient> {
+pub fn ingredients(stored: &Value) -> Vec<Ingredient> {
     let parsed;
     let list = match stored {
         Value::String(text) => {
