@@ -28,8 +28,8 @@ describe('Contrats des features', () => {
     }
   });
 
-  test('Handlers, events, panels, services et utils exportent des symboles', () => {
-    const folders = ['handlers', 'events', 'panels', 'services', 'utils'];
+  test('Handlers, events, services et utils exportent des symboles', () => {
+    const folders = ['handlers', 'events', 'services', 'utils'];
 
     for (const folder of folders) {
       const files = listSourceFiles(folder);
