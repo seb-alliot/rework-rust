@@ -31,7 +31,7 @@ const MOST_COUNTED: u64 = 50_000;
 
 /// The mean of `count` ratings that add up to `sum`, `None` without any.
 fn mean(sum: i64, count: i64) -> Option<f64> {
-    (count > 0).then(|| sum as f64 / count as f64)
+    (count > 0).then_some(sum as f64 / count as f64)
 }
 
 #[derive(Serialize)]

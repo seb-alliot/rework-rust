@@ -41,7 +41,7 @@ pub async fn last_server(
 ) -> Response {
     let request = match link_preview(request).await {
         Ok(preview) => return preview,
-        Err(request) => request,
+        Err(request) => *request,
     };
     let session = match member {
         Ok(SignedIn(session)) => Some(session),

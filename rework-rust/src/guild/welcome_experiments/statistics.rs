@@ -20,7 +20,7 @@ pub struct Measured {
 
 impl Measured {
     pub fn rate(self) -> Option<f64> {
-        (self.eligible != 0).then(|| self.success as f64 / self.eligible as f64)
+        (self.eligible != 0).then_some(self.success as f64 / self.eligible as f64)
     }
 }
 
@@ -82,7 +82,7 @@ pub fn compare(control: Measured, version: Measured) -> Comparison {
         .then(|| 2.0 * (1.0 - normal_cdf((version_rate - control_rate).abs() / error)));
 
     Comparison {
-        uplift: (control_rate != 0.0).then(|| (version_rate - control_rate) / control_rate),
+        uplift: (control_rate != 0.0).then_some((version_rate - control_rate) / control_rate),
         chance_to_beat: Some(chance_to_beat),
         p_value,
     }

@@ -123,7 +123,7 @@ fn of_bot(stats: Option<&Stats>, health: Option<&Health>) -> Vec<Todo> {
 fn memory_growth(health: &Health) -> Option<f64> {
     let first = health.samples.first()?.heap_used;
     let last = health.samples.last()?.heap_used;
-    (health.heap_trend_per_hour > 0.0 && first > 0.0).then(|| (last - first) / first * 100.0)
+    (health.heap_trend_per_hour > 0.0 && first > 0.0).then_some((last - first) / first * 100.0)
 }
 
 fn of_errors(groups: &[ErrorGroup]) -> Option<Todo> {

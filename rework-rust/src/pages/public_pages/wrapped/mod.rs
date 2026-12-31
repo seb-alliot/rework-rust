@@ -64,7 +64,7 @@ pub async fn server_wrapped(
 async fn show_wrapped(mode: &'static str, key: String, request: Request) -> Response {
     let request = match link_preview(request).await {
         Ok(preview) => return preview,
-        Err(request) => request,
+        Err(request) => *request,
     };
     let page = WrappedPage {
         mode,

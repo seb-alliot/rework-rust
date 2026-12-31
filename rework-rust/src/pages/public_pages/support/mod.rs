@@ -138,7 +138,7 @@ pub async fn new_ticket(
     }
     let request = match link_preview(request).await {
         Ok(preview) => return preview,
-        Err(request) => request,
+        Err(request) => *request,
     };
     let mut page = SupportPage::named("pub_ticket_new");
     match shown::desk(&engine, &guild_id).await {
@@ -173,7 +173,7 @@ pub async fn tracked_ticket(
     }
     let request = match link_preview(request).await {
         Ok(preview) => return preview,
-        Err(request) => request,
+        Err(request) => *request,
     };
     let mut page = SupportPage::named("pub_ticket_track_title");
     let read = if shown::may_read(&visitor) {

@@ -28,7 +28,6 @@ discord_giveaways.workspace = true
 discord_leveling.workspace = true
 discord_logs.workspace = true
 discord_lotteries.workspace = true
-discord_raid_protection.workspace = true
 discord_reaction_roles.workspace = true
 discord_reminders.workspace = true
 discord_reputation.workspace = true

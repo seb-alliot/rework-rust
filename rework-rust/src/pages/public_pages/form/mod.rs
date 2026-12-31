@@ -105,7 +105,7 @@ pub async fn public_form(
 ) -> Response {
     let request = match link_preview(request).await {
         Ok(preview) => return preview,
-        Err(request) => request,
+        Err(request) => *request,
     };
     if !is_plain(&form_id) {
         return StatusCode::NOT_FOUND.into_response();

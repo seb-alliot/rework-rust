@@ -46,12 +46,12 @@ const CRAWLERS: [&str; 24] = [
 /// The preview of the page asked for, with its title and its image, for who comes for it.
 /// The request is given back for the others, and when there is no preview: they get the
 /// page, a missing preview never breaks a link.
-pub async fn link_preview(request: Request) -> Result<Response, Request> {
+pub async fn link_preview(request: Request) -> Result<Response, Box<Request>> {
     if !is_preview_crawler(request.headers()) {
-        return Err(request);
+        return Err(Box::new(request));
     }
     let Some(engine) = request.extensions().get::<AEngine>().cloned() else {
-        return Err(request);
+        return Err(Box::new(request));
     };
     let (parts, body) = request.into_parts();
     let ip = parts.extensions.get::<ClientIp>();
@@ -63,7 +63,7 @@ pub async fn link_preview(request: Request) -> Result<Response, Request> {
     let answer = written.unwrap_or_else(IntoResponse::into_response);
     let status = answer.status();
     if status == StatusCode::NOT_FOUND || status.is_server_error() {
-        return Err(Request::from_parts(parts, Body::empty()));
+        return Err(Box::new(Request::from_parts(parts, Body::empty())));
     }
     Ok(answer)
 }

@@ -99,7 +99,7 @@ pub async fn my_wrapped(
 ) -> Response {
     let request = match link_preview(request).await {
         Ok(preview) => return preview,
-        Err(request) => request,
+        Err(request) => *request,
     };
     let session = match member {
         Ok(SignedIn(session)) => session,

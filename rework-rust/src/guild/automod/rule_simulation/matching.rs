@@ -166,7 +166,7 @@ pub fn capitals(content: &str, least: usize) -> Option<f64> {
             capitals + usize::from(letter.is_ascii_uppercase()),
         )
     });
-    (count >= least.max(1)).then(|| capitals as f64 / count as f64 * 100.0)
+    (count >= least.max(1)).then_some(capitals as f64 / count as f64 * 100.0)
 }
 
 /// The words of the filter, with the meaning Discord's own gives them: `chat` is the whole

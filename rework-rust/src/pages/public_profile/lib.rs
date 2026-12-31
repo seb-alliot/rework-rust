@@ -53,7 +53,7 @@ pub async fn public_profile(
     }
     let request = match link_preview(request).await {
         Ok(preview) => return preview,
-        Err(request) => request,
+        Err(request) => *request,
     };
     let session = member.ok().map(|SignedIn(session)| session);
     if let Some(session) = &session {

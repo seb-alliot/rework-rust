@@ -216,7 +216,7 @@ impl Measure {
             color: "var(--series-3)",
             drawn: |period| Some(period.comments),
             // The share of the reviews that say something.
-            summed: |period| (period.count > 0.0).then(|| period.comments / period.count * 100.0),
+            summed: |period| (period.count > 0.0).then_some(period.comments / period.count * 100.0),
             written: |share| percent(share, 1),
         },
     ];

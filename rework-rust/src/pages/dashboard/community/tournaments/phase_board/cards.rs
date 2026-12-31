@@ -156,8 +156,10 @@ impl<'a> Painter<'a> {
             let halves = count * 2 == before.len();
             let column: Vec<f64> = if halves {
                 before
-                    .chunks_exact(2)
-                    .map(|pair| (pair[0] + pair[1]) / 2.0)
+                    .as_chunks()
+                    .0
+                    .iter()
+                    .map(|[one, two]| (one + two) / 2.0)
                     .collect()
             } else if count == before.len() {
                 before.clone()

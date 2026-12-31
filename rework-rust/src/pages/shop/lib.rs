@@ -105,7 +105,7 @@ pub async fn shop_page(
 ) -> Response {
     let request = match link_preview(request).await {
         Ok(preview) => return preview,
-        Err(request) => request,
+        Err(request) => *request,
     };
     let is_named = path.guild_id.is_some();
     let shop = if is_named {

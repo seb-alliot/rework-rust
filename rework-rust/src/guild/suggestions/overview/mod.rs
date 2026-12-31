@@ -137,7 +137,7 @@ impl Decisions {
             .iter()
             .map(|(_, count, average)| average.unwrap_or(0.0) * *count as f64)
             .sum();
-        let shared = |total: f64| (taken > 0).then(|| total / taken as f64);
+        let shared = |total: f64| (taken > 0).then_some(total / taken as f64);
         Ok(Self {
             taken,
             acceptance: shared(accepted as f64),

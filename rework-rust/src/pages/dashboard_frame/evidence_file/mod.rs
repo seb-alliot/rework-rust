@@ -78,7 +78,7 @@ pub async fn evidence_file(
 ) -> Response {
     let request = match link_preview(request).await {
         Ok(preview) => return preview,
-        Err(request) => request,
+        Err(request) => *request,
     };
     // It becomes a part of an address.
     let is_plain = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';

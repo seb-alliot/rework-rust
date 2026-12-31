@@ -28,8 +28,8 @@ fn elimination_stage(
         let mut matches = Vec::new();
         let mut next = Vec::new();
         let mut round_losers = Vec::new();
-        for (position, pair) in current.chunks_exact(2).enumerate() {
-            let played = board.play(stage, round, position, &pair[0], &pair[1], round_best_of);
+        for (position, [one, two]) in current.as_chunks().0.iter().enumerate() {
+            let played = board.play(stage, round, position, one, two, round_best_of);
             matches.push(played.shown);
             next.push(played.winner);
             round_losers.push(played.loser);
@@ -137,8 +137,10 @@ pub(super) fn double_elimination(
     };
     let paired = |slots: &[Slot]| -> Vec<(Slot, Slot)> {
         slots
-            .chunks_exact(2)
-            .map(|pair| (pair[0].clone(), pair[1].clone()))
+            .as_chunks()
+            .0
+            .iter()
+            .map(|[one, two]| (one.clone(), two.clone()))
             .collect()
     };
 

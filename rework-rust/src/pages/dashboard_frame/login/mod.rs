@@ -38,7 +38,7 @@ struct LoginPage {
 pub async fn login(member: Result<SignedIn, Response>, request: Request) -> Response {
     let request = match link_preview(request).await {
         Ok(preview) => return preview,
-        Err(request) => request,
+        Err(request) => *request,
     };
     if member.is_ok() {
         return Redirect::to("/").into_response();

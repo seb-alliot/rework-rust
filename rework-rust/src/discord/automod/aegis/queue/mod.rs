@@ -181,10 +181,11 @@ async fn next(engine: &AEngine) -> Option<Taken> {
         return Some(Taken { job, kept: None });
     }
     let (job, kept) = kept::take(engine).await?;
-    // Counted down at once: many may leave before Redis is asked how many are left.
-    let _ = IN_REDIS.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |waiting| {
-        waiting.checked_sub(1)
-    });
+    // Counted down at once: many may leave before Redis is asked how many are left. Only
+    // this task lowers the count: it can't go under zero in between.
+    if IN_REDIS.load(Ordering::Relaxed) > 0 {
+        IN_REDIS.fetch_sub(1, Ordering::Relaxed);
+    }
     let kept = Some(kept);
     Some(Taken { job, kept })
 }

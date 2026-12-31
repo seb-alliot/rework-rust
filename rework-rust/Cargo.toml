@@ -10,7 +10,8 @@ rust-version = "1.94"
 # others share is in `guild_core`, `tools` and `dashboard_frame`. The tables are in `entities_<theme>`,
 # under `src/entities`: a crate names only the themes it reads.
 [workspace]
-members = ["migration"]
+# `discord_raid_protection` is named until the bot depends on it: the module isn't complete.
+members = ["migration", "src/discord/raid_protection"]
 
 [workspace.package]
 version = "0.1.0"
@@ -84,7 +85,6 @@ discord_giveaways = { path = "src/discord/giveaways" }
 discord_leveling = { path = "src/discord/leveling" }
 discord_logs = { path = "src/discord/logs" }
 discord_lotteries = { path = "src/discord/lotteries" }
-discord_raid_protection = { path = "src/discord/raid_protection" }
 discord_reaction_roles = { path = "src/discord/reaction_roles" }
 discord_reminders = { path = "src/discord/reminders" }
 discord_reputation = { path = "src/discord/reputation" }

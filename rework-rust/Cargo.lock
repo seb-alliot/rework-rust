@@ -1847,7 +1847,6 @@ dependencies = [
  "discord_leveling",
  "discord_logs",
  "discord_lotteries",
- "discord_raid_protection",
  "discord_reaction_roles",
  "discord_reminders",
  "discord_reputation",
@@ -5923,10 +5922,6 @@ checksum = "0676bb32a98c1a483ce53e500a81ad9c3d5b3f7c920c28c24e9cb0980d0b5bc8"
 [[package]]
 name = "notification_categories"
 version = "0.1.0"
-dependencies = [
- "runique",
- "serde",
-]
 
 [[package]]
 name = "nu-ansi-term"
@@ -8476,10 +8471,6 @@ dependencies = [
 [[package]]
 name = "rank_card_catalogue"
 version = "0.1.0"
-dependencies = [
- "runique",
- "serde",
-]
 
 [[package]]
 name = "rav1e"

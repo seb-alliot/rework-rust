@@ -66,6 +66,6 @@ impl Measures {
 
     /// The share of toxic messages, from enough of them.
     pub fn toxicity(&self) -> Option<f64> {
-        (self.analyzed >= FEWEST_ANALYZED).then(|| self.toxic as f64 / self.analyzed as f64)
+        (self.analyzed >= FEWEST_ANALYZED).then_some(self.toxic as f64 / self.analyzed as f64)
     }
 }

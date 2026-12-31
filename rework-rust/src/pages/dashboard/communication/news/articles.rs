@@ -53,7 +53,7 @@ impl Articles {
                 subcategory: filled(article.subcategory),
                 author: article.author_name,
                 author_avatar: filled(article.author_avatar),
-                date: date.map_or_else(|_| article.published_at, |date| date_and_time(&date, zone)),
+                date: date.map_or(article.published_at, |date| date_and_time(&date, zone)),
                 published: article.published,
                 words,
                 summary,

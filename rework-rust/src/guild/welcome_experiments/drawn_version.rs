@@ -91,9 +91,9 @@ fn first_word_of_sha1(bytes: &[u8]) -> u32 {
         0x1032_5476,
         0xc3d2_e1f0,
     ];
-    for block in padded.chunks_exact(BLOCK) {
+    for block in padded.as_chunks::<BLOCK>().0 {
         let mut words = [0_u32; 80];
-        for (word, part) in words.iter_mut().zip(block.chunks_exact(4)) {
+        for (word, part) in words.iter_mut().zip(block.as_chunks::<4>().0) {
             *word = part
                 .iter()
                 .fold(0, |word, byte| (word << 8) | u32::from(*byte));

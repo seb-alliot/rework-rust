@@ -30,9 +30,9 @@ fn play_bracket(
             .unwrap_or(input.phase.best_of);
         let round = rounds.len() + 1;
         let (mut matches, mut next, mut lost) = (Vec::new(), Vec::new(), Vec::new());
-        for (position, pair) in current.chunks_exact(2).enumerate() {
+        for (position, [one, two]) in current.as_chunks().0.iter().enumerate() {
             let place = input.at("W", round, position);
-            let duel = play.duel(place, &pair[0], &pair[1], best_of);
+            let duel = play.duel(place, one, two, best_of);
             matches.push(duel.played);
             next.push(duel.winner);
             lost.push(duel.loser);
@@ -159,9 +159,10 @@ impl Lower {
 
     /// Those left, two by two.
     fn pairs(&self) -> Vec<(Slot, Slot)> {
-        let pairs = self.current.chunks_exact(2);
+        let (pairs, _) = self.current.as_chunks();
         pairs
-            .map(|pair| (pair[0].clone(), pair[1].clone()))
+            .iter()
+            .map(|[one, two]| (one.clone(), two.clone()))
             .collect()
     }
 }

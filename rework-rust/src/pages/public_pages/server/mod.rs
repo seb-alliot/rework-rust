@@ -137,7 +137,7 @@ async fn open_public_page(
     }
     let request = match link_preview(request).await {
         Ok(preview) => return Err(preview),
-        Err(request) => request,
+        Err(request) => *request,
     };
     if let Some(kind) = old_as
         && let Some(path) = path_on_site(engine, guild_id, kind).await

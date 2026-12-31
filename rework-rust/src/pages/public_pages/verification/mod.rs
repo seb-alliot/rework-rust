@@ -62,7 +62,7 @@ pub async fn verification_refused(request: Request) -> Response {
 async fn show_verification(guild_id: String, token: String, request: Request) -> Response {
     let request = match link_preview(request).await {
         Ok(preview) => return preview,
-        Err(request) => request,
+        Err(request) => *request,
     };
     // They become parts of an address. A wrong link is told in the page.
     let (guild_id, token) = if is_discord_id(&guild_id) && is_plain(&token) {
