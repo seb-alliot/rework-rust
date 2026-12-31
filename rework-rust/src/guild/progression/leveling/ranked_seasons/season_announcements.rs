@@ -1,4 +1,4 @@
-//! What is said in the channel of a season as it opens and as it ends, worded as the
+//! What is said in the channel of a season as it opens, before it ends and as it ends, worded as the
 //! preview of the page (`packages/shared/src/seasons/announcement.ts`). One that can't be
 //! said goes to the log and holds nothing back.
 use runique::{prelude::*, translation::Lang};
@@ -51,6 +51,22 @@ pub(super) async fn tell_start(db: &ADb, guild_id: &str, season: &season::Model)
     post(guild_id, channel_id, title, &lines).await;
 }
 
+/// Said when the season is about to end, with who comes `first` so far.
+pub async fn tell_reminder(db: &ADb, guild_id: &str, season: &season::Model, first: &[SeasonLine]) {
+    let Some(channel_id) = season.announce_channel_id.as_deref() else {
+        return;
+    };
+    let words = Words(language::spoken_on(db, guild_id).await);
+    let end = format!("<t:{}:R>", season.end_date.and_utc().timestamp());
+    let mut lines = vec![words.filled("reminder_body", &[("date", &end)])];
+    if !first.is_empty() {
+        lines.push(String::new());
+        lines.extend(words.podium(first));
+    }
+    let title = words.title("reminder_title", season);
+    post(guild_id, channel_id, title, &lines).await;
+}
+
 /// `given` is what the ranks earned; the members who reached a tier, often many, are only
 /// counted, as `(XP, members)`.
 pub(super) async fn tell_end(
@@ -70,15 +86,7 @@ pub(super) async fn tell_end(
         let nobody = words.filled("end_empty", &[]);
         return post(guild_id, channel_id, title, &[nobody]).await;
     }
-    let mut lines: Vec<String> = standings
-        .iter()
-        .take(PODIUM)
-        .map(|line| {
-            let (rank, xp) = (line.rank.to_string(), words.number(line.xp.into()));
-            let user = member(&line.user_id);
-            words.filled("end_line", &[("rank", &rank), ("user", &user), ("xp", &xp)])
-        })
-        .collect();
+    let mut lines = words.podium(standings);
     if !given.is_empty() {
         lines.extend(words.heading("rewards_given_heading"));
         lines.extend(given.iter().map(|gift| {
@@ -164,6 +172,17 @@ impl Words {
     fn title(&self, key: &str, season: &season::Model) -> String {
         let number = season.number.to_string();
         self.filled(key, &[("number", &number), ("name", &season.name)])
+    }
+
+    /// The first members, one a line.
+    fn podium(&self, standings: &[SeasonLine]) -> Vec<String> {
+        let first = standings.iter().take(PODIUM);
+        let line = |line: &SeasonLine| {
+            let (rank, xp) = (line.rank.to_string(), self.number(line.xp.into()));
+            let user = member(&line.user_id);
+            self.filled("end_line", &[("rank", &rank), ("user", &user), ("xp", &xp)])
+        };
+        first.map(line).collect()
     }
 
     /// After an empty line.

@@ -24,7 +24,7 @@ static READS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(1200, 60));
 const NEVER_KEPT: [(&str, &str); 1] = [("cache-control", "no-store")];
 const MOST_LEADERS: u64 = 10;
 const DRAFT: &str = "DRAFT";
-pub(crate) const ONGOING: &str = "ONGOING";
+pub const ONGOING: &str = "ONGOING";
 const COMPLETED: &str = "COMPLETED";
 
 #[derive(Deserialize)]
@@ -39,8 +39,14 @@ pub(crate) async fn runs(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
     Ok(known.is_some_and(|(.., running)| running.get(EVENTS) == Some(&true)))
 }
 
-pub(crate) fn options_of(question: &question::Model) -> &[Value] {
+pub fn options_of(question: &question::Model) -> &[Value] {
     question.options.as_array().map_or(&[], Vec::as_slice)
+}
+
+/// An answer as it is read: a text, alone or beside its emoji.
+pub fn label(option: &Value) -> &str {
+    let text = option.as_str().or_else(|| option.get("text")?.as_str());
+    text.unwrap_or_default()
 }
 
 #[derive(Serialize)]

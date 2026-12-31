@@ -1,7 +1,7 @@
 import type { Context, Hono } from 'hono';
 import type { Client } from 'discord.js';
 import { z } from 'zod';
-import { generateLeaderboardImage } from '../../../services/core/imageService.js';
+import { generateLeaderboardImage, generateProfileCard } from '../../../services/core/imageService.js';
 import { refreshAchievementsInBackground } from '../../../services/progression/achievementService.js';
 import { generateRankCard } from '../../../services/progression/levelingService.js';
 import { runWithGuildContext } from '../../../utils/guildContext.js';
@@ -20,6 +20,24 @@ const carte = z.object({
   locale: langue,
 });
 
+const courbe = z.object({ baseXp: nombre, linearXp: nombre, exponent: nombre, maxLevel: nombre });
+
+const profil = z.object({
+  guildId: z.string(),
+  displayName: z.string(),
+  username: z.string(),
+  avatarUrl: z.string(),
+  bio: z.string().optional(),
+  messageCount: nombre,
+  voiceTime: z.string(),
+  standing: z.object({ level: nombre, xp: nombre, rank: nombre }).optional(),
+  joinedAt: z.string(),
+  roles: z.array(z.string()).max(10),
+  booster: z.string().optional(),
+  curve: courbe,
+  locale: langue,
+});
+
 const classement = z.object({
   guildId: z.string(),
   members: z.array(z.object({
@@ -30,13 +48,13 @@ const classement = z.object({
   })).max(10),
   type: z.enum(['messages', 'voice', 'mixed', 'xp']),
   periodDays: nombre,
-  curve: z.object({ baseXp: nombre, linearXp: nombre, exponent: nombre, maxLevel: nombre }),
+  curve: courbe,
   locale: langue,
 });
 
 const enPng = (c: Context, png: Buffer) => c.body(new Uint8Array(png), 200, { 'Content-Type': 'image/png' });
 
-/** Les images de `/rank` et de `/leaderboard`, dont les commandes sont passées en Rust. */
+/** Les images de `/rank`, de `/leaderboard` et de `/profile`, dont les commandes sont passées en Rust. */
 export function registerLevelingRoutes(router: Hono, client: Client, readJson: ReadJson): void {
   router.post('/api/internal/leveling/rank-card', async (c) => {
     const lu = carte.safeParse(await readJson(c));
@@ -57,5 +75,13 @@ export function registerLevelingRoutes(router: Hono, client: Client, readJson: R
     const { guildId, members, type, periodDays, curve, locale } = lu.data;
     return enPng(c, await runWithGuildContext({ guildId }, () =>
       generateLeaderboardImage(members, type, periodDays, curve, locale)));
+  });
+
+  router.post('/api/internal/leveling/profile-card', async (c) => {
+    const lu = profil.safeParse(await readJson(c));
+    if (!lu.success) return c.json({ error: 'Image illisible.' }, 400);
+    const { guildId, standing, ...carteDuMembre } = lu.data;
+    return enPng(c, await runWithGuildContext({ guildId }, () =>
+      generateProfileCard({ ...carteDuMembre, ...standing })));
   });
 }

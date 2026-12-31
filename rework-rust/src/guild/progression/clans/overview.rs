@@ -45,7 +45,7 @@ struct Overview<'a> {
 }
 
 /// The points of each clan in the season, those given to the whole clan too.
-pub(crate) async fn points_of_clans<C: ConnectionTrait>(
+pub async fn points_of_clans<C: ConnectionTrait>(
     db: &C,
     data_id: &str,
     season: i32,
@@ -76,7 +76,8 @@ async fn role_sizes(engine: &AEngine, guild_id: &str) -> HashMap<String, i64> {
         })
 }
 
-async fn clans_of(db: &ADb, data_id: &str) -> Result<Vec<clan::Model>, DbErr> {
+/// The clans, by name.
+pub async fn clans_of(db: &ADb, data_id: &str) -> Result<Vec<clan::Model>, DbErr> {
     search!(clan::Entity => GuildId eq data_id, asc Name)
         .all(db)
         .await

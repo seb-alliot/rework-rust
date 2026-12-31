@@ -23,7 +23,7 @@ const ABSENCES_SHOWN: u64 = 12;
 const NOTES_SHOWN: u64 = 12;
 
 /// What the file is made of.
-pub(super) struct Rows {
+pub struct Rows {
     pub staff: staff_member::Model,
     pub public_profile: Option<profile::Model>,
     pub warnings: Vec<warning::Model>,

@@ -40,16 +40,26 @@ pub async fn change(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     enter(&engine.db, &member, Doing::Writing).await?;
-    let saved = save(&engine, &member, &sent).await?;
+    let saved = apply_all(&engine, &member.guild_id, &sent).await?;
+    Ok(Json(saved).into_response())
+}
+
+/// Saves the settings `sent` holds, and turns the module on or off when it says so.
+pub async fn apply_all(
+    engine: &AEngine,
+    guild_id: &str,
+    sent: &Value,
+) -> Result<SavedSettings, Failure> {
+    let saved = save(engine, guild_id, sent).await?;
     // Its answer doesn't matter: the settings are saved, and the module page tells
     // why one can't be turned on.
     if let Some(is_on) = sent.get("enabled").and_then(Value::as_bool) {
-        let switched = switch::change(&engine, &member.guild_id, PRESTIGE, is_on).await;
+        let switched = switch::change(engine, guild_id, PRESTIGE, is_on).await;
         if switched.is_err() {
-            tracing::warn!(guild_id = %member.guild_id, "module prestige non basculé avec ses réglages");
+            tracing::warn!(guild_id, "module prestige non basculé avec ses réglages");
         }
     }
-    Ok(Json(saved).into_response())
+    Ok(saved)
 }
 
 /// Saves the settings `sent` holds, for the page, which has no switch for the module.
@@ -59,12 +69,12 @@ pub async fn apply(
     sent: &Value,
 ) -> Result<SavedSettings, Failure> {
     enter(&engine.db, member, Doing::Writing).await?;
-    save(engine, member, sent).await
+    save(engine, &member.guild_id, sent).await
 }
 
 /// What is left out of `sent` stays as it was.
-async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<SavedSettings, Failure> {
-    let (db, guild_id) = (&engine.db, member.guild_id.as_str());
+async fn save(engine: &AEngine, guild_id: &str, sent: &Value) -> Result<SavedSettings, Failure> {
+    let db = &engine.db;
     let data_id = data_server_of(db, guild_id, Entity).await;
     let transaction = db.begin().await?;
     let written = write(&transaction, guild_id, &data_id, sent).await?;

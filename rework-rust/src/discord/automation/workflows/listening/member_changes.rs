@@ -9,14 +9,17 @@ use twilight_model::gateway::{
 
 use super::{
     echoes::{self, Change, Origin},
-    in_ms,
-    members_before::{self, Before, State},
-    now_ms, start,
+    in_ms, now_ms, start,
 };
 use crate::launching;
 use base_bot::told::cascade;
 use base_redis::role_echoes;
-use discord_shared::{checks::failures::Failed, module::Heard, sending::calls::tag_of};
+use discord_shared::{
+    checks::failures::Failed,
+    module::Heard,
+    sending::calls::tag_of,
+    server::members_before::{self, State, missing_from},
+};
 
 /// Heard even where the module is off: what is known of the members must stay true until it
 /// is on again.
@@ -34,36 +37,22 @@ pub async fn on_change(heard: &Heard) -> Result<(), Failed> {
         Event::GuildDelete(_) => members_before::forget_server(guild),
         Event::RoleDelete(gone) => members_before::forget_role(guild, gone.role_id.get()),
         Event::MemberAdd(add) => {
-            let member = add.member.user.id.get();
-            members_before::change(guild, member, State::from(&add.member), turn);
+            members_before::arrive(guild, &add.member, turn);
         }
         Event::MemberRemove(left) => members_before::forget(guild, left.user.id.get()),
         Event::MemberUpdate(update) => {
-            // Before anything is waited for: the next update may follow at once.
-            let now = State::from(&**update);
-            let was = members_before::change(guild, update.user.id.get(), now.clone(), turn);
-            follow(heard, guild_id, update, was, now).await;
+            if let Some((was, now)) = members_before::changed(heard, update).await {
+                follow(heard, guild_id, update, was, now).await;
+            }
         }
         _ => {}
     }
     Ok(())
 }
 
-async fn follow(heard: &Heard, guild_id: &str, update: &MemberUpdate, was: Before, now: State) {
+async fn follow(heard: &Heard, guild_id: &str, update: &MemberUpdate, was: State, now: State) {
     let user_id = update.user.id.to_string();
     let user_id = user_id.as_str();
-    let was = match was {
-        Before::Known(was) => was,
-        Before::Told => return,
-        Before::Unknown => {
-            let known = members_before::written_down(&heard.engine, guild_id, user_id, &now).await;
-            // As a member discord.js never met: nobody knows what changed.
-            let Some(known) = known else {
-                return;
-            };
-            known
-        }
-    };
     follow_exclusion(heard, guild_id, update, &was, &now).await;
     if was.is_boosting && !now.is_boosting {
         start(
@@ -102,12 +91,6 @@ async fn follow(heard: &Heard, guild_id: &str, update: &MemberUpdate, was: Befor
     if is_new_boost {
         start(heard, guild_id, "member:boost", || payload).await;
     }
-}
-
-/// Those of `these` that aren't among `others`.
-fn missing_from(others: &[u64], these: &[u64]) -> Vec<String> {
-    let missing = these.iter().filter(|id| !others.contains(id));
-    missing.map(ToString::to_string).collect()
 }
 
 /// A change made by an automation goes on from its depth, or two of them could answer each

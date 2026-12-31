@@ -121,6 +121,11 @@ fn closed() -> Failure {
 }
 
 impl InGuild {
+    /// The member as the journal writes who did something.
+    pub fn written_name(&self) -> String {
+        format!("{} ({})", self.session.username, self.session.user_id)
+    }
+
     /// The same person on another server, for a page that reads both. They go
     /// through the whole gate again, as if they had asked for it there:
     /// nothing of their access here counts. For reading only.

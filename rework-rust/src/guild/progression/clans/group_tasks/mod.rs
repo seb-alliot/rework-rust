@@ -1,6 +1,7 @@
 //! What is done to all the members of the clans, one after the other: it lasts
 //! minutes, and the pages follow it. One at a time on a server.
 pub mod clearing;
+pub mod deduplication;
 pub mod distribution;
 mod twin_role;
 
@@ -14,12 +15,34 @@ use runique::{
 use super::CLANS;
 use base_bot::told::live_updates::{self, tell_pages};
 use base_web::response::Failure;
-use guild_core::server_tasks::{Progress, Task};
+use guild_core::{
+    access::InGuild,
+    server_tasks::{Progress, Task},
+};
 
 /// Between two members, at the pace Discord takes.
 pub(crate) const MEMBER_PAUSE: Duration = Duration::from_millis(450);
 /// The pages read everything again each time they are told.
 const PAGES_PAUSE: Duration = Duration::from_secs(2);
+
+/// Who starts a task, from the page of the clans or with `/clan`.
+pub struct Asker {
+    pub guild_id: String,
+    /// The server whose clans this one uses.
+    pub data_id: String,
+    /// As the journal writes them.
+    pub who: String,
+}
+
+impl Asker {
+    fn from_page(member: &InGuild, data_id: String) -> Self {
+        Self {
+            guild_id: member.guild_id.clone(),
+            data_id,
+            who: member.written_name(),
+        }
+    }
+}
 
 /// The answer of a task that starts: what the page says of it.
 pub(crate) fn said(message: String) -> Response {

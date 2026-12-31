@@ -10,6 +10,12 @@ use base_discord::{
 };
 use entities_team::staff_server_link as link;
 
+/// Whether the server is the staff's own one: nothing meant for the community is done there.
+pub async fn is_staff_server(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
+    let links = search!(link::Entity => StaffGuildId eq guild_id, Enabled eq true);
+    Ok(links.count(db).await? > 0)
+}
+
 /// What the staff's server is told, each in the channel its link names.
 #[derive(Clone, Copy)]
 pub enum Alert {

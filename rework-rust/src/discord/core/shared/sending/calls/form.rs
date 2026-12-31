@@ -2,7 +2,10 @@
 use std::{ops::Deref, slice};
 
 use twilight_model::{
-    application::interaction::modal::{ModalInteractionComponent, ModalInteractionData},
+    application::interaction::{
+        InteractionDataResolved,
+        modal::{ModalInteractionComponent, ModalInteractionData},
+    },
     channel::Message,
 };
 
@@ -15,6 +18,8 @@ pub struct FormCall {
     /// The message whose button opened it; `None` when a command did.
     pub message: Option<Message>,
     fields: Vec<ModalInteractionComponent>,
+    /// The members, roles or channels chosen, in full.
+    resolved: Option<InteractionDataResolved>,
 }
 
 impl Deref for FormCall {
@@ -32,6 +37,7 @@ impl FormCall {
             custom_id: sent.custom_id,
             message,
             fields: sent.components,
+            resolved: sent.resolved,
         }
     }
 
@@ -41,6 +47,13 @@ impl FormCall {
             ModalInteractionComponent::TextInput(field) => Some(&field.value),
             _ => None,
         }
+    }
+
+    /// Every text sent, under the name of its field.
+    pub fn texts(&self) -> Vec<(&str, &str)> {
+        let mut texts = Vec::new();
+        gather_texts(&self.fields, &mut texts);
+        texts
     }
 
     /// What was chosen in a menu: values, or identifiers.
@@ -58,11 +71,29 @@ impl FormCall {
         })
     }
 
+    /// Whether one of the accounts `chosen` in a menu is a bot.
+    pub fn has_bot_among(&self, chosen: &[String]) -> bool {
+        super::has_bot_among(self.resolved.as_ref(), chosen)
+    }
+
     pub fn is_checked(&self, name: &str) -> bool {
         matches!(
             named(&self.fields, name),
             Some(ModalInteractionComponent::Checkbox(field)) if field.value
         )
+    }
+}
+
+fn gather_texts<'a>(fields: &'a [ModalInteractionComponent], texts: &mut Vec<(&'a str, &'a str)>) {
+    use ModalInteractionComponent as Field;
+
+    for field in fields {
+        match field {
+            Field::ActionRow(row) => gather_texts(&row.components, texts),
+            Field::Label(label) => gather_texts(slice::from_ref(&*label.component), texts),
+            Field::TextInput(field) => texts.push((&field.custom_id, &field.value)),
+            _ => {}
+        }
     }
 }
 

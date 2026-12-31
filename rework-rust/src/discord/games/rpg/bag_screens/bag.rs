@@ -26,8 +26,8 @@ use guild_progression::{
 const ON_A_PAGE: usize = 6;
 const LONGEST_LINE: usize = 600;
 
-pub(crate) const ALL: &str = "all";
-pub(crate) const CATEGORIES: [&str; 7] = [
+pub const ALL: &str = "all";
+pub const CATEGORIES: [&str; 7] = [
     ALL,
     "WEAPON",
     "ARMOR",
@@ -79,7 +79,7 @@ impl BagScreen {
         Rpg::id(seat, action, &rest)
     }
 
-    pub(crate) fn category_label(seat: &Seat<'_>, category: &str) -> String {
+    pub fn category_label(seat: &Seat<'_>, category: &str) -> String {
         if category == ALL {
             seat.said("rpg_inventory_cat_all")
         } else {

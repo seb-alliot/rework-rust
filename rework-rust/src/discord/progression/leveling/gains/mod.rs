@@ -2,10 +2,10 @@
 mod activity_coins;
 mod chance;
 mod cooldowns;
-mod places;
-mod settings;
-pub mod voice;
-pub mod written;
+pub mod places;
+pub mod settings;
+pub(crate) mod voice;
+pub(crate) mod written;
 
 use runique::prelude::{AEngine, DbErr, tracing};
 

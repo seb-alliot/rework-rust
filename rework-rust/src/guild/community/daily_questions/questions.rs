@@ -46,7 +46,7 @@ async fn check_has_room(db: &ADb, series_id: &str) -> Result<(), Failure> {
 
 /// The keys of the series of the server: a question of another one isn't reached by
 /// guessing its key.
-fn series_of_server(guild_id: &str) -> SelectStatement {
+pub fn series_of_server(guild_id: &str) -> SelectStatement {
     search!(series::Entity => GuildId eq guild_id)
         .into_select()
         .select_only()

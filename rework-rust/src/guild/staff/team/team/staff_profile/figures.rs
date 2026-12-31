@@ -60,7 +60,7 @@ struct StaffStats<'a> {
 }
 
 /// The messages and the minutes in voice channels of these days.
-pub(super) fn totals(days: &[activity::Model]) -> (i64, i64) {
+pub fn totals(days: &[activity::Model]) -> (i64, i64) {
     let messages = days.iter().map(|day| i64::from(day.message_count)).sum();
     let minutes = days.iter().map(|day| i64::from(day.voice_minutes)).sum();
     (messages, minutes)

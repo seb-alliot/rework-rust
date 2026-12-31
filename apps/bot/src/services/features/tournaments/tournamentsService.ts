@@ -311,7 +311,7 @@ async function settlePlayedBets(client: Client, { tournament, board }: LoadedTou
   for (const { phase, stage, round, position } of open) {
     const match = findTournamentMatch(board, phase, stage, round, position);
     const winner = match && !match.forfeit && match.winner !== null ? match.slots[match.winner] : null;
-    if (winner) await settleTournamentBet(client, tournament.id, tournament.guildId, { phase, stage, round, position }, winner.id);
+    if (winner) await settleTournamentBet(tournament.id, tournament.guildId, { phase, stage, round, position }, winner.id);
   }
 }
 
@@ -401,7 +401,7 @@ export async function setTournamentResult(
   if ('refusal' in written) return { ok: false, reason: written.refusal };
   if (written.played) {
     kotboEventBus.publish('tournament:match-played', { guildId, tournamentId, ...written.played.event, url: bracketPublicUrl(guildId, tournamentId), timestamp: Date.now() });
-    await settleTournamentBet(client, tournamentId, guildId, ref, written.played.winnerEntrantId).catch((error: unknown) => {
+    await settleTournamentBet(tournamentId, guildId, ref, written.played.winnerEntrantId).catch((error: unknown) => {
       logger.warn('Tournament', `Pronostics du tournoi ${tournamentId} non tranchés:`, error);
     });
   }
@@ -426,7 +426,7 @@ async function settleBoard(client: Client, tournamentId: string, guildId: string
   }
   if (status === 'FINISHED') await announceChampion(loaded);
   if (loaded.tournament.voteMinutes) scheduleVotesSync(client, tournamentId);
-  await voidForfeitedBets(client, tournamentId, guildId, loaded.board).catch((error: unknown) => {
+  await voidForfeitedBets(tournamentId, guildId, loaded.board).catch((error: unknown) => {
     logger.warn('Tournament', `Pronostics des matchs forfaits du tournoi ${tournamentId} non remboursés:`, error);
   });
   // Saisie, correction ou effacement, et la fin qui en découle : une série de résultats ne réécrit le message qu'une fois.

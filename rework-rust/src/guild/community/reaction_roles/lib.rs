@@ -11,7 +11,7 @@ mod routes;
 mod sent_menu;
 pub mod writes;
 
-pub use message::copy_of;
+pub use message::{copy_of, write_menu_again};
 pub use routes::routes;
 use runique::prelude::*;
 

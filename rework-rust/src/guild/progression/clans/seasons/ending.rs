@@ -72,7 +72,7 @@ impl Ending {
         let lang = spoken_on(db, &self.guild_id).await;
         let results = Results::read(db, &self.data_id, self.ended).await?;
         if results.clans.is_empty() {
-            refunded.show(db, &lang).await;
+            refunded.show(db).await;
             return Ok(());
         }
         let winners: Vec<&str> = results
@@ -86,7 +86,7 @@ impl Ending {
 
         // The season is over in the database: what Discord refuses from here on
         // changes nothing of it.
-        refunded.show(db, &lang).await;
+        refunded.show(db).await;
         if settings.clan_reward_leader_role {
             self.crown(&results, &lang).await;
         }

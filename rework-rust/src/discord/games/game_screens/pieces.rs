@@ -10,6 +10,8 @@ use guild_progression::players::{
 
 /// Instead of a copy, on the buttons that always have a last part.
 const PLAIN: &str = "plain";
+/// The same on the buttons of the market posted before.
+const OLD_PLAIN: &str = "-";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Piece<'a> {
@@ -22,7 +24,7 @@ pub enum Piece<'a> {
 impl<'a> Piece<'a> {
     /// `item_id` and `copy_id` as the button carries them, each maybe empty or missing.
     pub fn read(item_id: Option<&'a str>, copy_id: Option<&'a str>) -> Option<Self> {
-        let copy_id = copy_id.filter(|id| !id.is_empty() && *id != PLAIN);
+        let copy_id = copy_id.filter(|id| !["", PLAIN, OLD_PLAIN].contains(id));
         let item_id = item_id.filter(|id| !id.is_empty());
         copy_id.map(Self::Copy).or(item_id.map(Self::Plain))
     }

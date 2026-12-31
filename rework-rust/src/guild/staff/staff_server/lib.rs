@@ -55,15 +55,24 @@ async fn enter(db: &ADb, member: &InGuild, needed: fn(Rights) -> bool) -> Result
 /// identifier alone would let the staff of another server decide here. Gives
 /// the community's server, then its staff's.
 async fn own_link(db: &ADb, guild_id: &str, link_id: &str) -> Result<(String, String), Failure> {
+    let ends = ends_of(db, guild_id, link_id).await?;
+    ends.ok_or_else(|| Failure::unknown("api.staff_link_not_found"))
+}
+
+/// [`own_link`], `None` for a link that isn't theirs.
+pub async fn ends_of(
+    db: &ADb,
+    guild_id: &str,
+    link_id: &str,
+) -> Result<Option<(String, String)>, DbErr> {
     let ends = Condition::any()
         .add(link::Column::MainGuildId.eq(guild_id))
         .add(link::Column::StaffGuildId.eq(guild_id));
-    let found = link::Entity::find_by_id(link_id)
+    link::Entity::find_by_id(link_id)
         .select_only()
         .columns([link::Column::MainGuildId, link::Column::StaffGuildId])
         .filter(ends)
         .into_tuple::<(String, String)>()
         .one(db)
-        .await?;
-    found.ok_or_else(|| Failure::unknown("api.staff_link_not_found"))
+        .await
 }

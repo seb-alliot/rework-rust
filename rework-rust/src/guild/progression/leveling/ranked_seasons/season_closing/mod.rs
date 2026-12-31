@@ -55,8 +55,8 @@ pub async fn end(
     }
 }
 
-/// `false` when the season doesn't run, or when another request closed it first.
-async fn close(engine: &AEngine, guild_id: &str, season_id: &str) -> Result<bool, Failure> {
+/// Closes a season and gives what it earned. `false` when it doesn't run, or when another request closed it first.
+pub async fn close(engine: &AEngine, guild_id: &str, season_id: &str) -> Result<bool, Failure> {
     let db = &engine.db;
     let data_id = data_server_of(db, guild_id, season::Entity).await;
     let season = search!(season::Entity => Id eq season_id, GuildId eq data_id.as_str(),

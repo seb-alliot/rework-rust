@@ -2,7 +2,7 @@
 //! detailed file read.
 // Bot: shared/memberCase.ts, `buildMemberCaseData`.
 mod accounts;
-mod boosts;
+pub mod boosts;
 pub mod elsewhere;
 mod invitations;
 mod logs;

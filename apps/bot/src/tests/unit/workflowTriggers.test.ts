@@ -25,7 +25,6 @@ import {
   type WorkflowGraph,
 } from '@kotbo/shared';
 import { ticketGuildChannelId } from '../../services/features/ticketGuildChannel';
-import { labelFormAnswers } from '../../services/features/customFormAnswers';
 
 const limited: Recipe = {
   trigger: { type: 'OnMemberJoin' },
@@ -287,27 +286,6 @@ describe('déclencheurs de formulaire et de suggestion', () => {
     expect(paths('OnFormSubmitted')).toEqual(expect.arrayContaining(['member', 'formName', 'answers', 'authorName']));
     expect(keys('OnFormSubmitted')).toEqual(expect.arrayContaining(['form.is', 'form.answersContain']));
     expect(keys('OnMemberJoin')).not.toContain('form.is');
-  });
-
-  test('les réponses suivent l\'ordre du formulaire, sous le libellé de chaque question', () => {
-    const structure = {
-      title: 'Candidature',
-      fields: [
-        { id: 'f1', label: 'Pseudo en jeu', type: 'short_text', required: true },
-        { id: 'f2', label: 'Disponibilités', type: 'checkboxes', required: false },
-        { id: 'f3', label: 'Motivation', type: 'paragraph', required: false },
-      ],
-    };
-    expect(labelFormAnswers(structure, { f3: '  ', f2: ['Soir', 'Week-end'], f1: 'Alice', inconnu: 'x' })).toEqual([
-      { label: 'Pseudo en jeu', value: 'Alice' },
-      { label: 'Disponibilités', value: 'Soir, Week-end' },
-      { label: 'inconnu', value: 'x' },
-    ]);
-  });
-
-  test('le champ ajouté aux formulaires sans texte garde un libellé lisible', () => {
-    expect(labelFormAnswers({ fields: [] }, { default_response: 'Bonjour' })).toEqual([{ label: 'Votre message', value: 'Bonjour' }]);
-    expect(labelFormAnswers(null, { a: 'b' })).toEqual([{ label: 'a', value: 'b' }]);
   });
 
   test('la suggestion publiée expose son message, la suggestion traitée la décision et les votes', () => {

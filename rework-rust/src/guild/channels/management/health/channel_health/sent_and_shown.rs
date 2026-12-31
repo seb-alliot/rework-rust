@@ -11,28 +11,33 @@ use entities_channels::{
 };
 
 /// The settings a write changes, `None` for those it doesn't name.
-pub(super) struct Changes {
-    enabled: Option<bool>,
-    alert_channel_id: Option<Option<String>>,
-    split_mode: Option<String>,
-    archive_mode: Option<String>,
-    analysis_period_days: Option<i32>,
-    overload_msg_per_hour: Option<i32>,
-    overload_unique_users: Option<i32>,
-    underused_msg_per_day: Option<i32>,
-    underused_unique_users: Option<i32>,
-    dead_msg_per_week: Option<i32>,
-    pub(super) excluded_channel_ids: Option<Vec<String>>,
-    archive_category_id: Option<Option<String>>,
-    split_name_template: Option<String>,
-    weekly_digest_enabled: Option<bool>,
-    weekly_digest_day: Option<i32>,
+#[derive(Default)]
+pub struct Changes {
+    pub enabled: Option<bool>,
+    pub alert_channel_id: Option<Option<String>>,
+    pub split_mode: Option<String>,
+    pub archive_mode: Option<String>,
+    pub analysis_period_days: Option<i32>,
+    pub overload_msg_per_hour: Option<i32>,
+    pub overload_unique_users: Option<i32>,
+    pub underused_msg_per_day: Option<i32>,
+    pub underused_unique_users: Option<i32>,
+    pub dead_msg_per_week: Option<i32>,
+    pub excluded_channel_ids: Option<Vec<String>>,
+    pub archive_category_id: Option<Option<String>>,
+    pub split_name_template: Option<String>,
+    pub weekly_digest_enabled: Option<bool>,
+    pub weekly_digest_day: Option<i32>,
 }
 
 impl Changes {
-    /// `Err` for a value of another type than its setting. The channels to leave out
+    /// `None` for a value of another type than its setting. The channels to leave out
     /// are read apart, for their own refusal.
-    pub(super) fn sent(body: &Value, excluded: Option<Vec<String>>) -> Result<Self, ()> {
+    pub fn sent(body: &Value, excluded: Option<Vec<String>>) -> Option<Self> {
+        Self::read(body, excluded).ok()
+    }
+
+    fn read(body: &Value, excluded: Option<Vec<String>>) -> Result<Self, ()> {
         let sent = Sent(body);
         Ok(Self {
             enabled: sent.switch("enabled")?,
@@ -153,7 +158,7 @@ pub struct ShownSettings<'a> {
     pub updated_at: String,
 }
 
-pub(super) fn settings_as_json(settings: &settings::Model) -> ShownSettings<'_> {
+pub fn settings_as_json(settings: &settings::Model) -> ShownSettings<'_> {
     ShownSettings {
         guild_id: &settings.guild_id,
         enabled: settings.enabled,

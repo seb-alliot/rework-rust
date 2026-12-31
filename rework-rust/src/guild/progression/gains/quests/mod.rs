@@ -25,7 +25,7 @@ use entities_games::{
 type Quest = quest::Model;
 
 /// The status of a quest paid for good in its window.
-const PAID: &str = "CLAIMED";
+pub const PAID: &str = "CLAIMED";
 
 /// Whether the action says where the member stands (a level, a streak) and not
 /// what they just added.
@@ -159,8 +159,12 @@ async fn under_way(db: &ADb, data_id: &str, objective: &Objective) -> Result<Vec
         .collect())
 }
 
-/// Among the quests others wait for, those the member was paid for once.
-async fn done_among(db: &ADb, user_id: &str, quests: &[Quest]) -> Result<HashSet<String>, DbErr> {
+/// Among the quests that `quests` wait for, those the member was paid for once.
+pub async fn done_among(
+    db: &ADb,
+    user_id: &str,
+    quests: &[Quest],
+) -> Result<HashSet<String>, DbErr> {
     let needed: Vec<&str> = quests
         .iter()
         .filter_map(|quest| quest.prerequisite_quest_id.as_deref())

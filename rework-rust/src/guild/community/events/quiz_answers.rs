@@ -4,17 +4,16 @@
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
-    sea_orm::{DatabaseTransaction, TransactionTrait},
+    sea_orm::TransactionTrait,
 };
 
-use super::public_quiz::{ONGOING, QuizInPath, options_of, running_quiz};
-use base_auth::signed_in::SignedIn;
-use base_database::{
-    data_server::{data_server, data_server_of},
-    db::{create_or_change, now},
+use super::{
+    players::{Servers, sign_up},
+    public_quiz::{ONGOING, QuizInPath, options_of, running_quiz},
 };
+use base_auth::signed_in::SignedIn;
+use base_database::db::{create_or_change, now};
 use base_discord::server_content::server::{self, Member};
-use base_discord_people::{identities::account_avatar, present_members::usual_picture};
 use base_web::{
     request::{JsonBody, VisitorIp},
     response::Failure,
@@ -23,9 +22,6 @@ use entities_community_life::{
     event_participant as participant, event_quiz_question as question,
     event_quiz_response as response,
 };
-use entities_servers::member_profile as profile;
-
-const PICTURE: u16 = 256;
 
 pub async fn answer(
     Extension(engine): Extension<AEngine>,
@@ -64,18 +60,17 @@ pub async fn answer(
 }
 
 /// Writes the answer of the member, and counts their score again.
-async fn record(
+pub async fn record(
     db: &ADb,
     guild_id: &str,
     question: &question::Model,
     chosen: i32,
     member: &Member,
 ) -> Result<(), DbErr> {
-    let data_id = data_server(db, guild_id).await;
-    let event_data_id = data_server_of(db, guild_id, participant::Entity).await;
+    let servers = Servers::of(db, guild_id).await;
     let transaction = db.begin().await?;
-    let servers = (data_id.as_str(), event_data_id.as_str());
-    let player = signed_up(&transaction, servers, question, member).await?;
+    let player = sign_up(&transaction, &servers, &question.event_id, member).await?;
+    let player = player.id;
     let took = question.start_time.map(|start| {
         let took = (now() - start).num_milliseconds();
         i32::try_from(took).unwrap_or(i32::MAX)
@@ -105,43 +100,4 @@ async fn record(
     };
     score.update(&transaction).await?;
     transaction.commit().await
-}
-
-/// The member among the players of the quiz, held until the score is written;
-/// gives the identifier of the line. It hangs on their profile of the same server, written
-/// first; the one the network shares is kept up to date too.
-async fn signed_up(
-    transaction: &DatabaseTransaction,
-    (data_id, event_data_id): (&str, &str),
-    question: &question::Model,
-    member: &Member,
-) -> Result<String, DbErr> {
-    let user_id = member.id();
-    let tag = member.user.tag();
-    let picture = account_avatar(&member.user, PICTURE).unwrap_or_else(|| usual_picture(user_id));
-    let known = |guild_id: &str| profile::ActiveModel {
-        guild_id: Set(guild_id.to_string()),
-        user_id: Set(user_id.to_string()),
-        user_tag: Set(Some(tag.clone())),
-        username: Set(Some(member.user.username.clone())),
-        display_name: Set(Some(member.shown_name().to_string())),
-        avatar_url: Set(Some(picture.clone())),
-        ..Default::default()
-    };
-    let key = [profile::Column::GuildId, profile::Column::UserId];
-    create_or_change(transaction, known(data_id), &key).await?;
-    if event_data_id != data_id {
-        create_or_change(transaction, known(event_data_id), &key).await?;
-    }
-    let player = participant::ActiveModel {
-        event_id: Set(question.event_id.clone()),
-        user_id: Set(user_id.to_string()),
-        guild_id: Set(event_data_id.to_string()),
-        user_tag: Set(Some(tag)),
-        username: Set(Some(member.user.username.clone())),
-        ..Default::default()
-    };
-    let key = [participant::Column::EventId, participant::Column::UserId];
-    let player = create_or_change(transaction, player, &key).await?;
-    Ok(player.id)
 }

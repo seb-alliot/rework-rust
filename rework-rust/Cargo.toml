@@ -58,6 +58,8 @@ rten = "0.28"
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
 # Server names sorted without their accents.
 unicode-normalization = "0.1"
+# What a reader takes for one character, however many it is written with.
+unicode-segmentation = "1"
 
 administration_analytics = { path = "src/administration/analytics" }
 administration_communication = { path = "src/administration/communication" }
@@ -81,35 +83,58 @@ base_web = { path = "src/base/web" }
 base_writing = { path = "src/base/writing" }
 bot_administrators = { path = "src/administration/administrators" }
 dashboard_frame = { path = "src/pages/dashboard_frame" }
+discord_evaluations = { path = "src/discord/staff/evaluations" }
+discord_meetings = { path = "src/discord/staff/meetings" }
+discord_absences = { path = "src/discord/staff/absences" }
 discord_analytics = { path = "src/discord/analytics" }
 discord_auto_responses = { path = "src/discord/automation/auto_responses" }
 discord_automod = { path = "src/discord/safety/automod" }
 discord_birthdays = { path = "src/discord/community/birthdays" }
 discord_bot = { path = "src/discord/core/bot" }
 discord_bump_reminder = { path = "src/discord/community/bump_reminder" }
+discord_channel_health = { path = "src/discord/channels/channel_health" }
+discord_channel_links = { path = "src/discord/channels/channel_links" }
 discord_channel_management = { path = "src/discord/channels/channel_management" }
 discord_general_commands = { path = "src/discord/core/general_commands" }
 discord_confessions = { path = "src/discord/community/confessions" }
+discord_double_accounts = { path = "src/discord/safety/double_accounts" }
 discord_drops = { path = "src/discord/games/drops" }
 discord_economy = { path = "src/discord/games/economy" }
+discord_events = { path = "src/discord/community/events" }
+discord_fun = { path = "src/discord/games/fun" }
 discord_game_screens = { path = "src/discord/games/game_screens" }
 discord_giveaways = { path = "src/discord/community/giveaways" }
 discord_leveling = { path = "src/discord/progression/leveling" }
 discord_logs = { path = "src/discord/safety/logs" }
 discord_lotteries = { path = "src/discord/games/lotteries" }
+discord_prestige = { path = "src/discord/progression/prestige" }
+discord_nickname_moderation = { path = "src/discord/safety/nickname_moderation" }
+discord_profiles = { path = "src/discord/members/profiles" }
 discord_raid_protection = { path = "src/discord/safety/raid_protection" }
 discord_reaction_roles = { path = "src/discord/community/reaction_roles" }
+discord_regulation = { path = "src/discord/community/regulation" }
 discord_reminders = { path = "src/discord/automation/reminders" }
 discord_reputation = { path = "src/discord/progression/reputation" }
+discord_market = { path = "src/discord/games/market" }
+discord_clans = { path = "src/discord/progression/clans" }
+discord_seasons = { path = "src/discord/progression/seasons" }
+discord_setup = { path = "src/discord/core/setup" }
+discord_simulation = { path = "src/discord/staff/simulation" }
+discord_wellbeing = { path = "src/discord/staff/wellbeing" }
 discord_rpg = { path = "src/discord/games/rpg" }
+discord_security_verification = { path = "src/discord/safety/security_verification" }
+discord_server_tools = { path = "src/discord/core/server_tools" }
 discord_shared = { path = "src/discord/core/shared" }
 discord_sanctions = { path = "src/discord/safety/sanctions" }
+discord_staff = { path = "src/discord/staff/team" }
+discord_staff_server = { path = "src/discord/staff/staff_server" }
 discord_starboard = { path = "src/discord/community/starboard" }
 discord_suggestions = { path = "src/discord/community/suggestions" }
 discord_temp_voice = { path = "src/discord/channels/temp_voice" }
 discord_tickets = { path = "src/discord/support/tickets" }
 discord_tower = { path = "src/discord/games/tower" }
 discord_welcome = { path = "src/discord/community/welcome" }
+discord_wiki = { path = "src/discord/community/wiki" }
 discord_workflows = { path = "src/discord/automation/workflows" }
 entities_automations = { path = "src/entities/automations" }
 entities_channels = { path = "src/entities/channels" }
@@ -169,6 +194,7 @@ guild_channels = { path = "src/guild/channels/management" }
 guild_clans = { path = "src/guild/progression/clans" }
 guild_community_site = { path = "src/guild/community/community_site" }
 guild_confessions = { path = "src/guild/community/confessions" }
+guild_bot_language = { path = "src/guild/core/bot_language" }
 guild_core = { path = "src/guild/core/server" }
 guild_custom_domains = { path = "src/guild/core/custom_domains" }
 guild_custom_forms = { path = "src/guild/automation/custom_forms" }
@@ -389,6 +415,7 @@ guild_automod.workspace = true
 guild_backups.workspace = true
 guild_billing.workspace = true
 guild_birthdays.workspace = true
+guild_bot_language.workspace = true
 guild_bot_migration.workspace = true
 guild_campaigns.workspace = true
 guild_channels.workspace = true

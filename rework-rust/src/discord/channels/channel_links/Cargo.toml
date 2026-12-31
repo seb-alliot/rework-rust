@@ -1,0 +1,27 @@
+[package]
+name = "discord_channel_links"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_database.workspace = true
+base_discord.workspace = true
+base_discord_people.workspace = true
+base_locks.workspace = true
+base_memory.workspace = true
+base_web.workspace = true
+base_writing.workspace = true
+discord_analytics.workspace = true
+discord_shared.workspace = true
+entities_channels.workspace = true
+guild_channels.workspace = true
+guild_core.workspace = true
+
+runique.workspace = true
+twilight-model.workspace = true

@@ -65,16 +65,30 @@ pub async fn link(
         let why = t("api.ranked_tier_role_missing");
         return Err(Failure::wrong_saying(&why));
     };
-    let transaction = db.begin().await?;
-    tie(&transaction, guild_id, &tier_key, role).await?;
-    turn_on(&transaction, guild_id, &data_id, settings.as_ref()).await?;
-    transaction.commit().await?;
-    change_settings::forget_ranking(&engine, guild_id, &data_id).await;
+    let server = (guild_id, data_id.as_str());
+    give_role(&engine, server, settings.as_ref(), &tier_key, role).await?;
     let mapping = ListedRole {
         tier_key,
         role_id: role.to_string(),
     };
     Ok(Json(LinkAnswer { mapping }).into_response())
+}
+
+/// The tier gives this role from now on, and the others start giving theirs. The server is
+/// named by its identifier, then by the one its data is under.
+pub async fn give_role(
+    engine: &AEngine,
+    (guild_id, data_id): (&str, &str),
+    settings: Option<&ranked_config::Model>,
+    tier_key: &str,
+    role_id: &str,
+) -> Result<(), DbErr> {
+    let transaction = engine.db.begin().await?;
+    tie(&transaction, guild_id, tier_key, role_id).await?;
+    turn_on(&transaction, guild_id, data_id, settings).await?;
+    transaction.commit().await?;
+    change_settings::forget_ranking(engine, guild_id, data_id).await;
+    Ok(())
 }
 
 /// The tier gives this role from now on.
@@ -139,15 +153,23 @@ pub async fn unlink(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Removing).await?;
-    let removed = Entity::delete_many()
-        .filter(Column::GuildId.eq(member.guild_id.as_str()))
-        .filter(Column::TierKey.eq(tier_key))
-        .exec(db)
-        .await?;
-    if removed.rows_affected == 0 {
+    if !forget_role(&engine, &member.guild_id, &tier_key).await? {
         let why = t("api.ranked_tier_role_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     }
-    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(done())
+}
+
+/// The tier no longer gives a role; tells whether it gave one.
+pub async fn forget_role(engine: &AEngine, guild_id: &str, tier_key: &str) -> Result<bool, DbErr> {
+    let removed = Entity::delete_many()
+        .filter(Column::GuildId.eq(guild_id))
+        .filter(Column::TierKey.eq(tier_key))
+        .exec(&engine.db)
+        .await?;
+    if removed.rows_affected == 0 {
+        return Ok(false);
+    }
+    forget_server_at_once(engine, guild_id).await;
+    Ok(true)
 }

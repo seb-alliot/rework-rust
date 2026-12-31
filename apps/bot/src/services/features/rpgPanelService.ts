@@ -7,7 +7,6 @@ import {
   SeparatorBuilder,
   SeparatorSpacingSize,
   StringSelectMenuBuilder,
-  TextDisplayBuilder,
   type ButtonInteraction,
   type MessageActionRowComponentBuilder,
   type ModalSubmitInteraction,
@@ -15,11 +14,11 @@ import {
   type UserSelectMenuInteraction,
 } from 'discord.js';
 import { logger } from '../../utils/logger.js';
-import { errorEmbed, truncate } from '../../utils/embeds.js';
+import { errorEmbed } from '../../utils/embeds.js';
 import { type BotLocale } from '../../utils/i18n.js';
 import * as m from '../../lib/paraglide/messages.js';
 import { embedToV2 } from '../../utils/patchV2.js';
-import { icon, RPG_COLORS } from './rpg/rpgIcons.js';
+import { RPG_COLORS } from './rpg/rpgIcons.js';
 import { localizedErrorMessage } from '../../utils/publicError.js';
 
 export type Locale = BotLocale;
@@ -58,38 +57,12 @@ type PanelPayload = {
   files: { attachment: Buffer; name: string }[];
 };
 
-interface LocalRpgItem {
-  id: string;
-  name: string;
-  description: string;
-  emoji: string;
-  type: string;
-  rarity: string;
-  levelRequired: number;
-  atkBonus: number;
-  defBonus: number;
-  spdBonus: number;
-  hpBonus: number;
-  hpRestore: number;
-  energyRestore: number;
-  levelXpReward: number;
-  clanPointsReward: number;
-  raidAssaultBonus: number;
-  price: number;
-}
-
 // ─────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────
 
 // Les barres de progression vivent désormais dans `rpgIcons` : elles sont faites
 // des segments du module, et non plus de carrés Unicode répétés.
-
-export async function ensureOwner(interaction: PanelInteraction, ownerId: string, locale: Locale): Promise<boolean> {
-  if (interaction.user.id === ownerId) return true;
-  await interaction.reply({ content: m.rpg_hub_not_yours({}, { locale }), flags: [MessageFlags.Ephemeral] });
-  return false;
-}
 
 export async function replyPanelError(interaction: PanelInteraction, err: unknown, locale: Locale): Promise<void> {
   const embed = errorEmbed(m.rpg_generic_error_title({}, { locale }), localizedErrorMessage(err, locale, m.rpg_generic_error_desc({}, { locale })));
@@ -180,25 +153,6 @@ export function renderPanelView(view: PanelView): PanelPayload {
   };
 }
 
-/**
- * Pose un retour d'action sur une vue, quelle que soit sa forme.
- *
- * Les écrans en conteneur V2 n'ont pas d'embed : écrire dans `view.embeds[0]` y plantait.
- * Le retour y devient une dernière ligne en petit, à l'endroit où l'oeil cherche le pied
- * de page d'un embed.
- */
-export function withNote(view: PanelView, text: string): PanelView {
-  if (!text) return view;
-
-  if (view.container) {
-    view.container.addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${truncate(text, 400)}`));
-    return view;
-  }
-
-  view.embeds[0]?.setFooter({ text: truncate(text, 2048) });
-  return view;
-}
-
 export async function respond(interaction: PanelInteraction, view: PanelView): Promise<void> {
   const payload = renderPanelView(view);
 
@@ -216,67 +170,4 @@ export async function respond(interaction: PanelInteraction, view: PanelView): P
     return;
   }
   await interaction.reply(payload);
-}
-
-// ─────────────────────────────────────────────────────────────
-// Inventaire
-// ─────────────────────────────────────────────────────────────
-
-export type BagCategory = 'all' | 'WEAPON' | 'ARMOR' | 'ACCESSORY' | 'POTION' | 'SCROLL' | 'MATERIAL';
-
-export const BAG_CATEGORIES: BagCategory[] = ['all', 'WEAPON', 'ARMOR', 'ACCESSORY', 'POTION', 'SCROLL', 'MATERIAL'];
-
-export function bagCategoryLabel(category: BagCategory, locale: Locale): string {
-  if (category === 'all') return m.rpg_inventory_cat_all({}, { locale });
-  return shopCategoryLabel(category, locale);
-}
-
-/** Bonus d'un objet, en une ligne. Vide quand l'objet n'en porte aucun. */
-export function itemStatLine(item: LocalRpgItem, locale: Locale): string {
-  const parts = [
-    item.atkBonus ? `${icon('rpgAtk')} +${item.atkBonus}` : null,
-    item.defBonus ? `${icon('rpgDef')} +${item.defBonus}` : null,
-    item.spdBonus ? `${icon('rpgSpd')} +${item.spdBonus}` : null,
-    item.hpBonus ? `${icon('rpgHp')} +${item.hpBonus}` : null,
-    item.hpRestore ? `${icon('rpgHp')} ${m.rpg_item_restores_hp({ hp: item.hpRestore }, { locale })}` : null,
-    item.energyRestore ? `${icon('rpgEnergy')} +${item.energyRestore}` : null,
-  ].filter((part): part is string => part !== null);
-
-  return parts.join('  ');
-}
-
-// ─────────────────────────────────────────────────────────────
-// Boutique
-// ─────────────────────────────────────────────────────────────
-
-/**
- * Discord valide chaque option de menu et agrège ses refus en une seule erreur opaque
- * (« Received one or more errors ») qui ne nomme pas l'option fautive. Une description vide
- * ou un emoji qui n'en est pas un suffit : un objet créé au dashboard sans description, ou
- * dont le champ emoji contient du texte, rendait toute la boutique inaccessible.
- */
-export function optionDescription(value: string | null | undefined): string | undefined {
-  const text = value?.trim();
-  return text ? truncate(text, 100) : undefined;
-}
-
-/** Emoji unicode, ou emoji personnalisé `<a?:nom:id>`. Tout le reste est écarté. */
-export function optionEmoji(value: string | null | undefined): string | undefined {
-  const text = value?.trim();
-  if (!text) return undefined;
-  if (/^<a?:\w{2,32}:\d{17,20}>$/.test(text)) return text;
-  return /\p{Extended_Pictographic}/u.test(text) ? text : undefined;
-}
-
-export function shopCategoryLabel(type: string, locale: Locale): string {
-  switch (type) {
-    case 'WEAPON': return m.rpg_shop_type_weapon({}, { locale });
-    case 'ARMOR': return m.rpg_shop_type_armor({}, { locale });
-    case 'ACCESSORY': return m.rpg_shop_type_accessory({}, { locale });
-    case 'POTION': return m.rpg_shop_type_potion({}, { locale });
-    case 'MATERIAL': return m.rpg_shop_type_material({}, { locale });
-    case 'SCROLL': return m.rpg_shop_type_scroll({}, { locale });
-    case 'QUEST': return m.rpg_shop_type_quest({}, { locale });
-    default: return type;
-  }
 }

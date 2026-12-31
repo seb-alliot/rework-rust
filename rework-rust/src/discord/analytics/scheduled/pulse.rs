@@ -1,20 +1,16 @@
 //! The score of the day just over, each night on every server (`pulse-snapshot`). It is
 //! worked out in `guild_analytics`, which the page of the score asks too.
-use runique::{
-    chrono::{TimeDelta, Timelike},
-    chrono_tz::Europe::Paris,
-    prelude::*,
-};
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::servers_here;
 use crate::consent;
 use base_bot::presence;
+use base_scheduling::calendar::is_hour_in_paris;
 use discord_shared::checks::failures::Failed;
 use entities_measures::pulse_snapshot::{Column, Entity};
 use guild_analytics::pulse::{MODEL_VERSION, score_days};
 
-/// On the clocks of Paris. The tasks are planned on the clock of the machine: this one
-/// starts every hour and only goes on at that one.
+/// On the clocks of Paris.
 const HOUR: u32 = 3;
 /// The days the history shows: scored by an older model, they are scored again.
 const SHOWN_DAYS: i64 = 30;
@@ -22,7 +18,7 @@ const SHOWN_DAYS: i64 = 30;
 const PAUSE: Duration = Duration::from_millis(200);
 
 pub async fn score_everywhere(engine: &AEngine) -> Result<(), Failed> {
-    if Utc::now().with_timezone(&Paris).hour() != HOUR {
+    if !is_hour_in_paris(HOUR) {
         return Ok(());
     }
     let yesterday = Utc::now().date_naive() - TimeDelta::days(1);

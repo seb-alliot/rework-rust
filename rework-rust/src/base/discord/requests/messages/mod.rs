@@ -22,7 +22,7 @@ use runique::prelude::{
 };
 
 use super::{
-    api::{change, change_or_why, change_with_files, read as answer_of},
+    api::{change, change_at, change_or_why, change_with_files, read as answer_of},
     attached_files::Form,
     checked_id,
 };
@@ -113,6 +113,12 @@ pub async fn edit(
     message: &Message,
 ) -> Result<(), DiscordError> {
     Ok(edit_or_why(channel_id, message_id, message).await?)
+}
+
+/// Shows the bot as writing in the channel, for ten seconds.
+pub async fn type_in(channel_id: &str) -> Result<(), DiscordError> {
+    let path = format!("/channels/{}/typing", checked_id(channel_id)?);
+    Ok(change_at(Method::POST, &path, "").await?)
 }
 
 /// [`edit`], with the reason Discord gives for a refusal.

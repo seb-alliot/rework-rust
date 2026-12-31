@@ -58,42 +58,22 @@ pub async fn ask(
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let user_id = member.session.user_id.as_str();
 
-    let transaction = db.begin().await?;
-    // Their line is held, so that two requests at once don't both pass the check.
-    let asking = search!(staff_member::Entity =>
-        GuildId eq data_id.as_str(), UserId eq user_id, asc CreatedAt)
-    .into_select()
-    .lock(sea_query::LockType::NoKeyUpdate)
-    .one(&transaction)
-    .await?;
-    let Some(asking) = asking else {
-        let why = "api.resignation_not_in_staff";
-        return Err(Failure::because(StatusCode::FORBIDDEN, why));
+    let (asking, asked) = match open(db, &data_id, user_id, reason).await? {
+        Asked::Now(asking, asked) => (asking, asked),
+        Asked::NotInStaff => {
+            let why = "api.resignation_not_in_staff";
+            return Err(Failure::because(StatusCode::FORBIDDEN, why));
+        }
+        Asked::Before(waiting) => {
+            let why = json!({
+                "error": t("api.resignation_already_asked"),
+                "resignation": ListedResignation::from(&waiting),
+            });
+            return Err(Failure::Refused(StatusCode::CONFLICT, why));
+        }
     };
-    let waiting = search!(Entity =>
-        GuildId eq data_id.as_str(), StaffUserId eq asking.id.as_str(),
-        Status eq ResignationStatus::Pending)
-    .into_select()
-    .one(&transaction)
-    .await?;
-    if let Some(waiting) = waiting {
-        let why = json!({
-            "error": t("api.resignation_already_asked"),
-            "resignation": ListedResignation::from(&waiting),
-        });
-        return Err(Failure::Refused(StatusCode::CONFLICT, why));
-    }
-    let asked = ActiveModel {
-        guild_id: Set(data_id.clone()),
-        staff_user_id: Set(asking.id.clone()),
-        reason: Set(reason.to_string()),
-        ..Default::default()
-    }
-    .insert(&transaction)
-    .await?;
-    transaction.commit().await?;
 
-    if let Err(error) = tell_those_in_charge(&engine, &member, &asking, &asked).await {
+    if let Err(error) = tell_from_the_site(&engine, &member, &asking, &asked).await {
         tracing::warn!(%error, "demande de démission non annoncée");
     }
     forget_server_at_once(&engine, &member.guild_id).await;
@@ -101,13 +81,75 @@ pub async fn ask(
     Ok((StatusCode::CREATED, Json(answer)).into_response())
 }
 
-async fn tell_those_in_charge(
+/// What became of a request to leave.
+pub enum Asked {
+    Now(Box<staff_member::Model>, Model),
+    /// One of theirs already waits.
+    Before(Model),
+    NotInStaff,
+}
+
+/// Writes the request of the member `user_id`, one at a time.
+pub async fn open(db: &ADb, data_id: &str, user_id: &str, reason: &str) -> Result<Asked, DbErr> {
+    let transaction = db.begin().await?;
+    // Their line is held, so that two requests at once don't both pass the check.
+    let asking = search!(staff_member::Entity =>
+        GuildId eq data_id, UserId eq user_id, asc CreatedAt)
+    .into_select()
+    .lock(sea_query::LockType::NoKeyUpdate)
+    .one(&transaction)
+    .await?;
+    let Some(asking) = asking else {
+        return Ok(Asked::NotInStaff);
+    };
+    if let Some(waiting) = waiting(data_id, &asking.id).one(&transaction).await? {
+        return Ok(Asked::Before(waiting));
+    }
+    let asked = ActiveModel {
+        guild_id: Set(data_id.to_string()),
+        staff_user_id: Set(asking.id.clone()),
+        reason: Set(reason.to_string()),
+        ..Default::default()
+    }
+    .insert(&transaction)
+    .await?;
+    transaction.commit().await?;
+    Ok(Asked::Now(Box::new(asking), asked))
+}
+
+/// The request of the line `line_id` nobody has decided yet.
+pub fn waiting(data_id: &str, line_id: &str) -> Select<Entity> {
+    search!(Entity =>
+        GuildId eq data_id, StaffUserId eq line_id, Status eq ResignationStatus::Pending)
+    .into_select()
+}
+
+async fn tell_from_the_site(
     engine: &AEngine,
     member: &InGuild,
     asking: &staff_member::Model,
     asked: &Model,
 ) -> Result<(), DbErr> {
-    let db = &engine.db;
+    let lang = language::spoken_on(&engine.db, &member.guild_id).await;
+    let name = asking.username.as_deref().unwrap_or(&asking.user_id);
+    let title = lang.get("api.resignation_asked_title");
+    let message = lang
+        .get("api.resignation_asked")
+        .replace("{name}", name)
+        .replace("{reason}", &asked.reason);
+    let who = &asking.user_id;
+    tell_those_in_charge(&engine.db, &member.guild_id, who, asked, &title, &message).await
+}
+
+/// Tells the grades in charge that `user_id` asked to leave the staff of `guild_id`.
+pub async fn tell_those_in_charge(
+    db: &ADb,
+    guild_id: &str,
+    user_id: &str,
+    asked: &Model,
+    title: &str,
+    message: &str,
+) -> Result<(), DbErr> {
     let in_charge: Vec<String> = search!(staff_member::Entity =>
         GuildId eq asked.guild_id.as_str(), Grade in (IN_CHARGE))
     .into_select()
@@ -119,22 +161,15 @@ async fn tell_those_in_charge(
     if in_charge.is_empty() {
         return Ok(());
     }
-    let lang = language::spoken_on(db, &member.guild_id).await;
-    let name = asking.username.as_deref().unwrap_or(&asking.user_id);
-    let title = lang.get("api.resignation_asked_title");
-    let message = lang
-        .get("api.resignation_asked")
-        .replace("{name}", name)
-        .replace("{reason}", &asked.reason);
     let notice = Notice {
-        guild_id: &member.guild_id,
+        guild_id,
         user_id: "",
         kind: &RESIGNATION_REQUESTED,
-        title: &title,
-        message: &message,
+        title,
+        message,
         severity: Severity::Warning,
         link: Some("/staff-management?tab=resignations"),
-        actor_id: Some(&asking.user_id),
+        actor_id: Some(user_id),
         data: Some(json!({ "resignationId": asked.id })),
     };
     let in_charge = in_charge.iter().map(String::as_str);

@@ -58,8 +58,6 @@ describe('buildInviteSourceLabel', () => {
 
 describe('INVITE_SOURCE', () => {
   test('nomme les provenances par fonctionnalité', () => {
-    expect(INVITE_SOURCE.channelLink('Les nerds')).toBe('Link-Les nerds');
-    expect(INVITE_SOURCE.channelLinkPairing()).toBe('Link-Appairage');
     expect(INVITE_SOURCE.staffOnboarding('Les nerds')).toBe('Staff-Les nerds');
     expect(INVITE_SOURCE.mcp()).toBe('MCP');
     expect(INVITE_SOURCE.mcp('cle-support')).toBe('MCP-cle-support');
@@ -68,7 +66,7 @@ describe('INVITE_SOURCE', () => {
 
 describe('recordBotInvite', () => {
   test('crée l\'enregistrement avec sa provenance', async () => {
-    await recordBotInvite(fakeInvite(), INVITE_SOURCE.channelLink('Les nerds'));
+    await recordBotInvite(fakeInvite(), INVITE_SOURCE.staffOnboarding('Les nerds'));
 
     expect(upsert).toHaveBeenCalledTimes(1);
     const args = upsert.mock.calls[0]![0] as {
@@ -77,7 +75,7 @@ describe('recordBotInvite', () => {
       create: { guildId: string; sourceLabel: string; inviterId: string; maxUses: number };
     };
     expect(args.where.code).toBe('abc123');
-    expect(args.update.sourceLabel).toBe('Link-Les nerds');
+    expect(args.update.sourceLabel).toBe('Staff-Les nerds');
     expect(args.create.guildId).toBe('111');
     expect(args.create.inviterId).toBe('999');
     expect(args.create.maxUses).toBe(5);

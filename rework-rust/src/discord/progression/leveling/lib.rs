@@ -3,7 +3,9 @@
 //! rankings that show it.
 mod boosts;
 mod commands;
-mod gains;
+pub mod gains;
+
+pub use commands::{drawn_curve, standing::Standing};
 
 use twilight_model::gateway::{Intents, event::EventType};
 

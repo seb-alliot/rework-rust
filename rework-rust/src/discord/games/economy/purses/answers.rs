@@ -79,11 +79,7 @@ pub trait Answered {
                     let failure = Failed::from(error);
                     let command = call.command.name.as_str();
                     tracing::error!(%failure, command, "commande de l'économie en échec");
-                    let unexpected = Failed::Undelivered("").told();
-                    let told = match failure.told() {
-                        told if told == unexpected => said(lang, usual),
-                        told => told.to_string(),
-                    };
+                    let told = failure.told_or(|| said(lang, usual));
                     (usual_title, told)
                 }
             };

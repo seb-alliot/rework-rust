@@ -17,9 +17,9 @@ use base_web::{request::non_empty, response::Failure};
 use guild_core::{
     access::InGuild, features::sections::Sections, user::public_profile::roles::roles_of,
 };
-use rows::Rows;
 
-pub use figures::read_stats;
+pub use figures::{read_stats, totals};
+pub use rows::Rows;
 
 #[derive(Deserialize)]
 pub struct PersonInPath {
@@ -45,7 +45,7 @@ impl OnServer {
 /// What the reader sees of the file.
 #[derive(Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Visibility {
+pub struct Visibility {
     discipline: bool,
     absences: bool,
     tutoring: bool,
@@ -54,6 +54,14 @@ struct Visibility {
 }
 
 impl Visibility {
+    pub const WHOLE: Self = Self {
+        discipline: true,
+        absences: true,
+        tutoring: true,
+        manager_notes: true,
+        api_keys: true,
+    };
+
     /// Refuses who may not see the staff.
     async fn of(db: &ADb, reader: &InGuild, user_id: &str) -> Result<Self, Failure> {
         let is_own = user_id == reader.session.user_id;

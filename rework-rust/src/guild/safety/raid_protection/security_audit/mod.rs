@@ -24,6 +24,7 @@ use std::time::Instant;
 use runique::{prelude::*, translation::t};
 
 pub use self::{
+    permissions::DANGEROUS,
     report::{Category, Finding, Severity},
     scoring::Scored,
 };

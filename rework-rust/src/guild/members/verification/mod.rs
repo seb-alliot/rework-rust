@@ -9,3 +9,5 @@ pub mod settings_changes;
 pub mod start_message;
 pub mod verification_sign_in;
 pub mod visitor_answers;
+
+pub use completion::give_verified_role;

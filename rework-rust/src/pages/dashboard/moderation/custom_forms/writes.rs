@@ -22,7 +22,7 @@ use dashboard_frame::{
     moderation::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
-use guild_core::{access::Own, language};
+use guild_core::{access::Own, language::Spoken};
 use guild_custom_forms::{
     self as custom_forms,
     formulaires::{FormSetting, MOST_STEPS, NewForm, RecruitmentSteps, StatusPanel},
@@ -37,12 +37,6 @@ use tools::{
 };
 
 const STEP: &str = "pages/dashboard/moderation/_custom_form_step.html";
-
-/// `/language`, the one of the bot on the server.
-#[derive(Deserialize)]
-struct Language {
-    locale: String,
-}
 
 /// The form of the address; `None` for what can't be one.
 fn form_in(request: &Page) -> Option<String> {
@@ -62,10 +56,10 @@ pub async fn create_form(OwnVisit(visit): OwnVisit, request: Page) -> Result<Res
     let description = form
         .cleaned::<String>("description")
         .filter(|description| !description.is_empty());
-    let spoken: Option<Language> =
-        read_answer(language::read(visit.engine(), visit.member.clone())).await;
+    let Extension(engine) = visit.engine();
+    let spoken = Spoken::on(&engine.db, visit.guild_id()).await.ok();
     // Kept in the form: in the language of the server, not the reader's.
-    let first_question = if spoken.is_some_and(|spoken| spoken.locale == "fr") {
+    let first_question = if spoken.is_some_and(|spoken| spoken.locale() == "fr") {
         "Nom / Pseudo"
     } else {
         "Name / Username"

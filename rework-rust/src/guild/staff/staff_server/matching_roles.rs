@@ -17,9 +17,9 @@ use guild_core::{language, network::data_server_of};
 /// How many roles were made, found, and couldn't be made.
 #[derive(Default, Serialize)]
 pub struct Paired {
-    created: usize,
-    matched: usize,
-    failed: usize,
+    pub created: usize,
+    pub matched: usize,
+    pub failed: usize,
 }
 
 /// Pairs the roles of a link just made, which has no pair yet.

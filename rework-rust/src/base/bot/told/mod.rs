@@ -9,7 +9,6 @@ pub mod cascade;
 pub mod custom_statuses;
 pub mod leveling;
 pub mod live_updates;
-pub mod logs;
 pub mod memory;
 pub mod notifications;
 pub mod tag_automod;

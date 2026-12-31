@@ -1,10 +1,7 @@
 import { type Client } from 'discord.js';
 import cron from 'node-cron';
 import prisma from '../utils/db.js';
-import { scanGuildMembersForYoungAccounts, JOIN_TO_ACCOUNT_CREATION_PROXIMITY_MS } from '../services/moderation/dcDetectionService.js';
-import { processMeetingNotifications } from '../services/staff/staffLeadershipService.js';
 import { logger } from '../utils/logger.js';
-import pLimit from 'p-limit';
 import { enqueueBackgroundJob, registerBackgroundJobHandlers, type BackgroundJobName } from '../infra/queues/backgroundQueue.js';
 import { captureException } from '../observability/sentry.js';
 import { checkYoutubeFollows } from '../services/integrations/youtubeService.js';
@@ -16,7 +13,6 @@ import { refreshAllAutoLeaderboards } from '../services/progression/leaderboardS
 import { refreshBirthdayCalendars } from '../services/features/birthdayService.js';
 import { runBanHygieneScan } from '../services/moderation/banHygieneService.js';
 import { refreshPhishingFeeds } from '../services/moderation/phishingFeedService.js';
-import { runDailyQuestions } from '../services/features/dailyQuestionService.js';
 import { isModuleEnabled } from '../services/core/moduleGate.js';
 import { isInstanceBlocked, isJobAllowedWhileBlocked } from '../services/system/instanceBlock.js';
 
@@ -216,10 +212,6 @@ export async function registerCrons(client: Client): Promise<void> {
       logger.debug('Cron', 'Actualisation des leaderboards automatiques...');
       await refreshAllAutoLeaderboards(client);
     },
-    'form-closure-cycle': async () => {
-      const { closeExpiredForms } = await import('../services/features/customFormService.js');
-      await closeExpiredForms();
-    },
     'tournament-events-extend': async () => {
       const { extendRunningTournamentEvents } = await import('../services/features/tournaments/tournamentsService.js');
       await extendRunningTournamentEvents(client);
@@ -228,27 +220,14 @@ export async function registerCrons(client: Client): Promise<void> {
       const { runTournamentVotesCycle } = await import('../services/features/tournaments/tournamentVotesCycle.js');
       await runTournamentVotesCycle(client);
     },
-    'seasonal-events-cycle': async () => {
-      logger.debug('Cron', 'Cycle des événements saisonniers (œufs, clôtures)...');
-      const { runSeasonalCycle } = await import('../services/features/seasonalEventService.js');
-      await runSeasonalCycle(client);
-    },
     'campaign-cycle': async () => {
       logger.debug('Cron', 'Cycle des campagnes (étapes dues, mesures)...');
       const { runCampaignCycle } = await import('../services/features/campaignService.js');
       await runCampaignCycle(client);
     },
-    'meeting-notifications': async () => {
-      await processMeetingNotifications();
-    },
     'tutoring-report-reminders': async () => {
       const { sendTutoringReportReminders } = await import('../services/staff/tutoringOverview.js');
       await sendTutoringReportReminders();
-    },
-    'channel-health-analysis': async () => {
-      logger.debug('Cron', 'Analyse de santé des salons...');
-      const { runChannelHealthAnalysis } = await import('../services/analytics/channelHealthService.js');
-      await runChannelHealthAnalysis(client);
     },
     'mod-recaps': async () => {
       const { runModerationRecaps } = await import('../services/moderation/modTransparencyService.js');
@@ -262,31 +241,6 @@ export async function registerCrons(client: Client): Promise<void> {
     'wrapped-announce': async () => {
       const { runWrappedAnnouncements } = await import('../services/wrapped/share/wrappedAnnounce.js');
       await runWrappedAnnouncements(client);
-    },
-    'season-check': async () => {
-      logger.debug('Cron', 'Vérification des saisons de leveling...');
-      const { checkAndProgressSeasons } = await import('../services/progression/seasonService.js');
-      await checkAndProgressSeasons(client);
-    },
-    'clan-season-check': async () => {
-      logger.debug('Cron', 'Vérification des saisons de clans...');
-      const { checkAndProgressClanSeasons } = await import('../services/community/clanService.js');
-      await checkAndProgressClanSeasons(client);
-    },
-    'clan-weekly-digest': async () => {
-      logger.debug('Cron', 'Bilan hebdomadaire des clans...');
-      const { runClanWeeklyDigests } = await import('../services/community/clanDigestService.js');
-      await runClanWeeklyDigests(client);
-    },
-    'clan-bet-expiration': async () => {
-      logger.debug('Cron', 'Expiration des propositions de paris sans réponse...');
-      const { expireStaleBets } = await import('../services/community/clanBetService.js');
-      await expireStaleBets(client);
-    },
-    'marketplace-expiration': async () => {
-      logger.debug('Cron', 'Traitement des annonces marketplace expirées...');
-      const { processExpiredListings } = await import('../services/economy/marketplaceService.js');
-      await processExpiredListings();
     },
     'widget-refresh': async () => {
       logger.debug('Cron', 'Rafraîchissement des widgets staff...');
@@ -304,41 +258,6 @@ export async function registerCrons(client: Client): Promise<void> {
           logger.error('Cron', `Refresh widgets échoué pour ${guildId}:`, error);
         }
       }
-    },
-    'dc-scan': async () => {
-      const featureConfigs = await prisma.dashboardFeatureConfig.findMany({
-        where: { featureKey: 'double_accounts', enabled: true },
-        select: { guildId: true, metadata: true }
-      });
-
-      const limit = pLimit(5);
-      const tasks = featureConfigs.map((cfg) => limit(async () => {
-        try {
-          // La ligne filtrée ci-dessus dit que le module est allumé, mais pas
-          // qu'une de ses dépendances l'est : la garde tranche pour de bon.
-          if (!(await isModuleEnabled(cfg.guildId, 'double_accounts'))) return;
-
-          const meta = cfg.metadata as { workflowDraft?: { autoDetectionEnabled?: boolean }; autoDetectionEnabled?: boolean } | null;
-          const autoEnabled = meta?.workflowDraft?.autoDetectionEnabled ?? meta?.autoDetectionEnabled ?? false;
-          if (!autoEnabled) return;
-
-          const guild = await client.guilds.fetch(cfg.guildId).catch(() => null);
-          if (!guild) return;
-
-          const res = await scanGuildMembersForYoungAccounts(guild, JOIN_TO_ACCOUNT_CREATION_PROXIMITY_MS).catch((e) => {
-            logger.error('Cron', `Erreur pendant dc-scan pour guild ${cfg.guildId}:`, e);
-            return null;
-          });
-
-          if (res && res.flaggedCount > 0) {
-            logger.info('Cron', `dc-scan: ${res.flaggedCount} détection(s) sur la guilde ${cfg.guildId}`);
-          }
-        } catch (e) {
-          logger.error('Cron', 'Erreur dc-scan boucle:', e);
-        }
-      }));
-
-      await Promise.all(tasks);
     },
     'stats-ping': async () => {
       logger.debug('Cron', 'Vérification du stats ping...');
@@ -385,14 +304,6 @@ export async function registerCrons(client: Client): Promise<void> {
       const { pruneSiteAnalytics } = await import('../services/site/siteAnalyticsService.js');
       await pruneSiteAnalytics();
     },
-    'wellbeing-cases-prune': async () => {
-      const { pruneClosedWellbeingCases } = await import('../services/staff/wellbeingRetention.js');
-      await pruneClosedWellbeingCases();
-    },
-    'wellbeing-reminders': async () => {
-      const { runWellbeingReminders } = await import('../services/staff/wellbeingReminders.js');
-      await runWellbeingReminders(client);
-    },
     'server-tag-roles-resync': () => resyncServerTagRoles(client),
     'server-tag-holders-snapshot': () => runTagHoldersSnapshot(client),
     'site-scheduled-publish': async () => {
@@ -433,22 +344,6 @@ export async function registerCrons(client: Client): Promise<void> {
     'member-access-reconcile': async () => {
       const { reconcileAllMemberAccess } = await import('../services/core/memberAccessService.js');
       await reconcileAllMemberAccess(client);
-    },
-    'ranked-decay': async () => {
-      const { runDecaySweep } = await import('../services/progression/ranked/rankedDecayService.js');
-      await runDecaySweep(client);
-    },
-    'ranked-events': async () => {
-      const { progressRankedEvents } = await import('../services/progression/ranked/rankedEventService.js');
-      await progressRankedEvents(client);
-    },
-    'ranked-streak-freezes': async () => {
-      const { refillAllStreakFreezes } = await import('../services/progression/ranked/rankedMaintenance.js');
-      await refillAllStreakFreezes();
-    },
-    'ranked-logs-prune': async () => {
-      const { purgeRankedLogs } = await import('../services/progression/ranked/rankedService.js');
-      await purgeRankedLogs();
     },
   });
 
@@ -505,25 +400,6 @@ export async function registerCrons(client: Client): Promise<void> {
     });
   });
 
-  // 🎯 Événements planifiés: Toutes les minutes. Sur chaque shard : il faut voir
-  // le serveur pour y publier.
-  cron.schedule('* * * * *', async () => {
-    await runLocalSweep('scheduled-events', async () => {
-      const { checkScheduledEvents } = await import('../services/features/eventService.js');
-      await checkScheduledEvents(client);
-      const { retryMemberCountTriggers } = await import('../services/core/ctfTriggerService.js');
-      await retryMemberCountTriggers(client);
-    });
-  });
-
-  // Formulaires : toutes les minutes (fermeture de ceux dont la date limite est passée)
-  cron.schedule('* * * * *', async () => {
-    await runCronJob('form-closure-cycle', async () => {
-      const { closeExpiredForms } = await import('../services/features/customFormService.js');
-      await closeExpiredForms();
-    });
-  });
-
   // Tournois : toutes les heures, l'événement Discord d'un tournoi en cours est prolongé.
   cron.schedule('35 * * * *', async () => {
     await runCronJob('tournament-events-extend', async () => {
@@ -537,14 +413,6 @@ export async function registerCrons(client: Client): Promise<void> {
     await runCronJob('tournament-votes-cycle', async () => {
       const { runTournamentVotesCycle } = await import('../services/features/tournaments/tournamentVotesCycle.js');
       await runTournamentVotesCycle(client);
-    });
-  });
-
-  // 🥚 Événements saisonniers : toutes les minutes (œuf suivant, œufs envolés, fin automatique)
-  cron.schedule('* * * * *', async () => {
-    await runCronJob('seasonal-events-cycle', async () => {
-      const { runSeasonalCycle } = await import('../services/features/seasonalEventService.js');
-      await runSeasonalCycle(client);
     });
   });
 
@@ -641,22 +509,6 @@ export async function registerCrons(client: Client): Promise<void> {
     });
   });
 
-  // Cellule de suivi : relance des échéances de suivi et des dossiers critiques inactifs (toutes les heures, à 20).
-  cron.schedule('20 * * * *', async () => {
-    await runCronJob('wellbeing-reminders', async () => {
-      const { runWellbeingReminders } = await import('../services/staff/wellbeingReminders.js');
-      await runWellbeingReminders(client);
-    });
-  });
-
-  // Cellule de suivi : suppression des dossiers fermés au-delà de la durée de conservation (03:58).
-  cron.schedule('58 3 * * *', async () => {
-    await runCronJob('wellbeing-cases-prune', async () => {
-      const { pruneClosedWellbeingCases } = await import('../services/staff/wellbeingRetention.js');
-      await pruneClosedWellbeingCases();
-    });
-  });
-
   // 🌐 Frequentation des sites communautaires : purge au-dela de 180 jours (03:57).
   cron.schedule('57 3 * * *', async () => {
     await runCronJob('site-analytics-prune', async () => {
@@ -701,10 +553,6 @@ export async function registerCrons(client: Client): Promise<void> {
       });
     }, 30_000);
   }
-
-  cron.schedule('* * * * *', async () => {
-    await runLocalSweep('daily-questions', () => runDailyQuestions(client));
-  });
 
   // Webhooks sortants : relances dues et purge du journal (30 jours). Chaque
   // envoi est réservé avant d'être tenté, deux processus ne le doublent pas.
@@ -761,26 +609,11 @@ export async function registerCrons(client: Client): Promise<void> {
     });
   }, { timezone: 'Europe/Paris' });
 
-  // 📅 Réunions: Notifications (toutes les 2 minutes - suffisant pour les rappels)
-  cron.schedule('*/2 * * * *', async () => {
-    await runCronJob('meeting-notifications', async () => {
-      await processMeetingNotifications();
-    });
-  });
-
   // 🎓 Tutorat : relance des tuteurs dont un point d'étape approche ou traîne (une fois par jour)
   cron.schedule('0 10 * * *', async () => {
     await runCronJob('tutoring-report-reminders', async () => {
       const { sendTutoringReportReminders } = await import('../services/staff/tutoringOverview.js');
       await sendTutoringReportReminders();
-    });
-  });
-
-  // Événements personnalisés : rappel aux inscrits avant le début (toutes les minutes)
-  cron.schedule('* * * * *', async () => {
-    await runLocalSweep('custom-event-reminders', async () => {
-      const { remindUpcomingCustomEvents } = await import('../services/features/customEventRegistration.js');
-      await remindUpcomingCustomEvents(client);
     });
   });
 
@@ -801,70 +634,6 @@ export async function registerCrons(client: Client): Promise<void> {
     await runLocalSweep('member-presence-reconcile', async () => {
       const { reconcileAllMemberPresence } = await import('../services/analytics/memberPresenceService.js');
       await reconcileAllMemberPresence(client);
-    });
-  });
-
-  // 🏆 Ranked: cycle des événements RP (démarrage/clôture), toutes les 5 minutes.
-  // Le multiplicateur ne dépend que des dates : un cron en retard ne fausse
-  // aucun gain, il ne retarde que l'annonce.
-  cron.schedule('4-59/5 * * * *', async () => {
-    await runCronJob('ranked-events', async () => {
-      const { progressRankedEvents } = await import('../services/progression/ranked/rankedEventService.js');
-      await progressRankedEvents(client);
-    });
-  });
-
-  // 📉 Ranked: decay quotidien à 04:10 UTC. Après le pic d'activité des
-  // serveurs européens, pour qu'un membre actif la veille au soir ne se réveille
-  // pas avec une perte à cheval sur sa journée.
-  cron.schedule('10 4 * * *', async () => {
-    await runCronJob('ranked-decay', async () => {
-      const { runDecaySweep } = await import('../services/progression/ranked/rankedDecayService.js');
-      await runDecaySweep(client);
-    });
-  }, { timezone: 'UTC' });
-
-  // 🧊 Ranked: recharge des gels de série, le lundi à 00:10 UTC.
-  cron.schedule('10 0 * * 1', async () => {
-    await runCronJob('ranked-streak-freezes', async () => {
-      const { refillAllStreakFreezes } = await import('../services/progression/ranked/rankedMaintenance.js');
-      await refillAllStreakFreezes();
-    });
-  }, { timezone: 'UTC' });
-
-  // 🧹 Ranked: purge du journal de RP (tous les jours à 03:40).
-  cron.schedule('40 3 * * *', async () => {
-    await runCronJob('ranked-logs-prune', async () => {
-      const { purgeRankedLogs } = await import('../services/progression/ranked/rankedService.js');
-      await purgeRankedLogs();
-    });
-  });
-
-  // 🔍 DC Scan: Toutes les heures (vérifie les guildes qui ont activé l'auto-détection)
-  cron.schedule('0 * * * *', async () => {
-    await runCronJob('dc-scan', async () => {
-      const featureConfigs = await prisma.dashboardFeatureConfig.findMany({
-        where: { featureKey: 'double_accounts', enabled: true },
-        select: { guildId: true, metadata: true }
-      });
-
-      const dcLimit = pLimit(5);
-      await Promise.all(featureConfigs.map((cfg) => dcLimit(async () => {
-        try {
-          const meta = cfg.metadata as { workflowDraft?: { autoDetectionEnabled?: boolean }; autoDetectionEnabled?: boolean } | null;
-          const autoEnabled = meta?.workflowDraft?.autoDetectionEnabled ?? meta?.autoDetectionEnabled ?? false;
-          if (!autoEnabled) return;
-
-          const guild = await client.guilds.fetch(cfg.guildId).catch(() => null);
-          if (!guild) return;
-
-          await scanGuildMembersForYoungAccounts(guild, JOIN_TO_ACCOUNT_CREATION_PROXIMITY_MS).catch((e) => {
-            logger.error('Cron', `Erreur pendant dc-scan pour guild ${cfg.guildId}:`, e);
-          });
-        } catch (e) {
-          logger.error('Cron', 'Erreur dc-scan cron:', e);
-        }
-      })));
     });
   });
 
@@ -903,14 +672,6 @@ export async function registerCrons(client: Client): Promise<void> {
     });
   });
 
-  // 📊 Channel Health Analysis: tous les jours à 4h du matin
-  cron.schedule('0 4 * * *', async () => {
-    await runCronJob('channel-health-analysis', async () => {
-      const { runChannelHealthAnalysis } = await import('../services/analytics/channelHealthService.js');
-      await runChannelHealthAnalysis(client);
-    });
-  }, { timezone: 'Europe/Paris' });
-
   // Wrapped 2026 : recalcul nocturne des snapshots, après le Pulse ; figé après WRAPPED_FREEZE_AFTER.
   cron.schedule('30 3 * * *', async () => {
     await runCronJob('wrapped-nightly', async () => {
@@ -926,49 +687,6 @@ export async function registerCrons(client: Client): Promise<void> {
       await runWrappedAnnouncements(client);
     });
   }, { timezone: 'Europe/Paris' });
-
-  // Leveling Seasons : vérification toutes les heures, pour qu'une saison
-  // s'ouvre et se clôture à l'heure prévue plutôt qu'au lendemain.
-  cron.schedule('5 * * * *', async () => {
-    await runCronJob('season-check', async () => {
-      const { checkAndProgressSeasons } = await import('../services/progression/seasonService.js');
-      await checkAndProgressSeasons(client);
-    });
-  }, { timezone: 'Europe/Paris' });
-
-  // 🛡️ Clan Seasons: Vérification toutes les 15 minutes
-  cron.schedule('*/15 * * * *', async () => {
-    await runCronJob('clan-season-check', async () => {
-      const { checkAndProgressClanSeasons } = await import('../services/community/clanService.js');
-      await checkAndProgressClanSeasons(client);
-    });
-  });
-
-  // 🛡️ Clans: Bilan hebdomadaire dans les QG, toutes les heures.
-  // Toutes les heures et non le lundi : l'heure de parution suit le fuseau de chaque
-  // serveur, et un bot arrêté ce matin-là doit pouvoir rattraper son bilan.
-  cron.schedule('20 * * * *', async () => {
-    await runCronJob('clan-weekly-digest', async () => {
-      const { runClanWeeklyDigests } = await import('../services/community/clanDigestService.js');
-      await runClanWeeklyDigests(client);
-    });
-  });
-
-  // 🎲 Paris: Expiration des propositions sans réponse toutes les 15 minutes
-  cron.schedule('*/15 * * * *', async () => {
-    await runCronJob('clan-bet-expiration', async () => {
-      const { expireStaleBets } = await import('../services/community/clanBetService.js');
-      await expireStaleBets(client);
-    });
-  });
-
-  // 🏪 Marketplace: Expiration des annonces toutes les 10 minutes
-  cron.schedule('*/10 * * * *', async () => {
-    await runCronJob('marketplace-expiration', async () => {
-      const { processExpiredListings } = await import('../services/economy/marketplaceService.js');
-      await processExpiredListings();
-    });
-  });
 
   // 🎨 Widget: Refresh des widgets staff toutes les 30 minutes
   cron.schedule('*/30 * * * *', async () => {

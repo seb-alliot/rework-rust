@@ -1,10 +1,11 @@
 //! `/api/dashboard/guilds/{guild_id}/marketplace`: what the members sell to each other.
 //!
-//! The bot keeps the sales themselves (`/market`) and the end of the listings.
-pub(crate) mod closing;
+//! The sales themselves (`/market`) and the end of the listings are in
+//! `guild_adventures::auction_house`.
+pub mod closing;
 mod figures;
 pub mod listings;
-pub(crate) mod notices;
+pub mod notices;
 pub mod overview;
 pub mod settings;
 pub mod statistics;
@@ -26,7 +27,7 @@ use guild_core::{
 const MODULE: &str = "marketplace";
 const JOURNAL: &str = "Marché";
 /// The block of the site to read again once a listing ends.
-pub(crate) const MARKET_BLOCK: &str = "module:marketplace";
+pub const MARKET_BLOCK: &str = "module:marketplace";
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 256;
 

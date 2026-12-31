@@ -1,11 +1,9 @@
 import type { SlashCommandDefinition } from '../../commands.js';
 import {
   SlashCommandBuilder,
-  type ChatInputCommandInteraction,
   PermissionFlagsBits,
 } from 'discord.js';
 
-import { runSetupCommand } from '../../panels/setupPanel.js';
 import { getCommandMetadata } from '../../utils/i18n.js';
 
 const meta = getCommandMetadata('c1_setup');
@@ -17,8 +15,4 @@ const data = new SlashCommandBuilder()
   .setDescriptionLocalizations(meta.descriptionLocalizations)
   .setDefaultMemberPermissions(PermissionFlagsBits.Administrator);
 
-async function execute(interaction: ChatInputCommandInteraction) {
-  await runSetupCommand(interaction);
-}
-
-export const setupCommand = { data, execute } satisfies SlashCommandDefinition;
+export const setupCommand = { data } satisfies SlashCommandDefinition;

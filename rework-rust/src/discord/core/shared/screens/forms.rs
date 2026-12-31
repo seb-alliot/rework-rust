@@ -219,6 +219,13 @@ impl<const KIND: u8> MenuField<KIND> {
         self
     }
 
+    /// As many choices, no more and no less.
+    pub fn exactly(mut self, choices: u8) -> Self {
+        self.min_values = Some(choices);
+        self.max_values = Some(choices);
+        self
+    }
+
     pub fn at_most(mut self, choices: u8) -> Self {
         self.max_values = Some(choices);
         self

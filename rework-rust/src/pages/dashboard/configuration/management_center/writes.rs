@@ -4,7 +4,7 @@
 use std::future::Future;
 
 use runique::{
-    axum::{extract::rejection::QueryRejection, http::Method},
+    axum::extract::rejection::QueryRejection,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
@@ -23,7 +23,7 @@ use guild_core::{journal, notifications::feature_settings::is_listed, timezone};
 use guild_settings as settings;
 use page_modules::apply_sent_preset;
 use tools::{
-    answers::{refusal_texts, route_answers::read_long_answer_or_say},
+    answers::route_answers::read_long_answer_or_say,
     forms::htmx_forms::{accepted, refused},
     writing::translated_texts::text,
 };
@@ -41,9 +41,8 @@ pub async fn save_language(
     let written = async {
         let form = accepted::<BotLanguage>(&request, BotLanguage::NAME).await?;
         // None is that of the Discord server.
-        let body = json!({ "language": form.cleaned::<String>("language") });
-        let answer = visit.send_to_bot(Method::PATCH, "/language", &body).await;
-        answer.map_err(refusal_texts::refused_by_bot)
+        let language = form.cleaned::<String>("language");
+        guild_bot_language::save(&engine, visit.guild_id(), language.as_deref()).await
     };
     let written = written.await.map(|_| ());
     answer(&engine, &visit, request, Section::Apercu, asked, written).await

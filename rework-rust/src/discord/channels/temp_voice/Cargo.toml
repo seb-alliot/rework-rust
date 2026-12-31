@@ -21,6 +21,7 @@ entities_measures.workspace = true
 entities_protection.workspace = true
 entities_servers.workspace = true
 entities_settings.workspace = true
+guild_automod.workspace = true
 guild_core.workspace = true
 guild_discord_logs.workspace = true
 guild_temp_voice.workspace = true

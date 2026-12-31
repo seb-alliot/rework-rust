@@ -8,10 +8,38 @@ use base_discord::{
     members::{bans, sanctions},
     server_content::server,
 };
+use base_locks::turns::wait_for_turn;
 use base_web::response::Failure;
 use entities_sanctions::sanction::{
     ActiveModel, Column, Entity, Model, SanctionStatus, SanctionType,
 };
+
+use guild_core::{language, network::data_server_of};
+
+/// The sanction of one of these `kinds` was lifted from `user_id`: that of their other
+/// accounts goes too.
+pub async fn lift_group_of(
+    db: &ADb,
+    guild_id: &str,
+    user_id: &str,
+    kinds: &[SanctionType],
+) -> Result<(), Failure> {
+    let data_id = data_server_of(db, guild_id, Entity).await;
+    let latest = search!(Entity =>
+        GuildId eq data_id.as_str(), TargetUserId eq user_id, ArchivedAt isnull,
+        desc CreatedAt)
+    .filter(Column::Kind.is_in(kinds.iter().cloned()))
+    .first(db)
+    .await?;
+    let Some(group_id) = latest.and_then(|latest| latest.group_id) else {
+        return Ok(());
+    };
+    // Each account lifted here is heard of in turn: by then nothing runs any more.
+    let _turn = wait_for_turn(format!("lift:{guild_id}:{group_id}")).await;
+    let note = language::chosen(db, guild_id).await.get("bot.ls_lift_note");
+    lift(db, guild_id, &data_id, &group_id, &note).await?;
+    Ok(())
+}
 
 /// Lifts what still runs of the group and says for how many accounts. Those Discord
 /// refused still run: asked for again, only they are left.

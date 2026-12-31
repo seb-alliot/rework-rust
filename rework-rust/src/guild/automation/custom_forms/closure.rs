@@ -48,6 +48,33 @@ impl Limits {
     }
 }
 
+/// Why the form takes no more answers, as its readers are told; `None` while it does.
+pub async fn why_closed(
+    db: &ADb,
+    form: &form::Model,
+    lang: &Lang,
+) -> Result<Option<String>, DbErr> {
+    let limits = Limits::of(form);
+    let answers = limits.answers(db, &form.id).await?;
+    Ok(limits.reached(answers).map(|reached| said(reached, lang)))
+}
+
+/// Closes the forms whose date has passed.
+// Bot: customFormService.ts, `closeExpiredForms`.
+pub async fn close_expired(db: &ADb) -> Result<(), DbErr> {
+    let expired: Vec<String> = search!(form::Entity => IsActive eq true, ClosesAt lte now())
+        .into_select()
+        .select_only()
+        .column(form::Column::Id)
+        .into_tuple()
+        .all(db)
+        .await?;
+    for form_id in &expired {
+        follow(db, form_id).await;
+    }
+    Ok(())
+}
+
 /// What someone who comes too late is told.
 pub(super) fn said(reached: &str, lang: &Lang) -> String {
     let key = if reached == PAST_ITS_DATE {

@@ -1,10 +1,9 @@
-import { LinkedAccountType, LinkedAccountStatus, type Prisma, type Sanction, type SanctionReport } from '@prisma/client';
+import {
+  LinkedAccountStatus,
+  type Sanction,
+  type SanctionReport,
+} from '@prisma/client';
 import prisma from '../../utils/db.js';
-import { notify } from '../notifications/notifyService.js';
-import { syncMemberClanFromDcLink } from '../community/clanService.js';
-import { recordDecision } from './dc/learning.js';
-import * as m from '../../lib/paraglide/messages.js';
-import { resolveGuildLocale } from '../../utils/i18n.js';
 
 /**
  * Service pour la gestion des comptes liés (Main/Alt)
@@ -113,136 +112,6 @@ export async function buildLinkedAccountFolder(guildId: string): Promise<(id: st
   }
 
   return rootOf;
-}
-
-export async function linkAccounts(params: {
-  guildId: string;
-  user1Id: string;
-  user2Id: string;
-  type: LinkedAccountType;
-  status?: LinkedAccountStatus;
-  reason?: string;
-  linkedByUserId?: string;
-  metadata?: unknown;
-}) {
-  const { guildId, user1Id, user2Id, type, status = LinkedAccountStatus.VALIDATED, reason, linkedByUserId, metadata } = params;
-
-  // Trier les IDs pour éviter les doublons inversés (user1 < user2)
-  const [idA, idB] = [user1Id, user2Id].sort();
-
-  if (idA === idB) return null;
-
-  const result = await prisma.linkedAccount.upsert({
-    where: {
-      guildId_user1Id_user2Id: {
-        guildId,
-        user1Id: idA,
-        user2Id: idB
-      }
-    },
-    update: {
-      type,
-      status,
-      reason,
-      linkedByUserId,
-      metadata: metadata || undefined
-    },
-    create: {
-      guildId,
-      user1Id: idA,
-      user2Id: idB,
-      type,
-      status,
-      reason,
-      linkedByUserId,
-      metadata: metadata || undefined
-    }
-  });
-
-  // Notifier les deux utilisateurs (uniquement si validé) et synchroniser leurs clans
-  if (status === LinkedAccountStatus.VALIDATED) {
-    // Toute liaison validée par un humain (bouton d'alerte, dashboard, /dc, MCP)
-    // confirme les détections en attente sur ces comptes : le modèle en apprend.
-    if (linkedByUserId) void recordDecision(guildId, [idA, idB], 'TRUE_POSITIVE', linkedByUserId);
-
-    const locale = await resolveGuildLocale(guildId);
-    const linked = (userId: string, other: string) => notify({
-      guildId, userId, kind: 'security.alt_linked', title: m.y4_altAccountService_linked_title({}, { locale }),
-      message: m.y4_altAccountService_linked_body({ user: other }, { locale }), severity: 'SUCCESS', link: '/profile',
-      actorId: linkedByUserId,
-    });
-    await Promise.all([
-      linked(idA, idB),
-      linked(idB, idA),
-      syncMemberClanFromDcLink(guildId, idA, idB)
-    ].map(p => p.catch(() => null)));
-
-    // Sanctions en cours et réglage « un seul compte » s'appliquent au groupe tout juste formé.
-    void (async () => {
-      const [{ onAccountsLinked }, { getClient }] = await Promise.all([
-        import('./linkedSanctionService.js'),
-        import('../../utils/client.js'),
-      ]);
-      await onAccountsLinked(getClient(), guildId, [idA, idB]);
-    })().catch(() => null);
-  }
-
-  return result;
-}
-
-/**
- * Propose une liaison à la revue du staff (statut PENDING). Ne touche jamais à
- * une liaison existante : une décision déjà prise (validée ou rejetée) reste.
- * Retourne true si la proposition est nouvelle.
- */
-export async function proposeLink(params: {
-  guildId: string;
-  user1Id: string;
-  user2Id: string;
-  reason: string;
-  metadata?: Prisma.InputJsonValue;
-}): Promise<boolean> {
-  const [idA, idB] = [params.user1Id, params.user2Id].sort();
-  if (idA === idB) return false;
-  const created = await prisma.linkedAccount.createMany({
-    data: [{
-      guildId: params.guildId,
-      user1Id: idA,
-      user2Id: idB,
-      type: LinkedAccountType.AUTOMATIC,
-      status: LinkedAccountStatus.PENDING,
-      reason: params.reason,
-      metadata: params.metadata,
-    }],
-    skipDuplicates: true,
-  });
-  return created.count > 0;
-}
-
-/**
- * Supprime un lien entre deux comptes
- */
-export async function unlinkAccounts(guildId: string, user1Id: string, user2Id: string) {
-  const [idA, idB] = [user1Id, user2Id].sort();
-
-  const result = await prisma.linkedAccount.deleteMany({
-    where: {
-      guildId,
-      user1Id: idA,
-      user2Id: idB
-    }
-  });
-
-  // Notifier les deux utilisateurs
-  const locale = await resolveGuildLocale(guildId);
-  const unlinked = (userId: string, other: string) => notify({
-    guildId, userId, kind: 'security.alt_unlinked', title: m.y4_altAccountService_unlinked_title({}, { locale }),
-    message: m.y4_altAccountService_unlinked_body({ user: other }, { locale }), link: '/profile',
-  });
-  await Promise.all([unlinked(idA, idB), unlinked(idB, idA)].map(p => p.catch(() => null)));
-  void import('./linkedSanctionService.js').then(({ invalidateLinkedCaches }) => invalidateLinkedCaches(guildId)).catch(() => null);
-
-  return result;
 }
 
 /**

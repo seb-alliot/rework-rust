@@ -150,6 +150,22 @@ struct MadeInvite<'a> {
     server_invite_url: Option<String>,
 }
 
+/// Saves a code, valid for half an hour. What `asked` leaves out keeps its usual value.
+pub async fn save_code(
+    db: &ADb,
+    asked: invite::ActiveModel,
+    uses: i64,
+) -> Result<invite::Model, Failure> {
+    let uses = uses.clamp(1, MOST_USES);
+    let code = invite::ActiveModel {
+        code: Set(new_code()?),
+        max_uses: Set(i32::try_from(uses).unwrap_or(1)),
+        expires_at: Set(now() + LASTS),
+        ..asked
+    };
+    Ok(code.insert(db).await?)
+}
+
 /// `POST /channel-links/invites`: a code, for a new bridge or for the one it names.
 pub async fn make(
     Extension(engine): Extension<AEngine>,
@@ -172,9 +188,7 @@ pub async fn make(
     }
     let is_on = |name: &str, usual| sent.get(name).and_then(Value::as_bool).unwrap_or(usual);
     let uses = sent["maxUses"].as_i64().filter(|uses| *uses > 0);
-    let uses = uses.map_or(1, |uses| uses.min(MOST_USES));
     let made = invite::ActiveModel {
-        code: Set(new_code()?),
         guild_id: Set(guild_id.to_string()),
         channel_id: Set(channel_id.to_string()),
         group_id: Set((!group_id.is_empty()).then(|| group_id.to_string())),
@@ -198,12 +212,10 @@ pub async fn make(
         relay_edits: Set(is_on("relayEdits", true)),
         relay_deletes: Set(is_on("relayDeletes", true)),
         relay_pins: Set(is_on("relayPins", true)),
-        max_uses: Set(i32::try_from(uses).unwrap_or(1)),
-        expires_at: Set(now() + LASTS),
         created_by_user_id: Set(member.session.user_id.clone()),
         ..Default::default()
     };
-    let made = made.insert(db).await?;
+    let made = save_code(db, made, uses.unwrap_or(1)).await?;
     let server_invite_url = if is_truthy(&sent["createServerInvite"]) {
         server_invitations::with_code(db, guild_id, channel_id).await
     } else {

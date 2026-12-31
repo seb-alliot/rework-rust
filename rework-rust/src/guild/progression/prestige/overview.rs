@@ -83,7 +83,7 @@ pub struct StreakLine<'a> {
 }
 
 /// The settings of a server that never opened the ranking: what its line would hold.
-fn usual_settings(data_id: &str) -> ranked_config::Model {
+pub fn usual_settings(data_id: &str) -> ranked_config::Model {
     ranked_config::Model {
         guild_id: data_id.to_string(),
         enabled: false,
@@ -126,16 +126,16 @@ type Counted = (i64, i64, i64, Option<i64>, Option<i32>);
 
 /// The figures of all the members of the server.
 #[derive(Default)]
-struct Figures {
+pub struct Figures {
     members: i64,
-    ranked: i64,
-    in_streak: i64,
+    pub ranked: i64,
+    pub in_streak: i64,
     points: i64,
     best_streak: i32,
 }
 
 impl Figures {
-    async fn read(db: &ADb, data_id: &str) -> Result<Self, DbErr> {
+    pub async fn read(db: &ADb, data_id: &str) -> Result<Self, DbErr> {
         let counted = |which: Condition| Func::count(Expr::col(Asterisk)).filter(which);
         let counts: Option<Counted> = Entity::find()
             .select_only()
@@ -172,9 +172,10 @@ impl Figures {
 }
 
 /// Who, the days of their streak, their longest one and the day they were last active.
-type Streak = (String, i32, i32, Option<String>);
+pub type Streak = (String, i32, i32, Option<String>);
 
-async fn longest_streaks(db: &ADb, data_id: &str) -> Result<Vec<Streak>, DbErr> {
+/// The ten members with the longest streaks.
+pub async fn longest_streaks(db: &ADb, data_id: &str) -> Result<Vec<Streak>, DbErr> {
     search!(Entity => GuildId eq data_id, StreakDays gt 0, desc StreakDays, desc BestStreak)
         .into_select()
         .select_only()

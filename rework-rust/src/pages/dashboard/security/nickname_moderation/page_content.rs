@@ -1,11 +1,12 @@
 //! What the page shows of the nicknames.
 use runique::prelude::*;
 
-use super::word_lists::{Allowed, Language, WordList, Words};
+use super::word_lists::{Allowed, WordList, Words};
 use dashboard_frame::{
     people::shown_members::{MemberFiles, ShownMember},
     visit::member_visit::Visit,
 };
+use guild_core::language::Spoken;
 use tools::writing::translated_texts::text;
 
 /// The most the bot names at once.
@@ -82,13 +83,13 @@ impl Content {
     pub(super) fn of(
         config: Config,
         words: Words,
-        language: Option<Language>,
+        language: Option<Spoken>,
         guild_id: &str,
         is_own: bool,
     ) -> Self {
         let speaks_french = language.map_or_else(
             || runique::translation::current_lang().code() == "fr",
-            |language| language.locale == "fr",
+            |language| language.locale() == "fr",
         );
         Self {
             is_paused: !config.enabled,

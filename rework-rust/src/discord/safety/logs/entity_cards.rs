@@ -1,11 +1,9 @@
-//! The buttons « Rôle », « Salon » and « Emoji » of the journals (`logEntityCards.ts`). The
-//! cards are those of `/role info`, `/channel info` and `/emojis info`, which the TypeScript
-//! bot still has: it is asked for them.
+//! The buttons « Rôle », « Salon » and « Emoji » of the journals: they open the cards of
+//! `/role info`, `/channel info` and `/emojis info`.
 use runique::prelude::*;
-use twilight_model::guild::Permissions;
 
-use base_bot::told::logs::{EntityCard, entity_card};
-use base_discord::requests::messages::{Embed, Message};
+use base_discord::requests::messages::Message;
+use discord_server_tools::cards;
 use discord_shared::{checks::failures::Failed, sending::calls::ComponentCall};
 
 pub const PREFIX: &str = "logcard:";
@@ -25,31 +23,16 @@ pub async fn show(call: &ComponentCall) -> Result<(), Failed> {
     };
     call.answer_later_privately().await?;
 
-    // Who gives the roles sees more of them.
-    let permissions = call.member.as_ref().and_then(|member| member.permissions);
-    let is_moderator = permissions
-        .is_some_and(|may| may.intersects(Permissions::ADMINISTRATOR | Permissions::MANAGE_ROLES));
-    let asked = EntityCard {
-        guild_id,
-        kind,
-        id,
-        user_id: &call.user_id,
-        is_moderator,
-        locale: call.lang.code(),
+    let card = match kind {
+        "role" => cards::of_role(call, guild_id, id).await,
+        "channel" => cards::of_channel(call, guild_id, id).await,
+        _ => cards::of_emoji(call, guild_id, id).await,
     };
-    let message = match entity_card(&asked).await {
-        Ok(Some(card)) => Message::embed(Embed {
-            title: card.title,
-            description: card.description,
-            color: card.color,
-            fields: card.fields,
-            footer: card.footer,
-            thumbnail: card.thumbnail,
-            ..Embed::default()
-        }),
+    let message = match card {
+        Ok(Some(card)) => Message::embed(card),
         Ok(None) => Message::text(GONE),
-        Err(why) => {
-            tracing::warn!(why, guild_id, kind, id, "fiche d'un journal non reçue");
+        Err(failure) => {
+            tracing::warn!(%failure, guild_id, kind, id, "fiche d'un journal illisible");
             Message::text(UNAVAILABLE)
         }
     };

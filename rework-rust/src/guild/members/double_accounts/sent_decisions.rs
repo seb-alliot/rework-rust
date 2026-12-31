@@ -114,14 +114,36 @@ pub async fn choose_main_account(
     if !is_discord_id(user_id) {
         return Err(Failure::wrong("api.main_account_missing"));
     }
+    if !make_main(engine, guild_id, &member.session.user_id, user_id).await? {
+        let why = t("api.main_account_alone");
+        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
+    }
+    let entry = journal::Entry {
+        module: "Membres",
+        action: "Compte principal",
+        details: &format!("Compte principal du groupe : {user_id}"),
+        kind: "Settings",
+        channel_id: None,
+    };
+    journal::note_about(db, member, entry, format!("Compte: {user_id}")).await;
+    Ok(())
+}
+
+/// [`choose_main_account`] without its checks; `false` for an account linked to no other.
+pub async fn make_main(
+    engine: &AEngine,
+    guild_id: &str,
+    chosen_by: &str,
+    user_id: &str,
+) -> Result<bool, DbErr> {
+    let db = &engine.db;
     let data_id = data_server(db, guild_id).await;
     let transaction = db.begin().await?;
     // Two choices at once would leave the group with two main accounts.
     hold_server(&transaction, &data_id).await?;
     let accounts = accounts_of(&transaction, &data_id, user_id).await?;
     if accounts.len() < 2 {
-        let why = t("api.main_account_alone");
-        return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
+        return Ok(false);
     }
     Entity::delete_many()
         .filter(Column::GuildId.eq(data_id.as_str()))
@@ -131,23 +153,15 @@ pub async fn choose_main_account(
     let chosen = ActiveModel {
         guild_id: Set(data_id.clone()),
         user_id: Set(user_id.to_string()),
-        set_by_user_id: Set(Some(member.session.user_id.clone())),
+        set_by_user_id: Set(Some(chosen_by.to_string())),
         ..Default::default()
     };
     chosen.insert(&transaction).await?;
     transaction.commit().await?;
 
     catch_up(db, guild_id, &data_id, &[user_id]).await;
-    let entry = journal::Entry {
-        module: "Membres",
-        action: "Compte principal",
-        details: &format!("Compte principal du groupe : {user_id}"),
-        kind: "Settings",
-        channel_id: None,
-    };
-    journal::note_about(db, member, entry, format!("Compte: {user_id}")).await;
     forget_server_at_once(engine, guild_id).await;
-    Ok(())
+    Ok(true)
 }
 
 /// `POST /detections/{user_id}/link`: `{ altUserId, reason? }`.

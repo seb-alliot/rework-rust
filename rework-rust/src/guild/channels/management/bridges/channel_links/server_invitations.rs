@@ -2,7 +2,12 @@
 //! `POST /channel-links/{group_id}/invite`, which makes one.
 use runique::{prelude::*, translation::Lang};
 
-use super::{super::channel_link_invites::enter_to_change, bridge::Bridge, linked, topics};
+use super::{
+    super::channel_link_invites::enter_to_change,
+    bridge::Bridge,
+    linked,
+    topics::{self, Invitations},
+};
 use base_discord::{
     DiscordError,
     server_content::{
@@ -110,7 +115,7 @@ pub(super) async fn with_new_bridge(db: &ADb, guild_id: &str, channel_id: &str) 
     paired(db, guild_id, channel_id, lasting, FOR_TOPICS).await
 }
 
-pub(crate) async fn with_code(db: &ADb, guild_id: &str, channel_id: &str) -> Option<String> {
+pub async fn with_code(db: &ADb, guild_id: &str, channel_id: &str) -> Option<String> {
     let reason = "Kotbo Link: Invitation pour lier le salon";
     paired(db, guild_id, channel_id, TO_LINK, reason).await
 }
@@ -144,7 +149,7 @@ pub async fn invite(
     note(db, guild_id, &made, shown_on_source(guild_id).await).await;
     let topic_updated = bridge.group.update_topic;
     if topic_updated {
-        topics::refresh(&engine, &bridge.group.id);
+        topics::refresh(&engine, &bridge.group.id, Invitations::Shown);
     }
     let made = Made {
         invite_url: made.url(),

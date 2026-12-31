@@ -3,24 +3,17 @@
 //! after the same write.
 use runique::prelude::{Duration, Serialize, tokio, tracing};
 
-/// The words a server refuses: kept in memory, copied to Discord's AutoMod and
-/// shown on the pages open.
+/// The words a server refuses: shown on the pages open.
 pub const BANNED_WORDS: &str = "banned_words";
 /// The emojis and stickers a server refuses: kept in memory and shown on the
 /// pages open.
 pub const EMOJI_BANS: &str = "emoji_bans";
-/// How nicknames are checked: kept in memory, copied to Discord's AutoMod and shown on
-/// the pages open.
-pub const NICKNAME_MODERATION: &str = "nickname_moderation";
 /// The settings and the rules about the tags members display: kept in memory
 /// and shown on the pages open.
 pub const TAG_AUTOMOD: &str = "tag_automod";
 /// What the staff decided about suspected double accounts: the bot learns from
 /// it, and keeps what it learnt in memory.
 pub const DETECTION_DECISIONS: &str = "detection_decisions";
-/// Two accounts confirmed to be one member's: the bot gives them the same clan
-/// on Discord. Told with `user1Id` and `user2Id`.
-pub const LINKED_ACCOUNTS: &str = "linked_accounts";
 /// A server joined or left a network: the bot keeps in memory which servers
 /// share their data.
 pub const NETWORK_SCOPE: &str = "network_scope";
@@ -77,6 +70,10 @@ pub const VISION_REVIEW: &str = "vision_review";
 /// The channels whose name counts the members or who is online were laid out: the bot
 /// writes their numbers now, without waiting for its next round.
 pub const SERVER_COUNTERS: &str = "server_counters";
+
+/// The messages already on Discord are to be counted. Told with `force`, which takes over a
+/// count that stopped halfway.
+pub const PAST_MESSAGES: &str = "past_messages";
 
 /// The winners of a lottery were announced: the bot adds its wheel to the announcement, an
 /// animated picture only it draws. Told with `lotteryId`, `channelId` and `messageId`.

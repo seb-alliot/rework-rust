@@ -134,6 +134,12 @@ pub async fn all_members(guild_id: &str) -> Result<Arc<Vec<Member>>, DiscordErro
         .await
 }
 
+/// Makes [`all_members`] ask again: a role was just given or taken back, and who has it
+/// is read next.
+pub fn forget_all_members(guild_id: &str) {
+    ALL_MEMBERS.forget(guild_id);
+}
+
 /// The member `user_id` of the server `guild_id`; `None` for someone who isn't
 /// in it.
 pub async fn member(guild_id: &str, user_id: &str) -> Result<Arc<Option<Member>>, DiscordError> {

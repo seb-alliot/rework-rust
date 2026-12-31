@@ -27,7 +27,7 @@ use guild_core::{
     modules::switch,
 };
 use sent_settings::{changes_in, check_season, set_stakes};
-pub(crate) use settings_in_force::{ServerClans, ShownSettings, settings_as_json};
+pub use settings_in_force::{ServerClans, ShownSettings, settings_as_json};
 
 /// The switch of the module.
 const ENABLED: &str = "clansEnabled";

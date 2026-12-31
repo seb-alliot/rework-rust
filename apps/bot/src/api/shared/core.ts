@@ -48,10 +48,6 @@ import {
 } from '../../utils/commandAccess.js';
 
 import { hashAPIKey, verifyAPIKey } from '../../services/staff/staffManagementService.js';
-export {
-  getPublicProfileSnapshot,
-  getStaffProfileSnapshot,
-} from '../../services/progression/profileService.js';
 
 
 

@@ -2,7 +2,7 @@
 //! not in the member's.
 use runique::translation::Lang;
 
-pub use base_writing::bot_texts::{said, said_with};
+pub use base_writing::bot_texts::{said, said_counted, said_with};
 
 /// The language `chosen` on the server, else the one it declares on Discord, else
 /// English.

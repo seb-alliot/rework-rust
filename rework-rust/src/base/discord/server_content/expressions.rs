@@ -2,10 +2,11 @@
 use reqwest::Method;
 use runique::prelude::{Deserialize, Serialize};
 
+use super::server::User;
 use crate::{
-    DiscordError,
+    DiscordError, Refusal,
     requests::{
-        api::{as_bot, change, change_with_files},
+        api::{as_bot, change, change_or_why, change_with_files},
         attached_files::{AttachedFile, Form},
         checked_id,
     },
@@ -20,6 +21,12 @@ pub struct Emoji {
     /// Whether the server can still use it: its boosts may have ended.
     #[serde(default)]
     pub available: bool,
+    /// The only roles that may use it; everybody may when there are none.
+    #[serde(default)]
+    pub roles: Vec<String>,
+    /// Who added it, told to a bot that manages them only.
+    #[serde(default)]
+    pub user: Option<User>,
 }
 
 #[derive(Deserialize)]
@@ -74,6 +81,24 @@ pub async fn add_emoji(
 
     let path = format!("/guilds/{}/emojis", checked_id(guild_id)?);
     change(Method::POST, &path, &NewEmoji { name, image }, reason).await?;
+    Ok(())
+}
+
+/// Lets these roles only use the emoji, everybody when there are none.
+pub async fn keep_emoji_for(
+    guild_id: &str,
+    emoji_id: &str,
+    role_ids: &[&str],
+    reason: &str,
+) -> Result<(), Refusal> {
+    #[derive(Serialize)]
+    struct Users<'a> {
+        roles: &'a [&'a str],
+    }
+
+    let (guild_id, emoji_id) = (checked_id(guild_id)?, checked_id(emoji_id)?);
+    let path = format!("/guilds/{guild_id}/emojis/{emoji_id}");
+    change_or_why(Method::PATCH, &path, &Users { roles: role_ids }, reason).await?;
     Ok(())
 }
 

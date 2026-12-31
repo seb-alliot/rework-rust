@@ -59,14 +59,6 @@ for (const file of ['../../utils/db.ts', '../../utils/db.js']) {
 beforeEach(() => { writes = []; writeWheres = []; });
 
 describe('accès entre serveurs', () => {
-  test('une alerte de santé d\'un autre serveur ne se résout pas', async () => {
-    const { resolveHealthAlert } = await import('../../services/analytics/channelHealthService.js');
-    // Le mock ne trouve rien pour ce serveur : l'écriture filtrée ne touche aucune ligne.
-    rows['channelHealthAlert.updateMany'] = ({ where }) => ({ count: where.guildId === ELSEWHERE ? 1 : 0 });
-    expect(await resolveHealthAlert(HERE, 'alert-1', 'DISMISSED', 'staff-1')).toBe(false);
-    expect(await resolveHealthAlert(ELSEWHERE, 'alert-1', 'DISMISSED', 'staff-1')).toBe(true);
-  });
-
   test('tâches, notes manager et clés API ne s\'écrivent que filtrées par serveur', async () => {
     const leadership = await import('../../services/staff/staffLeadershipService.js');
     const management = await import('../../services/staff/staffManagementService.js');

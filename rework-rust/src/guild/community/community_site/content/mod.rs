@@ -10,3 +10,4 @@ pub(super) mod sent_fields;
 pub(super) mod site_html;
 pub(super) mod site_modules;
 pub mod templates;
+pub mod wiki;

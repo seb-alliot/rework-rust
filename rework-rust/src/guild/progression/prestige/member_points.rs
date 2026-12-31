@@ -64,7 +64,21 @@ pub async fn adjust(
     }
     let detail = sent.get("reason").and_then(Value::as_str);
 
-    let data_id = data_server_of(db, &member.guild_id, Entity).await;
+    let result = give(&engine, &member.guild_id, &user_id, delta, detail).await?;
+    Ok(Json(AdjustAnswer { result }).into_response())
+}
+
+/// Gives points by hand, or takes some when `delta` is under 0; `None` when that changes
+/// nothing. What follows goes on in the background.
+pub async fn give(
+    engine: &AEngine,
+    guild_id: &str,
+    user_id: &str,
+    delta: i64,
+    detail: Option<&str>,
+) -> Result<Option<Moved>, DbErr> {
+    let db = &engine.db;
+    let data_id = data_server_of(db, guild_id, Entity).await;
     let settings = ranked_settings::settings(db, &data_id).await?;
     let tiers = ladder::in_force(settings.as_ref());
     let movement = Movement {
@@ -73,17 +87,18 @@ pub async fn adjust(
         detail,
     };
     let transaction = db.begin().await?;
-    let result = move_points(&transaction, &data_id, &user_id, movement, &tiers).await?;
+    let result = move_points(&transaction, &data_id, user_id, movement, &tiers).await?;
     if result.is_some() {
         transaction.commit().await?;
     }
     if let (Some(moved), Some(settings)) = (result.clone(), settings) {
-        let (engine, guild_id) = (engine.clone(), member.guild_id.clone());
+        let engine = engine.clone();
+        let (guild_id, user_id) = (guild_id.to_string(), user_id.to_string());
         tokio::spawn(async move {
             follow(&engine.db, &guild_id, &user_id, &moved, &settings).await;
         });
     }
-    Ok(Json(AdjustAnswer { result }).into_response())
+    Ok(result)
 }
 
 /// Points to add to those of a member, or to take when under 0.

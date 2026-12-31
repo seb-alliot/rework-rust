@@ -93,12 +93,12 @@ fn shown_question(questions: &[Question]) -> Option<&Question> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct Quiz {
+pub struct Quiz {
     question_id: String,
-    question_text: String,
+    pub question_text: String,
     /// How many chose each option, by its place.
-    distribution: BTreeMap<String, u64>,
-    options: Value,
+    pub distribution: BTreeMap<String, u64>,
+    pub options: Value,
     latest_responses: Vec<LatestResponse>,
     responses: Vec<GivenAnswer>,
 }
@@ -179,7 +179,7 @@ fn latest_responses<'a>(
 }
 
 /// `None` for a quiz without any question.
-pub(super) async fn of_quiz(db: &ADb, event_id: &str) -> Result<Option<Quiz>, DbErr> {
+pub async fn of_quiz(db: &ADb, event_id: &str) -> Result<Option<Quiz>, DbErr> {
     let questions = search!(question::Entity => EventId eq event_id, asc SortOrder, asc Id)
         .into_select()
         .into_partial_model::<Question>()

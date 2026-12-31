@@ -24,6 +24,7 @@ entities_kotbo_admin.workspace = true
 entities_measures.workspace = true
 entities_servers.workspace = true
 entities_settings.workspace = true
+entities_team.workspace = true
 guild_core.workspace = true
 
 runique.workspace = true

@@ -98,7 +98,7 @@ impl Matches {
 }
 
 /// The listings a member can still buy.
-pub(super) fn on_sale(data_id: &str) -> Select<listing::Entity> {
+pub fn on_sale(data_id: &str) -> Select<listing::Entity> {
     search!(listing::Entity =>
         GuildId eq data_id,
         Status eq ListingStatus::Active,

@@ -32,6 +32,7 @@ entities_settings.workspace = true
 entities_support.workspace = true
 entities_team.workspace = true
 form_shared.workspace = true
+guild_clans.workspace = true
 guild_core.workspace = true
 guild_discord_logs.workspace = true
 guild_moderation.workspace = true

@@ -1,6 +1,4 @@
 /** Outils MCP - write community (permission WRITE_COMMUNITY). */
-import { archiveChannel, createSplitChannel, resolveHealthAlert, upsertChannelHealthConfig } from '../../../services/analytics/channelHealthService.js';
-import { createSeason, deleteSeason, endSeason, parseSeasonInput, retrySeasonRewards, startSeason, updateSeason } from '../../../services/progression/seasonService.js';
 import { resolveSuggestion } from '../../../services/features/suggestionService.js';
 import { adjustRep } from '../../../services/community/reputationActions.js';
 import { queueCustomDiscordEventSync } from '../../../services/features/customEventDiscord.js';
@@ -8,10 +6,25 @@ import { blockStarboardEntry, unblockStarboardEntry } from '../../../services/fe
 import { REPUTATION_ADJUSTMENT, SUGGESTION_RESPONSE_MAX } from '@kotbo/shared';
 import prisma from '../../../utils/db.js';
 import { z } from 'zod';
+import { askRustBot } from '../../../services/core/askRustBot.js';
 import { type McpToolContext, err, ok, resolveChannel, resolveMember, toolError } from '../toolkit.js';
 
 type SeasonRewardArg = { rank: number; role_id?: string; coins?: number; rotate?: boolean };
 type SeasonTierArg = { min_xp: number; role_id?: string; coins?: number; rotate?: boolean };
+
+/** Archiver ou dédoubler un salon enchaîne plusieurs appels à Discord. */
+const CHANNEL_HEALTH_MS = 30_000;
+
+/** Clôturer une saison donne ses récompenses membre par membre. */
+const SEASONS_MS = 60_000;
+
+/** Demande au module des saisons du bot Rust : sa réponse, ou pourquoi rien n'a été fait. */
+async function askSeasons<T = unknown>(name: string, guildId: string, body: Record<string, unknown>): Promise<{ done: T } | { refused: string }> {
+  const asked = await askRustBot('seasons', name, guildId, body, SEASONS_MS);
+  if (asked.state === 'unanswered') return { refused: asked.reason };
+  const answer = asked.answer as T & { refused?: string };
+  return answer.refused === undefined ? { done: answer } : { refused: answer.refused };
+}
 
 export function registerWriteCommunityTools(ctx: McpToolContext) {
   const { server, guildId, client, shouldRegister, guard, audit, toolMeta, ownerId } = ctx;
@@ -207,7 +220,7 @@ export function registerWriteCommunityTools(ctx: McpToolContext) {
       },
       guard('WRITE_COMMUNITY', async ({ name, start_date, end_date, top_role_id, rewards, tiers, announce_channel_id, auto_renew, remind_before_end, key_name }) => {
         try {
-          const parsed = parseSeasonInput({
+          const asked = await askSeasons<{ season: { id: string } }>('season_plan', guildId, {
             name,
             startDate: start_date,
             endDate: end_date,
@@ -218,8 +231,8 @@ export function registerWriteCommunityTools(ctx: McpToolContext) {
             autoRenew: auto_renew,
             remindBeforeEnd: remind_before_end,
           });
-          if ('error' in parsed) return err(`Saison invalide : ${parsed.error}`);
-          const season = await createSeason(guildId, parsed.input, client);
+          if ('refused' in asked) return err(asked.refused);
+          const { season } = asked.done;
           await audit(key_name, 'Création saison MCP', name, `ID: ${season.id}`);
           return ok({ ok: true, season });
         } catch (e) {
@@ -270,9 +283,8 @@ export function registerWriteCommunityTools(ctx: McpToolContext) {
           if (auto_renew !== undefined) patch.autoRenew = auto_renew;
           if (remind_before_end !== undefined) patch.remindBeforeEnd = remind_before_end;
 
-          const result = await updateSeason(guildId, season_id, patch, client);
-          if (result === 'not_found') return err('Saison introuvable ou déjà terminée');
-          if (result !== 'updated') return err(`Saison invalide : ${result}`);
+          const asked = await askSeasons('season_change', guildId, { season: season_id, changes: patch });
+          if ('refused' in asked) return err(asked.refused);
           await audit(key_name, 'Modification saison MCP', season_id, Object.keys(patch).join(', '));
           return ok({ ok: true, seasonId: season_id });
         } catch (e) {
@@ -293,7 +305,8 @@ export function registerWriteCommunityTools(ctx: McpToolContext) {
       },
       guard('WRITE_COMMUNITY', async ({ season_id, key_name }) => {
         try {
-          if (!(await deleteSeason(guildId, season_id))) return err('Seule une saison à venir peut être supprimée');
+          const asked = await askSeasons('season_erase', guildId, { season: season_id });
+          if ('refused' in asked) return err(asked.refused);
           await audit(key_name, 'Suppression saison MCP', season_id, '');
           return ok({ ok: true, seasonId: season_id });
         } catch (e) {
@@ -314,9 +327,8 @@ export function registerWriteCommunityTools(ctx: McpToolContext) {
       },
       guard('WRITE_COMMUNITY', async ({ season_id, key_name }) => {
         try {
-          const result = await startSeason(guildId, season_id, client);
-          if (result === 'another_active') return err('Une saison est déjà en cours : termine-la avant d\'en ouvrir une autre');
-          if (result !== 'started') return err('Saison introuvable ou déjà ouverte');
+          const asked = await askSeasons('season_open', guildId, { season: season_id });
+          if ('refused' in asked) return err(asked.refused);
           await audit(key_name, 'Démarrage saison MCP', season_id, '');
           return ok({ ok: true, seasonId: season_id });
         } catch (e) {
@@ -337,8 +349,8 @@ export function registerWriteCommunityTools(ctx: McpToolContext) {
       },
       guard('WRITE_COMMUNITY', async ({ season_id, key_name }) => {
         try {
-          const success = await endSeason(client, guildId, season_id);
-          if (!success) return err('Impossible de terminer la saison');
+          const asked = await askSeasons('season_close', guildId, { season: season_id });
+          if ('refused' in asked) return err(asked.refused);
           await audit(key_name, 'Fin de saison MCP', season_id, '');
           return ok({ ok: true, seasonId: season_id });
         } catch (e) {
@@ -359,9 +371,9 @@ export function registerWriteCommunityTools(ctx: McpToolContext) {
       },
       guard('WRITE_COMMUNITY', async ({ season_id, key_name }) => {
         try {
-          const result = await retrySeasonRewards(client, guildId, season_id);
-          if (result === 'not_found') return err('Saison introuvable ou pas encore terminée');
-          if (result === 'busy') return err('Les récompenses de cette saison sont déjà en cours de reprise');
+          const asked = await askSeasons<{ retried: number; remaining: number }>('season_rewards', guildId, { season: season_id });
+          if ('refused' in asked) return err(asked.refused);
+          const result = asked.done;
           await audit(key_name, 'Reprise récompenses saison MCP', season_id, `${result.retried} repris, ${result.remaining} restant(s)`);
           return ok({ ok: true, seasonId: season_id, ...result });
         } catch (e) {
@@ -392,8 +404,8 @@ export function registerWriteCommunityTools(ctx: McpToolContext) {
         try {
           const updatePayload: Record<string, unknown> = {};
           if (enabled !== undefined) updatePayload.enabled = enabled;
-          if (split_mode !== undefined) updatePayload.splitMode = split_mode;
-          if (archive_mode !== undefined) updatePayload.archiveMode = archive_mode;
+          if (split_mode !== undefined) updatePayload.splitMode = split_mode ? 'AUTO' : 'NOTIFY';
+          if (archive_mode !== undefined) updatePayload.archiveMode = archive_mode ? 'AUTO' : 'NOTIFY';
           if (analysis_period_days !== undefined) updatePayload.analysisPeriodDays = analysis_period_days;
           if (overload_msg_per_hour !== undefined) updatePayload.overloadMsgPerHour = overload_msg_per_hour;
           if (underused_msg_per_day !== undefined) updatePayload.underusedMsgPerDay = underused_msg_per_day;
@@ -410,9 +422,10 @@ export function registerWriteCommunityTools(ctx: McpToolContext) {
             }
           }
 
-          const config = await upsertChannelHealthConfig(guildId, updatePayload);
+          const asked = await askRustBot('channel_health', 'channel_health_configure', guildId, updatePayload, CHANNEL_HEALTH_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
           await audit(key_name, 'Config Channel Health MCP', '', JSON.stringify(updatePayload));
-          return ok(config);
+          return ok(asked.answer);
         } catch (e) {
           return toolError(e);
         }
@@ -433,8 +446,13 @@ export function registerWriteCommunityTools(ctx: McpToolContext) {
       },
       guard('WRITE_COMMUNITY', async ({ alert_id, action, note, key_name }) => {
         try {
-          const success = await resolveHealthAlert(guildId, alert_id, action, 'mcp_agent', note);
-          if (!success) return err('Alerte introuvable');
+          const asked = await askRustBot('channel_health', 'channel_health_settle', guildId, {
+            alert: alert_id,
+            is_applied: action === 'APPLIED',
+            note,
+          }, CHANNEL_HEALTH_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
+          if (asked.answer !== true) return err('Alerte introuvable');
           await audit(key_name, 'Résolution alerte Channel Health MCP', alert_id, action);
           return ok({ ok: true, alertId: alert_id, action });
         } catch (e) {
@@ -458,7 +476,9 @@ export function registerWriteCommunityTools(ctx: McpToolContext) {
         if (!resolved.ok) return resolved.response;
 
         try {
-          const newChannelId = await createSplitChannel(client, guildId, resolved.channel.id);
+          const asked = await askRustBot('channel_health', 'channel_health_split', guildId, { channel: resolved.channel.id }, CHANNEL_HEALTH_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
+          const newChannelId = asked.answer as string | null;
           if (!newChannelId) return err('Impossible de créer le salon jumeau');
           await audit(key_name, 'Split salon MCP', resolved.channel.name, `Nouveau salon: ${newChannelId}`);
           return ok({ ok: true, sourceChannelId: resolved.channel.id, newChannelId });
@@ -483,8 +503,9 @@ export function registerWriteCommunityTools(ctx: McpToolContext) {
         if (!resolved.ok) return resolved.response;
 
         try {
-          const success = await archiveChannel(client, guildId, resolved.channel.id);
-          if (!success) return err('Impossible d\'archiver le salon');
+          const asked = await askRustBot('channel_health', 'channel_health_archive', guildId, { channel: resolved.channel.id }, CHANNEL_HEALTH_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
+          if (asked.answer !== true) return err('Impossible d\'archiver le salon');
           await audit(key_name, 'Archivage salon MCP', resolved.channel.name, resolved.channel.id);
           return ok({ ok: true, channelId: resolved.channel.id });
         } catch (e) {

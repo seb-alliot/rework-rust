@@ -51,6 +51,14 @@ impl CommandCall {
         }
     }
 
+    /// A number that may have decimals.
+    pub fn number(&self, name: &str) -> Option<f64> {
+        match self.option(name)? {
+            CommandOptionValue::Number(number) => Some(*number),
+            _ => None,
+        }
+    }
+
     pub fn boolean(&self, name: &str) -> Option<bool> {
         match self.option(name)? {
             CommandOptionValue::Boolean(is_so) => Some(*is_so),

@@ -3,16 +3,10 @@
 use runique::{prelude::*, translation::Lang};
 
 use dashboard_frame::visit::member_visit::Visit;
-use guild_core::language;
-use tools::answers::route_answers::read_answer;
+use guild_core::language::Spoken;
 
 /// That of a server that hasn't picked one.
 pub const USUAL: &str = "fr";
-
-#[derive(Deserialize)]
-struct Answer {
-    locale: String,
-}
 
 #[derive(Clone, Copy)]
 pub struct ServerLanguage(Lang);
@@ -31,6 +25,7 @@ impl ServerLanguage {
 
 /// What the server has saved, as `fr`; `None` when it couldn't be read.
 pub async fn saved_locale(visit: &Visit) -> Option<String> {
-    let read = read_answer::<Answer>(language::read(visit.engine(), visit.member.clone()));
-    read.await.map(|read| read.locale)
+    let Extension(engine) = visit.engine();
+    let spoken = Spoken::on(&engine.db, visit.guild_id()).await;
+    spoken.ok().map(|spoken| spoken.locale().to_string())
 }

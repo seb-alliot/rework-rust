@@ -19,12 +19,12 @@ use entities_team::{
     staff_absence as absence, staff_absence::AbsenceStatus, staff_member as staff,
 };
 use guild_core::{
-    access::Own,
-    features::sections::Sections,
-    network::{data_server, data_server_of},
-    staff_rows::Absence,
+    access::Own, features::sections::Sections, network::data_server, staff_rows::Absence,
 };
-use guild_staff_file::stopped;
+use guild_staff_file::{Team, line_of, stopped};
+
+/// The text for whoever chose a superior who can't receive their absence.
+pub const BAD_RECIPIENT: &str = "bot.y6_staff_absence_bad_recipient";
 
 /// What is declared, checked on its own.
 struct Sent<'a> {
@@ -96,18 +96,64 @@ pub async fn add(
     let my_id = member.session.user_id.as_str();
     let sent = Sent::read(&body, my_id, member.access.can_manage_settings())?;
     let guild_id = member.guild_id.as_str();
-    let data_id = data_server(db, guild_id).await;
-    let staff_data_id = data_server_of(db, guild_id, staff::Entity).await;
+    let team = Team::of(&engine, guild_id).await;
     let (away, superior) = tokio::try_join!(
-        line_of(db, &staff_data_id, sent.user_id),
-        line_of(db, &staff_data_id, sent.superior_id)
+        line_of(&team, sent.user_id),
+        line_of(&team, sent.superior_id)
     )?;
     let Some(away) = away else {
         return Err(Failure::unknown("api.absence_staff_not_found"));
     };
-    let offered = superiors::candidates(db, guild_id, &away.user_id).await?;
-    if !offered.iter().any(|one| one.user_id == sent.superior_id) {
-        return Err(stopped("bot.y6_staff_absence_bad_recipient"));
+    let declaration = Declaration {
+        away: &away,
+        superior: superior.as_ref(),
+        superior_id: sent.superior_id,
+        kind: sent.kind,
+        reason: sent.reason,
+        message: sent.message,
+        starts_at: sent.starts_at,
+        ends_at: sent.ends_at,
+        notifies_on_mention: sent.notifies_on_mention,
+    };
+    let Some(declared) = declare(&engine, guild_id, declaration).await? else {
+        return Err(stopped(BAD_RECIPIENT));
+    };
+
+    let details = format!(
+        "Absence {} créée pour {} ({})",
+        declared.id, sent.user_id, sent.kind
+    );
+    note(db, &member, "Création absence", &details).await;
+    let answer = json!({ "absence": Absence::from(&declared) });
+    Ok((StatusCode::CREATED, Json(answer)).into_response())
+}
+
+/// An absence to declare, its dates and its words already checked.
+pub struct Declaration<'a> {
+    pub away: &'a staff::Model,
+    /// The owner of the server isn't always in the staff.
+    pub superior: Option<&'a staff::Model>,
+    pub superior_id: &'a str,
+    pub kind: &'a str,
+    pub reason: &'a str,
+    pub message: Option<&'a str>,
+    pub starts_at: NaiveDateTime,
+    /// `None` when nobody knows yet.
+    pub ends_at: Option<NaiveDateTime>,
+    pub notifies_on_mention: bool,
+}
+
+/// Writes the absence and tells those concerned. `None` when the superior chosen can't
+/// receive it ([`BAD_RECIPIENT`]).
+pub async fn declare(
+    engine: &AEngine,
+    guild_id: &str,
+    asked: Declaration<'_>,
+) -> Result<Option<absence::Model>, DbErr> {
+    let db = &engine.db;
+    let offered = superiors::candidates(db, guild_id, &asked.away.user_id).await?;
+    if !offered.iter().any(|one| one.user_id == asked.superior_id) {
+        return Ok(None);
     }
 
     let relay = Relay::of(db, guild_id).await?;
@@ -117,16 +163,16 @@ pub async fn add(
         AbsenceStatus::Acknowledged
     };
     let declared = absence::ActiveModel {
-        guild_id: Set(data_id),
-        staff_user_id: Set(away.id.clone()),
-        start_date: Set(sent.starts_at),
-        end_date: Set(sent.ends_at),
-        reason: Set(sent.reason.to_string()),
-        kind: Set(sent.kind.to_string()),
-        message: Set(sent.message.map(str::to_string)),
-        is_indefinite: Set(sent.ends_at.is_none()),
-        notify_on_mention: Set(sent.notifies_on_mention),
-        superior_user_id: Set(Some(sent.superior_id.to_string())),
+        guild_id: Set(data_server(db, guild_id).await),
+        staff_user_id: Set(asked.away.id.clone()),
+        start_date: Set(asked.starts_at),
+        end_date: Set(asked.ends_at),
+        reason: Set(asked.reason.to_string()),
+        kind: Set(asked.kind.to_string()),
+        message: Set(asked.message.map(str::to_string)),
+        is_indefinite: Set(asked.ends_at.is_none()),
+        notify_on_mention: Set(asked.notifies_on_mention),
+        superior_user_id: Set(Some(asked.superior_id.to_string())),
         superior_notified_at: Set(Some(now())),
         status: Set(status),
         ..Default::default()
@@ -134,28 +180,16 @@ pub async fn add(
     .insert(db)
     .await?;
 
-    let details = format!(
-        "Absence {} créée pour {} ({})",
-        declared.id, sent.user_id, sent.kind
-    );
-    note(db, &member, "Création absence", &details).await;
-    told(&engine, guild_id).await;
-    publish(&declared, &away.user_id, None);
+    told(engine, guild_id).await;
+    publish(&declared, &asked.away.user_id, None);
     let told_of = Declared {
         guild_id,
         absence: &declared,
-        away: &away,
-        superior: superior.as_ref(),
-        superior_id: sent.superior_id,
+        away: asked.away,
+        superior: asked.superior,
+        superior_id: asked.superior_id,
     };
     announce_in_channels(db, &relay, &told_of).await;
     tell_colleagues(db, &relay, &told_of).await;
-    let answer = json!({ "absence": Absence::from(&declared) });
-    Ok((StatusCode::CREATED, Json(answer)).into_response())
-}
-
-async fn line_of(db: &ADb, data_id: &str, user_id: &str) -> Result<Option<staff::Model>, DbErr> {
-    search!(staff::Entity => GuildId eq data_id, UserId eq user_id)
-        .first(db)
-        .await
+    Ok(Some(declared))
 }

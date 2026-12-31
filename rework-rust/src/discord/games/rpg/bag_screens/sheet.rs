@@ -245,15 +245,14 @@ impl ItemSheet<'_> {
         let back = Button::new(Style::Secondary, self.back.id(seat), back);
         buttons.push(back.with_emoji(&seat.emojis.icon("rpgBack")));
 
-        // The market is still the TypeScript bot's: it finds a copy by its name alone.
-        let copy = match piece {
-            Piece::Copy(copy_id) => copy_id,
-            Piece::Plain(_) => "-",
-        };
         let owner = seat.user_id();
         let market = Button::new(
             Style::Primary,
-            format!("mkt:sellsetup:{owner}:{}:{copy}", piece.item_part()),
+            format!(
+                "mkt:sellsetup:{owner}:{}:{}",
+                piece.item_part(),
+                piece.copy_part()
+            ),
             seat.said("rpg_inventory_market_btn"),
         )
         .with_emoji(&seat.emojis.icon("rpgShop"))

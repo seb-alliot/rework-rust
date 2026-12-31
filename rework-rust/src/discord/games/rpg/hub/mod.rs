@@ -151,8 +151,7 @@ fn carried(seat: &Seat<'_>, is_market_open: bool, is_raid_open: bool) -> Vec<But
     carried
 }
 
-/// The TypeScript bot draws the auction house and answers its buttons: this one is already
-/// one of them.
+/// The first screen of `/market` (`discord_market`), over this one.
 fn auction_house(seat: &Seat<'_>) -> Button {
     let id = format!("mkt:view:{}:shop:all:0", seat.user_id());
     Button::new(Style::Primary, id, seat.said("rpg_hub_btn_market"))

@@ -18,12 +18,14 @@ use self::posted::Posted;
 use crate::{
     discord_filters::{
         masks::{Kind, Span},
-        reposts::{self, Attached, Repost},
+        reposts::{self, Repost},
     },
     emoji_bans,
 };
 use base_discord::rights::permissions::MENTION_EVERYONE;
-use discord_shared::{checks::failures::Failed, module::Heard};
+use discord_shared::{
+    checks::failures::Failed, messages::described::DescribedFile, module::Heard,
+};
 use entities_protection::auto_mod_config::Model as Filters;
 use guild_automod::rule_simulation::matching::{EVERYONE, INVITATION, capitals, emojis};
 use guild_moderation::bot_texts::said;
@@ -201,11 +203,7 @@ async fn censor(posted: &Posted<'_>) {
     let lang = posted.lang().await;
     posted.announce(&said(lang, "y2_am_invite_share", &[]), "CENSOR");
     let invitations = INVITATION_LINK.find_iter(&message.content);
-    let files = message.attachments.iter().map(|file| Attached {
-        name: file.filename.clone(),
-        url: file.url.clone(),
-        size: file.size,
-    });
+    let files = message.attachments.iter().map(DescribedFile::distant);
     let repost = Repost {
         guild_id: posted.guild_id.to_string(),
         channel_id: posted.channel_id.to_string(),

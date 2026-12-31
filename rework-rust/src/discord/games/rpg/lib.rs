@@ -63,6 +63,14 @@ pub static MODULE: Module = Module {
     ..Module::of(Some(ECONOMY))
 };
 
+/// `/quests` has its own key in the registry: a server may have it without the game.
+pub static QUESTS: Module = Module {
+    commands: &[Command::typed("quests", |call| {
+        Box::pin(goals::listed::show(call))
+    })],
+    ..Module::of(Some("quests"))
+};
+
 async fn visit_black_markets(engine: &AEngine) -> Result<(), Failed> {
     run_cycle(&engine.db, |guild_id| Box::pin(is_still_served(guild_id))).await;
     Ok(())

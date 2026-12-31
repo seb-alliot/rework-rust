@@ -1,10 +1,9 @@
 /**
- * Permissions jugées dangereuses, partagées par l'audit de sécurité et les
- * fiches `/role info` et `/channel info`. `critical` marque celles qui
- * équivalent à une prise de contrôle (rôles, salons, bans…).
+ * Permissions jugées dangereuses (audit de sécurité, rôles d'activité).
+ * `critical` marque celles qui équivalent à une prise de contrôle (rôles,
+ * salons, bans…).
  */
 import { PermissionFlagsBits } from 'discord.js';
-import type { BotLocale } from '../../utils/i18n.js';
 
 export type DangerousPermission = { flag: bigint; label: string; labelEn: string; critical: boolean };
 
@@ -30,8 +29,4 @@ type BitsLike = { has(flag: bigint, checkAdmin?: boolean): boolean };
 /** Permissions dangereuses réellement cochées (Administrateur n'implique pas les autres ici). */
 export function dangerousIn(bits: BitsLike): DangerousPermission[] {
   return DANGEROUS_PERMISSIONS.filter((p) => bits.has(p.flag, false));
-}
-
-export function dangerousLabel(p: DangerousPermission, locale: BotLocale): string {
-  return locale === 'fr' ? p.label : p.labelEn;
 }

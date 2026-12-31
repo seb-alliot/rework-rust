@@ -68,8 +68,16 @@ fn season_as_json(season: &season::Model) -> Value {
     shown
 }
 
+/// The seasons of the server, from the latest.
+pub async fn all_of(db: &ADb, guild_id: &str) -> Result<Vec<season::Model>, DbErr> {
+    let data_id = data_server_of(db, guild_id, season::Entity).await;
+    search!(season::Entity => GuildId eq data_id, desc Number)
+        .all(db)
+        .await
+}
+
 /// How many members were written down at the end of each season.
-async fn archived_members(
+pub async fn archived_members(
     db: &ADb,
     seasons: &[season::Model],
 ) -> Result<HashMap<String, i64>, DbErr> {
@@ -144,9 +152,7 @@ pub async fn read(
     let guild_id = member.guild_id.as_str();
     let data_id = data_server_of(db, guild_id, season::Entity).await;
 
-    let seasons = search!(season::Entity => GuildId eq data_id.as_str(), desc Number)
-        .all(db)
-        .await?;
+    let seasons = all_of(db, guild_id).await?;
     let active_at = seasons
         .iter()
         .position(|season| season.status == SeasonStatus::Active);
@@ -230,30 +236,7 @@ pub async fn read_leaderboard(
     enter_to_read(db, &member, SEASONS).await?;
     let guild_id = member.guild_id.as_str();
     let data_id = data_server_of(db, guild_id, season::Entity).await;
-
-    let asked: Option<(SeasonStatus, NaiveDateTime)> = search!(season::Entity =>
-        Id eq season_id.as_str(), GuildId eq data_id.as_str())
-    .into_select()
-    .select_only()
-    .columns([season::Column::Status, season::Column::StartDate])
-    .into_tuple()
-    .one(db)
-    .await?;
-    let first = async {
-        match asked {
-            None => Ok(Vec::new()),
-            Some((SeasonStatus::Active, start)) => {
-                let kept_out = season_standings::kept_out(db, guild_id).await?;
-                let counted = Counted {
-                    season_id: &season_id,
-                    start,
-                    end: now(),
-                };
-                season_standings::under_way(db, guild_id, &data_id, counted, &kept_out, SHOWN).await
-            }
-            Some(_) => season_standings::at_the_end(db, guild_id, &season_id).await,
-        }
-    };
+    let first = season_standings::leaderboard(db, guild_id, &season_id, SHOWN);
     let (first, prestige) =
         tokio::join!(first, prestige::of_closed_season(db, &data_id, &season_id));
     let first = first?;

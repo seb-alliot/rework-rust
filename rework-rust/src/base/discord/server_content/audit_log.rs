@@ -17,6 +17,7 @@ pub enum Kind {
     MemberKicked = 20,
     MemberBanned = 22,
     BotAdded = 28,
+    EmojiAdded = 60,
     MessageDeleted = 72,
     ThreadDeleted = 112,
 }

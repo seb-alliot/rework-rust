@@ -1,14 +1,14 @@
 //! What the module does at set times. The rules are in `guild_moderation`.
 // Bot: crons.ts.
-use runique::{chrono::Timelike, chrono_tz::Europe::Paris, prelude::*};
+use runique::prelude::*;
 
+use base_scheduling::calendar::is_hour_in_paris;
 use discord_shared::{checks::failures::Failed, server::servers::is_still_served};
 use guild_moderation::{
     applied_sanctions::ends, given_sanctions::old_warnings, written_reports::missing,
 };
 
-/// On the clocks of Paris. The tasks are planned on the clock of the machine: this one
-/// starts every hour and only goes on at that one.
+/// On the clocks of Paris.
 const HOUR_OF_REMINDERS: u32 = 12;
 
 /// Every minute: the silences to renew, the bans and the quarantines to lift.
@@ -27,7 +27,7 @@ pub async fn end_due(engine: &AEngine) -> Result<(), Failed> {
 }
 
 pub async fn ask_for_missing_reports(engine: &AEngine) -> Result<(), Failed> {
-    if Utc::now().with_timezone(&Paris).hour() == HOUR_OF_REMINDERS {
+    if is_hour_in_paris(HOUR_OF_REMINDERS) {
         missing::chase(&engine.db).await?;
     }
     Ok(())

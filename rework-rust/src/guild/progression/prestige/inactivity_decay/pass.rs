@@ -41,52 +41,86 @@ pub async fn run(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Writing).await?;
-    let mut answer = PassAnswer {
-        guild_id: member.guild_id.clone(),
-        ..PassAnswer::default()
-    };
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
-    let settings = ranked_settings::settings(db, &data_id).await?;
-    let settings = settings.filter(|settings| settings.enabled && settings.decay_enabled);
-    let Some(settings) = settings else {
-        return Ok(Json(answer).into_response());
-    };
-    let tiers = ladder::in_force(Some(&settings));
-    let rules = Rules::of(Some(&settings), &tiers);
-    if !rules.take_points() {
-        return Ok(Json(answer).into_response());
+    let mut pass = Pass::run(db, &member.guild_id, &data_id).await?;
+    let answer = std::mem::take(&mut pass.answer);
+    let (engine, guild_id) = (engine.clone(), member.guild_id.clone());
+    tokio::spawn(async move { pass.lower_roles(&engine.db, &guild_id).await });
+    Ok(Json(answer).into_response())
+}
+
+/// Today's pass on a server, once the points are taken.
+#[derive(Default)]
+pub struct Pass {
+    answer: PassAnswer,
+    settings: Option<ranked_config::Model>,
+    /// Who changed tier, and to which one.
+    demoted: Vec<(String, String)>,
+}
+
+impl Pass {
+    pub async fn run(db: &ADb, guild_id: &str, data_id: &str) -> Result<Self, DbErr> {
+        let mut pass = Self::default();
+        pass.answer.guild_id = guild_id.to_string();
+        let settings = ranked_settings::settings(db, data_id).await?;
+        pass.settings = settings.filter(|settings| settings.enabled && settings.decay_enabled);
+        let Some(settings) = &pass.settings else {
+            return Ok(pass);
+        };
+        let tiers = ladder::in_force(Some(settings));
+        let rules = Rules::of(Some(settings), &tiers);
+        if !rules.take_points() {
+            return Ok(pass);
+        }
+
+        let today = Utc::now().date_naive();
+        let mut after = String::new();
+        let answer = &mut pass.answer;
+        loop {
+            let batch = Batch::bill(db, data_id, &after, today, &rules, &tiers).await?;
+            let Some(last) = batch.last_id else {
+                break;
+            };
+            after = last;
+            answer.scanned += batch.scanned;
+            answer.affected += batch.affected;
+            answer.rp_lost += batch.points_lost;
+            pass.demoted.extend(batch.demoted);
+            if (batch.scanned as u64) < MEMBERS_AT_ONCE {
+                break;
+            }
+        }
+        answer.demoted = pass.demoted.len();
+        if answer.affected > 0 {
+            tracing::info!(
+                guild_id,
+                affected = answer.affected,
+                rp_lost = answer.rp_lost,
+                demoted = answer.demoted,
+                "perte de points pour inactivité"
+            );
+        }
+        Ok(pass)
     }
 
-    let today = Utc::now().date_naive();
-    let mut demoted: Vec<(String, String)> = Vec::new();
-    let mut after = String::new();
-    loop {
-        let batch = Batch::bill(db, &data_id, &after, today, &rules, &tiers).await?;
-        let Some(last) = batch.last_id else {
-            break;
+    /// The roles follow, without a word: nobody needs to be told of a fall.
+    pub async fn lower_roles(&self, db: &ADb, guild_id: &str) {
+        if self.demoted.is_empty() {
+            return;
+        }
+        let roles = match TierRoles::given(db, guild_id, self.settings.as_ref()).await {
+            Ok(Some(roles)) => roles,
+            Ok(None) => return,
+            Err(error) => {
+                tracing::error!(%error, guild_id, "rôles de palier illisibles");
+                return;
+            }
         };
-        after = last;
-        answer.scanned += batch.scanned;
-        answer.affected += batch.affected;
-        answer.rp_lost += batch.points_lost;
-        demoted.extend(batch.demoted);
-        if (batch.scanned as u64) < MEMBERS_AT_ONCE {
-            break;
+        for (user_id, tier_key) in &self.demoted {
+            let outcome = roles.give_or_log(guild_id, user_id, tier_key).await;
+            tokio::time::sleep(pause_after(outcome)).await;
         }
     }
-    answer.demoted = demoted.len();
-    tracing::info!(
-        guild_id = answer.guild_id,
-        affected = answer.affected,
-        rp_lost = answer.rp_lost,
-        demoted = answer.demoted,
-        "perte de points pour inactivité"
-    );
-    if !demoted.is_empty() {
-        let (engine, guild_id) = (engine.clone(), member.guild_id.clone());
-        tokio::spawn(async move { lower_roles(&engine.db, &guild_id, &settings, &demoted).await });
-    }
-    Ok(Json(answer).into_response())
 }
 
 /// Some of the members, billed.
@@ -233,25 +267,4 @@ async fn write(
         .exec_without_returning(transaction)
         .await?;
     Ok(())
-}
-
-/// The roles follow, without a word: nobody needs to be told of a fall.
-async fn lower_roles(
-    db: &ADb,
-    guild_id: &str,
-    settings: &ranked_config::Model,
-    demoted: &[(String, String)],
-) {
-    let roles = match TierRoles::given(db, guild_id, Some(settings)).await {
-        Ok(Some(roles)) => roles,
-        Ok(None) => return,
-        Err(error) => {
-            tracing::error!(%error, guild_id, "rôles de palier illisibles");
-            return;
-        }
-    };
-    for (user_id, tier_key) in demoted {
-        let outcome = roles.give_or_log(guild_id, user_id, tier_key).await;
-        tokio::time::sleep(pause_after(outcome)).await;
-    }
 }

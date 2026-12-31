@@ -30,8 +30,8 @@ use guild_core::{
 const FUN: &str = "fun";
 /// The number to guess is between 1 and this.
 const HIGHEST_NUMBER: usize = 1000;
-/// The games won that bring a reward, for each member. The bot counts them.
-const REWARDS_PER_DAY: u32 = 5;
+/// The games won that bring a reward, for each member. `discord_fun` counts them.
+pub const REWARDS_PER_DAY: i32 = 5;
 
 /// Refuses a server where the games are off, and a member whose role hides
 /// the section: hiding it in the menu isn't enough.
@@ -53,13 +53,13 @@ fn one_below(end: usize) -> usize {
     }
 }
 
-fn number_to_guess() -> i32 {
+pub fn number_to_guess() -> i32 {
     (one_below(HIGHEST_NUMBER) + 1) as i32
 }
 
 /// Where the games of a server stand, started the first time they are read.
-/// Two requests may start them at once: the second one changes nothing.
-async fn games<C: ConnectionTrait>(db: &C, data_id: &str) -> Result<Model, DbErr> {
+/// Two readers may start them at once: the second one changes nothing.
+pub async fn games<C: ConnectionTrait>(db: &C, data_id: &str) -> Result<Model, DbErr> {
     if let Some(games) = Entity::find_by_id(data_id.to_string()).one(db).await? {
         return Ok(games);
     }
@@ -97,27 +97,28 @@ pub struct ShownSettings<'a> {
 }
 
 /// What a server's row says of its games, without its other columns.
-#[derive(DerivePartialModel)]
+#[derive(Deserialize, DerivePartialModel)]
+#[serde(rename_all = "camelCase")]
 #[sea_orm(entity = "guild::Entity")]
-struct ServerGames {
-    fun_enabled: bool,
-    fun_counting_channel_id: Option<String>,
-    fun_one_word_story_channel_id: Option<String>,
-    fun_guess_number_channel_id: Option<String>,
-    fun_word_chain_channel_id: Option<String>,
-    fun_emoji_riddle_channel_id: Option<String>,
-    fun_never_say_channel_id: Option<String>,
-    fun_emoji_only_channel_id: Option<String>,
-    fun_image_of_day_channel_id: Option<String>,
-    fun_punitive_mode: bool,
-    fun_emoji_riddle_use_defaults: bool,
-    fun_reward_coins: i32,
-    fun_reward_xp: i32,
+pub struct ServerGames {
+    pub fun_enabled: bool,
+    pub fun_counting_channel_id: Option<String>,
+    pub fun_one_word_story_channel_id: Option<String>,
+    pub fun_guess_number_channel_id: Option<String>,
+    pub fun_word_chain_channel_id: Option<String>,
+    pub fun_emoji_riddle_channel_id: Option<String>,
+    pub fun_never_say_channel_id: Option<String>,
+    pub fun_emoji_only_channel_id: Option<String>,
+    pub fun_image_of_day_channel_id: Option<String>,
+    pub fun_punitive_mode: bool,
+    pub fun_emoji_riddle_use_defaults: bool,
+    pub fun_reward_coins: i32,
+    pub fun_reward_xp: i32,
 }
 
 impl ServerGames {
     /// Reads them; `None` for a server the database doesn't know.
-    async fn read<C: ConnectionTrait>(db: &C, guild_id: &str) -> Result<Option<Self>, DbErr> {
+    pub async fn read<C: ConnectionTrait>(db: &C, guild_id: &str) -> Result<Option<Self>, DbErr> {
         Self::of_server(db, guild_id).await
     }
 }
@@ -176,7 +177,7 @@ fn progress(games: &Model) -> GameState<'_> {
 #[serde(rename_all = "camelCase")]
 pub struct FunAnswer<'a> {
     pub config: ShownSettings<'a>,
-    pub rewards_per_day: u32,
+    pub rewards_per_day: i32,
     pub game_state: GameState<'a>,
 }
 

@@ -128,6 +128,9 @@ async fn run_command(module: &Module, command: &Command, call: &CommandCall, sta
     };
     let has_not_failed = serve(call, &asked, work).await;
     let took = started.elapsed();
+    if module.hides_who_uses_it {
+        return;
+    }
     if is_typed {
         counts::count_command(call, took, has_not_failed);
         if is_done {
@@ -173,6 +176,12 @@ fn module_stopping(custom_id: &str) -> Option<&'static str> {
     of_this.max_by_key(|(prefix, _)| prefix.len())?.1
 }
 
+/// Whether nothing may tell who uses the module `key`.
+fn hides_who_uses(key: Option<&str>) -> bool {
+    let is_it = |module: &&Module| module.key == key && module.hides_who_uses_it;
+    key.is_some() && MODULES.iter().any(is_it)
+}
+
 /// What is asked, for all that isn't the answer itself.
 struct Asked {
     /// Whose stop on the server refuses it.
@@ -190,11 +199,18 @@ async fn serve(call: &Call, asked: &Asked, work: impl Future<Output = Result<(),
     let outcome = match is_refused(call, asked.module).await {
         Ok(true) => Ok(()),
         Ok(false) => {
+            let is_shown = !hides_who_uses(asked.module);
             let started = Instant::now();
             let outcome = work.await;
             if let Some(module) = asked.counted_as {
                 let is_done = outcome.as_ref().err().is_none_or(Failed::is_expired);
-                counts::count_module(call, module, asked.gesture, started.elapsed(), is_done);
+                let use_of_it = counts::Use {
+                    gesture: asked.gesture,
+                    took: started.elapsed(),
+                    is_done,
+                    is_shown,
+                };
+                counts::count_module(call, module, &use_of_it);
             }
             outcome
         }
@@ -203,7 +219,11 @@ async fn serve(call: &Call, asked: &Asked, work: impl Future<Output = Result<(),
     let Err(failure) = outcome else {
         return true;
     };
-    let origin = asked.origin.as_str();
+    // Next to the hour, what was used would point to who reported something.
+    let origin = match asked.module {
+        module if hides_who_uses(module) => "privé",
+        _ => asked.origin.as_str(),
+    };
     if failure.is_expired() {
         tracing::warn!(origin, "interaction expirée");
         return true;

@@ -2,7 +2,6 @@ import type { Prisma } from '@prisma/client';
 import { trackGhostSignal } from './services/analytics/ghostActivityTracker.js';
 import { recordModuleExecution, wasModuleExecutionTracked } from './services/analytics/moduleUsageBuffer.js';
 import { commandLabel, recordCommandUsage } from './services/analytics/commandStatsService.js';
-import { WELLBEING_COMMAND } from './services/staff/wellbeingAccessPolicy.js';
 import { INSTANCE_BLOCKED_MESSAGE, isInstanceBlocked, shouldDeliverEvent } from './services/system/instanceBlock.js';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -65,10 +64,7 @@ import {
 } from './utils/commandAccess.js';
 import { registerAdvancedLogsListener } from './events/advancedLogs.js';
 import { registerCloseSourceWarningListener } from './events/closeSourceWarning.js';
-import { registerNicknameModerationListener } from './events/nicknameModeration.js';
 import { registerTagAutomodListener } from './events/tagAutomod.js';
-import { registerFunEventsListener } from './events/funEvents.js';
-import { registerMeetingEvents } from './events/meetingEvents.js';
 import { checkTranslationProviderHealth } from './services/integrations/translationService.js';
 import {
   cleanupExpiredExternalGuilds,
@@ -84,26 +80,18 @@ import { initRedis, assertRedisConnection } from './infra/redis.js';
 import { claimTick } from './infra/singleRun.js';
 import { startBackgroundQueueWorker } from './infra/queues/backgroundQueue.js';
 import botPackageJson from '../package.json';
-import { registerSecurityVerificationListener } from './events/securityVerificationEvents.js';
 import { registerRichLinkListener } from './events/richLinkEvents.js';
 import { registerSiteListeners } from './events/siteEvents.js';
-import { registerChannelLinkListener } from './events/channelLinkEvents.js';
-import { registerStaffServerListener } from './events/staffServerEvents.js';
-import { registerAbsenceMentionListener } from './events/absenceMentionEvents.js';
 import { registerServerTagRoleListener } from './events/serverTagRole.js';
 import { registerBoostTracker } from './events/boostTracker.js';
 import { registerMemberDirectory } from './events/memberDirectory.js';
-import { registerClanListener } from './events/clanEvents.js';
 import { registerEventBusBridge } from './events/eventBusBridge.js';
 import { scheduleScamDatasetBackfill } from './services/moderation/scamBackfillService.js';
 import { registerWorkflowBusSubscribers } from './modules/workflow.module.js';
 import { registerOutgoingWebhookSubscribers } from './services/integrations/outgoingWebhookService.js';
 import { registerQuestsBusSubscribers } from './modules/quests.module.js';
-import { registerRankedBusSubscribers } from './modules/ranked.module.js';
 import { registerDashboardAccessBusSubscribers } from './modules/dashboardAccess.module.js';
-import { registerLinkedAccountsBusSubscribers } from './modules/linkedAccounts.module.js';
 import { registerModTransparencySubscribers } from './services/moderation/modTransparencyService.js';
-import { registerWellbeingRoleWatch } from './events/wellbeingRoleWatch.js';
 import { registerWellbeingWatch } from './events/wellbeingWatch.js';
 import { ensureGuildRows, registerGuildArrival } from './utils/activation.js';
 import { resolveEventGuildId } from './utils/eventGuild.js';
@@ -491,16 +479,12 @@ client.once(Events.ClientReady, async (c) => {
   registerWorkflowBusSubscribers(client);
   registerOutgoingWebhookSubscribers();
   registerQuestsBusSubscribers(client);
-  registerRankedBusSubscribers(client);
   registerDashboardAccessBusSubscribers();
   // Comptes liés : sécurité, jamais coupée par un module ni par l'offre.
-  registerLinkedAccountsBusSubscribers(client);
   // Modlog public et fermeture des incidents de signalement : hors module, la modération n'est jamais coupée.
   registerModTransparencySubscribers(client);
-  // Cellule de suivi : seul le propriétaire donne ses rôles, chaque changement est signalé.
-  registerWellbeingRoleWatch(scopeClientToModule(client, 'wellbeing'));
-  // Signal aux modérateurs et repérage des mots de détresse, si la cellule les active.
-  registerWellbeingWatch(scopeClientToModule(client, 'wellbeing'));
+  // Une personne suivie par la cellule est sanctionnée : le bot Rust prévient.
+  registerWellbeingWatch(client);
 
   // ── Direct listeners (not yet migrated to the bus) ────────
   //
@@ -511,24 +495,14 @@ client.once(Events.ClientReady, async (c) => {
   client.setMaxListeners(30);
   registerAdvancedLogsListener(scopeClientToModule(client, 'logs'));
   registerCloseSourceWarningListener(client);
-  registerNicknameModerationListener(scopeClientToModule(client, 'nickname_moderation'));
   // Pas de module : l'automod des tags a son propre interrupteur.
   registerTagAutomodListener(client);
-  // Pas de scopeClientToModule : sa vérification asynchrone passe avant la file
-  // par salon et peut inverser deux messages. Le module est testé dans la file.
-  registerFunEventsListener(client);
-  registerMeetingEvents(scopeClientToModule(client, 'meetings'));
-  registerSecurityVerificationListener(scopeClientToModule(client, 'security_verification'));
   registerRichLinkListener(scopeClientToModule(client, 'rich_links'));
   scheduleScamDatasetBackfill(client.shard?.ids);
   registerSiteListeners(scopeClientToModule(client, 'site'));
-  registerChannelLinkListener(scopeClientToModule(client, 'channel_links'));
-  registerStaffServerListener(scopeClientToModule(client, 'staff_server'));
-  registerAbsenceMentionListener(scopeClientToModule(client, 'absences'));
   registerServerTagRoleListener(client);
   registerBoostTracker(client);
   registerMemberDirectory(client);
-  registerClanListener(scopeClientToModule(client, 'clans'));
 
   // Les commandes sont publiées par serveur, en fonction des modules allumés.
   // Cette réconciliation rattrape ce qui a changé pendant que le bot était
@@ -891,9 +865,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         return;
       }
 
-      // La cellule de suivi n'entre pas au journal : ses arguments (code de
-      // suivi, message au signaleur) relieraient un signalement anonyme à son auteur.
-      if (interaction.guildId && interaction.commandName !== WELLBEING_COMMAND) {
+      if (interaction.guildId) {
         const optionsString = interaction.options.data.map(opt => {
           if (opt.value !== undefined) {
             return `${opt.name}: ${opt.value}`;
@@ -917,18 +889,16 @@ client.on(Events.InteractionCreate, async (interaction) => {
       }
 
       await cmd.execute?.(interaction);
-      if (interaction.guildId && (interaction.commandName === 'admin' || interaction.commandName === 'config' || interaction.commandName === 'setup')) {
+      if (interaction.guildId && (interaction.commandName === 'admin' || interaction.commandName === 'setup')) {
         await cache.invalidateGuild(interaction.guildId);
       }
 
-      // Track command usage for analytics (buffered), sauf la cellule de suivi (anonymat).
-      if (interaction.commandName !== WELLBEING_COMMAND) {
-        try {
-          const usageKey = `${interaction.guildId || 'DM'}:${interaction.commandName}:${interaction.user.id}`;
-          commandUsageBuffer.set(usageKey, (commandUsageBuffer.get(usageKey) || 0) + 1);
-        } catch (e) {
-          logger.error('Analytics', 'Erreur lors de la mise en buffer de commande', e);
-        }
+      // Track command usage for analytics (buffered)
+      try {
+        const usageKey = `${interaction.guildId || 'DM'}:${interaction.commandName}:${interaction.user.id}`;
+        commandUsageBuffer.set(usageKey, (commandUsageBuffer.get(usageKey) || 0) + 1);
+      } catch (e) {
+        logger.error('Analytics', 'Erreur lors de la mise en buffer de commande', e);
       }
     }
 
@@ -1001,12 +971,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
     interactionFailed = true;
     captureException(err, 'interaction-create');
-    // Sans l'origine, une erreur Discord ne dit pas quel écran a échoué. La cellule de
-    // suivi reste anonyme : son nom accolé à l'utilisateur désignerait un signalement.
+    // Sans l'origine, une erreur Discord ne dit pas quel écran a échoué.
     const origin = 'commandName' in interaction ? `/${interaction.commandName}`
       : 'customId' in interaction ? interaction.customId.split(':').slice(0, 2).join(':')
       : 'inconnue';
-    logger.error('Event', `InteractionCreate error (${/confidential|wellbeing/.test(origin) ? 'privé' : origin}):`, err);
+    logger.error('Event', `InteractionCreate error (${origin}):`, err);
     try {
       // « Une erreur est survenue » ne disait ni quoi faire, ni si cela
       // valait la peine de reessayer. Une base injoignable, une permission
@@ -1029,11 +998,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
       logger.error('Event', 'InteractionCreate error:', e);
     }
   } finally {
-    // Analytics des commandes : une ligne par jour, commande et membre. La
-    // cellule de suivi n'y figure pas : un signalement anonyme se retrouverait
-    // à son auteur par le classement des commandes.
-    if (interaction.isChatInputCommand() && interaction.guildId && !interaction.user.bot
-      && interaction.commandName !== WELLBEING_COMMAND) {
+    // Analytics des commandes : une ligne par jour, commande et membre.
+    if (interaction.isChatInputCommand() && interaction.guildId && !interaction.user.bot) {
       void recordCommandUsage({
         guildId: interaction.guildId,
         commandName: commandLabel(
@@ -1051,7 +1017,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         guildId: interaction.guildId,
         moduleName: moduleTracking.moduleKey,
         actionType: moduleTracking.actionType,
-        userId: interaction.user.bot || moduleTracking.moduleKey === 'wellbeing' ? undefined : interaction.user.id,
+        userId: interaction.user.bot ? undefined : interaction.user.id,
         durationMs: Date.now() - moduleTracking.startedAt,
         success: !interactionFailed,
       });
@@ -1128,9 +1094,6 @@ function flushAndStop(exitCode = 0): Promise<void> {
     clearInterval(flushInterval);
     try {
       await flushIndexBuffers();
-      // Ponts : le trafic de la dernière minute.
-      const { flushChannelLinkStats } = await import('./services/features/channelLinkStatsService.js');
-      await flushChannelLinkStats().catch((error) => logger.warn('System', 'Trafic des ponts non écrit :', error));
     } finally {
       process.exit(exitCode);
     }

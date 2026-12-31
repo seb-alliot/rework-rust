@@ -172,6 +172,16 @@ pub enum BusinessEvent {
         losers: Vec<BetLoser>,
         resolved_by_id: Option<String>,
     },
+    #[serde(rename = "channel:health-alert")]
+    ChannelHealthAlert {
+        channel_id: String,
+        /// `OVERLOADED`, `UNDERUSED`, `DEAD`.
+        status: &'static str,
+        reason: String,
+        messages_per_day: f64,
+        /// Kotbo already split or archived the channel by itself.
+        applied: bool,
+    },
     #[serde(rename = "clan:debt-cleared")]
     ClanDebtCleared { user_id: String, repaid: i64 },
     #[serde(rename = "clan:debt-opened")]
@@ -190,6 +200,21 @@ pub enum BusinessEvent {
         number: i64,
         content: String,
     },
+    #[serde(rename = "counting:broken")]
+    CountingBroken {
+        channel_id: String,
+        user_id: String,
+        /// The number lost.
+        count: i64,
+    },
+    /// The number before this one, and this one.
+    #[serde(rename = "counting:counted")]
+    CountingCounted {
+        channel_id: String,
+        user_id: String,
+        before: i64,
+        after: i64,
+    },
     #[serde(rename = "drop:claimed")]
     DropClaimed {
         channel_id: String,
@@ -204,6 +229,15 @@ pub enum BusinessEvent {
         title: String,
         channel_id: Option<String>,
     },
+    #[serde(rename = "event:registered")]
+    EventRegistered {
+        event_id: String,
+        title: String,
+        user_id: String,
+        registrations: u64,
+        /// 0 for an event without a limit.
+        max_entries: i64,
+    },
     #[serde(rename = "form:submitted")]
     FormSubmitted {
         form_id: String,
@@ -212,6 +246,16 @@ pub enum BusinessEvent {
         user_id: Option<String>,
         author_name: String,
         answers: Vec<FormAnswer>,
+    },
+    #[serde(rename = "fun:game-won")]
+    FunGameWon {
+        /// `guess_number`, `emoji_riddle`.
+        game: &'static str,
+        user_id: String,
+        channel_id: String,
+        message_id: String,
+        content: String,
+        answer: String,
     },
     #[serde(rename = "giveaway:ended")]
     GiveawayEnded {

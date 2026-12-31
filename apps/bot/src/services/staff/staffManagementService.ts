@@ -451,59 +451,6 @@ export const removeStaffMember = async (guildId: string, userId: string) => {
   return removed;
 };
 
-export const getStaffMemberStats = async (guildId: string, userId: string) => {
-  const resolvedStaffMemberId = await resolveStaffMemberId(guildId, userId);
-
-  if (!resolvedStaffMemberId) {
-    return {
-      member: null,
-      warnings: [],
-      activities: [],
-      testingPeriods: [],
-      stats: {
-        totalMessages: 0,
-        totalVoiceMinutes: 0,
-        activeWarnings: 0,
-      },
-    };
-  }
-
-  const [member, warnings, activities, testingPeriods] = await Promise.all([
-    prisma.staffMember.findUnique({ where: { id: resolvedStaffMemberId } }),
-    prisma.staffWarning.findMany({
-      where: { guildId, staffUserId: resolvedStaffMemberId, isActive: true },
-    }),
-    prisma.staffActivity.findMany({
-      where: { guildId, staffUserId: resolvedStaffMemberId },
-      orderBy: { activityDate: 'desc' },
-      take: 30,
-    }),
-    prisma.testingPeriod.findMany({
-      where: { guildId, staffUserId: resolvedStaffMemberId },
-      include: { 
-        reports: { include: { author: true } },
-        mentor: true,
-        staffMember: true
-      },
-    }),
-  ]);
-
-  const totalMessages = activities.reduce((sum, a) => sum + a.messageCount, 0);
-  const totalVoiceMinutes = activities.reduce((sum, a) => sum + a.voiceMinutes, 0);
-
-  return {
-    member,
-    warnings,
-    activities,
-    testingPeriods,
-    stats: {
-      totalMessages,
-      totalVoiceMinutes,
-      activeWarnings: warnings.length,
-    },
-  };
-};
-
 export const getActiveBlacklist = async (guildId: string, staffUserId: string) => {
   const resolvedStaffMemberId = await resolveStaffMemberId(guildId, staffUserId);
   if (!resolvedStaffMemberId) {

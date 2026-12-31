@@ -19,7 +19,7 @@ use entities_community_life::{
 };
 use entities_games::{clan_bet as bet, clan_bet_season_award as award};
 use entities_servers::guild;
-use guild_core::{access::Own, language::spoken_on};
+use guild_core::access::Own;
 use guild_progression::clans::debts;
 
 /// Removes what belongs to the season `dropped`, and brings back the debts of the
@@ -144,8 +144,7 @@ pub async fn roll_back(
 
     let db = engine.db.clone();
     let task = async move {
-        let lang = spoken_on(&db, &guild_id).await;
-        refunded.show(&db, &lang).await;
+        refunded.show(&db).await;
         crown_again(&guild_id, &results, back - 1, has_role).await;
         Ok::<_, DbErr>(())
     };

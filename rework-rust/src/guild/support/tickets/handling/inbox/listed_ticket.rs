@@ -5,10 +5,10 @@ use runique::{
 };
 
 use crate::quality::statistics::{Clock, ClockState, Objectives, Ticket, clock};
+use base_database::list_columns::ListColumn;
 use base_discord_people::present_members::WrittenAccounts;
 use base_writing::{format::IsoDate, sent_values::Filled};
 use entities_support::ticket::{Column, Entity, TicketStatus};
-use sea_query::extension::postgres::PgFunc;
 
 pub(super) const PICTURE: u16 = 64;
 
@@ -50,9 +50,7 @@ pub(super) fn member_wrote_last() -> Expr {
 
 /// Whether the ticket bears the tag.
 pub(super) fn tagged(tag: String) -> Expr {
-    use sea_query::ExprTrait;
-
-    Expr::val(tag).eq(PgFunc::any(Expr::col(Column::Tags.as_column_ref())))
+    Column::Tags.holds(&tag)
 }
 
 /// A status the list can be asked for; `None` for any other word.

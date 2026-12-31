@@ -12,7 +12,7 @@ pub struct ShownRole<'a> {
 /// A role as it was when the answer was made.
 pub struct NamedRole {
     id: String,
-    name: String,
+    pub name: String,
 }
 
 impl<'a> From<&'a NamedRole> for ShownRole<'a> {

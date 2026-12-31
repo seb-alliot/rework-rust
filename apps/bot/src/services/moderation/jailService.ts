@@ -12,7 +12,6 @@
  */
 
 import {
-  ChannelType,
   PermissionFlagsBits,
   type Client,
   type Guild,
@@ -23,7 +22,9 @@ import {
 import { SanctionStatus, SanctionType } from '@prisma/client';
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
-import { getRaidProtectionConfig, upsertRaidProtectionConfig } from './raidProtectionService.js';
+import {
+  getRaidProtectionConfig,
+} from './raidProtectionService.js';
 import { hasJailLock, lockedNickname } from './jailNickname.js';
 import { LocalizedError } from '../../utils/userFacingError.js';
 import * as m from '../../lib/paraglide/messages.js';
@@ -52,12 +53,6 @@ export async function isJailConfigured(guild: Guild): Promise<boolean> {
 // ── Provisionnement du rôle ──────────────────────────────────────────────────
 
 const JAIL_DENY = [PermissionFlagsBits.ViewChannel];
-const JAIL_CHANNEL_ALLOW = [
-  PermissionFlagsBits.ViewChannel,
-  PermissionFlagsBits.SendMessages,
-  PermissionFlagsBits.ReadMessageHistory,
-];
-
 function canHoldOverwrites(channel: GuildBasedChannel): boolean {
   return !channel.isThread() && 'permissionOverwrites' in channel;
 }
@@ -78,60 +73,6 @@ export async function applyJailOverwrite(channel: GuildBasedChannel, jailRoleId:
   const existing = overwrites.cache.get(jailRoleId);
   if (existing?.deny.has(JAIL_DENY)) return;
   await overwrites.edit(jailRoleId, { ViewChannel: false }, { reason: m.x7_jail_reason_channel_hidden({}, o) });
-}
-
-/**
- * Crée (ou répare) le rôle Jail et, au besoin, le salon de quarantaine.
- * Idempotent : relancé, il reprend les salons qui ont perdu leur refus.
- */
-export async function provisionJail(guild: Guild, opts: { createChannel?: boolean } = {}): Promise<{ roleId: string; channelId: string | null; channelsUpdated: number }> {
-  const o = { locale: await resolveGuildLocale(guild.id, guild.preferredLocale) };
-  const config = await getRaidProtectionConfig(guild.id);
-  let role = await getJailRole(guild);
-  if (!role) {
-    role = await guild.roles.create({
-      name: 'Jail',
-      color: 0x4b5563,
-      permissions: [],
-      hoist: false,
-      mentionable: false,
-      reason: m.x7_jail_reason_role({}, o),
-    });
-  }
-
-  let channelId = config?.jailChannelId ?? null;
-  if (channelId && !guild.channels.cache.has(channelId)) channelId = null;
-  if (!channelId && opts.createChannel) {
-    const channel = await guild.channels.create({
-      name: m.x7_jail_channel_name({}, o),
-      type: ChannelType.GuildText,
-      topic: m.x7_jail_channel_topic({}, o),
-      permissionOverwrites: [
-        { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
-        { id: role.id, allow: JAIL_CHANNEL_ALLOW },
-        { id: guild.members.me!.id, allow: [...JAIL_CHANNEL_ALLOW, PermissionFlagsBits.ManageMessages] },
-      ],
-      reason: m.x7_jail_reason_channel({}, o),
-    });
-    channelId = channel.id;
-  }
-
-  let channelsUpdated = 0;
-  for (const channel of guild.channels.cache.values()) {
-    if (!canHoldOverwrites(channel)) continue;
-    // Un salon synchronisé hérite de sa catégorie : le modifier casserait la
-    // synchronisation pour rien.
-    if ('permissionsLocked' in channel && channel.permissionsLocked && channel.parentId && channel.id !== channelId) continue;
-    try {
-      await applyJailOverwrite(channel, role.id, channelId);
-      channelsUpdated++;
-    } catch (err) {
-      logger.debug('Jail', `Refus non posé sur ${channel.id} (${guild.id}): ${String(err)}`);
-    }
-  }
-
-  await upsertRaidProtectionConfig(guild.id, { jailRoleId: role.id, jailChannelId: channelId });
-  return { roleId: role.id, channelId, channelsUpdated };
 }
 
 // ── Entrée et sortie de quarantaine ─────────────────────────────────────────

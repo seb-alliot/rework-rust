@@ -1,12 +1,12 @@
-//! `POST /clans/distribute`: a clan to each member without one, the smallest
+//! `POST /clans/distribute` and `/clan distribute`: a clan to each member without one, the smallest
 //! first.
 use runique::{
     prelude::*,
     translation::{t, tf},
 };
 
-use super::{Followed, MEMBER_PAUSE, said};
-use crate::{enter, record_write};
+use super::{Asker, Followed, MEMBER_PAUSE, said};
+use crate::{enter, record_change};
 use base_discord::{
     members::roles,
     server_content::server::{Member, ask_members, read_again},
@@ -92,10 +92,21 @@ pub async fn distribute(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
 ) -> Result<Response, Failure> {
+    let data_id = enter(&engine.db, &member, |rights| rights.can_configure).await?;
+    start(&engine, Asker::from_page(&member, data_id))
+        .await
+        .map(said)
+}
+
+/// Starts the distribution, and gives what to say of it.
+pub async fn start(engine: &AEngine, asker: Asker) -> Result<String, Failure> {
     let db = &engine.db;
-    let guild_id = member.guild_id.clone();
-    let data_id = enter(db, &member, |rights| rights.can_configure).await?;
-    let mut task = Followed::start(&engine, &guild_id, "distribute").await?;
+    let Asker {
+        guild_id,
+        data_id,
+        who,
+    } = asker;
+    let mut task = Followed::start(engine, &guild_id, "distribute").await?;
 
     let clans = of_server(db, &data_id).await?;
     if clans.is_empty() {
@@ -142,25 +153,21 @@ pub async fn distribute(
     let count = user_ids.len();
     if count == 0 {
         task.end().await;
-        return Ok(said(t("api.clan_everyone_has_one").to_string()));
+        return Ok(t("api.clan_everyone_has_one").to_string());
     }
     task.advance(0, count).await;
 
     let lang = spoken_on(db, &guild_id).await;
     let reason = lang.get("bot.x3_clan_distribute_reason").to_string();
+    let here = guild_id.clone();
     run_in_background("distribution des clans", async move {
-        give_clans(&guild_id, user_ids, taking, &reason, &mut task).await;
+        give_clans(&here, user_ids, taking, &reason, &mut task).await;
         task.end().await;
         Ok::<_, DbErr>(())
     });
 
     let details = format!("Distribution aléatoire lancée pour {count} membres.");
-    record_write(
-        &engine,
-        &member,
-        "Lancement distribution de clans",
-        &details,
-    )
-    .await;
-    Ok(said(tf("api.clan_distribution_started", &[count])))
+    let action = "Lancement distribution de clans";
+    record_change(engine, &guild_id, who, action, &details).await;
+    Ok(tf("api.clan_distribution_started", &[count]))
 }

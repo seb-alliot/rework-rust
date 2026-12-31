@@ -25,6 +25,13 @@ const KEPT_LINES: usize = 4;
 /// Discord lets a description change twice in this time.
 const BETWEEN_TRIES: Duration = Duration::from_secs(10 * 60);
 
+/// Whether the servers of a list come with an invitation to join them.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Invitations {
+    Shown,
+    Hidden,
+}
+
 /// `topic` without what the bridges wrote in it.
 fn without_list(topic: &str) -> String {
     let mut left = String::with_capacity(topic.len());
@@ -131,7 +138,12 @@ fn list_in(mut lines: Vec<String>) -> String {
 
 /// Writes the list in every channel of the bridge; gives back those Discord refused
 /// to change for now.
-async fn write_lists(db: &ADb, bridge: &Bridge, only: Option<&HashSet<String>>) -> HashSet<String> {
+async fn write_lists(
+    db: &ADb,
+    bridge: &Bridge,
+    only: Option<&HashSet<String>>,
+    shown: Invitations,
+) -> HashSet<String> {
     let mut invitations: HashMap<&str, Option<String>> = HashMap::new();
     let mut late = HashSet::new();
     for member in &bridge.members {
@@ -140,7 +152,10 @@ async fn write_lists(db: &ADb, bridge: &Bridge, only: Option<&HashSet<String>>) 
         }
         let lang = spoken_on(db, &member.guild_id).await;
         for other in &bridge.members {
-            if other.guild_id == member.guild_id || invitations.contains_key(other.id.as_str()) {
+            if shown == Invitations::Hidden
+                || other.guild_id == member.guild_id
+                || invitations.contains_key(other.id.as_str())
+            {
                 continue;
             }
             let url = server_invitations::lasting(db, other, &member.guild_id, lang).await;
@@ -174,7 +189,7 @@ async fn write_lists(db: &ADb, bridge: &Bridge, only: Option<&HashSet<String>>) 
 
 /// Writes the lists of the bridge `id` again, aside: Discord may have us wait for
 /// several minutes before a description changes.
-pub(super) fn refresh(engine: &AEngine, id: &str) {
+pub(super) fn refresh(engine: &AEngine, id: &str, shown: Invitations) {
     let engine = engine.clone();
     let id = id.to_string();
     tokio::spawn(async move {
@@ -188,7 +203,7 @@ pub(super) fn refresh(engine: &AEngine, id: &str) {
                     return;
                 }
             };
-            let refused = write_lists(&engine.db, &bridge, late.as_ref()).await;
+            let refused = write_lists(&engine.db, &bridge, late.as_ref(), shown).await;
             if refused.is_empty() || is_last {
                 return;
             }

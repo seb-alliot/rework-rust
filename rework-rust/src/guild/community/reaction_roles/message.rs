@@ -45,6 +45,11 @@ pub(super) async fn publish(engine: &AEngine, menu: Model) -> Model {
     }
 }
 
+/// Writes the message of the menu again, posting it where someone removed it.
+pub async fn write_menu_again(engine: &AEngine, menu: &Model) -> Result<(), Failure> {
+    written(engine, menu).await.map(|_| ())
+}
+
 /// The identifier of the message when it is a new one.
 async fn written(engine: &AEngine, menu: &Model) -> Result<Option<String>, Failure> {
     let lang = language::spoken_on(&engine.db, &menu.guild_id).await;

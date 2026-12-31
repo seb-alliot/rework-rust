@@ -4,7 +4,7 @@
 //! The forms are kept on the server whose data the member's uses.
 pub mod answered;
 pub mod appearance;
-mod closure;
+pub mod closure;
 mod form_changes;
 mod form_writes;
 pub mod formulaires;

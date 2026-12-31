@@ -7,8 +7,8 @@ mod text;
 
 use runique::prelude::*;
 
-use super::{refuse_outside_servers, shown_picture};
-use base_bot::told::leveling::{DrawnCurve, DrawnMember, Leaderboard, leaderboard_picture};
+use super::{drawn_curve, refuse_outside_servers, shown_picture};
+use base_bot::told::leveling::{DrawnMember, Leaderboard, leaderboard_picture};
 use base_discord::{
     requests::messages::{Message, components::Component},
     server_content::server,
@@ -19,7 +19,7 @@ use discord_shared::{
     language::{said, said_with},
     screens::{
         account_picture::AccountPicture,
-        panels::{PRIMARY, SUCCESS},
+        panels::{PINK, PRIMARY, SUCCESS, WARNING},
     },
     sending::calls::CommandCall,
 };
@@ -27,8 +27,6 @@ use guild_progression::levels::{Curve, LevelSettings};
 use scores::Score;
 
 const USUAL_DAYS: i64 = 30;
-const PINK: u32 = 0xeb459e;
-const YELLOW: u32 = 0xfee75c;
 
 /// What the members are ranked by.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -64,7 +62,7 @@ impl Kind {
         match self {
             Self::Messages => PRIMARY,
             Self::Voice => SUCCESS,
-            Self::Mixed => YELLOW,
+            Self::Mixed => WARNING,
             Self::Xp => PINK,
         }
     }
@@ -149,12 +147,7 @@ impl Asked<'_> {
             members: members.collect(),
             kind: self.kind.name(),
             period_days: self.days,
-            curve: DrawnCurve {
-                base_xp: curve.base_xp,
-                linear_xp: curve.linear_xp,
-                exponent: curve.exponent,
-                max_level: curve.max_level,
-            },
+            curve: drawn_curve(curve),
             locale: self.call.lang.code(),
         };
         let picture = leaderboard_picture(&asked).await.map_err(|error| {

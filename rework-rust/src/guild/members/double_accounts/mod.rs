@@ -16,11 +16,16 @@ pub mod young_accounts;
 use runique::prelude::*;
 
 pub use self::{
-    detections::{check_detection_decision, dismiss, link as link_detected, restore},
+    detections::{
+        Decided, check_detection_decision, clear, confirm, dismiss, link as link_detected, restore,
+    },
     groups::{Group, GroupAccount, groups},
     link_changes::{check_link_decision, check_link_removal, decide, remove},
     links::read,
-    pairing::{link_member, unlink_member},
+    pairing::{
+        Linking, Pair, ask_for_link, link_by_hand, link_member, refuse_link, said_by_hand,
+        unlink_by_hand, unlink_member,
+    },
 };
 use base_web::response::Failure;
 use guild_core::{

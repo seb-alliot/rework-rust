@@ -33,13 +33,13 @@ describe('tâches planifiées sous blocage', () => {
   });
 
   test('les purges continuent : la conservation limitée ne dépend pas du bail', () => {
-    for (const job of ['data-retention', 'message-logs-prune', 'wellbeing-cases-prune']) {
+    for (const job of ['data-retention', 'message-logs-prune']) {
       expect(isJobAllowedWhileBlocked(job)).toBe(true);
     }
   });
 
   test('les fonctionnalités s arrêtent', () => {
-    for (const job of ['giveaways-expiration', 'wellbeing-reminders', 'youtube', 'digest']) {
+    for (const job of ['giveaways-expiration', 'youtube', 'digest']) {
       expect(isJobAllowedWhileBlocked(job)).toBe(false);
     }
   });

@@ -105,6 +105,9 @@ Une erreur se remonte avec `?` : le membre est prévenu et l'erreur est notée.
   autorisés sur le portail des développeurs, Discord refuse la connexion entière.
 - L'écouteur n'est appelé que si le module est allumé sur le serveur, et si le
   serveur n'est pas servi par une autre instance. `even_when_off()` lève la condition « allumé ».
+- Les événements sont traités en même temps, donc sans ordre garanti. `in_channel_order()` fait
+  attendre à chaque message que le module en ait fini avec le précédent du même salon : pour ce qui
+  dépend du message d'avant, comme un comptage.
 - 32 traitements à la fois par connexion. Au-delà de 2 000 en attente, les suivants sont perdus et
   le journal le dit.
 

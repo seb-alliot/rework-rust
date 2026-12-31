@@ -1,0 +1,20 @@
+[package]
+name = "discord_wiki"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_discord.workspace = true
+base_settings.workspace = true
+base_writing.workspace = true
+discord_shared.workspace = true
+entities_websites.workspace = true
+guild_community_site.workspace = true
+
+runique.workspace = true

@@ -10,7 +10,7 @@ use runique::{
     prelude::*,
     sea_orm::{DatabaseTransaction, Select},
 };
-use sea_query::{ExprTrait, Func, Query};
+use sea_query::ExprTrait;
 
 use super::{
     is_open,
@@ -20,7 +20,7 @@ use super::{
     },
     renewals::RENEWAL,
 };
-use base_database::db::short_id;
+use base_database::{db::short_id, named_lock};
 use base_writing::{format::is_discord_id, sent_values::cut_text};
 use entities_games::{
     rpg_profile::Model as Player,
@@ -134,12 +134,7 @@ impl Basket<'_> {
     /// under the limit.
     async fn wait_turn(&self, transaction: &DatabaseTransaction) -> Result<(), DbErr> {
         let name = format!("shop:{}:{}", self.offer.id, self.recipient_id);
-        let name = Func::cust("hashtext").arg(name);
-        let lock = Func::cust("pg_advisory_xact_lock").arg(name);
-        transaction
-            .execute(&Query::select().expr(lock).to_owned())
-            .await?;
-        Ok(())
+        named_lock::hold(transaction, name).await
     }
 
     async fn take_from_stock(&self, transaction: &DatabaseTransaction) -> Result<(), Stopped> {

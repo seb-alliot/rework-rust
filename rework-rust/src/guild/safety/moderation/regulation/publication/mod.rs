@@ -13,7 +13,7 @@ use runique::{
 
 use super::article_changes::{enter, record_write};
 use crate::bot_texts::{filled, said};
-use base_database::{db::now, server_part::ServerPart};
+use base_database::{data_server::data_server_of, db::now, server_part::ServerPart};
 use base_discord::{
     requests::messages::{
         self, Embed, Message,
@@ -77,22 +77,7 @@ pub async fn send(
 /// Publishes the rules for `member`, who must be allowed to.
 pub async fn publish(engine: &AEngine, member: &InGuild) -> Result<Published, Failure> {
     let data_id = enter(&engine.db, member, |rights| rights.can_configure).await?;
-    let guild_id = member.guild_id.as_str();
-    // Two clicks at once would post the rules twice.
-    let turn = UnderWay::start(&format!("regulation:{guild_id}"));
-    if turn.is_none() {
-        return Err(Failure::wrong("api.regulation_being_published"));
-    }
-    let published =
-        post_all(&engine.db, guild_id, &data_id)
-            .await
-            .map_err(|failure| match failure {
-                Failure::Discord(error) => {
-                    tracing::warn!(%error, guild_id, "règlement non publié");
-                    Failure::wrong("api.regulation_not_published")
-                }
-                other => other,
-            })?;
+    let published = write_once(engine, &member.guild_id, &data_id).await?;
     let (action, done) = if published.is_update {
         ("Actualisation règlement", "mis à jour")
     } else {
@@ -102,6 +87,29 @@ pub async fn publish(engine: &AEngine, member: &InGuild) -> Result<Published, Fa
     let details = format!("Règlement {done} dans le salon de publication ({count} message(s)).");
     record_write(engine, member, action, &details).await;
     Ok(published)
+}
+
+/// Publishes the rules again for the bot itself, which spoke another language.
+pub async fn write(engine: &AEngine, guild_id: &str) -> Result<Published, Failure> {
+    let data_id = data_server_of(&engine.db, guild_id, article::Entity).await;
+    write_once(engine, guild_id, &data_id).await
+}
+
+async fn write_once(engine: &AEngine, guild_id: &str, data_id: &str) -> Result<Published, Failure> {
+    // Two clicks at once would post the rules twice.
+    let turn = UnderWay::start(&format!("regulation:{guild_id}"));
+    if turn.is_none() {
+        return Err(Failure::wrong("api.regulation_being_published"));
+    }
+    post_all(&engine.db, guild_id, data_id)
+        .await
+        .map_err(|failure| match failure {
+            Failure::Discord(error) => {
+                tracing::warn!(%error, guild_id, "règlement non publié");
+                Failure::wrong("api.regulation_not_published")
+            }
+            other => other,
+        })
 }
 
 async fn post_all(db: &ADb, guild_id: &str, data_id: &str) -> Result<Published, Failure> {

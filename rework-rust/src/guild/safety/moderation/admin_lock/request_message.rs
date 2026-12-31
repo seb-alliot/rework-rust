@@ -40,7 +40,7 @@ pub(super) async fn refresh(server: &Server, request: &Model, lang: Lang) {
     }
 }
 
-fn written(server: &Server, request: &Model, lang: Lang) -> Message {
+pub(super) fn written(server: &Server, request: &Model, lang: Lang) -> Message {
     let embed = Embed {
         title: said(lang, "y1_adminlock_request_title", &[]),
         description: Some(lines(request, lang).join("\n")),

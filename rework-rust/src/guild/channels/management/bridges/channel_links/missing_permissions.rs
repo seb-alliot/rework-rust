@@ -43,14 +43,21 @@ const FOR_THREADS: [Needed; 2] = [
 const FOR_PINS: Needed = ("ManageMessages", MANAGE_MESSAGES);
 
 /// A server of a bridge as Discord shows it, and what the bot may do there.
-pub(super) type Seen = (Arc<Option<Server>>, Option<BotRights>);
+pub type Seen = (Arc<Option<Server>>, Option<BotRights>);
 
-/// What a channel lacks to relay everything.
+/// What a channel lacks to relay everything, named as Discord does.
 #[derive(Default)]
-pub(super) struct Lacks {
-    pub(super) bot: Vec<&'static str>,
-    pub(super) everyone: Vec<&'static str>,
-    pub(super) channel: bool,
+pub struct Lacks {
+    pub bot: Vec<&'static str>,
+    pub everyone: Vec<&'static str>,
+    /// Itself: the bot doesn't find it.
+    pub channel: bool,
+}
+
+impl Lacks {
+    pub fn is_nothing(&self) -> bool {
+        !self.channel && self.bot.is_empty() && self.everyone.is_empty()
+    }
 }
 
 /// Whether messages are written in the channel.
@@ -63,7 +70,7 @@ fn takes_messages(channel: &Channel) -> bool {
 }
 
 // Bot: channelLinkService.ts, `inspectRelayPermissions`.
-pub(super) fn lacks(group: &group::Model, member: &linked::Model, seen: Option<&Seen>) -> Lacks {
+pub fn lacks(group: &group::Model, member: &linked::Model, seen: Option<&Seen>) -> Lacks {
     // A server the bot doesn't see isn't said to miss anything.
     let Some((server, rights)) = seen else {
         return Lacks::default();

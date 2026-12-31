@@ -265,22 +265,3 @@ describe('levée d\'un groupe', () => {
     expect(unbanCalls).toHaveLength(2);
   });
 });
-
-describe('sanction de groupe en une seule ligne', () => {
-  test('expandSanctionGroups ajoute les sanctions du même groupe', async () => {
-    const lead = makeRow({});
-    rows.push(lead);
-    await service.propagateToLinkedAccounts({ client, sanction: lead as never });
-    const copy = rows.find((r) => r.targetUserId === ALT_1)!;
-
-    const expanded = await service.expandSanctionGroups(GUILD, [copy.id]);
-
-    expect(expanded.sort()).toEqual(rows.map((r) => r.id).sort());
-  });
-
-  test('une sanction sans groupe reste seule', async () => {
-    const solo = makeRow({});
-    rows.push(solo);
-    expect(await service.expandSanctionGroups(GUILD, [solo.id])).toEqual([solo.id]);
-  });
-});

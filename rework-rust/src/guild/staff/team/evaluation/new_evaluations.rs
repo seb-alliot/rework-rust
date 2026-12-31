@@ -1,5 +1,6 @@
 //! `POST /evaluations/generate`: works out how the members of the staff did over the
-//! last days, from what the database holds; and the note a manager adds to one.
+//! last days, from what the database holds; and the note a manager adds to one. The bot
+//! makes them the same way for `/evaluations`.
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -29,15 +30,20 @@ const EVALUATIONS: &str = "evaluations";
 /// What changes the trend of a score.
 const NOTABLE_CHANGE: i32 = 5;
 const USUAL_DAYS: f64 = 30.0;
-const MOST_DAYS: f64 = 365.0;
+const MOST_DAYS: i64 = 365;
 
-/// Refuses who may not write in the section. Gives the server whose staff is used.
-async fn enter_to_write(db: &ADb, member: &InGuild) -> Result<String, Failure> {
+/// Refuses who may not write in the section.
+async fn enter_to_write(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     let sections = Sections::of(db, member, EVALUATIONS).await?;
     if !member.access.can_manage_settings() && !sections.rights(EVALUATIONS).can_configure {
         return Err(admins_only());
     }
-    Ok(data_server_of(db, &member.guild_id, evaluation::Entity).await)
+    Ok(())
+}
+
+/// The server whose staff `guild_id` evaluates.
+async fn staff_server(db: &ADb, guild_id: &str) -> String {
+    data_server_of(db, guild_id, evaluation::Entity).await
 }
 
 /// `POST /evaluations/generate`: `{ staffUserId?, periodDays? }`, one member of the
@@ -48,31 +54,17 @@ pub async fn generate_asked(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = enter_to_write(db, &member).await?;
+    enter_to_write(db, &member).await?;
     let days = number(sent.get("periodDays")).unwrap_or(USUAL_DAYS).floor();
-    let days = if days == 0.0 { USUAL_DAYS } else { days };
-    let period = Period::of_last(days.clamp(1.0, MOST_DAYS) as i64);
+    let days = if days == 0.0 { USUAL_DAYS } else { days } as i64;
     let asked = sent.get("staffUserId").and_then(Value::as_str);
     let answer = match asked.filter(|asked| !asked.is_empty()) {
         Some(asked) => {
-            let named = Condition::any()
-                .add(staff_member::Column::UserId.eq(asked))
-                .add(staff_member::Column::Id.eq(asked));
-            let known = lines_of(db, &data_id, Some(named)).await?;
-            // Someone who left the staff is still evaluated on their account.
-            let staff = match known.into_iter().next() {
-                Some(known) => [known],
-                None => [(asked.to_string(), asked.to_string())],
-            };
-            let done = done_by(db, &member.guild_id, &staff, &period).await?;
-            let mut made = Vec::with_capacity(1);
-            for ((_, account), done) in staff.iter().zip(&done) {
-                made.push(evaluate(db, &data_id, account, done, &period).await?);
-            }
-            json!(made.first().map(ShownEvaluation::from))
+            let made = evaluate_one(db, &member.guild_id, asked, days).await?;
+            json!(ShownEvaluation::from(&made))
         }
         None => {
-            let made = evaluate_all(db, &member.guild_id, &data_id, &period).await?;
+            let made = evaluate_staff(db, &member.guild_id, days).await?;
             let shown: Vec<ShownEvaluation> = made.iter().map(ShownEvaluation::from).collect();
             json!({ "evaluations": shown, "count": made.len() })
         }
@@ -81,16 +73,15 @@ pub async fn generate_asked(
     Ok(Json(answer).into_response())
 }
 
-/// Evaluates the whole staff over the last `days`. A member who can't be is left
-/// out.
+/// Evaluates the whole staff over the last `days`.
 pub async fn generate(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
     days: i64,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = enter_to_write(db, &member).await?;
-    let made = evaluate_all(db, &member.guild_id, &data_id, &Period::of_last(days)).await?;
+    enter_to_write(db, &member).await?;
+    let made = evaluate_staff(db, &member.guild_id, days).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(json!({ "count": made.len() })).into_response())
 }
@@ -111,17 +102,41 @@ async fn lines_of(
         .await
 }
 
-async fn evaluate_all(
+/// Evaluates over the last `days` whoever `asked` names, by their account or by their line
+/// in the staff.
+pub async fn evaluate_one(
     db: &ADb,
     guild_id: &str,
-    data_id: &str,
-    period: &Period,
+    asked: &str,
+    days: i64,
+) -> Result<evaluation::Model, DbErr> {
+    let period = Period::of_last(days.clamp(1, MOST_DAYS));
+    let data_id = staff_server(db, guild_id).await;
+    let named = Condition::any()
+        .add(staff_member::Column::UserId.eq(asked))
+        .add(staff_member::Column::Id.eq(asked));
+    let known = lines_of(db, &data_id, Some(named)).await?;
+    // Someone who left the staff is still evaluated on their account.
+    let known = known.into_iter().next();
+    let staff = [known.unwrap_or_else(|| (asked.to_string(), asked.to_string()))];
+    let done = done_by(db, guild_id, &staff, &period).await?;
+    let [(_, account)] = &staff;
+    evaluate(db, &data_id, account, &done[0], &period).await
+}
+
+/// Evaluates the whole staff over the last `days`. A member who can't be is left out.
+pub async fn evaluate_staff(
+    db: &ADb,
+    guild_id: &str,
+    days: i64,
 ) -> Result<Vec<evaluation::Model>, DbErr> {
-    let staff = lines_of(db, data_id, None).await?;
-    let done = done_by(db, guild_id, &staff, period).await?;
+    let period = Period::of_last(days.clamp(1, MOST_DAYS));
+    let data_id = staff_server(db, guild_id).await;
+    let staff = lines_of(db, &data_id, None).await?;
+    let done = done_by(db, guild_id, &staff, &period).await?;
     let mut made = Vec::with_capacity(done.len());
     for ((_, account), done) in staff.iter().zip(&done) {
-        match evaluate(db, data_id, account, done, period).await {
+        match evaluate(db, &data_id, account, done, &period).await {
             Ok(evaluation) => made.push(evaluation),
             Err(cause) => {
                 tracing::error!(error = %cause, staff = account, "évaluation impossible");
@@ -144,7 +159,7 @@ pub async fn add_note(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let data_id = enter_to_write(db, &member).await?;
+    enter_to_write(db, &member).await?;
     let note = match sent.get("managerNote") {
         Some(Value::String(note)) => Some(note.clone()),
         Some(Value::Null) => None,
@@ -153,6 +168,23 @@ pub async fn add_note(
             return Err(Failure::wrong(why));
         }
     };
+    let published = publish_note(db, &member.guild_id, &evaluation_id, note).await?;
+    let Some(published) = published else {
+        return Err(Failure::named(StatusCode::NOT_FOUND, "fail_not_found", &[]));
+    };
+    forget_server_at_once(&engine, &member.guild_id).await;
+    Ok(Json(ShownEvaluation::from(&published)).into_response())
+}
+
+/// Puts the `note` of a manager on an evaluation, which publishes it; `None` when the
+/// server has no such evaluation.
+pub async fn publish_note(
+    db: &ADb,
+    guild_id: &str,
+    evaluation_id: &str,
+    note: Option<String>,
+) -> Result<Option<evaluation::Model>, DbErr> {
+    let data_id = staff_server(db, guild_id).await;
     let published = evaluation::Entity::update_many()
         .set(evaluation::ActiveModel {
             manager_note: Set(note),
@@ -164,11 +196,7 @@ pub async fn add_note(
         .filter(evaluation::Column::GuildId.eq(data_id))
         .exec_with_returning(db)
         .await?;
-    let Some(published) = published.first() else {
-        return Err(Failure::named(StatusCode::NOT_FOUND, "fail_not_found", &[]));
-    };
-    forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(ShownEvaluation::from(published)).into_response())
+    Ok(published.into_iter().next())
 }
 
 /// Writes the evaluation of `account` from what they did.

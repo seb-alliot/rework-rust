@@ -1,14 +1,17 @@
 //! What an ended listing gives back: the item to who sold it, the bid to who made it.
 use runique::{
     prelude::*,
-    sea_orm::{Condition, ExprTrait},
+    sea_orm::{Condition, DatabaseTransaction, ExprTrait},
 };
 use sea_query::SimpleExpr;
 
 use base_database::db::now;
-use entities_games::{rpg_item as item, rpg_item_instance as copy, rpg_profile as player};
+use entities_games::{rpg_item as item, rpg_profile as player};
 use entities_settings::marketplace_listing::{ActiveModel, Column, Entity, ListingStatus, Model};
-use guild_progression::players::bag::Bag;
+use guild_progression::players::{
+    bag::Bag,
+    copies::{Copies, Progression},
+};
 use guild_rpg::characters::enchantments;
 
 fn cancelled() -> ActiveModel {
@@ -42,7 +45,7 @@ pub(super) async fn cancel(db: &impl ConnectionTrait, listing: &Model) -> Result
 }
 
 /// Gives the bidder their coins back; `false` when nobody made a bid.
-pub(super) async fn refund(db: &impl ConnectionTrait, listing: &Model) -> Result<bool, DbErr> {
+pub async fn refund(db: &impl ConnectionTrait, listing: &Model) -> Result<bool, DbErr> {
     let (Some(bidder), Some(bid)) = (&listing.bidder_id, listing.current_bid) else {
         return Ok(false);
     };
@@ -60,53 +63,67 @@ pub(super) async fn refund(db: &impl ConnectionTrait, listing: &Model) -> Result
     Ok(true)
 }
 
-/// Puts what was on sale back in the bag of the seller. A forged copy keeps what was done
-/// to it. An item since removed, or a player who left the game, gets nothing.
-pub(super) async fn give_back(db: &impl ConnectionTrait, listing: &Model) -> Result<(), DbErr> {
+/// Puts what was on sale back in the bag of the seller. `false` for a player who left the
+/// game, or an item since removed: nothing is given.
+pub async fn give_back(transaction: &DatabaseTransaction, listing: &Model) -> Result<bool, DbErr> {
     let seller = search!(player::Entity =>
         GuildId eq listing.guild_id.as_str(), UserId eq listing.seller_id.as_str())
     .into_select()
     .select_only()
     .column(player::Column::Id)
     .into_tuple::<String>()
-    .one(db)
+    .one(transaction)
     .await?;
-    let Some(seller) = seller else {
-        return Ok(());
-    };
+    match seller {
+        Some(seller) => deliver(transaction, &seller, listing).await,
+        None => Ok(false),
+    }
+}
+
+/// Puts what is on sale in the bag of the character `profile_id`. A forged copy keeps what
+/// was done to it. `false`, and nothing given, for an item since removed.
+pub async fn deliver(
+    transaction: &DatabaseTransaction,
+    profile_id: &str,
+    listing: &Model,
+) -> Result<bool, DbErr> {
     let item_id = listing.item_id.as_str();
+    if !is_known(transaction, item_id).await? {
+        tracing::warn!(item_id, "objet du marché supprimé : non remis");
+        return Ok(false);
+    }
+    let progression = Progression {
+        upgrade: listing.upgrade,
+        enchantments: enchantments::cleaned(&listing.enchants),
+    };
+    if progression.is_blank() {
+        profile_id
+            .put(transaction, item_id, listing.quantity)
+            .await?;
+        return Ok(true);
+    }
+    for _ in 0..listing.quantity {
+        profile_id
+            .add_copy(transaction, item_id, progression.clone())
+            .await?;
+    }
+    Ok(true)
+}
+
+/// Whether the item still exists: a listing names it without holding it.
+pub async fn is_known(db: &impl ConnectionTrait, item_id: &str) -> Result<bool, DbErr> {
     let known = item::Entity::find_by_id(item_id)
         .select_only()
         .column(item::Column::Id)
         .into_tuple::<String>()
         .one(db)
         .await?;
-    if known.is_none() {
-        tracing::warn!(item_id, "objet du marché supprimé : non rendu");
-        return Ok(());
-    }
-    let bag = seller.as_str();
-    bag.put(db, item_id, listing.quantity).await?;
-    let enchantments = enchantments::cleaned(&listing.enchants);
-    if listing.upgrade <= 0 && enchantments.is_empty() {
-        return Ok(());
-    }
-    for _ in 0..listing.quantity {
-        let forged = copy::ActiveModel {
-            rpg_profile_id: Set(seller.clone()),
-            item_id: Set(item_id.to_string()),
-            upgrade: Set(listing.upgrade),
-            enchants: Set(enchantments.clone().into()),
-            ..Default::default()
-        };
-        forged.insert(db).await?;
-    }
-    Ok(())
+    Ok(known.is_some())
 }
 
 /// Ends the listings of items about to be removed, those `is_removed` tells of. Nothing is
 /// left to give the sellers, but each bid goes back. Gives the listings that had one.
-pub(crate) async fn close_unsellable(
+pub async fn close_unsellable(
     db: &impl ConnectionTrait,
     is_removed: SimpleExpr,
 ) -> Result<Vec<Model>, DbErr> {
@@ -126,7 +143,7 @@ pub(crate) async fn close_unsellable(
 
 /// Ends every listing of a server whose players start again: neither the items nor the
 /// coins of before come back.
-pub(crate) async fn close_all(db: &impl ConnectionTrait, data_id: &str) -> Result<(), DbErr> {
+pub async fn close_all(db: &impl ConnectionTrait, data_id: &str) -> Result<(), DbErr> {
     Entity::update_many()
         .set(cancelled())
         .filter(Column::GuildId.eq(data_id))

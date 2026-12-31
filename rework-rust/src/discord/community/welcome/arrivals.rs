@@ -11,6 +11,7 @@ use base_discord::server_content::server::Member;
 use discord_shared::{
     checks::failures::Failed, messages::described::AsDescribed, module::Heard, turns,
 };
+use guild_clans::one_clan::give_on_arrival;
 use guild_raid_protection::arrivals::admitted;
 use guild_welcome::messages;
 use guild_welcome_experiments::version_for;
@@ -104,8 +105,8 @@ impl Arrival {
         if let (Some(newcomer), Some(settings)) = (&newcomer, &settings) {
             joined_roles::give_to_member(newcomer, settings).await;
         }
-        if let Err(why) = welcome::give_clan(guild_id, user_id).await {
-            tracing::error!(guild_id, user_id, why, "clan d'arrivée non demandé");
+        if let Err(error) = give_on_arrival(&engine.db, guild_id, user_id).await {
+            tracing::error!(?error, guild_id, user_id, "clan d'arrivée non donné");
         }
         if let Some(newcomer) = &newcomer {
             // Only for who is greeted: the test would count the others.
@@ -119,13 +120,6 @@ impl Arrival {
             if has_thread && let Err(failure) = thread::open(newcomer).await {
                 tracing::error!(%failure, guild_id, user_id, "fil d'accueil non ouvert");
             }
-        }
-        if let Err(why) = welcome::check_member_count(guild_id).await {
-            tracing::error!(
-                guild_id,
-                why,
-                "événements attendant ce nombre de membres non vérifiés"
-            );
         }
     }
 }

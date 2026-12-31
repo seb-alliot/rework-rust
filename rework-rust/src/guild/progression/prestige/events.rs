@@ -10,7 +10,7 @@ use runique::{
     translation::t,
 };
 
-use super::{Doing, enter};
+use super::{Doing, enter, event_announcements};
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{
@@ -91,7 +91,6 @@ pub async fn add(
     enter(db, &member, Doing::Writing).await?;
     let nothing = Map::new();
     let sent = body.as_object().unwrap_or(&nothing);
-    let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let kind = sent.get("type").and_then(Value::as_str);
     let Some(kind) = kind.filter(|kind| KINDS.contains(kind)) else {
@@ -111,35 +110,17 @@ pub async fn add(
         let why = t("api.ranked_event_start_invalid");
         return Err(Failure::wrong_saying(&why));
     };
-    let name = sent.get("name").and_then(Value::as_str).unwrap_or(kind);
-    let name = Some(cut_text(name.trim(), LONGEST_NAME))
-        .filter(|name| !name.is_empty())
-        .unwrap_or(kind);
-    let multiplier =
-        number_or(sent.get("multiplier"), USUAL_MULTIPLIER).clamp(1.0, HIGHEST_MULTIPLIER);
-    let status = if starts_at <= now() {
-        RankedEventStatus::Running
-    } else {
-        RankedEventStatus::Scheduled
+    let text = |name: &str| sent.get(name).and_then(Value::as_str);
+    let event = NewEvent {
+        kind,
+        name: text("name").unwrap_or(kind),
+        multiplier: number_or(sent.get("multiplier"), USUAL_MULTIPLIER),
+        starts_at,
+        ends_at,
+        announce_channel_id: text("announceChannelId"),
+        created_by: None,
     };
-    let channel = sent.get("announceChannelId").and_then(Value::as_str);
-
-    let event = ActiveModel {
-        guild_id: Set(data_id),
-        kind: Set(kind.to_string()),
-        name: Set(name.to_string()),
-        multiplier: Set(multiplier),
-        starts_at: Set(starts_at),
-        ends_at: Set(ends_at),
-        status: Set(status),
-        announce_channel_id: Set(channel.map(str::to_string)),
-        ..Default::default()
-    }
-    .insert(db)
-    .await?;
-
-    // The bot reads the event running at every message, from its cache.
-    forget_server_at_once(&engine, &member.guild_id).await;
+    let event = plan(&engine, &member.guild_id, event).await?;
     Ok((
         StatusCode::CREATED,
         Json(EventAnswer {
@@ -147,6 +128,53 @@ pub async fn add(
         }),
     )
         .into_response())
+}
+
+/// An event to come, or that starts now.
+pub struct NewEvent<'a> {
+    /// `MESSAGE_RUSH`, `REACTION_STORM`, `VOCAL_TIME` or `CUSTOM`.
+    pub kind: &'a str,
+    pub name: &'a str,
+    pub multiplier: f64,
+    pub starts_at: NaiveDateTime,
+    pub ends_at: NaiveDateTime,
+    pub announce_channel_id: Option<&'a str>,
+    pub created_by: Option<&'a str>,
+}
+
+/// Writes the event down. One that starts now is told of at once, in the background.
+pub async fn plan(engine: &AEngine, guild_id: &str, new: NewEvent<'_>) -> Result<Model, DbErr> {
+    let db = &engine.db;
+    let name = cut_text(new.name.trim(), LONGEST_NAME);
+    let status = if new.starts_at <= now() {
+        RankedEventStatus::Running
+    } else {
+        RankedEventStatus::Scheduled
+    };
+    let event = ActiveModel {
+        guild_id: Set(data_server_of(db, guild_id, Entity).await),
+        kind: Set(new.kind.to_string()),
+        name: Set(if name.is_empty() { new.kind } else { name }.to_string()),
+        multiplier: Set(new.multiplier.clamp(1.0, HIGHEST_MULTIPLIER)),
+        starts_at: Set(new.starts_at),
+        ends_at: Set(new.ends_at),
+        status: Set(status),
+        announce_channel_id: Set(new.announce_channel_id.map(str::to_string)),
+        created_by: Set(new.created_by.map(str::to_string)),
+        ..Default::default()
+    }
+    .insert(db)
+    .await?;
+
+    // The bot reads the event running at every message, from its cache.
+    forget_server_at_once(engine, guild_id).await;
+    if event.status == RankedEventStatus::Running {
+        let (engine, guild_id, event) = (engine.clone(), guild_id.to_string(), event.clone());
+        tokio::spawn(async move {
+            event_announcements::tell_start(&engine.db, &guild_id, &event).await;
+        });
+    }
+    Ok(event)
 }
 
 /// `DELETE /ranked/events/{event_id}`: cancels an event that hasn't ended.

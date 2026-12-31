@@ -1,0 +1,22 @@
+[package]
+name = "discord_evaluations"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_discord.workspace = true
+base_writing.workspace = true
+discord_shared.workspace = true
+entities_team.workspace = true
+guild_staff.workspace = true
+guild_staff_file.workspace = true
+
+runique.workspace = true
+serde.workspace = true
+twilight-model.workspace = true

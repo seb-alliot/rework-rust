@@ -8,11 +8,8 @@
  */
 
 import type { Prisma } from '@prisma/client';
-import { parseEnchants, type EnchantStack } from './rpgEnchantments.js';
 import { equippedItemIds } from './rpgEquipment.js';
-import { countCopies, isBlankProgression } from './rpgItemInstanceService.js';
-import { LocalizedError } from '../../../utils/userFacingError.js';
-import * as m from '../../../lib/paraglide/messages.js';
+import { countCopies } from './rpgItemInstanceService.js';
 
 /**
  * Verrouille la ligne du profil jusqu'à la fin de la transaction.
@@ -51,7 +48,7 @@ export async function addInventoryQuantity(
  * Exemplaires ordinaires qu'une action générique peut consommer : ni un exemplaire forgé
  * ou enchanté, qui ne part que si on le désigne, ni l'exemplaire ordinaire porté.
  */
-export async function freePlainCopies(tx: Prisma.TransactionClient, rpgProfileId: string, itemId: string): Promise<number> {
+async function freePlainCopies(tx: Prisma.TransactionClient, rpgProfileId: string, itemId: string): Promise<number> {
   const [profile, copies] = await Promise.all([
     tx.rpgProfile.findUniqueOrThrow({
       where: { id: rpgProfileId },
@@ -119,60 +116,4 @@ async function trimInstancesToStock(tx: Prisma.TransactionClient, rpgProfileId: 
   const surplus = instances.length - Math.max(0, stock?.quantity ?? 0);
   if (surplus <= 0) return;
   await tx.rpgItemInstance.deleteMany({ where: { id: { in: instances.slice(0, surplus).map((instance) => instance.id) } } });
-}
-
-/**
- * Retire UN exemplaire individualisé, désigné, dans une transaction qui a verrouillé le
- * profil. L'exemplaire porté est refusé : il faut d'abord le retirer.
- *
- * Renvoie l'objet et la progression emportée, ou `null` si l'exemplaire n'existe plus.
- */
-export async function takeItemInstance(tx: Prisma.TransactionClient, rpgProfileId: string, instanceId: string) {
-  const instance = await tx.rpgItemInstance.findFirst({
-    where: { id: instanceId, rpgProfileId },
-    include: { item: true },
-  });
-  if (!instance) return null;
-  if (instance.equipped) {
-    // Le drapeau seul ne suffit pas : un emplacement vidé par un autre chemin (remise à
-    // zéro, retrait d'un administrateur) peut laisser un exemplaire marqué porté.
-    const profile = await tx.rpgProfile.findUniqueOrThrow({
-      where: { id: rpgProfileId },
-      select: { weaponId: true, armorId: true, accessoryId: true, accessory2Id: true, accessory3Id: true },
-    });
-    if (equippedItemIds(profile).includes(instance.itemId)) {
-      throw new LocalizedError((locale) => m.rpg_err_copy_equipped({ item: instance.item.name }, { locale }));
-    }
-  }
-
-  const removed = await tx.rpgInventoryItem.updateMany({
-    where: { rpgProfileId, itemId: instance.itemId, quantity: { gte: 1 } },
-    data: { quantity: { decrement: 1 } },
-  });
-  if (removed.count === 0) return null;
-  await tx.rpgInventoryItem.deleteMany({ where: { rpgProfileId, itemId: instance.itemId, quantity: { lte: 0 } } });
-  await tx.rpgItemInstance.delete({ where: { id: instance.id } });
-
-  return {
-    item: instance.item,
-    upgrade: instance.upgrade,
-    enchants: parseEnchants(instance.enchants),
-  };
-}
-
-/**
- * Ajoute un exemplaire individualisé : un objet forgé acheté au marché ou rendu par une
- * annonce retirée garde sa progression au lieu de rejoindre la pile ordinaire.
- */
-export async function addItemInstance(
-  tx: Prisma.TransactionClient,
-  rpgProfileId: string,
-  itemId: string,
-  progression: { upgrade: number; enchants: EnchantStack[] },
-): Promise<void> {
-  await addInventoryQuantity(tx, rpgProfileId, itemId, 1);
-  if (isBlankProgression(progression)) return;
-  await tx.rpgItemInstance.create({
-    data: { rpgProfileId, itemId, upgrade: progression.upgrade, enchants: progression.enchants },
-  });
 }

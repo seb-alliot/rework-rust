@@ -10,7 +10,7 @@ use super::{OVER, embed, place, take_away};
 use crate::seasonal_settings;
 use base_database::db::now;
 use base_discord::requests::messages::{
-    self, Message,
+    self, Embed, Message,
     components::{Button, Component, Style},
 };
 use base_web::response::Failure;
@@ -24,13 +24,21 @@ use entities_community_life::{
 };
 use guild_core::language::spoken_on;
 
-const ADVENT: u32 = 0xC0_39_2B;
-const EGGS: u32 = 0xF4_C5_42;
+pub const ADVENT: u32 = 0xC0_39_2B;
+pub const EGGS: u32 = 0xF4_C5_42;
 /// How many the ranking names.
 const NAMED: u64 = 10;
 
+/// The seasons say their own dates: nothing at the foot of the message.
+pub fn undated(title: &str, description: Option<String>, color: u32) -> Embed {
+    Embed {
+        timestamp: String::new(),
+        ..embed(title, description, color)
+    }
+}
+
 /// A day as Discord writes it, at noon: the same one in every zone of Europe.
-fn shown_day(day: NaiveDate) -> String {
+pub fn shown_day(day: NaiveDate) -> String {
     let noon = NaiveTime::from_hms_opt(12, 0, 0).unwrap_or_default();
     format!("<t:{}:D>", day.and_time(noon).and_utc().timestamp())
 }
@@ -54,7 +62,7 @@ fn calendar(event: &Model, lang: Lang) -> Message {
         .get("bot.season_advent_desc")
         .replace("{start}", &shown_day(first))
         .replace("{end}", &shown_day(last));
-    let shown = embed(
+    let shown = undated(
         &format!("🎄 {}", event.title),
         Some(description(event, said)),
         ADVENT,
@@ -100,7 +108,7 @@ pub(crate) async fn open(
         .replace("{channels}", &hidden_in.join(", "))
         .replace("{start}", &moment("startAt"))
         .replace("{end}", &moment("endAt"));
-    let shown = embed(
+    let shown = undated(
         &format!("🐣 {}", event.title),
         Some(description(event, said)),
         EGGS,
@@ -165,7 +173,7 @@ pub(crate) async fn close(db: &ADb, guild_id: &str, event: &Model) -> Result<(),
     let title = lang
         .get("bot.season_results_title")
         .replace("{title}", &event.title);
-    let message = Message::embed(embed(&title, Some(said), OVER)).with_components(Vec::new());
+    let message = Message::embed(undated(&title, Some(said), OVER)).with_components(Vec::new());
     let written = async {
         match place(guild_id, event.channel_id.as_deref()).await? {
             Some(channel_id) => {

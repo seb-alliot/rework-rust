@@ -71,6 +71,12 @@ pub async fn ask(
     Ok(asked)
 }
 
+/// The level a server chose, in the terms of what is asked.
+pub fn level_of(chosen: &guild::VerificationLevel) -> VerificationLevel {
+    let level = chosen.db_value().parse();
+    level.unwrap_or(VerificationLevel::High)
+}
+
 /// Where the member proves who they are.
 pub fn link_of(asked: &Model) -> String {
     let (guild_id, token) = (&asked.guild_id, &asked.token);

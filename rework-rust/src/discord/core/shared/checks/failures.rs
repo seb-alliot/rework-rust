@@ -31,6 +31,14 @@ impl Failed {
             Self::Undelivered(_) => UNEXPECTED,
         }
     }
+
+    /// What the member is told, in the words of `usual` when nothing precise can be said.
+    pub fn told_or(&self, usual: impl FnOnce() -> String) -> String {
+        match self.told() {
+            UNEXPECTED => usual(),
+            told => told.to_string(),
+        }
+    }
 }
 
 const UNEXPECTED: &str = "Une erreur est survenue. L'incident a ete signale.";

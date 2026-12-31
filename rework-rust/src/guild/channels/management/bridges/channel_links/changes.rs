@@ -46,6 +46,38 @@ fn change(changed: &mut group::ActiveModel, sent: &Value) -> Result<(), Failure>
     Ok(())
 }
 
+/// Saves what a bridge relays from now on.
+pub async fn write(
+    engine: &AEngine,
+    bridge: &mut Bridge,
+    changed: group::ActiveModel,
+) -> Result<(), DbErr> {
+    let db = &engine.db;
+    bridge.group = changed.update(db).await?;
+    bridge.forget(engine).await;
+    // Which copy is whose serves nothing any more: it isn't kept.
+    if !needs_message_map(&bridge.group) {
+        copy::Entity::delete_many()
+            .filter(copy::Column::GroupId.eq(&bridge.group.id))
+            .exec(db)
+            .await?;
+    }
+    Ok(())
+}
+
+/// Ends a bridge.
+pub async fn end(engine: &AEngine, bridge: Bridge) -> Result<(), DbErr> {
+    // Its channels, and which copy is whose, go with it.
+    group::Entity::delete_by_id(&bridge.group.id)
+        .exec(&engine.db)
+        .await?;
+    bridge.forget(engine).await;
+    if bridge.group.update_topic {
+        topics::clear(bridge.members);
+    }
+    Ok(())
+}
+
 /// `PATCH /channel-links/{group_id}`
 pub async fn save(
     Extension(engine): Extension<AEngine>,
@@ -56,17 +88,9 @@ pub async fn save(
     let db = &engine.db;
     enter_to_change(db, &member).await?;
     let mut bridge = Bridge::of_server(db, &group_id, &member.guild_id).await?;
-    let mut changed = bridge.group.into_active_model();
+    let mut changed = bridge.group.clone().into_active_model();
     change(&mut changed, &sent)?;
-    bridge.group = changed.update(db).await?;
-    bridge.forget(&engine).await;
-    // Which copy is whose serves nothing any more: it isn't kept.
-    if !needs_message_map(&bridge.group) {
-        copy::Entity::delete_many()
-            .filter(copy::Column::GroupId.eq(&bridge.group.id))
-            .exec(db)
-            .await?;
-    }
+    write(&engine, &mut bridge, changed).await?;
     Ok(Json(bridge.shown(&member.guild_id).await?).into_response())
 }
 
@@ -79,13 +103,6 @@ pub async fn remove(
     let db = &engine.db;
     enter_to_change(db, &member).await?;
     let bridge = Bridge::of_server(db, &group_id, &member.guild_id).await?;
-    // Its channels, and which copy is whose, go with it.
-    group::Entity::delete_by_id(&bridge.group.id)
-        .exec(db)
-        .await?;
-    bridge.forget(&engine).await;
-    if bridge.group.update_topic {
-        topics::clear(bridge.members);
-    }
+    end(&engine, bridge).await?;
     Ok(done())
 }

@@ -223,7 +223,6 @@ export async function handleTourneyReport(interaction: ReportInteraction): Promi
   }
   if (action === BET_PICK_ACTION) {
     const opened = await openTournamentBet({
-      client: interaction.client,
       tournament: loaded.tournament,
       match,
       subject: m.tourney_bets_subject({ title: loaded.tournament.title, number: match.number }, { locale }),

@@ -126,22 +126,33 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_to_remove(db, &member).await?;
-    let (main_id, staff_id) = own_link(db, &member.guild_id, &link_id).await?;
-    let data_id = data_server_of(db, &staff_id, economy_config::Entity).await;
+    let ends = own_link(db, &member.guild_id, &link_id).await?;
+    undo(&engine, &link_id, &ends).await?;
+    Ok(done())
+}
+
+/// Undoes the link between the community's server and its staff's, in that order in `ends`.
+pub async fn undo(
+    engine: &AEngine,
+    link_id: &str,
+    (main_id, staff_id): &(String, String),
+) -> Result<(), DbErr> {
+    let db = &engine.db;
+    let data_id = data_server_of(db, staff_id, economy_config::Entity).await;
     let transaction = db.begin().await?;
     link::Entity::delete_by_id(link_id)
         .exec(&transaction)
         .await?;
-    let followed = follow_in(&transaction, &staff_id, data_id).await?;
+    let followed = follow_in(&transaction, staff_id, data_id).await?;
     transaction.commit().await?;
 
-    forget_ends(&engine, &main_id, &staff_id).await;
-    tell_followed(&engine, &staff_id, followed).await;
-    Ok(done())
+    forget_ends(engine, main_id, staff_id).await;
+    tell_followed(engine, staff_id, followed).await;
+    Ok(())
 }
 
 /// The bot keeps the links of a server for a while.
-pub(super) async fn forget_ends(engine: &AEngine, main_id: &str, staff_id: &str) {
+pub async fn forget_ends(engine: &AEngine, main_id: &str, staff_id: &str) {
     tokio::join!(
         forget_server_at_once(engine, main_id),
         forget_server_at_once(engine, staff_id),

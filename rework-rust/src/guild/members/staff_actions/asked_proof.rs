@@ -45,12 +45,7 @@ pub(super) async fn ask(acting: &Acting<'_>) -> Result<Value, Failure> {
         "Vérification de sécurité requise par {}",
         acting.moderator.tag
     );
-    let is_silenced = silence(guild_id, target, &why)
-        .await
-        .unwrap_or_else(|error| {
-            tracing::error!(?error, guild_id, "membre à vérifier non exclu");
-            false
-        });
+    let is_silenced = silence(guild_id, target, &why).await;
 
     let is_written = match Wording::of_server(db, guild_id).await? {
         Some(wording) => {

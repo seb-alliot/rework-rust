@@ -6,7 +6,10 @@ use base_discord::{
     server_content::{emojis::Emojis, server},
 };
 use base_writing::format::grouped_number;
-use discord_shared::language::{said, said_with};
+use discord_shared::{
+    language::{said, said_with},
+    screens::ranks,
+};
 use guild_progression::levels::Curve;
 
 const BAR_LENGTH: usize = 8;
@@ -35,8 +38,8 @@ pub(super) async fn written(asked: &Asked<'_>, ranked: &[Ranked], curve: &Curve)
 
     let best = ranked.first().map_or(0, |first| first.score.score);
     let mut lines = format!("**{server_name}**\n");
-    for (place, member) in ranked.iter().enumerate() {
-        let place = place_drawn(&emojis, place + 1);
+    for (rank, member) in (1..).zip(ranked) {
+        let place = ranks::place(&emojis, rank);
         let name = &member.name;
         let score = member.score.score;
         let line = if asked.kind == Kind::Xp {
@@ -72,13 +75,6 @@ pub(super) async fn written(asked: &Asked<'_>, ranked: &[Ranked], curve: &Curve)
     ];
     let color = Some(asked.kind.color());
     Message::components(vec![Component::container(color, parts)])
-}
-
-fn place_drawn(emojis: &Emojis, place: usize) -> String {
-    match place {
-        1..=3 => emojis.draw(&format!(":rank{place}:")),
-        _ => format!("**#{place}**"),
-    }
 }
 
 /// How far in their level a member is, in percent.

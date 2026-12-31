@@ -17,6 +17,7 @@ use runique::{
 use super::meetings::MEETINGS;
 use crate::record_write;
 use announcement::{announce, show_again};
+use answers::Given;
 use base_bot::told::live_updates::{self, tell_pages};
 use base_database::db::now;
 use base_discord::server_content::{
@@ -64,7 +65,7 @@ fn tell_plannings(guild_id: &str) {
 }
 
 /// A meeting to plan.
-pub(super) struct NewMeeting<'a> {
+pub struct NewMeeting<'a> {
     pub author_id: &'a str,
     pub title: &'a str,
     pub description: &'a str,
@@ -122,7 +123,7 @@ fn timezone_in(sent: &Value) -> Result<Option<String>, Failure> {
 
 /// Plans a meeting, whoever asks: a poll that closes does too. Nothing stays of one that
 /// couldn't be announced.
-pub(super) async fn plan(
+pub async fn plan(
     engine: &AEngine,
     guild_id: &str,
     new: NewMeeting<'_>,
@@ -201,7 +202,7 @@ pub(super) async fn plan(
         }
     };
 
-    if let Err(error) = answers::excuse_absent(db, &planned).await {
+    if let Err(error) = answers::excuse_absent(db, &planned, Given::Stays).await {
         tracing::warn!(%error, meeting_id = planned.id, "absences non reportées sur une réunion");
     }
     if let Err(error) = tell_staff(db, guild_id, &planned, lang).await {
@@ -242,7 +243,7 @@ async fn own_channel(
 }
 
 /// The meeting, when it is one of the server's.
-async fn own_meeting(
+pub async fn own_meeting(
     db: &ADb,
     guild_id: &str,
     meeting_id: &str,

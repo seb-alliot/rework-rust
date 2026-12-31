@@ -1,50 +1,49 @@
-//! `/api/dashboard/guilds/{guild_id}/language`: the language the bot answers in.
-//! Without a choice, it follows the one the server declares on Discord. The bot
-//! changes it: it writes its published panels again in the new language.
+//! The language the bot answers in. Without a choice, it follows the one the server
+//! declares on Discord. `guild_bot_language` changes it.
 use runique::{prelude::*, translation::Lang};
 
-use super::access::InGuild;
 use base_database::db::read_column;
 use base_discord::server_content::server::{self, Server};
-use base_web::response::Failure;
 pub use base_writing::languages::AVAILABLE;
 use entities_servers::guild;
 
 const FALLBACK: &str = "en";
 
-#[derive(Serialize)]
-struct Answer {
-    mode: &'static str,
-    locale: &'static str,
-    detected: Option<&'static str>,
-    available: &'static [&'static str],
-    /// Only a change writes the bot's panels again.
-    rerender: Option<()>,
+/// Where the language of a server comes from.
+#[derive(Clone, Copy)]
+pub struct Spoken {
+    /// By its administrators.
+    pub chosen: Option<&'static str>,
+    /// Declared on Discord; out of reach, it only costs this.
+    pub detected: Option<&'static str>,
 }
 
-pub async fn read(
-    Extension(engine): Extension<AEngine>,
-    member: InGuild,
-) -> Result<Response, Failure> {
-    let chosen = read_column::<guild::Entity, Option<String>>(
-        &engine.db,
-        guild::Column::Language,
-        (guild::Column::Id, &member.guild_id),
-    )
-    .await?;
-    // A server the database doesn't know yet has chosen nothing.
-    let chosen = chosen.flatten();
-    let chosen = chosen.as_deref().and_then(known);
-    // Discord out of reach only costs what it declares.
-    let detected = of_discord_server(&member.guild_id).await;
-    Ok(Json(Answer {
-        mode: if chosen.is_some() { "manual" } else { "auto" },
-        locale: chosen.or(detected).unwrap_or(FALLBACK),
-        detected,
-        available: &AVAILABLE,
-        rerender: None,
-    })
-    .into_response())
+impl Spoken {
+    /// A server the database doesn't know yet has chosen nothing.
+    pub async fn on(db: &ADb, guild_id: &str) -> Result<Self, DbErr> {
+        let chosen = read_column::<guild::Entity, Option<String>>(
+            db,
+            guild::Column::Language,
+            (guild::Column::Id, guild_id),
+        )
+        .await?;
+        Ok(Self {
+            chosen: chosen.flatten().as_deref().and_then(known),
+            detected: of_discord_server(guild_id).await,
+        })
+    }
+
+    pub fn locale(&self) -> &'static str {
+        self.chosen.or(self.detected).unwrap_or(FALLBACK)
+    }
+
+    pub fn mode(&self) -> &'static str {
+        if self.chosen.is_some() {
+            "manual"
+        } else {
+            "auto"
+        }
+    }
 }
 
 /// The language the bot speaks on the server: `chosen` (the server's own
@@ -88,12 +87,12 @@ fn declared_by(server: &Option<Server>) -> Option<&'static str> {
     server.as_ref()?.preferred_locale.as_deref().map(closest)
 }
 
-fn known(language: &str) -> Option<&'static str> {
+pub fn known(language: &str) -> Option<&'static str> {
     AVAILABLE.into_iter().find(|known| *known == language)
 }
 
 /// The language to speak where Discord's `locale` is in use.
-fn closest(locale: &str) -> &'static str {
+pub fn closest(locale: &str) -> &'static str {
     let language = locale.get(..2);
     if language.is_some_and(|language| language.eq_ignore_ascii_case("fr")) {
         "fr"

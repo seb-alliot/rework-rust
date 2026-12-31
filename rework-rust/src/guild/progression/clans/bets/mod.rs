@@ -1,10 +1,26 @@
 //! `GET /clans/bets`: the latest bets, and the points members owe. A debt
 //! outlives the seasons: they are listed whatever the one under way.
+//!
+//! Then the bets themselves, `clanBetService.ts` of the bot. A bet is always sides that
+//! dispute a pot: a duel has two of one place. Everyone pays as they come in, and a bet
+//! that ends without a winner gives the stakes back. Each action holds the bet in one
+//! transaction; Discord is told after.
 mod answers;
-mod refunded_message;
+pub mod betting;
+mod card;
+pub mod entries;
+pub mod expiry;
+mod moved_points;
+pub mod opening;
+pub mod overview;
 pub(crate) mod refunds;
+mod rules;
+mod shown;
 pub mod single_refund;
 pub mod standings;
+pub mod verdict;
+pub mod whole_bet;
+pub mod words;
 
 pub use answers::{BetsAnswer, ListedDebt, ShownBet, ShownMember, ShownSide};
 use runique::{prelude::*, sea_orm::QueryTrait};
@@ -29,11 +45,23 @@ const MOST_DEBTS_SHOWN: usize = 50;
 /// The size of the pictures, in pixels.
 const PICTURE: u16 = 128;
 
+/// The sign-ups are open.
+const PENDING: &str = "PENDING";
+/// The TypeScript bot is working on it.
+const LOCKED: &str = "LOCKED";
+const ACTIVE: &str = "ACTIVE";
+const RESOLVED: &str = "RESOLVED";
+const REFUNDED: &str = "REFUNDED";
 /// The states of a bet nobody settled yet.
-pub(crate) const OPEN: [&str; 3] = ["PENDING", "LOCKED", "ACTIVE"];
-/// Those who bet, and those who refused to.
+pub(crate) const OPEN: [&str; 3] = [PENDING, LOCKED, ACTIVE];
+/// Those who bet, those a seat is kept for, and those who refused to.
 pub(crate) const JOINED: &str = "JOINED";
+const INVITED: &str = "INVITED";
 const DECLINED: &str = "DECLINED";
+/// The access of a bet anyone may join.
+const OPEN_TO_ALL: &str = "OPEN";
+/// The shape of a bet where each one is their own side.
+const POOL: &str = "POOL";
 
 /// A debt, and the part of it still at stake in open bets.
 struct Owed {

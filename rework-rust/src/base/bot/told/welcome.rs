@@ -1,5 +1,5 @@
 //! The welcome, where the TypeScript bot still knows alone: who is still
-//! there, how many members there are, the drawing of the cards, and the modules not ported yet.
+//! there, how many members there are, and the drawing of the cards.
 use runique::prelude::{Deserialize, Duration, Serialize, serde_json::json};
 
 /// The bot waits for its own checks, a few seconds, before it answers.
@@ -66,18 +66,4 @@ pub async fn card(
     let drawn = super::send_to_bot_and_wait("welcome/card", &asked, LONGEST_DRAWING).await?;
     let drawn = drawn.bytes().await.map_err(|error| error.to_string())?;
     Ok(drawn.to_vec())
-}
-
-/// Gives the newcomer the clan of their other account, else one as the server set it.
-pub async fn give_clan(guild_id: &str, user_id: &str) -> Result<(), String> {
-    let asked = json!({ "guildId": guild_id, "userId": user_id });
-    super::send_to_bot_and_wait("welcome/clan", &asked, LONGEST_DRAWING).await?;
-    Ok(())
-}
-
-/// Starts the events that waited for the server to have that many members.
-pub async fn check_member_count(guild_id: &str) -> Result<(), String> {
-    let asked = json!({ "guildId": guild_id });
-    super::send_to_bot_and_wait("welcome/member-count", &asked, LONGEST_DRAWING).await?;
-    Ok(())
 }

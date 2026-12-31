@@ -208,7 +208,7 @@ impl Hierarchy {
 }
 
 /// Why the bot can neither give nor take back the role; nothing when it can.
-fn reasons_against(role: &Role, top: &Role) -> Vec<Reason> {
+pub fn reasons_against(role: &Role, top: &Role) -> Vec<Reason> {
     let mut reasons = Vec::new();
     if role.id == top.id {
         reasons.push(Reason::BotTopRole);

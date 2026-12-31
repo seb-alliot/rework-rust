@@ -12,6 +12,7 @@ use super::{
     Waiting, signals,
     tables::{
         Counts,
+        bridges::BridgeDay,
         channels::{ChannelDay, MessageDay},
         content::ContentDay,
         conversations::{ExchangeDay, ResponseDay},
@@ -52,6 +53,7 @@ pub(super) async fn write(db: &ADb) {
     write_table::<ResponseDay>(db).await;
     write_table::<ExchangeDay>(db).await;
     write_table::<MassPing>(db).await;
+    write_table::<BridgeDay>(db).await;
     signals::write(db).await;
 }
 

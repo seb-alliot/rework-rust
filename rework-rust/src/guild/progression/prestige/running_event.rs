@@ -2,7 +2,7 @@
 use runique::prelude::*;
 use sea_query::ExprTrait;
 
-use super::earned_points::Activity;
+use super::earned_points::{Activity, Source};
 use base_database::db::now;
 use base_redis::shared_with_bot::{keep, kept, kept_as};
 use entities_progression::ranked_event::{Column, Entity, RankedEventStatus};
@@ -31,12 +31,12 @@ pub(super) struct Bonus {
     pub multiplier: f64,
 }
 
-/// The one in force for `activity`. An event that can't be read is one that isn't there.
+/// The one in force for `source`. An event that can't be read is one that isn't there.
 pub(super) async fn bonus(
     engine: &AEngine,
     guild_id: &str,
     data_id: &str,
-    activity: Activity,
+    source: Source,
 ) -> Option<Bonus> {
     let running = running(engine, guild_id, data_id)
         .await
@@ -45,8 +45,9 @@ pub(super) async fn bonus(
             None
         })?;
     let is_about = match running.kind.as_str() {
-        "MESSAGE_RUSH" => activity == Activity::Written,
-        "VOCAL_TIME" => activity == Activity::Voice,
+        "MESSAGE_RUSH" => source == Source::Activity(Activity::Written),
+        "REACTION_STORM" => source == Source::Reaction,
+        "VOCAL_TIME" => source == Source::Activity(Activity::Voice),
         "CUSTOM" => true,
         _ => false,
     };
@@ -56,12 +57,17 @@ pub(super) async fn bonus(
     })
 }
 
+/// Where the one in force is kept.
+pub(super) fn key(guild_id: &str) -> String {
+    format!("guild:{guild_id}:ranked_active_event")
+}
+
 async fn running(
     engine: &AEngine,
     guild_id: &str,
     data_id: &str,
 ) -> Result<Option<Running>, DbErr> {
-    let key = format!("guild:{guild_id}:ranked_active_event");
+    let key = key(guild_id);
     if let Some(found) = kept(engine, &key).await {
         if found.as_str() == Some(NONE) {
             return Ok(None);

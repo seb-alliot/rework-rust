@@ -8,7 +8,6 @@ mod arrivals;
 mod bans;
 pub mod echoes;
 mod member_changes;
-mod members_before;
 mod message_memory;
 mod messages;
 mod reaction_counts;
@@ -24,7 +23,10 @@ use twilight_model::{
 };
 
 use crate::launching;
-use discord_shared::module::{Heard, Listener};
+use discord_shared::{
+    module::{Heard, Listener},
+    server::members_before,
+};
 
 const WRITTEN: Intents = Intents::GUILD_MESSAGES.union(Intents::MESSAGE_CONTENT);
 

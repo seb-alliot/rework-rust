@@ -4,7 +4,8 @@ use runique::{
     prelude::*,
     sea_orm::{DatabaseTransaction, TransactionTrait},
 };
-use sea_query::{Func, Query};
+
+use base_database::named_lock;
 
 /// Opens a transaction that holds the lock until its end.
 ///
@@ -25,10 +26,5 @@ pub(super) async fn begin(
 }
 
 async fn hold(transaction: &DatabaseTransaction, guild_id: &str) -> Result<(), DbErr> {
-    let name = Func::cust("hashtext").arg(format!("confession:{guild_id}"));
-    let lock = Func::cust("pg_advisory_xact_lock").arg(name);
-    transaction
-        .execute(&Query::select().expr(lock).to_owned())
-        .await?;
-    Ok(())
+    named_lock::hold(transaction, format!("confession:{guild_id}")).await
 }

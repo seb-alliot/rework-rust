@@ -27,19 +27,14 @@ use base_discord::{
 };
 use base_web::response::Failure;
 use entities_community_life::giveaway::{ActiveModel, Column, Entity, Model};
-use entities_team::staff_server_link as staff_link;
 use guild_core::{
     mirrored_events::{self, Mirrored, Told, not_gone_by},
     network::data_server,
+    staff_server::is_staff_server,
 };
 
 /// How long the event on Discord lasts, from the moment of the draw.
 const EVENT_LASTS: TimeDelta = TimeDelta::hours(1);
-
-async fn is_staff_server(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
-    let links = search!(staff_link::Entity => StaffGuildId eq guild_id, Enabled eq true);
-    Ok(links.count(db).await? > 0)
-}
 
 /// Starts the draw `user_id` asks for. What keeps it from starting is said in the
 /// language of the server.

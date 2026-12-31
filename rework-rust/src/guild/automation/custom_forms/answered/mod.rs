@@ -22,6 +22,7 @@ use super::{
 use afterwards::Answered;
 use base_auth::{session::Session, signed_in::SignedIn};
 use base_database::db::{now, short_id};
+use base_discord::server_content::server::User;
 use base_web::{
     custom_domain::is_out_of_reach,
     limits::rate_limiter,
@@ -146,6 +147,35 @@ pub async fn take_custom(
     };
     tokio::spawn(answered.follow());
     Ok(id)
+}
+
+/// Keeps what a member answered over Discord, which says who they are. The refusals are
+/// theirs to read.
+pub async fn take_on_discord(
+    engine: &AEngine,
+    form: form::Model,
+    member: &User,
+    answers: Value,
+) -> Result<(), Failure> {
+    let most_by_member = form.max_submissions_per_user.filter(|most| *most != 0);
+    let new = ActiveModel {
+        form_id: Set(form.id.clone()),
+        guild_id: Set(form.guild_id.clone()),
+        user_id: Set(Some(member.id.clone())),
+        username: Set(Some(member.username.clone())),
+        user_tag: Set(Some(member.tag())),
+        data: Set(answers),
+        ..Default::default()
+    };
+    let saved = save(engine, &form, most_by_member, new).await?;
+    let answered = Answered {
+        engine: engine.clone(),
+        is_signed_in: true,
+        form,
+        saved,
+    };
+    tokio::spawn(answered.follow());
+    Ok(())
 }
 
 /// Counts and writes while the form is held: two answers at once don't pass its limits.

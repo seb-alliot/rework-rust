@@ -1,0 +1,32 @@
+[package]
+name = "discord_profiles"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_bot.workspace = true
+base_database.workspace = true
+base_discord.workspace = true
+base_scheduling.workspace = true
+base_settings.workspace = true
+base_writing.workspace = true
+discord_leveling.workspace = true
+discord_shared.workspace = true
+entities_community_life.workspace = true
+entities_measures.workspace = true
+entities_servers.workspace = true
+entities_team.workspace = true
+guild_core.workspace = true
+guild_members.workspace = true
+guild_progression.workspace = true
+guild_staff.workspace = true
+guild_staff_file.workspace = true
+
+runique.workspace = true
+twilight-model.workspace = true

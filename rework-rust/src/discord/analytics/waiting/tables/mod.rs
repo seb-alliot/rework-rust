@@ -3,6 +3,7 @@
 //!
 //! Each belongs to its own server, even in a network (`LOCAL_MODELS` of
 //! `networkScope.ts`).
+pub mod bridges;
 pub mod channels;
 pub mod content;
 pub mod conversations;

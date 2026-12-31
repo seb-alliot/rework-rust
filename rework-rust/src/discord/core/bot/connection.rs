@@ -25,7 +25,7 @@ use base_settings::SETTINGS;
 use discord_shared::{
     checks::flags,
     sending::latency,
-    server::{counts, servers},
+    server::{counts, servers, uptime},
     voices::{voice, voice_connection},
 };
 
@@ -46,6 +46,7 @@ const WHO_IS_WHERE: EventTypeFlags = EventTypeFlags::VOICE_STATE_UPDATE
 
 /// Answers until the process is asked to stop.
 pub async fn run(engine: AEngine) -> Result<(), Box<dyn Error>> {
+    uptime::begin();
     // Refused when one is there already, which does as well.
     _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
 

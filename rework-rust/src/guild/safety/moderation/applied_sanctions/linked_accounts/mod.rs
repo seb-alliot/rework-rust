@@ -19,7 +19,8 @@ use entities_sanctions::{
 };
 
 pub(crate) use copies::copy_to_all;
-pub use just_linked::catch_up;
+pub use just_linked::{catch_up, on_arrival, on_message};
+pub use lifted::lift_group_of;
 pub(crate) use lifted::{lift, lift_one};
 pub use settings::{Settings, of_server as settings_of};
 

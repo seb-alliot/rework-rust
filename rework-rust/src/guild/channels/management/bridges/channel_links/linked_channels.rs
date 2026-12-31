@@ -10,14 +10,15 @@ use runique::{
 use super::{
     super::channel_link_invites::enter_to_change,
     bridge::{Bridge, check_administers, mode_in, not_found, relay_mode_in},
-    group, linked, topics,
+    group, linked,
+    topics::{self, Invitations},
 };
 use base_discord::{requests::webhooks, server_content::channels};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_channels::{
-    channel_link_group_member::ChannelLinkMemberMode, channel_link_group_message as copy,
-    channel_link_group_thread as thread,
+    channel_link_group_member::{ChannelLinkMemberMode, ChannelLinkRelayMode},
+    channel_link_group_message as copy, channel_link_group_thread as thread,
 };
 use guild_core::access::Own;
 
@@ -32,6 +33,38 @@ pub(super) async fn webhook_of(channel_id: &str) -> Option<String> {
             None
         }
     }
+}
+
+/// A channel to add to a bridge.
+pub struct NewEnd<'a> {
+    pub guild_id: &'a str,
+    pub channel_id: &'a str,
+    pub mode: ChannelLinkMemberMode,
+    pub relay_mode: ChannelLinkRelayMode,
+    pub added_by: &'a str,
+}
+
+/// Adds the channel, which is known to exist and to be managed by who adds it.
+pub async fn join(engine: &AEngine, bridge: &mut Bridge, end: NewEnd<'_>) -> Result<(), Failure> {
+    if bridge.has(end.guild_id, end.channel_id) {
+        return Err(Failure::wrong("bot.y6_clink_err_already_member_short"));
+    }
+    let added = linked::ActiveModel {
+        group_id: Set(bridge.group.id.clone()),
+        guild_id: Set(end.guild_id.to_string()),
+        channel_id: Set(end.channel_id.to_string()),
+        mode: Set(end.mode),
+        relay_mode: Set(end.relay_mode),
+        webhook_id: Set(webhook_of(end.channel_id).await),
+        added_by_user_id: Set(end.added_by.to_string()),
+        ..Default::default()
+    };
+    bridge.members.push(added.insert(&engine.db).await?);
+    bridge.forget(engine).await;
+    if bridge.group.update_topic {
+        topics::refresh(engine, &bridge.group.id, Invitations::Shown);
+    }
+    Ok(())
 }
 
 /// `POST /channel-links/{group_id}/members`
@@ -56,29 +89,17 @@ pub async fn add(
         "api.bridge_added_server_not_managed",
     )
     .await?;
-    let is_there =
-        |linked: &linked::Model| linked.guild_id == guild_id && linked.channel_id == channel_id;
-    if bridge.members.iter().any(is_there) {
-        return Err(Failure::wrong("bot.y6_clink_err_already_member_short"));
-    }
     if !channels::is_of_server(channel_id, guild_id).await? {
         return Err(Failure::wrong("api.choice_not_on_server"));
     }
-    let added = linked::ActiveModel {
-        group_id: Set(bridge.group.id.clone()),
-        guild_id: Set(guild_id.to_string()),
-        channel_id: Set(channel_id.to_string()),
-        mode: Set(mode_in(sent.get("mode"), ChannelLinkMemberMode::Both)),
-        relay_mode: Set(relay_mode_in(sent.get("relayMode"))),
-        webhook_id: Set(webhook_of(channel_id).await),
-        added_by_user_id: Set(user_id.to_string()),
-        ..Default::default()
+    let end = NewEnd {
+        guild_id,
+        channel_id,
+        mode: mode_in(sent.get("mode"), ChannelLinkMemberMode::Both),
+        relay_mode: relay_mode_in(sent.get("relayMode")),
+        added_by: user_id,
     };
-    bridge.members.push(added.insert(db).await?);
-    bridge.forget(&engine).await;
-    if bridge.group.update_topic {
-        topics::refresh(&engine, &bridge.group.id);
-    }
+    join(&engine, &mut bridge, end).await?;
     let shown = bridge.shown(&member.guild_id).await?;
     Ok((StatusCode::CREATED, Json(shown)).into_response())
 }
@@ -119,6 +140,77 @@ pub async fn change(
     Ok(Json(bridge.shown(&member.guild_id).await?).into_response())
 }
 
+/// Takes the channel `removed` out of its bridge, which goes with the one before the last:
+/// `None` then.
+pub async fn leave(
+    engine: &AEngine,
+    bridge: Bridge,
+    removed: linked::Model,
+) -> Result<Option<Bridge>, Failure> {
+    let db = &engine.db;
+    let group_id = bridge.group.id.as_str();
+    let transaction = db.begin().await?;
+    // Held: two channels taken out at once would leave a bridge with one.
+    let held = search!(group::Entity => Id eq group_id)
+        .into_select()
+        .lock_exclusive()
+        .one(&transaction)
+        .await?;
+    if held.is_none() {
+        return Err(not_found("api.bridge_not_found"));
+    }
+    linked::Entity::delete_by_id(&removed.id)
+        .exec(&transaction)
+        .await?;
+    let channel_id = removed.channel_id.as_str();
+    copy::Entity::delete_many()
+        .filter(copy::Column::GroupId.eq(group_id))
+        .filter(
+            Condition::any()
+                .add(copy::Column::SourceChannelId.eq(channel_id))
+                .add(copy::Column::RelayedChannelId.eq(channel_id)),
+        )
+        .exec(&transaction)
+        .await?;
+    thread::Entity::delete_many()
+        .filter(thread::Column::GroupId.eq(group_id))
+        .filter(
+            Condition::any()
+                .add(thread::Column::SourceChannelId.eq(channel_id))
+                .add(thread::Column::RelayedChannelId.eq(channel_id)),
+        )
+        .exec(&transaction)
+        .await?;
+    let left = search!(linked::Entity => GroupId eq group_id, asc CreatedAt)
+        .into_select()
+        .all(&transaction)
+        .await?;
+    let is_over = left.len() < 2;
+    if is_over {
+        group::Entity::delete_by_id(group_id)
+            .exec(&transaction)
+            .await?;
+    }
+    transaction.commit().await?;
+
+    bridge.forget(engine).await;
+    let updates_topic = bridge.group.update_topic;
+    if is_over {
+        if updates_topic {
+            topics::clear(bridge.members);
+        }
+        return Ok(None);
+    }
+    if updates_topic {
+        topics::clear(vec![removed]);
+        topics::refresh(engine, group_id, Invitations::Shown);
+    }
+    Ok(Some(Bridge {
+        members: left,
+        ..bridge
+    }))
+}
+
 /// `DELETE /channel-links/{group_id}/members/{member_id}`. A server may always take its
 /// own channel out; the bridge goes with the one before the last.
 pub async fn remove(
@@ -134,67 +226,9 @@ pub async fn remove(
         let why = "api.bridge_removal_not_managed";
         check_administers(&removed.guild_id, &member.session.user_id, None, why).await?;
     }
-
-    let transaction = db.begin().await?;
-    // Held: two channels taken out at once would leave a bridge with one.
-    let held = search!(group::Entity => Id eq group_id.as_str())
-        .into_select()
-        .lock_exclusive()
-        .one(&transaction)
-        .await?;
-    if held.is_none() {
-        return Err(not_found("api.bridge_not_found"));
-    }
-    linked::Entity::delete_by_id(&removed.id)
-        .exec(&transaction)
-        .await?;
-    let channel_id = removed.channel_id.as_str();
-    copy::Entity::delete_many()
-        .filter(copy::Column::GroupId.eq(&group_id))
-        .filter(
-            Condition::any()
-                .add(copy::Column::SourceChannelId.eq(channel_id))
-                .add(copy::Column::RelayedChannelId.eq(channel_id)),
-        )
-        .exec(&transaction)
-        .await?;
-    thread::Entity::delete_many()
-        .filter(thread::Column::GroupId.eq(&group_id))
-        .filter(
-            Condition::any()
-                .add(thread::Column::SourceChannelId.eq(channel_id))
-                .add(thread::Column::RelayedChannelId.eq(channel_id)),
-        )
-        .exec(&transaction)
-        .await?;
-    let left = search!(linked::Entity => GroupId eq group_id.as_str(), asc CreatedAt)
-        .into_select()
-        .all(&transaction)
-        .await?;
-    let is_over = left.len() < 2;
-    if is_over {
-        group::Entity::delete_by_id(&group_id)
-            .exec(&transaction)
-            .await?;
-    }
-    transaction.commit().await?;
-
-    bridge.forget(&engine).await;
-    let updates_topic = bridge.group.update_topic;
-    if is_over {
-        if updates_topic {
-            topics::clear(bridge.members);
-        }
-        return Ok(Json(json!({ "ok": true, "group": null })).into_response());
-    }
-    if updates_topic {
-        topics::clear(vec![removed]);
-        topics::refresh(&engine, &group_id);
-    }
-    let bridge = Bridge {
-        members: left,
-        ..bridge
+    let shown = match leave(&engine, bridge, removed).await? {
+        Some(bridge) => bridge.shown(&member.guild_id).await?,
+        None => Value::Null,
     };
-    let shown = bridge.shown(&member.guild_id).await?;
     Ok(Json(json!({ "ok": true, "group": shown })).into_response())
 }

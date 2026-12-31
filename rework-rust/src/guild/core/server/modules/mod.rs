@@ -4,7 +4,7 @@
 //! with `free` for the modules of the free plan (`FREE_MODULES`).
 pub mod states;
 pub mod switch;
-mod usage;
+pub mod usage;
 mod written;
 
 pub use usage::read as read_usage;

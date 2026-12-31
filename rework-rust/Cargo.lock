@@ -2101,6 +2101,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "discord_absences"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_locks",
+ "base_writing",
+ "discord_shared",
+ "entities_team",
+ "guild_absences",
+ "guild_core",
+ "guild_staff_file",
+ "runique",
+ "serde",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
 name = "discord_analytics"
 version = "0.1.0"
 dependencies = [
@@ -2117,6 +2135,7 @@ dependencies = [
  "base_web",
  "base_writing",
  "discord_shared",
+ "entities_channels",
  "entities_measures",
  "entities_protection",
  "entities_servers",
@@ -2223,33 +2242,56 @@ dependencies = [
  "base_redis",
  "base_scheduling",
  "base_settings",
+ "discord_absences",
  "discord_analytics",
  "discord_auto_responses",
  "discord_automod",
  "discord_birthdays",
  "discord_bump_reminder",
+ "discord_channel_health",
+ "discord_channel_links",
  "discord_channel_management",
+ "discord_clans",
  "discord_confessions",
+ "discord_double_accounts",
  "discord_drops",
  "discord_economy",
+ "discord_evaluations",
+ "discord_events",
+ "discord_fun",
  "discord_general_commands",
  "discord_giveaways",
  "discord_leveling",
  "discord_logs",
  "discord_lotteries",
+ "discord_market",
+ "discord_meetings",
+ "discord_nickname_moderation",
+ "discord_prestige",
+ "discord_profiles",
  "discord_raid_protection",
  "discord_reaction_roles",
+ "discord_regulation",
  "discord_reminders",
  "discord_reputation",
  "discord_rpg",
  "discord_sanctions",
+ "discord_seasons",
+ "discord_security_verification",
+ "discord_server_tools",
+ "discord_setup",
  "discord_shared",
+ "discord_simulation",
+ "discord_staff",
+ "discord_staff_server",
  "discord_starboard",
  "discord_suggestions",
  "discord_temp_voice",
  "discord_tickets",
  "discord_tower",
  "discord_welcome",
+ "discord_wellbeing",
+ "discord_wiki",
  "discord_workflows",
  "runique",
  "rustls 0.23.49",
@@ -2275,6 +2317,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "discord_channel_health"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_database",
+ "base_discord",
+ "base_scheduling",
+ "base_writing",
+ "discord_shared",
+ "entities_channels",
+ "guild_analytics",
+ "guild_channels",
+ "guild_core",
+ "runique",
+ "serde",
+]
+
+[[package]]
+name = "discord_channel_links"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_locks",
+ "base_memory",
+ "base_web",
+ "base_writing",
+ "discord_analytics",
+ "discord_shared",
+ "entities_channels",
+ "guild_channels",
+ "guild_core",
+ "runique",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
 name = "discord_channel_management"
 version = "0.1.0"
 dependencies = [
@@ -2290,6 +2370,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "discord_clans"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_redis",
+ "base_web",
+ "base_writing",
+ "discord_shared",
+ "entities_community_life",
+ "guild_clans",
+ "guild_core",
+ "guild_discord_logs",
+ "guild_progression",
+ "runique",
+ "serde",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
 name = "discord_confessions"
 version = "0.1.0"
 dependencies = [
@@ -2298,6 +2399,26 @@ dependencies = [
  "discord_shared",
  "guild_confessions",
  "runique",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
+name = "discord_double_accounts"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_writing",
+ "discord_shared",
+ "entities_sanctions",
+ "entities_servers",
+ "entities_settings",
+ "guild_core",
+ "guild_discord_logs",
+ "guild_members",
+ "guild_moderation",
+ "runique",
+ "serde",
  "twilight-model 0.18.0",
 ]
 
@@ -2336,6 +2457,70 @@ dependencies = [
 ]
 
 [[package]]
+name = "discord_evaluations"
+version = "0.1.0"
+dependencies = [
+ "base_discord",
+ "base_writing",
+ "discord_shared",
+ "entities_team",
+ "guild_staff",
+ "guild_staff_file",
+ "runique",
+ "serde",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
+name = "discord_events"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_database",
+ "base_discord",
+ "base_scheduling",
+ "base_security",
+ "base_web",
+ "base_writing",
+ "discord_shared",
+ "entities_community_life",
+ "entities_questionnaires",
+ "entities_servers",
+ "guild_core",
+ "guild_custom_forms",
+ "guild_daily_questions",
+ "guild_events",
+ "guild_progression",
+ "member_notifications",
+ "runique",
+ "serde",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
+name = "discord_fun"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_database",
+ "base_discord",
+ "base_locks",
+ "base_memory",
+ "base_redis",
+ "base_scheduling",
+ "base_writing",
+ "discord_shared",
+ "entities_community_life",
+ "entities_servers",
+ "fancy-regex",
+ "guild_core",
+ "guild_fun",
+ "guild_progression",
+ "runique",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
 name = "discord_game_screens"
 version = "0.1.0"
 dependencies = [
@@ -2352,8 +2537,25 @@ dependencies = [
 name = "discord_general_commands"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
+ "base_bot",
+ "base_database",
  "base_discord",
+ "base_discord_people",
+ "base_security",
+ "base_settings",
+ "base_web",
+ "base_writing",
  "discord_shared",
+ "entities_channels",
+ "entities_sanctions",
+ "entities_servers",
+ "guild_bot_language",
+ "guild_core",
+ "reqwest 0.13.6",
+ "runique",
+ "serde",
+ "twilight-model 0.18.0",
 ]
 
 [[package]]
@@ -2407,6 +2609,7 @@ dependencies = [
  "base_redis",
  "base_settings",
  "base_writing",
+ "discord_server_tools",
  "discord_shared",
  "entities_measures",
  "entities_protection",
@@ -2437,6 +2640,109 @@ dependencies = [
  "discord_shared",
  "guild_lotteries",
  "runique",
+]
+
+[[package]]
+name = "discord_market"
+version = "0.1.0"
+dependencies = [
+ "base_discord",
+ "discord_game_screens",
+ "discord_rpg",
+ "discord_shared",
+ "entities_games",
+ "entities_settings",
+ "guild_adventures",
+ "guild_core",
+ "guild_economy",
+ "guild_progression",
+ "guild_rpg",
+ "runique",
+ "serde",
+]
+
+[[package]]
+name = "discord_meetings"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_scheduling",
+ "base_web",
+ "base_writing",
+ "discord_shared",
+ "entities_servers",
+ "entities_team",
+ "guild_core",
+ "guild_staff",
+ "guild_staff_file",
+ "member_notifications",
+ "runique",
+ "serde",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
+name = "discord_nickname_moderation"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_writing",
+ "discord_shared",
+ "entities_servers",
+ "guild_automod",
+ "guild_core",
+ "guild_discord_logs",
+ "guild_members",
+ "guild_moderation",
+ "guild_raid_protection",
+ "runique",
+ "serde",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
+name = "discord_prestige"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_writing",
+ "discord_leveling",
+ "discord_shared",
+ "entities_progression",
+ "guild_core",
+ "guild_prestige",
+ "runique",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
+name = "discord_profiles"
+version = "0.1.0"
+dependencies = [
+ "base_bot",
+ "base_database",
+ "base_discord",
+ "base_scheduling",
+ "base_settings",
+ "base_writing",
+ "discord_leveling",
+ "discord_shared",
+ "entities_community_life",
+ "entities_measures",
+ "entities_servers",
+ "entities_team",
+ "guild_core",
+ "guild_members",
+ "guild_progression",
+ "guild_staff",
+ "guild_staff_file",
+ "runique",
+ "twilight-model 0.18.0",
 ]
 
 [[package]]
@@ -2497,6 +2803,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "discord_regulation"
+version = "0.1.0"
+dependencies = [
+ "base_discord",
+ "base_writing",
+ "discord_shared",
+ "entities_servers",
+ "guild_moderation",
+ "runique",
+]
+
+[[package]]
 name = "discord_reminders"
 version = "0.1.0"
 dependencies = [
@@ -2540,6 +2858,7 @@ dependencies = [
  "guild_adventures",
  "guild_economy",
  "guild_progression",
+ "guild_quests",
  "guild_rpg",
  "guild_rpg_pictures",
  "runique",
@@ -2557,6 +2876,7 @@ dependencies = [
  "base_locks",
  "base_memory",
  "base_redis",
+ "base_scheduling",
  "base_settings",
  "base_web",
  "base_writing",
@@ -2572,6 +2892,96 @@ dependencies = [
  "guild_raid_protection",
  "runique",
  "serde",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
+name = "discord_seasons"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_web",
+ "base_writing",
+ "discord_shared",
+ "entities_progression",
+ "guild_leveling",
+ "runique",
+ "serde",
+]
+
+[[package]]
+name = "discord_security_verification"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_web",
+ "base_writing",
+ "discord_shared",
+ "entities_protection",
+ "entities_sanctions",
+ "entities_servers",
+ "guild_core",
+ "guild_members",
+ "guild_moderation",
+ "guild_raid_protection",
+ "runique",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
+name = "discord_server_tools"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_discord_people",
+ "base_redis",
+ "base_writing",
+ "discord_analytics",
+ "discord_shared",
+ "entities_automations",
+ "entities_channels",
+ "entities_community_life",
+ "entities_games",
+ "entities_measures",
+ "entities_progression",
+ "entities_protection",
+ "entities_questionnaires",
+ "entities_sanctions",
+ "entities_servers",
+ "entities_settings",
+ "entities_support",
+ "entities_team",
+ "entities_websites",
+ "guild_moderation",
+ "guild_raid_protection",
+ "runique",
+ "twilight-model 0.18.0",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "discord_setup"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_redis",
+ "base_settings",
+ "base_web",
+ "base_writing",
+ "discord_shared",
+ "entities_protection",
+ "entities_servers",
+ "guild_automod",
+ "guild_channels",
+ "guild_core",
+ "guild_moderation",
+ "guild_raid_protection",
+ "guild_setup",
+ "runique",
  "twilight-model 0.18.0",
 ]
 
@@ -2593,12 +3003,60 @@ dependencies = [
  "entities_measures",
  "entities_servers",
  "entities_settings",
+ "entities_team",
  "guild_core",
  "runique",
  "serde",
  "songbird",
  "symphonia",
  "twilight-gateway 0.18.0",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
+name = "discord_simulation"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_writing",
+ "discord_shared",
+ "entities_team",
+ "guild_core",
+ "runique",
+ "serde",
+]
+
+[[package]]
+name = "discord_staff"
+version = "0.1.0"
+dependencies = [
+ "base_discord",
+ "base_writing",
+ "discord_shared",
+ "entities_team",
+ "guild_core",
+ "guild_staff",
+ "runique",
+]
+
+[[package]]
+name = "discord_staff_server"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_memory",
+ "base_web",
+ "base_writing",
+ "discord_shared",
+ "entities_team",
+ "guild_core",
+ "guild_moderation",
+ "guild_raid_protection",
+ "guild_staff_server",
+ "member_notifications",
+ "runique",
  "twilight-model 0.18.0",
 ]
 
@@ -2639,6 +3097,7 @@ dependencies = [
  "entities_protection",
  "entities_servers",
  "entities_settings",
+ "guild_automod",
  "guild_core",
  "guild_discord_logs",
  "guild_temp_voice",
@@ -2706,6 +3165,7 @@ dependencies = [
  "discord_shared",
  "entities_protection",
  "entities_servers",
+ "guild_clans",
  "guild_core",
  "guild_progression",
  "guild_raid_protection",
@@ -2716,6 +3176,38 @@ dependencies = [
  "runique",
  "serde",
  "twilight-model 0.18.0",
+]
+
+[[package]]
+name = "discord_wellbeing"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_discord",
+ "base_memory",
+ "base_security",
+ "base_web",
+ "base_writing",
+ "discord_shared",
+ "entities_support",
+ "guild_core",
+ "guild_wellbeing",
+ "runique",
+ "serde",
+ "twilight-model 0.18.0",
+]
+
+[[package]]
+name = "discord_wiki"
+version = "0.1.0"
+dependencies = [
+ "base_discord",
+ "base_settings",
+ "base_writing",
+ "discord_shared",
+ "entities_websites",
+ "guild_community_site",
+ "runique",
 ]
 
 [[package]]
@@ -3896,6 +4388,7 @@ dependencies = [
  "base_writing",
  "entities_community_life",
  "entities_games",
+ "entities_settings",
  "guild_core",
  "guild_economy",
  "guild_progression",
@@ -4068,6 +4561,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "guild_bot_language"
+version = "0.1.0"
+dependencies = [
+ "base_database",
+ "base_redis",
+ "base_web",
+ "base_writing",
+ "entities_community_life",
+ "entities_servers",
+ "guild_core",
+ "guild_moderation",
+ "guild_reaction_roles",
+ "guild_tickets",
+ "runique",
+ "serde",
+]
+
+[[package]]
 name = "guild_bot_migration"
 version = "0.1.0"
 dependencies = [
@@ -4151,6 +4662,8 @@ dependencies = [
  "base_writing",
  "entities_community_life",
  "entities_games",
+ "entities_progression",
+ "entities_sanctions",
  "entities_servers",
  "form_shared",
  "getrandom 0.4.4",
@@ -4493,7 +5006,6 @@ dependencies = [
  "entities_progression",
  "entities_sanctions",
  "entities_servers",
- "entities_team",
  "form_shared",
  "getrandom 0.4.4",
  "guild_core",
@@ -4628,6 +5140,7 @@ dependencies = [
  "entities_support",
  "entities_team",
  "form_shared",
+ "guild_clans",
  "guild_core",
  "guild_discord_logs",
  "guild_moderation",
@@ -4664,6 +5177,7 @@ dependencies = [
  "base_discord",
  "base_discord_people",
  "base_locks",
+ "base_memory",
  "base_redis",
  "base_scheduling",
  "base_security",
@@ -8292,6 +8806,7 @@ dependencies = [
  "forms_server_settings",
  "guild_absences",
  "guild_analytics",
+ "guild_bot_language",
  "guild_core",
  "guild_home",
  "guild_preferences",
@@ -8406,6 +8921,7 @@ dependencies = [
  "forms_management_center",
  "forms_server_modules",
  "forms_server_settings",
+ "guild_bot_language",
  "guild_core",
  "guild_mcp_keys",
  "guild_members",
@@ -8655,6 +9171,7 @@ dependencies = [
  "forms_protection_level",
  "forms_server_settings",
  "guild_billing",
+ "guild_bot_language",
  "guild_bot_migration",
  "guild_core",
  "guild_drops",
@@ -9140,10 +9657,10 @@ dependencies = [
 name = "page_server_setup"
 version = "0.1.0"
 dependencies = [
- "base_bot",
  "base_web",
  "dashboard_frame",
  "forms_server_settings",
+ "guild_bot_language",
  "guild_server_template",
  "guild_setup",
  "page_channels_management",
@@ -10483,6 +11000,7 @@ dependencies = [
  "guild_backups",
  "guild_billing",
  "guild_birthdays",
+ "guild_bot_language",
  "guild_bot_migration",
  "guild_campaigns",
  "guild_channels",

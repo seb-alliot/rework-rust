@@ -43,18 +43,27 @@ pub async fn remove(
     if !member.access.can_manage_settings() && !rights.can_delete {
         return Err(sections::admins_only());
     }
-    let data_id = data_server_of(db, &member.guild_id, season::Entity).await;
+    if !erase(&engine, &member.guild_id, &season_id).await? {
+        // The dashboard translates the refusal from its code.
+        let why = json!({ "error": t("api.season_not_deletable"), "code": "sea_not_deletable" });
+        return Err(Failure::Refused(StatusCode::NOT_FOUND, why));
+    }
+    Ok(done())
+}
+
+/// Erases a season that hasn't started; `false` when there is no such one.
+pub async fn erase(engine: &AEngine, guild_id: &str, season_id: &str) -> Result<bool, DbErr> {
+    let db = &engine.db;
+    let data_id = data_server_of(db, guild_id, season::Entity).await;
     let removed = season::Entity::delete_many()
         .filter(season::Column::Id.eq(season_id))
         .filter(season::Column::GuildId.eq(data_id))
         .filter(season::Column::Status.eq(SeasonStatus::Upcoming))
         .exec(db)
         .await?;
-    if removed.rows_affected == 0 {
-        // The dashboard translates the refusal from its code.
-        let why = json!({ "error": t("api.season_not_deletable"), "code": "sea_not_deletable" });
-        return Err(Failure::Refused(StatusCode::NOT_FOUND, why));
+    let is_erased = removed.rows_affected > 0;
+    if is_erased {
+        tell(engine, guild_id).await;
     }
-    tell(&engine, &member.guild_id).await;
-    Ok(done())
+    Ok(is_erased)
 }

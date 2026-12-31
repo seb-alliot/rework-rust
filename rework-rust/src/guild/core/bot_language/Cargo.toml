@@ -1,0 +1,25 @@
+[package]
+name = "guild_bot_language"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_database.workspace = true
+base_redis.workspace = true
+base_web.workspace = true
+base_writing.workspace = true
+entities_community_life.workspace = true
+entities_servers.workspace = true
+guild_core.workspace = true
+guild_moderation.workspace = true
+guild_reaction_roles.workspace = true
+guild_tickets.workspace = true
+
+runique.workspace = true
+serde.workspace = true

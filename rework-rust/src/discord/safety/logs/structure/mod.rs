@@ -175,8 +175,8 @@ fn yes_or_no(lang: Lang, is_so: bool) -> String {
     text(lang, if is_so { "yes" } else { "no" })
 }
 
-/// Shows the card of the channel or of the role: `logEntityCards.ts` answers it, and names
-/// it in French only.
+/// Shows the card of the channel or of the role (`entity_cards`). Its label is in French
+/// only.
 fn card_button(kind: &str, id: u64, label: &str) -> Button {
     Button::new(Style::Secondary, format!("logcard:{kind}:{id}"), label)
 }

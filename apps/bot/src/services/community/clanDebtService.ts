@@ -11,7 +11,9 @@
  */
 import prisma from '../../utils/db.js';
 import { logger } from '../../utils/logger.js';
-import { applyDebtRepayment, BET_DEBT_CEILING } from '@kotbo/shared';
+import {
+  applyDebtRepayment,
+} from '@kotbo/shared';
 import { kotboEventBus } from '@kotbo/core';
 import { broadcastDashboardStateChange } from '../../api/shared.js';
 
@@ -29,56 +31,12 @@ function notifyDebtsChanged(guildId: string): void {
 
 export type ClanDebtSource = 'BET';
 
-export async function getClanPointDebt(guildId: string, userId: string): Promise<number> {
+async function getClanPointDebt(guildId: string, userId: string): Promise<number> {
   const row = await prisma.clanPointDebt.findUnique({
     where: { guildId_userId: { guildId, userId } },
     select: { amount: true },
   });
   return row?.amount ?? 0;
-}
-
-/** Creuse ou aggrave une dette. Retourne le total dû après opération. */
-export async function openClanPointDebt(params: {
-  guildId: string;
-  userId: string;
-  amount: number;
-  source?: ClanDebtSource;
-}): Promise<number> {
-  const amount = Math.floor(params.amount);
-  if (!Number.isFinite(amount) || amount <= 0) return getClanPointDebt(params.guildId, params.userId);
-
-  const row = await prisma.clanPointDebt.upsert({
-    where: { guildId_userId: { guildId: params.guildId, userId: params.userId } },
-    update: { amount: { increment: amount } },
-    create: { guildId: params.guildId, userId: params.userId, amount, source: params.source ?? 'BET' },
-  });
-
-  // Le plafond est vérifié à l'ouverture du pari, mais deux acceptations
-  // simultanées peuvent le franchir ensemble : on borne ici aussi, sans quoi la
-  // colonne finirait par déborder l'entier 32 bits de Postgres.
-  const total = row.amount > BET_DEBT_CEILING
-    ? (await prisma.clanPointDebt.update({
-      where: { guildId_userId: { guildId: params.guildId, userId: params.userId } },
-      data: { amount: BET_DEBT_CEILING },
-    })).amount
-    : row.amount;
-
-  if (total !== row.amount) {
-    logger.warn('ClanDebt', `Dette de ${params.userId} bornée au plafond sur ${params.guildId}.`);
-  }
-
-  notifyDebtsChanged(params.guildId);
-
-  kotboEventBus.publish('clan:debt-opened', {
-    guildId: params.guildId,
-    userId: params.userId,
-    amount,
-    total,
-    source: params.source ?? 'BET',
-    timestamp: Date.now(),
-  });
-
-  return total;
 }
 
 /**
@@ -156,33 +114,3 @@ export async function settleDebtFromGain(
 
   return { credited: plan.credited, repaid: plan.repaid };
 }
-
-/**
- * Fige l'état des dettes à la clôture d'une saison.
- *
- * À appeler **avant** l'éventuelle remise à zéro des dettes : celle-ci
- * appartient à l'ouverture de la saison suivante, et annuler une clôture doit
- * aussi annuler sa purge.
- *
- * L'instantané précédent de la même saison est remplacé : reclore une saison
- * déjà annulée doit enregistrer ce qu'elle vaut cette fois-ci, pas ce qu'elle
- * valait au premier essai.
- */
-export async function snapshotClanDebts(guildId: string, season: number): Promise<number> {
-  const debts = await prisma.clanPointDebt.findMany({
-    where: { guildId, amount: { gt: 0 } },
-    select: { userId: true, amount: true, source: true },
-  });
-
-  await prisma.clanDebtSnapshot.deleteMany({ where: { guildId, season } });
-  if (debts.length === 0) return 0;
-
-  await prisma.clanDebtSnapshot.createMany({
-    data: debts.map((debt) => ({ guildId, season, userId: debt.userId, amount: debt.amount, source: debt.source })),
-    skipDuplicates: true,
-  });
-
-  logger.info('ClanDebt', `${debts.length} dette(s) figée(s) à la clôture de la saison ${season} sur ${guildId}.`);
-  return debts.length;
-}
-

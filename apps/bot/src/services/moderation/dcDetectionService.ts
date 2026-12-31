@@ -1,35 +1,24 @@
-import { type Guild, type GuildMember, type Interaction, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from 'discord.js';
 import prisma from '../../utils/db.js';
-import { logger } from '../../utils/logger.js';
 
-import { LinkedAccountType, LinkedAccountStatus } from '@prisma/client';
-import * as altAccountService from './altAccountService.js';
 import { computeCrossServerLinkSignals } from './crossServerLinkService.js';
-import { notifyMany } from '../notifications/notifyService.js';
-import { fetchAllMembers } from '../../utils/discord.js';
-import { memberProfileIdentity } from './memberIdentityService.js';
 import {
   runDeepAnalysis,
   computeWeightedScore,
   loadSignalWeights,
-  classify,
-  recordDecision,
   assessWithLearnedModel,
   blendScore,
   resolveInviteSponsor,
   findBotIds,
   type DcSignal,
-  type Severity,
   type LearnedAssessment,
 } from './dc/index.js';
-import { resolveEventLogChannel } from '../../utils/logDispatch.js';
-import * as m from '../../lib/paraglide/messages.js';
-import * as m7 from '../../lib/paraglide/messages.js';
-import { getEffectiveLocale, resolveGuildLocale } from '../../utils/i18n.js';
+import {
+  resolveGuildLocale,
+} from '../../utils/i18n.js';
 
 // ─── Constantes de seuils ─────────────────────────────────────────────────────
 const ACCOUNT_CREATION_PROXIMITY_MS = 15 * 60 * 1000;
-export const JOIN_TO_ACCOUNT_CREATION_PROXIMITY_MS = 3 * 24 * 60 * 60 * 1000;
+const JOIN_TO_ACCOUNT_CREATION_PROXIMITY_MS = 3 * 24 * 60 * 60 * 1000;
 const USERNAME_SIMILARITY_THRESHOLD = 0.75;
 const JOIN_PROXIMITY_MS = 10 * 60 * 1000;
 // 24h entre deux alertes pour le même membre
@@ -94,23 +83,6 @@ export type DetectionEvidence = {
   learned?: LearnedAssessment | null;
 };
 
-export type YoungAccountScanMatch = {
-  userId: string;
-  username: string | null;
-  displayName: string | null;
-  accountCreatedAt: string;
-  guildJoinedAt: string;
-  accountAgeMs: number;
-  accountAgeLabel: string;
-};
-
-export type YoungAccountScanResult = {
-  scannedCount: number;
-  flaggedCount: number;
-  thresholdMs: number;
-  matches: YoungAccountScanMatch[];
-};
-
 // ─── Utilitaires ──────────────────────────────────────────────────────────────
 function formatAgeLabel(durationMs: number): string {
   const totalSeconds = Math.max(1, Math.floor(durationMs / 1000));
@@ -124,16 +96,6 @@ function formatAgeLabel(durationMs: number): string {
   if (minutes > 0) parts.push(`${minutes} minute${minutes > 1 ? 's' : ''}`);
   if (seconds > 0 && parts.length === 0) parts.push(`${seconds} seconde${seconds > 1 ? 's' : ''}`);
   return parts.join(' ');
-}
-
-function buildYoungAccountSuspicion(member: GuildMember, thresholdMs: number): { reason: string; accountAgeMs: number; accountAgeLabel: string } | null {
-  const joinedTimestamp = member.joinedTimestamp;
-  const createdTimestamp = member.user.createdTimestamp;
-  if (!joinedTimestamp || !createdTimestamp) return null;
-  const accountAgeMs = joinedTimestamp - createdTimestamp;
-  if (accountAgeMs < 0 || accountAgeMs > thresholdMs) return null;
-  const accountAgeLabel = formatAgeLabel(accountAgeMs);
-  return { reason: `Compte créé ${accountAgeLabel} avant l'arrivée sur le serveur.`, accountAgeMs, accountAgeLabel };
 }
 
 function levenshteinDistance(s1: string, s2: string): number {
@@ -169,24 +131,6 @@ function areDiscordIdsSequential(id1: string, id2: string): boolean {
     const diff = n1 > n2 ? n1 - n2 : n2 - n1;
     return diff < BigInt(5 * 1000 * 4096);
   } catch { return false; }
-}
-
-// ─── Notifications ─────────────────────────────────────────────────────────────
-async function notifyManagersOfSuspectedDC(guildId: string, member: GuildMember): Promise<void> {
-  const managers = await prisma.staffMember.findMany({
-    where: { guildId, grade: { in: ['Manager', 'Admin', 'Administrateur', 'Fondateur', 'Direction'] } }
-  });
-  const o = { locale: await resolveGuildLocale(guildId, member.guild.preferredLocale) };
-  await notifyMany(managers.map(m => m.userId), {
-    guildId,
-    kind: 'security.alt_detected',
-    title: m7.x7_dcdetect_notif_title({}, o),
-    message: m7.x7_dcdetect_notif_message({ tag: member.user.tag }, o),
-    severity: 'WARNING',
-    link: '/security/accounts/detections',
-    groupKey: 'security.alt_detected',
-    dm: false,
-  });
 }
 
 // ─── Scoring commun (arrivée et recalcul dashboard) ───────────────────────────
@@ -360,222 +304,4 @@ export async function getDetectionEvidence(
     detectedAt: new Date().toISOString(),
     heuristicScore, learned,
   };
-}
-
-// ─── Scan batch des membres (commande /dc scan ou cron) ──────────────────────
-export async function scanGuildMembersForYoungAccounts(guild: Guild, thresholdMs = JOIN_TO_ACCOUNT_CREATION_PROXIMITY_MS): Promise<YoungAccountScanResult> {
-  const fetchedMembers = await fetchAllMembers(guild).catch(() => null);
-  if (!fetchedMembers) return { scannedCount: 0, flaggedCount: 0, thresholdMs, matches: [] };
-
-  const matches: YoungAccountScanMatch[] = [];
-  const newlyFlagged: { member: GuildMember; reason: string }[] = [];
-  let scannedCount = 0;
-
-  // Les membres déjà suspects ont eu leur alerte au scan précédent : la renvoyer
-  // à chaque relance noyait le salon de logs et faisait expirer l'appel du dashboard.
-  const alreadyFlagged = new Set((await prisma.memberProfile.findMany({
-    where: { guildId: guild.id, isSuspectedDC: true },
-    select: { userId: true },
-  })).map((p) => p.userId));
-
-  for (const member of fetchedMembers.values()) {
-    if (member.user.bot) continue;
-    scannedCount++;
-    const suspicion = buildYoungAccountSuspicion(member, thresholdMs);
-    if (!suspicion) continue;
-
-    if (!alreadyFlagged.has(member.id)) {
-      await prisma.memberProfile.upsert({
-        where: { guildId_userId: { guildId: guild.id, userId: member.id } },
-        update: { isSuspectedDC: true },
-        create: {
-          guildId: guild.id,
-          userId: member.id,
-          ...memberProfileIdentity(member),
-          isSuspectedDC: true,
-        }
-      }).catch(() => null);
-      newlyFlagged.push({ member, reason: suspicion.reason });
-    }
-
-    matches.push({
-      userId: member.id, username: member.user.username, displayName: member.displayName,
-      accountCreatedAt: member.user.createdAt.toISOString(),
-      guildJoinedAt: member.joinedAt?.toISOString() ?? new Date(member.joinedTimestamp ?? Date.now()).toISOString(),
-      accountAgeMs: suspicion.accountAgeMs, accountAgeLabel: suspicion.accountAgeLabel,
-    });
-  }
-
-  // Les envois Discord sont limités par salon : on n'attend pas qu'ils passent
-  // pour rendre le résultat, le suspect est déjà marqué en base.
-  void reportYoungAccounts(guild.id, newlyFlagged);
-
-  return { scannedCount, flaggedCount: matches.length, thresholdMs, matches };
-}
-
-async function reportYoungAccounts(guildId: string, flagged: { member: GuildMember; reason: string }[]): Promise<void> {
-  for (const { member, reason } of flagged) {
-    const evidence: DetectionEvidence = {
-      userId: member.id, reasons: [{ type: 'young_account', label: reason, score: 30 }],
-      suspectedAlts: [], totalScore: 30, detectedAt: new Date().toISOString(),
-    };
-    await reportSuspectedDC(member, evidence).catch((err) => {
-      logger.warn('DCDetection', `Alerte de scan non envoyée pour ${member.id}: ${String(err)}`);
-    });
-    await notifyManagersOfSuspectedDC(guildId, member);
-  }
-}
-
-// ─── Embed de signalement dans le salon de logs ──────────────────────────────
-async function reportSuspectedDC(
-  member: GuildMember,
-  evidence: DetectionEvidence,
-  distinctFamilies = 0,
-  corroborationMultiplier = 1,
-  guildMemberCount = 500,
-): Promise<void> {
-  const guild = member.guild;
-  const logChannel = await resolveEventLogChannel(guild, 'alt_detection', 'DCDetection');
-  if (!logChannel) return;
-
-  const severity: Severity = classify(evidence.totalScore, guildMemberCount);
-  const scoreColor = severity === 'HIGH' ? '#ED4245' : severity === 'MEDIUM' ? '#FFA500' : '#FEE75C';
-  const o = { locale: await resolveGuildLocale(guild.id, guild.preferredLocale) };
-  const scoreLabel = severity === 'HIGH' ? m7.x7_dcdetect_sev_high({}, o) : severity === 'MEDIUM' ? m7.x7_dcdetect_sev_medium({}, o) : m7.x7_dcdetect_sev_low({}, o);
-
-  const reasonsText = evidence.reasons
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 8)
-    .map(r => `\`${r.score}pts\` ${r.label}`)
-    .join('\n');
-
-  const altsText = evidence.suspectedAlts.length > 0
-    ? evidence.suspectedAlts.map(id => `<@${id}>`).join(', ')
-    : m7.x7_dcdetect_none_m({}, o);
-
-  // Familles de signaux distinctes = fiabilité (corroboration croisée).
-  const corroborationText = distinctFamilies >= 2
-    ? m7.x7_dcdetect_families({ count: distinctFamilies, corroboration: corroborationMultiplier > 1 ? m7.x7_dcdetect_families_corroboration({ factor: corroborationMultiplier.toFixed(2) }, o) : '' }, o)
-    : m7.x7_dcdetect_one_family({}, o);
-
-  // Ce que le modèle appris des décisions passées pense de cette détection.
-  const learned = evidence.learned;
-  const learnedText = learned
-    ? m7.x7_dcdetect_learned({
-        probability: Math.round(learned.probability * 100),
-        confidence: Math.round(learned.confidence * 100),
-        samples: learned.guildSamples > 0 ? m7.x7_dcdetect_samples_here({ count: learned.guildSamples }, o) : m7.x7_dcdetect_samples_global({ count: learned.globalSamples }, o),
-        heuristic: evidence.heuristicScore !== undefined ? m7.x7_dcdetect_heuristic_only({ score: evidence.heuristicScore }, o) : '',
-      }, o)
-    : null;
-
-  const embed = new EmbedBuilder()
-    .setTitle(m7.x7_dcdetect_embed_title({}, o))
-    .setColor(parseInt(scoreColor.replace('#', ''), 16))
-    .setThumbnail(member.user.displayAvatarURL())
-    .setDescription(m7.x7_dcdetect_embed_description({ tag: member.user.tag, id: member.id }, o))
-    .addFields(
-      { name: m7.x7_dcdetect_field_score({}, o), value: `**${evidence.totalScore}/100** (${scoreLabel})`, inline: true },
-      { name: m7.x7_dcdetect_field_heuristics({}, o), value: m7.x7_dcdetect_signal_count({ count: evidence.reasons.length, plural: evidence.reasons.length > 1 ? m7.x7_dcdetect_plural_s({}, o) : '' }, o), inline: true },
-      { name: m7.x7_dcdetect_field_reliability({}, o), value: corroborationText, inline: true },
-      { name: m7.x7_dcdetect_field_created({}, o), value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, inline: true },
-      { name: m7.x7_dcdetect_field_reasons({}, o), value: reasonsText || m7.x7_dcdetect_none_f({}, o) },
-      { name: m7.x7_dcdetect_field_alts({}, o), value: altsText },
-    )
-    .setTimestamp();
-  if (learnedText) embed.addFields({ name: m7.x7_dcdetect_field_learned({}, o), value: learnedText });
-
-  const primaryAlt = evidence.suspectedAlts[0] || 'none';
-
-  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`dc_validate_${member.id}_${primaryAlt}`)
-      .setLabel(m7.x7_dcdetect_button_link({}, o))
-      .setStyle(ButtonStyle.Success),
-    new ButtonBuilder()
-      .setCustomId(`dc_reject_${member.id}`)
-      .setLabel(m7.x7_dcdetect_button_false_positive({}, o))
-      .setStyle(ButtonStyle.Secondary),
-  );
-
-  // Un salon devenu inaccessible ne doit pas faire sauter la notification des managers ni la quarantaine.
-  await logChannel.send({ embeds: [embed], components: [row], allowedMentions: { parse: [] } }).catch((error) => {
-    logger.warn('DCDetection', `Alerte non envoyée dans ${member.guild.id} pour ${member.id}: ${String(error)}`);
-  });
-}
-
-// ─── Interactions boutons Discord ─────────────────────────────────────────────
-export async function handleDCInteraction(interaction: Interaction): Promise<void> {
-  if (!interaction.isButton()) return;
-  if (!interaction.customId.startsWith('dc_')) return;
-
-  const o = { locale: await getEffectiveLocale(interaction) };
-  let action: string;
-  let userId: string;
-  let altId: string | undefined;
-
-  if (interaction.customId.includes(':')) {
-    const parts = interaction.customId.split(':');
-    action = parts[0].replace('dc_', '').replace('_link', '');
-    userId = parts[1];
-    altId = parts[2];
-  } else {
-    const parts = interaction.customId.split('_');
-    action = parts[1];
-    userId = parts[2];
-    altId = parts[3];
-  }
-
-  // Bouton « Comptes liés » des journaux de sanction de groupe.
-  if (action === 'group') {
-    const { buildLinkedGroupEmbed } = await import('./linkedSanctionService.js');
-    const { getEffectiveLocale } = await import('../../utils/i18n.js');
-    const locale = await getEffectiveLocale(interaction);
-    const embed = interaction.guild ? await buildLinkedGroupEmbed(interaction.guild, userId, locale) : null;
-    await interaction.reply(embed
-      ? { embeds: [embed], flags: [MessageFlags.Ephemeral], allowedMentions: { parse: [] } }
-      : { content: m.ls_group_none({ user: `<@${userId}>` }, { locale }), flags: [MessageFlags.Ephemeral], allowedMentions: { parse: [] } });
-    return;
-  }
-
-  if (action === 'validate') {
-    if (!altId || altId === 'none') {
-      await interaction.reply({ content: m7.x7_dcdetect_no_alt({}, o), ephemeral: true });
-      return;
-    }
-
-    await altAccountService.linkAccounts({
-      guildId: interaction.guildId!, user1Id: userId, user2Id: altId,
-      type: LinkedAccountType.AUTOMATIC, status: LinkedAccountStatus.VALIDATED,
-      reason: 'Validé par la modération (Interface de détection ou signalement).',
-      linkedByUserId: interaction.user.id
-    });
-
-    // Réinitialise le flag sur les deux comptes
-    await prisma.memberProfile.updateMany({
-      where: { userId: { in: [userId, altId] }, guildId: interaction.guildId! },
-      data: { isSuspectedDC: false, dcScore: null }
-    }).catch(() => null);
-
-    // linkAccounts a déjà prévenu les deux comptes.
-
-    await interaction.update({
-      content: m7.x7_dcdetect_linked({ user: userId, alt: altId, staff: interaction.user.id }, o),
-      embeds: [], components: []
-    });
-  } else if (action === 'reject') {
-    // Faux positif : remet isSuspectedDC à false + dcScore à null
-    await prisma.memberProfile.updateMany({
-      where: { userId: { in: [userId, altId || userId] }, guildId: interaction.guildId! },
-      data: { isSuspectedDC: false, dcScore: null }
-    }).catch(() => null);
-
-    // Boucle d'apprentissage : rejet = faux positif.
-    void recordDecision(interaction.guildId!, [userId, altId || userId], 'FALSE_POSITIVE', interaction.user.id);
-
-    await interaction.update({
-      content: m7.x7_dcdetect_false_positive({ staff: interaction.user.id }, o),
-      embeds: [], components: []
-    });
-  }
 }

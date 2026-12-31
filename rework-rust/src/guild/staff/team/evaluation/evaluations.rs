@@ -2,7 +2,10 @@
 //! each member, and the mean of their scores.
 //!
 //! The dashboard makes them in Rust: `new_evaluations.rs`.
-use runique::prelude::{Serialize, *};
+use runique::{
+    aliases::ADb,
+    prelude::{Serialize, *},
+};
 
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
@@ -16,6 +19,77 @@ use guild_core::{
 /// The module, and its section.
 const EVALUATIONS: &str = "evaluations";
 const MOST_SHOWN: u64 = 100;
+const MOST_OF_A_MEMBER: u64 = 50;
+
+/// The latest evaluations of a server, and the names of its staff.
+pub struct Overview {
+    /// From the latest to the oldest.
+    evaluations: Vec<evaluation::Model>,
+    /// The account of each member of the staff, with their name.
+    staff: Vec<(String, Option<String>)>,
+}
+
+impl Overview {
+    pub async fn of(db: &ADb, guild_id: &str) -> Result<Self, DbErr> {
+        let data_id = data_server_of(db, guild_id, evaluation::Entity).await;
+        let evaluations =
+            search!(evaluation::Entity => GuildId eq data_id.as_str(), desc PeriodEnd)
+                .limit(MOST_SHOWN)
+                .all(db);
+        let staff = search!(staff_member::Entity => GuildId eq data_id.as_str())
+            .into_select()
+            .select_only()
+            .columns([
+                staff_member::Column::UserId,
+                staff_member::Column::DisplayName,
+            ])
+            .into_tuple::<(String, Option<String>)>()
+            .all(db);
+        let (evaluations, staff) = tokio::try_join!(evaluations, staff)?;
+        Ok(Self { evaluations, staff })
+    }
+
+    /// The last evaluation of each member.
+    pub fn latest(&self) -> Vec<&evaluation::Model> {
+        let mut seen = HashSet::new();
+        let evaluations = self.evaluations.iter();
+        evaluations
+            .filter(|evaluation| seen.insert(evaluation.staff_user_id.as_str()))
+            .collect()
+    }
+
+    /// The name of a member of the staff; their account when it isn't known.
+    pub fn name_of<'a>(&'a self, user_id: &'a str) -> &'a str {
+        let known = self.staff.iter().find(|(account, _)| account == user_id);
+        let name = known.and_then(|(_, name)| name.as_deref());
+        name.unwrap_or(user_id)
+    }
+
+    /// The mean of the overall scores.
+    pub fn mean(&self) -> i64 {
+        if self.evaluations.is_empty() {
+            return 0;
+        }
+        let scores = self.evaluations.iter();
+        let total: i64 = scores
+            .map(|evaluation| i64::from(evaluation.overall_score))
+            .sum();
+        (total as f64 / self.evaluations.len() as f64).round() as i64
+    }
+}
+
+/// The evaluations of the account `user_id`, from the latest to the oldest.
+pub async fn of_member(
+    db: &ADb,
+    guild_id: &str,
+    user_id: &str,
+) -> Result<Vec<evaluation::Model>, DbErr> {
+    let data_id = data_server_of(db, guild_id, evaluation::Entity).await;
+    search!(evaluation::Entity => GuildId eq data_id, StaffUserId eq user_id, desc PeriodEnd)
+        .limit(MOST_OF_A_MEMBER)
+        .all(db)
+        .await
+}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,50 +119,18 @@ pub async fn read(
         return Err(sections::closed(EVALUATIONS));
     }
 
-    let data_id = data_server_of(db, &member.guild_id, evaluation::Entity).await;
-    let evaluations = search!(evaluation::Entity => GuildId eq data_id.as_str(), desc PeriodEnd)
-        .limit(MOST_SHOWN)
-        .all(db);
-    let staff = search!(staff_member::Entity => GuildId eq data_id.as_str())
-        .into_select()
-        .select_only()
-        .columns([
-            staff_member::Column::UserId,
-            staff_member::Column::DisplayName,
-        ])
-        .into_tuple::<(String, Option<String>)>()
-        .all(db);
-    let (evaluations, staff) = tokio::try_join!(evaluations, staff)?;
-
-    let mean = if evaluations.is_empty() {
-        0
-    } else {
-        let total: i64 = evaluations
-            .iter()
-            .map(|evaluation| i64::from(evaluation.overall_score))
-            .sum();
-        (total as f64 / evaluations.len() as f64).round() as i64
-    };
-    // Sorted from the latest: the first of each member is their last one.
-    let evaluations: Vec<_> = evaluations.iter().map(ShownEvaluation::from).collect();
-    let mut seen = HashSet::new();
-    let latest = evaluations
-        .iter()
-        .filter(|evaluation| seen.insert(evaluation.staff_user_id))
-        .copied()
-        .collect();
-    let staff = staff
-        .iter()
-        .map(|(user_id, name)| ListedStaff {
-            user_id,
-            display_name: name.as_deref(),
-        })
-        .collect();
+    let overview = Overview::of(db, &member.guild_id).await?;
+    let latest = overview.latest().into_iter().map(ShownEvaluation::from);
+    let evaluations = overview.evaluations.iter().map(ShownEvaluation::from);
+    let staff = overview.staff.iter().map(|(user_id, name)| ListedStaff {
+        user_id,
+        display_name: name.as_deref(),
+    });
     Ok(Json(EvaluationsAnswer {
-        evaluations,
-        latest_by_staff: latest,
-        staff_members: staff,
-        average_score: mean,
+        evaluations: evaluations.collect(),
+        latest_by_staff: latest.collect(),
+        staff_members: staff.collect(),
+        average_score: overview.mean(),
     })
     .into_response())
 }

@@ -1,9 +1,15 @@
 /** Outils MCP - write staff leadership (permission WRITE_MEMBERS). */
-import { castPollVote, createAbsence, createCall, createManagerNote, createMeeting, createPoll, createTask, deleteAbsence, deleteCall, deleteManagerNote, deleteMeeting, deleteTask, markAllNotificationsRead, markNotificationRead, updateAbsenceStatus, updateCall, updateCallPermissionConfig, updateMeeting, updateTask } from '../../../services/staff/staffLeadershipService.js';
+import { castPollVote, createCall, createManagerNote, createPoll, createTask, deleteCall, deleteManagerNote, deleteTask, markAllNotificationsRead, markNotificationRead, updateCall, updateCallPermissionConfig, updateTask } from '../../../services/staff/staffLeadershipService.js';
 import { addMemberToHierarchy, createAPIKey, createStaffHierarchy, createStaffRole, deleteAPIKey, deleteStaffHierarchy, deleteStaffRole, generateAPIKey, hashAPIKey, importRoleMembers, removeMemberFromHierarchy, reorderStaffRoles, syncStaffHierarchyMemberships, updateStaffHierarchy, updateStaffRole } from '../../../services/staff/staffManagementService.js';
+import { askRustBot } from '../../../services/core/askRustBot.js';
 import prisma from '../../../utils/db.js';
 import { z } from 'zod';
 import { type McpToolContext, err, ok, resolveMember, resolveStaffMemberRecord, toolError } from '../toolkit.js';
+
+/** Déclarer une absence prévient d'abord le supérieur et les responsables. */
+const ABSENCE_MS = 15_000;
+/** Une réunion crée un événement Discord, une annonce et une notification par membre du staff. */
+const MEETING_MS = 30_000;
 
 export function registerWriteStaffLeadershipTools(ctx: McpToolContext) {
   const { server, guildId, client, shouldRegister, guard, toolMeta } = ctx;
@@ -39,18 +45,19 @@ export function registerWriteStaffLeadershipTools(ctx: McpToolContext) {
         }
 
         try {
-          const absence = await createAbsence({
-            guildId,
-            staffMemberId: staff.staffMember.id,
-            startDate,
-            endDate: parsedEndDate,
+          const asked = await askRustBot('absences', 'absence_declare', guildId, {
+            away: staff.staffMember.userId,
+            superior: superior.staffMember.userId,
+            kind: type,
             reason,
-            type,
             message,
-            superiorUserId: superior.staffMember.userId,
-            notifyOnMention: notify_on_mention,
-          });
-          return ok({ ok: true, absence });
+            start: startDate.toISOString(),
+            end: parsedEndDate?.toISOString(),
+            notifies_on_mention: notify_on_mention ?? false,
+          }, ABSENCE_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
+          const { absence, refused } = asked.answer as { absence?: unknown; refused?: string };
+          return refused ? err(refused) : ok({ ok: true, absence });
         } catch (e) {
           return toolError(e);
         }
@@ -70,8 +77,9 @@ export function registerWriteStaffLeadershipTools(ctx: McpToolContext) {
       },
       guard('WRITE_MEMBERS', async ({ absence_id, status, note }) => {
         try {
-          const absence = await updateAbsenceStatus(guildId, absence_id, status, 'mcp_agent', note);
-          return ok({ ok: true, absence });
+          const asked = await askRustBot('absences', 'absence_decide', guildId, { absence: absence_id, status, note }, ABSENCE_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
+          return asked.answer ? ok({ ok: true, absence: asked.answer }) : err('Absence introuvable');
         } catch (e) {
           return toolError(e);
         }
@@ -87,8 +95,9 @@ export function registerWriteStaffLeadershipTools(ctx: McpToolContext) {
       },
       guard('WRITE_MEMBERS', async ({ absence_id }) => {
         try {
-          await deleteAbsence(guildId, absence_id);
-          return ok({ ok: true, absenceId: absence_id });
+          const asked = await askRustBot('absences', 'absence_erase', guildId, { absence: absence_id }, ABSENCE_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
+          return asked.answer === true ? ok({ ok: true, absenceId: absence_id }) : err('Absence introuvable');
         } catch (e) {
           return toolError(e);
         }
@@ -119,8 +128,16 @@ export function registerWriteStaffLeadershipTools(ctx: McpToolContext) {
         }
 
         try {
-          const meeting = await createMeeting(client, guildId, creator.staffMember.userId, title, description ?? '', scheduledAt, parsedEndedAt);
-          return ok({ ok: true, meeting });
+          const asked = await askRustBot('meetings', 'meeting_plan', guildId, {
+            author: creator.staffMember.userId,
+            title,
+            description: description ?? '',
+            start: scheduledAt.toISOString(),
+            end: parsedEndedAt?.toISOString(),
+          }, MEETING_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
+          const { meeting, refused } = asked.answer as { meeting?: unknown; refused?: string };
+          return meeting ? ok({ ok: true, meeting }) : err(refused ?? 'Réunion non créée');
         } catch (e) {
           return toolError(e);
         }
@@ -143,14 +160,21 @@ export function registerWriteStaffLeadershipTools(ctx: McpToolContext) {
       },
       guard('WRITE_MEMBERS', async ({ meeting_id, title, description, scheduled_at, ended_at, status }) => {
         try {
-          const data: { title?: string; description?: string; scheduledAt?: Date; endedAt?: Date; status?: 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELED' } = {};
-          if (title !== undefined) data.title = title;
-          if (description !== undefined) data.description = description;
-          if (scheduled_at !== undefined) data.scheduledAt = new Date(scheduled_at);
-          if (ended_at !== undefined) data.endedAt = new Date(ended_at);
-          if (status !== undefined) data.status = status;
-          const meeting = await updateMeeting(client, guildId, meeting_id, data);
-          return ok({ ok: true, meeting });
+          const start = scheduled_at ? new Date(scheduled_at) : undefined;
+          const end = ended_at ? new Date(ended_at) : undefined;
+          if ((start && Number.isNaN(start.getTime())) || (end && Number.isNaN(end.getTime()))) {
+            return err('Dates de réunion invalides');
+          }
+          const asked = await askRustBot('meetings', 'meeting_change', guildId, {
+            meeting: meeting_id,
+            title,
+            description,
+            start: start?.toISOString(),
+            end: end?.toISOString(),
+            status,
+          }, MEETING_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
+          return asked.answer ? ok({ ok: true, meeting: asked.answer }) : err('Réunion introuvable');
         } catch (e) {
           return toolError(e);
         }
@@ -171,11 +195,13 @@ export function registerWriteStaffLeadershipTools(ctx: McpToolContext) {
       },
       guard('WRITE_MEMBERS', async ({ meeting_id, delete_event, delete_message, delete_notifications }) => {
         try {
-          await deleteMeeting(client, guildId, meeting_id, {
-            deleteEvent: delete_event ?? false,
-            deleteMessage: delete_message ?? false,
-            deleteNotifications: delete_notifications ?? false,
-          });
+          const asked = await askRustBot('meetings', 'meeting_erase', guildId, {
+            meeting: meeting_id,
+            event: delete_event ?? false,
+            message: delete_message ?? false,
+            notifications: delete_notifications ?? false,
+          }, MEETING_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
           return ok({ ok: true, meetingId: meeting_id });
         } catch (e) {
           return toolError(e);

@@ -197,6 +197,11 @@ impl<T> Recent<T> {
         self.slot(key).lock().await.fail(error);
     }
 
+    /// Drops the answer kept for `key`.
+    pub fn forget(&self, key: &str) {
+        self.slots.lock_anyway().remove(key);
+    }
+
     fn slot(&self, key: &str) -> Slot<T> {
         let mut slots = self.slots.lock_anyway();
         // The key is only copied for a new slot.

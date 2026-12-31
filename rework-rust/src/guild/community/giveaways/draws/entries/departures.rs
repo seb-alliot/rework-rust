@@ -5,20 +5,17 @@ use runique::{
 };
 
 use crate::draws::{
-    entries::{
-        blocked_members::holds,
-        entrants::{tell_of, without},
-    },
+    entries::entrants::{tell_of, without},
     held_on,
 };
-use base_database::data_server::data_server;
+use base_database::{data_server::data_server, list_columns::ListColumn};
 use entities_community_life::giveaway::{Column, Entity};
 
 /// The open draws the member entered.
 fn entered(data_id: &str, user_id: &str) -> Select<Entity> {
     search!(Entity => GuildId eq data_id, Ended eq false, asc Id)
         .into_select()
-        .filter(holds(Column::Participants, user_id))
+        .filter(Column::Participants.holds(user_id))
 }
 
 /// Takes the member out of the open draws of the server, and gives how many they were in.

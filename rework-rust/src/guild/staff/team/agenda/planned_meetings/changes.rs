@@ -49,10 +49,7 @@ pub async fn change(
         enter(db, &member, |rights| rights.can_configure).await?;
     }
     let wrong = |key: &str| Failure::wrong(key);
-    let mut changes = meeting::ActiveModel {
-        id: Set(meeting_id.clone()),
-        ..Default::default()
-    };
+    let mut changes: meeting::ActiveModel = Default::default();
     let named = |key: &str| Some(text(sent.get(key))).filter(|said| !said.is_empty());
     if let Some(title) = named("title") {
         changes.title = Set(title.to_string());
@@ -75,25 +72,41 @@ pub async fn change(
     if sent.get("timezone").is_some() {
         changes.timezone = Set(timezone_in(&sent)?);
     }
-    own_meeting(db, &member.guild_id, &meeting_id)
+    let changed = write(db, &member.guild_id, &meeting_id, changes)
         .await?
         .ok_or_else(not_found)?;
-    let is_moved = changes.scheduled_at.is_set();
-    let is_retold = changes.title.is_set() || named("description").is_some();
+    let status = changed.status.db_value();
+    let details = format!("Réunion {meeting_id} mise à jour. Statut: {status}");
+    record_write(&engine, &member, "Mise à jour réunion", &details).await;
+    Ok(Json(json!({ "meeting": Meeting::from(&changed) })).into_response())
+}
+
+/// Changes a meeting of the server, with its event and its announcement; `None` when
+/// there isn't such a one.
+pub async fn write(
+    db: &ADb,
+    guild_id: &str,
+    meeting_id: &str,
+    mut changes: meeting::ActiveModel,
+) -> Result<Option<meeting::Model>, DbErr> {
+    if own_meeting(db, guild_id, meeting_id).await?.is_none() {
+        return Ok(None);
+    }
+    changes.id = Set(meeting_id.to_string());
+    let is_moved = changes.scheduled_at.is_set() || changes.ended_at.is_set();
+    // Emptied, the description leaves Discord too.
+    let is_retold = changes.title.is_set() || changes.description.is_set();
     let status = changes.status.is_set();
     let changed = changes.update(db).await?;
     let status = status.then_some(&changed.status);
     if is_moved || is_retold || status.is_some() {
-        follow_on_discord(&member.guild_id, &changed, (is_moved, is_retold), status).await;
+        follow_on_discord(guild_id, &changed, (is_moved, is_retold), status).await;
     }
     if is_moved || is_retold {
-        show_again(db, &member.guild_id, &changed).await;
+        show_again(db, guild_id, &changed).await;
     }
-    let status = changed.status.db_value();
-    let details = format!("Réunion {meeting_id} mise à jour. Statut: {status}");
-    record_write(&engine, &member, "Mise à jour réunion", &details).await;
-    tell_plannings(&member.guild_id);
-    Ok(Json(json!({ "meeting": Meeting::from(&changed) })).into_response())
+    tell_plannings(guild_id);
+    Ok(Some(changed))
 }
 
 /// Brings the event of Discord to what changed; its refusal is only logged. An event
@@ -137,6 +150,14 @@ pub struct Along {
     pub delete_notifications: String,
 }
 
+/// What goes with a meeting erased.
+#[derive(Clone, Copy)]
+pub struct GoesToo {
+    pub event: bool,
+    pub message: bool,
+    pub notifications: bool,
+}
+
 /// `DELETE ?deleteEvent=&deleteMessage=&deleteNotifications=`: each `true` to go too.
 pub async fn remove(
     Extension(engine): Extension<AEngine>,
@@ -153,8 +174,32 @@ pub async fn remove(
         &along.delete_notifications,
     ]
     .map(|asked| asked == "true");
-    // One already gone is no failure.
-    if let Some(gone) = own_meeting(db, guild_id, &meeting_id).await? {
+    let along = GoesToo {
+        event,
+        message,
+        notifications,
+    };
+    erase(db, guild_id, &meeting_id, along).await?;
+    let details = format!(
+        "Réunion {meeting_id} supprimée (Event: {event}, Msg: {message}, Notif: {notifications})."
+    );
+    record_write(&engine, &member, "Suppression réunion", &details).await;
+    Ok(done())
+}
+
+/// Erases a meeting of the server. One already gone is no failure.
+pub async fn erase(
+    db: &ADb,
+    guild_id: &str,
+    meeting_id: &str,
+    along: GoesToo,
+) -> Result<(), DbErr> {
+    let GoesToo {
+        event,
+        message,
+        notifications,
+    } = along;
+    if let Some(gone) = own_meeting(db, guild_id, meeting_id).await? {
         meeting::Entity::delete_by_id(gone.id.as_str())
             .exec(db)
             .await?;
@@ -171,12 +216,8 @@ pub async fn remove(
             tracing::warn!(%error, "notifications d'une réunion non retirées");
         }
     }
-    let details = format!(
-        "Réunion {meeting_id} supprimée (Event: {event}, Msg: {message}, Notif: {notifications})."
-    );
-    record_write(&engine, &member, "Suppression réunion", &details).await;
     tell_plannings(guild_id);
-    Ok(done())
+    Ok(())
 }
 
 async fn remove_announcement(

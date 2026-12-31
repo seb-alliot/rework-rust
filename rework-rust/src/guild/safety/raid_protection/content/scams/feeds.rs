@@ -14,10 +14,9 @@ use super::{
 };
 use base_locks::{LockAnyway, ReadAnyway};
 
-const CONFIRMED: [&str; 2] = [
-    "https://raw.githubusercontent.com/Discord-Anti-Scam/scam-links/main/list.json",
-    "https://raw.githubusercontent.com/nikolaischunk/discord-phishing-links/main/domain-list.json",
-];
+// Bot: also read the list of Discord-Anti-Scam, whose repository is gone.
+const CONFIRMED: &str =
+    "https://raw.githubusercontent.com/nikolaischunk/discord-phishing-links/main/domain-list.json";
 const SUSPECT: &str = "https://raw.githubusercontent.com/nikolaischunk/discord-phishing-links/main/suspicious-list.json";
 
 const REFRESHED_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
@@ -84,12 +83,8 @@ pub fn keep_fresh() {
 
 /// Out of reach, the lists stay as they were.
 async fn refresh() {
-    let (first, second, suspect) = tokio::join!(
-        domains_at(CONFIRMED[0]),
-        domains_at(CONFIRMED[1]),
-        domains_at(SUSPECT),
-    );
-    let mut listed: HashSet<String> = first.into_iter().chain(second).collect();
+    let (confirmed, suspect) = tokio::join!(domains_at(CONFIRMED), domains_at(SUSPECT));
+    let mut listed: HashSet<String> = confirmed.into_iter().collect();
     if listed.is_empty() {
         return;
     }

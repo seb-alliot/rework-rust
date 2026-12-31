@@ -15,20 +15,10 @@
  * avait activé à la main avant l'alerte.
  */
 
-import {
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
-  ChannelType,
-  EmbedBuilder,
-  PermissionFlagsBits,
-  type Guild,
-  type GuildBasedChannel,
-  type GuildTextBasedChannel,
-} from 'discord.js';
-import { getRaidProtectionConfig, upsertRaidProtectionConfig } from './raidProtectionService.js';
 import * as m from '../../lib/paraglide/messages.js';
-import { resolveGuildLocale, type BotLocale } from '../../utils/i18n.js';
+import {
+  type BotLocale,
+} from '../../utils/i18n.js';
 
 export type ShieldLevel = 1 | 2 | 3 | 4 | 5;
 
@@ -54,74 +44,3 @@ export const SHIELD_LEVELS: Record<ShieldLevel, ShieldLevelMeta> = {
   1: shieldLevelMeta(1, 'fr'),
 };
 
-export function isShieldLevel(value: unknown): value is ShieldLevel {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 5;
-}
-
-// ── Panneau et salon de statut ──────────────────────────────────────────────
-
-export function buildShieldPanel(level: ShieldLevel, locale: BotLocale) {
-  const meta = shieldLevelMeta(level, locale);
-  const legend = ([5, 4, 3, 2, 1] as ShieldLevel[])
-    .map((l) => {
-      const lm = shieldLevelMeta(l, locale);
-      return `${lm.emoji} **Shield ${l}** · ${lm.name}${l === level ? ' ◀' : ''}\n${lm.summary}`;
-    })
-    .join('\n\n');
-  const embed = new EmbedBuilder()
-    .setColor(meta.color)
-    .setTitle(m.x8_shield_panel_title({ emoji: meta.emoji, level, name: meta.name }, { locale }))
-    .setDescription(m.x8_shield_panel_desc({ legend }, { locale }))
-    .setFooter({ text: m.x8_shield_panel_footer({}, { locale }) });
-  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    ([5, 4, 3, 2, 1] as ShieldLevel[]).map((l) =>
-      new ButtonBuilder()
-        .setCustomId(`shield:set:${l}`)
-        .setLabel(`${l}`)
-        .setEmoji(shieldLevelMeta(l, locale).emoji)
-        .setStyle(l === level ? ButtonStyle.Primary : l <= 2 ? ButtonStyle.Danger : ButtonStyle.Secondary)
-        .setDisabled(l === level)
-    )
-  );
-  return { embeds: [embed], components: [row] };
-}
-
-/** Un salon de panneau ne doit pas être visible de tout le serveur. */
-export function isStaffOnlyChannel(channel: GuildBasedChannel): boolean {
-  return !channel.permissionsFor(channel.guild.roles.everyone)?.has(PermissionFlagsBits.ViewChannel);
-}
-
-export async function postShieldPanel(guild: Guild, channelId: string): Promise<{ ok: true; messageId: string } | { ok: false; reason: string }> {
-  const locale = await resolveGuildLocale(guild.id, guild.preferredLocale);
-  const channel = await guild.channels.fetch(channelId).catch(() => null);
-  if (!channel || !channel.isTextBased() || !('send' in channel)) return { ok: false, reason: m.x8_shield_post_no_channel({}, { locale }) };
-  if (!isStaffOnlyChannel(channel)) return { ok: false, reason: m.x8_shield_post_public_channel({}, { locale }) };
-  const config = await getRaidProtectionConfig(guild.id);
-  const level = (isShieldLevel(config?.shieldLevel) ? config!.shieldLevel : 5) as ShieldLevel;
-
-  // L'ancien panneau est retiré : deux panneaux se contrediraient.
-  if (config?.shieldPanelChannelId && config.shieldPanelMessageId) {
-    const old = await guild.channels.fetch(config.shieldPanelChannelId).catch(() => null);
-    if (old?.isTextBased()) await old.messages.delete(config.shieldPanelMessageId).catch(() => null);
-  }
-  const message = await (channel as GuildTextBasedChannel).send(buildShieldPanel(level, locale)).catch(() => null);
-  if (!message) return { ok: false, reason: m.x8_shield_post_cannot_write({}, { locale }) };
-  await upsertRaidProtectionConfig(guild.id, { shieldPanelChannelId: channel.id, shieldPanelMessageId: message.id });
-  return { ok: true, messageId: message.id };
-}
-
-/** Crée un salon #shield invisible pour @everyone, à ouvrir ensuite aux rôles de l'équipe. */
-export async function createShieldPanelChannel(guild: Guild): Promise<string> {
-  const locale = await resolveGuildLocale(guild.id, guild.preferredLocale);
-  const channel = await guild.channels.create({
-    name: 'shield',
-    type: ChannelType.GuildText,
-    topic: m.x8_shield_panel_channel_topic({}, { locale }),
-    permissionOverwrites: [
-      { id: guild.roles.everyone.id, deny: [PermissionFlagsBits.ViewChannel] },
-      { id: guild.members.me!.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks] },
-    ],
-    reason: m.x8_shield_panel_channel_reason({}, { locale }),
-  });
-  return channel.id;
-}

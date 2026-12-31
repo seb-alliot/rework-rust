@@ -1,5 +1,6 @@
-//! What two accounts just confirmed as one member's owe: the sanction still running on
-//! the other one, and the quarantine when each member has a single account.
+//! What the account of a member who has others owes once linked, when it arrives or when it
+//! writes: the sanction still running on another one, and the quarantine when each member
+//! has a single account.
 // Bot: linkedSanctionService.ts, `onAccountsLinked`, `enforceOneAccount`,
 // `enforceGroupSanction`.
 use runique::prelude::*;
@@ -15,9 +16,16 @@ use base_discord::{
     rights::{permissions::ADMINISTRATOR, reach::BotReach},
     server_content::server::{self, Member},
 };
+use base_memory::short_memory::ShortMemory;
 use base_web::response::Failure;
-use entities_sanctions::sanction::{self, SanctionStatus, SanctionType};
-use guild_core::{language, network::data_server_of};
+use entities_sanctions::{
+    linked_account::{Column, Entity, LinkedAccountStatus},
+    sanction::{self, SanctionStatus, SanctionType},
+};
+use guild_core::{
+    language,
+    network::{data_server, data_server_of},
+};
 
 /// The bans looked at to find one that still holds.
 const BANS_READ: u64 = 5;
@@ -69,35 +77,115 @@ async fn catch_up_one(
         .await?;
     }
     if settings.traps {
-        let others: Vec<&str> = accounts.iter().skip(1).map(String::as_str).collect();
-        let Some(running) = running_on(db, guild_id, sanction_data_id, &others).await? else {
-            return Ok(());
-        };
-        let reason = language::chosen(db, guild_id)
-            .await
-            .get("bot.ls_reason_evasion")
-            .replace("{reason}", &running.reason);
-        let copying = Copying {
-            guild_id,
-            data_id: sanction_data_id,
-            first: &running,
-            reason: &reason,
-            evidence_links: &[],
-        };
-        if copying.to(db, user_id).await?.is_some() {
-            let touched = [user_id.to_string()];
-            announced::publish(
-                db,
-                guild_id,
-                &running,
-                &touched,
-                &[],
-                announced::Why::Evaded,
-            )
-            .await;
-        }
+        share_running(db, (guild_id, sanction_data_id), &accounts, settings).await?;
     }
     Ok(())
+}
+
+/// The accounts confirmed to be somebody's among others, by server: every message asks.
+static LINKED: LazyLock<ShortMemory<HashSet<String>>> =
+    LazyLock::new(|| ShortMemory::of_servers(Duration::from_secs(60)));
+
+/// All the accounts of a member who has several, theirs first.
+async fn linked_to(
+    db: &ADb,
+    guild_id: &str,
+    data_id: &str,
+    user_id: &str,
+) -> Result<Option<Vec<String>>, DbErr> {
+    let linked = LINKED.recent(guild_id, async {
+        let links = search!(Entity =>
+            GuildId eq data_id, Status eq LinkedAccountStatus::Validated)
+        .into_select()
+        .select_only()
+        .columns([Column::User1Id, Column::User2Id])
+        .into_tuple::<(String, String)>()
+        .all(db)
+        .await?;
+        let accounts = links
+            .into_iter()
+            .flat_map(|(first, second)| [first, second]);
+        Ok::<HashSet<String>, DbErr>(accounts.collect())
+    });
+    if !linked.await?.contains(user_id) {
+        return Ok(None);
+    }
+    let accounts = accounts_of(db, data_id, user_id).await?;
+    Ok(Some(accounts).filter(|accounts| accounts.len() > 1))
+}
+
+/// A member arrived: the sanction of their group, else the quarantine of a second account.
+pub async fn on_arrival(db: &ADb, guild_id: &str, member: &Member) -> Result<(), Failure> {
+    let data_id = data_server(db, guild_id).await;
+    if member.user.bot {
+        return Ok(());
+    }
+    let Some(accounts) = linked_to(db, guild_id, &data_id, member.id()).await? else {
+        return Ok(());
+    };
+    let settings = settings_of(db, guild_id).await?;
+    let sanction_data_id = data_server_of(db, guild_id, sanction::Entity).await;
+    let sanction_data_id = sanction_data_id.as_str();
+    let is_followed = (settings.traps || settings.on_arrival)
+        && share_running(db, (guild_id, sanction_data_id), &accounts, &settings).await?;
+    if !is_followed && settings.one_account_each {
+        let data_ids = (data_id.as_str(), sanction_data_id);
+        hold_second_account(db, guild_id, data_ids, member, &accounts).await?;
+    }
+    Ok(())
+}
+
+/// A member wrote: where the server sets traps, the sanction of their group.
+pub async fn on_message(db: &ADb, guild_id: &str, user_id: &str) -> Result<(), Failure> {
+    let data_id = data_server(db, guild_id).await;
+    let Some(accounts) = linked_to(db, guild_id, &data_id, user_id).await? else {
+        return Ok(());
+    };
+    let settings = settings_of(db, guild_id).await?;
+    if settings.traps {
+        let data_id = data_server_of(db, guild_id, sanction::Entity).await;
+        share_running(db, (guild_id, &data_id), &accounts, &settings).await?;
+    }
+    Ok(())
+}
+
+/// Gives the first of `accounts` the sanction still running on another one. Without the
+/// traps, only the kinds the server copies.
+async fn share_running(
+    db: &ADb,
+    (guild_id, data_id): (&str, &str),
+    accounts: &[String],
+    settings: &Settings,
+) -> Result<bool, Failure> {
+    let [user_id, others @ ..] = accounts else {
+        return Ok(false);
+    };
+    let others: Vec<&str> = others.iter().map(String::as_str).collect();
+    let running = running_on(db, guild_id, data_id, &others).await?;
+    let running = running.filter(|running| settings.traps || settings.copies(&running.kind));
+    let Some(running) = running else {
+        return Ok(false);
+    };
+    let (reason, why) = if settings.traps {
+        ("bot.ls_reason_evasion", announced::Why::Evaded)
+    } else {
+        ("bot.ls_reason_join", announced::Why::Arrived)
+    };
+    let lang = language::chosen(db, guild_id).await;
+    let reason = lang.get(reason).replace("{reason}", &running.reason);
+    let copying = Copying {
+        guild_id,
+        data_id,
+        first: &running,
+        reason: &reason,
+        evidence_links: &[],
+    };
+    if copying.to(db, user_id).await?.is_none() {
+        return Ok(false);
+    }
+    let touched = std::slice::from_ref(user_id);
+    announced::publish(db, guild_id, &running, touched, &[], why).await;
+    Ok(true)
 }
 
 async fn hold_second_account(

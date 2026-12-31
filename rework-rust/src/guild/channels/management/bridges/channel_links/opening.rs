@@ -9,13 +9,15 @@ use runique::{
     sea_orm::{Condition, TransactionTrait},
 };
 
+pub use super::created_channels::End;
 use super::{
     super::channel_link_invites::enter_to_change,
     bridge::{Bridge, check_administers, mode_in, relay_mode_in},
-    created_channels::{End, Wanted, create_channels, undo},
+    created_channels::{Wanted, create_channels, undo},
     group, linked,
     linked_channels::webhook_of,
-    server_invitations, topics,
+    server_invitations,
+    topics::{self, Invitations},
 };
 use base_discord::server_content::{channels, server};
 use base_web::{request::JsonBody, response::Failure};
@@ -73,7 +75,7 @@ async fn wanted_in(sent: &[Value], user_id: &str) -> Result<Vec<Wanted>, Failure
 }
 
 /// Whether a bridge already goes from `source` to one of `targets`.
-async fn is_linked(db: &ADb, source: &End, targets: &[End]) -> Result<bool, DbErr> {
+pub(super) async fn is_linked(db: &ADb, source: &End, targets: &[End]) -> Result<bool, DbErr> {
     let bridges: Vec<String> = search!(linked::Entity =>
         GuildId eq source.guild_id.as_str(), ChannelId eq source.channel_id.as_str())
     .into_select()
@@ -94,18 +96,25 @@ async fn is_linked(db: &ADb, source: &End, targets: &[End]) -> Result<bool, DbEr
 }
 
 /// What a new bridge is called, and how the messages show in it.
-struct Style<'a> {
-    name: Option<&'a str>,
-    relay_mode: ChannelLinkRelayMode,
-    user_id: &'a str,
+pub struct Style<'a> {
+    pub name: Option<&'a str>,
+    pub relay_mode: ChannelLinkRelayMode,
+    pub relays_threads: bool,
+    pub relays_polls: bool,
+    /// Whether the descriptions of the channels list the others, and how; `None` leaves
+    /// them alone.
+    pub topics: Option<Invitations>,
+    pub user_id: &'a str,
 }
 
-async fn save(
-    db: &ADb,
+/// Opens a bridge from `source` to channels known to be managed by who opens it.
+pub async fn link(
+    engine: &AEngine,
     source: End,
     targets: Vec<End>,
     style: Style<'_>,
 ) -> Result<Bridge, Failure> {
+    let db = &engine.db;
     let mut seen = HashSet::from([(source.guild_id.clone(), source.channel_id.clone())]);
     let mut targets = targets;
     targets.retain(|end| seen.insert((end.guild_id.clone(), end.channel_id.clone())));
@@ -127,6 +136,9 @@ async fn save(
         name: Set(style.name.map(str::to_string)),
         owner_guild_id: Set(owner_guild_id),
         relay_reactions: Set(true),
+        relay_threads: Set(style.relays_threads),
+        relay_polls: Set(style.relays_polls),
+        update_topic: Set(style.topics.is_some()),
         created_by_user_id: Set(style.user_id.to_string()),
         ..Default::default()
     };
@@ -146,7 +158,12 @@ async fn save(
         members.push(member.insert(&transaction).await?);
     }
     transaction.commit().await?;
-    Ok(Bridge { group, members })
+    let bridge = Bridge { group, members };
+    bridge.forget(engine).await;
+    if let Some(shown) = style.topics {
+        topics::refresh(engine, &bridge.group.id, shown);
+    }
+    Ok(bridge)
 }
 
 /// `POST /channel-links/direct`
@@ -182,13 +199,16 @@ pub async fn open(
     let style = Style {
         name: (!name.is_empty()).then_some(name),
         relay_mode: relay_mode_in(sent.get("relayMode")),
+        relays_threads: false,
+        relays_polls: false,
+        topics: Some(Invitations::Shown),
         user_id,
     };
 
     let mut created = Vec::new();
     let opened = async {
         let targets = create_channels(&source, wanted, &mut created).await?;
-        save(db, source, targets, style).await
+        link(&engine, source, targets, style).await
     };
     let bridge = match opened.await {
         Ok(bridge) => bridge,
@@ -197,10 +217,6 @@ pub async fn open(
             return Err(failure);
         }
     };
-    bridge.forget(&engine).await;
-    if bridge.group.update_topic {
-        topics::refresh(&engine, &bridge.group.id);
-    }
 
     let server_invite = if is_truthy(&sent["createServerInvite"]) {
         server_invitations::with_new_bridge(db, guild_id, source_id).await

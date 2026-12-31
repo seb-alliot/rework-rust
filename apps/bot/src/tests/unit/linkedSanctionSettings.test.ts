@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { collapseSanctionGroups, parseLinkedSanctionSettings, pickPrimary, propagationKeyOf } from '../../services/moderation/linkedSanctionSettings.js';
+import { collapseSanctionGroups, parseLinkedSanctionSettings, propagationKeyOf } from '../../services/moderation/linkedSanctionSettings.js';
 
 describe('réglages des comptes liés', () => {
   test('sans réglage, tout se propage et le mode Piège est coupé', () => {
@@ -19,11 +19,6 @@ describe('réglages des comptes liés', () => {
   test('un bannissement temporaire suit le réglage BAN', () => {
     expect(propagationKeyOf('TEMP_BAN')).toBe('BAN');
     expect(propagationKeyOf('UNKNOWN')).toBeNull();
-  });
-
-  test('le principal est celui choisi, sinon le compte le plus ancien', () => {
-    expect(pickPrimary(['300000000000000000', '200000000000000000'], [])).toBe('200000000000000000');
-    expect(pickPrimary(['300000000000000000', '200000000000000000'], ['300000000000000000'])).toBe('300000000000000000');
   });
 });
 

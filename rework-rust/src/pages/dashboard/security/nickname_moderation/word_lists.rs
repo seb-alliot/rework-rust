@@ -34,12 +34,6 @@ pub(super) struct Word {
     pub(super) enabled: bool,
 }
 
-/// `/language`, the one of the bot on the server.
-#[derive(Deserialize)]
-pub(super) struct Language {
-    pub(super) locale: String,
-}
-
 #[derive(Serialize)]
 pub(super) struct WordList {
     tabs: Vec<CountedTab>,

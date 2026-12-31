@@ -49,24 +49,6 @@ export async function resolveGuildLocale(
 }
 
 /**
- * Indique si le serveur suit la detection automatique (`auto`) ou un choix
- * explicite (`manual`), et quelle langue en decoule.
- */
-export async function getGuildLanguageState(
-  guildId: string | null | undefined,
-  discordGuildLocale?: string | null,
-): Promise<{ mode: 'manual' | 'auto'; locale: BotLocale; detected: BotLocale | null }> {
-  const detected = normalizeLocale(discordGuildLocale);
-  if (guildId) {
-    const guild = await getCachedGuild(guildId);
-    if (guild?.language === 'fr' || guild?.language === 'en') {
-      return { mode: 'manual', locale: guild.language, detected };
-    }
-  }
-  return { mode: 'auto', locale: detected ?? FALLBACK_LOCALE, detected };
-}
-
-/**
  * Langue a utiliser pour repondre a une interaction.
  *
  * Les reponses du bot suivent la langue du **serveur** (cascade ci-dessus), pas

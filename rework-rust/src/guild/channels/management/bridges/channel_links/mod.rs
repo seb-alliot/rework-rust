@@ -2,12 +2,14 @@
 //! channel lacks to relay everything, and their traffic of the last month.
 //! `GET /channel-links/other-guilds`: the servers one can be opened to.
 //!
-//! The bot relays the messages. It keeps the bridges of a channel in Redis, where they
-//! are forgotten at each change.
+//! `discord_channel_links` relays the messages, and changes the bridges with `/link` as the
+//! page does.
 // Bot: channelLinks.ts, channelLinkService.ts.
-pub(super) mod bridge;
+pub mod accepting;
+pub mod bridge;
 pub mod changes;
 mod created_channels;
+pub mod kept_bridges;
 pub mod linked_channels;
 mod missing_permissions;
 pub mod opening;
@@ -15,16 +17,19 @@ pub mod server_invitations;
 mod topics;
 mod traffic;
 
+pub use missing_permissions::{Lacks, Seen, lacks};
+pub use topics::Invitations;
+
 use runique::{
     prelude::{
         Serialize,
         serde_json::{Value, json},
         *,
     },
-    sea_orm::QueryTrait,
     tokio::task::JoinSet,
 };
 
+use self::bridge::Bridge;
 use super::channel_link_invites::enter;
 use base_database::whole_row::whole_row;
 use base_discord::{
@@ -38,16 +43,17 @@ use base_web::response::Failure;
 use base_writing::name_order::place_of;
 use entities_channels::{channel_link_group as group, channel_link_group_member as linked};
 use guild_core::{access::InGuild, user::guilds};
-use missing_permissions::Seen;
 use traffic::{ShownMember, Traffic, shown_member, traffic_of};
 
 /// The servers whose channels are asked for at once.
 const AT_ONCE: usize = 10;
 
 /// The servers of the bridges, asked together.
-async fn servers_of(members: &[linked::Model]) -> HashMap<String, Seen> {
+pub async fn servers_of(
+    members: impl IntoIterator<Item = &linked::Model>,
+) -> HashMap<String, Seen> {
     let ids: HashSet<&str> = members
-        .iter()
+        .into_iter()
         .map(|member| member.guild_id.as_str())
         .collect();
     let mut answers = JoinSet::new();
@@ -112,42 +118,33 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    // A bridge names the servers themselves, even inside a network.
     let guild_id = member.guild_id.as_str();
-    let joined = linked::Entity::find()
-        .select_only()
-        .column(linked::Column::GroupId)
-        .filter(linked::Column::GuildId.eq(guild_id))
-        .into_query();
-    let groups = search!(group::Entity => desc CreatedAt)
-        .filter(group::Column::Id.in_subquery(joined))
-        .all(db)
-        .await?;
-    if groups.is_empty() {
+    let bridges = Bridge::all_of(db, guild_id).await?;
+    if bridges.is_empty() {
         return Ok(Json(json!([])).into_response());
     }
 
-    let group_ids: Vec<&str> = groups.iter().map(|group| group.id.as_str()).collect();
-    let members = search!(linked::Entity => GroupId in (group_ids), asc CreatedAt).all(db);
-    let (members, traffic) = tokio::try_join!(members, traffic_of(db, &group_ids))?;
-    let servers = servers_of(&members).await;
-
-    let mut by_group: HashMap<&str, Vec<&linked::Model>> = HashMap::new();
-    for member in &members {
-        by_group.entry(&member.group_id).or_default().push(member);
-    }
-    let shown_members: Vec<Vec<ShownMember>> = groups
+    let ids: Vec<&str> = bridges
         .iter()
-        .map(|group| {
-            let own = by_group.get(group.id.as_str()).into_iter().flatten();
-            own.map(|member| shown_member(group, member, guild_id, &servers))
+        .map(|bridge| bridge.group.id.as_str())
+        .collect();
+    let members = bridges.iter().flat_map(|bridge| &bridge.members);
+    let (traffic, servers) = tokio::join!(traffic_of(db, &ids), servers_of(members));
+    let traffic = traffic?;
+
+    let shown_members: Vec<Vec<ShownMember>> = bridges
+        .iter()
+        .map(|bridge| {
+            let members = bridge.members.iter();
+            members
+                .map(|member| shown_member(&bridge.group, member, guild_id, &servers))
                 .collect()
         })
         .collect();
-    let groups: Vec<_> = groups
+    let groups: Vec<_> = bridges
         .iter()
         .zip(&shown_members)
-        .map(|(group, members)| ListedBridge {
+        .map(|(Bridge { group, .. }, members)| ListedBridge {
             stats: Some(traffic.get(&group.id)),
             ..ListedBridge::new(group, members)
         })

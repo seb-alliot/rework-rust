@@ -16,19 +16,25 @@ use base_web::limits::rate_limiter;
 use entities_support::wellbeing_config as config;
 use guild_core::language;
 
-pub(crate) const BREAK_GLASS: &str = "BREAK_GLASS";
-pub(crate) const EMERGENCY_READ: &str = "EMERGENCY_READ";
-pub(crate) const TEAM_READ: &str = "TEAM_READ";
-pub(crate) const CONFIG_CHANGE: &str = "CONFIG_CHANGE";
-pub(crate) const UNUSUAL_ACCESS: &str = "UNUSUAL_ACCESS";
-pub(crate) const DISSOLUTION: &str = "DISSOLUTION";
+pub const BREAK_GLASS: &str = "BREAK_GLASS";
+pub const EMERGENCY_READ: &str = "EMERGENCY_READ";
+pub const TEAM_READ: &str = "TEAM_READ";
+pub const CONFIG_CHANGE: &str = "CONFIG_CHANGE";
+pub const UNUSUAL_ACCESS: &str = "UNUSUAL_ACCESS";
+pub const DISSOLUTION: &str = "DISSOLUTION";
+pub const REPORT: &str = "REPORT";
+pub const REMINDER: &str = "REMINDER";
+pub const MEMBERSHIP_CHANGE: &str = "MEMBERSHIP_CHANGE";
+pub const PURGE_SOON: &str = "PURGE_SOON";
+pub const DISTRESS: &str = "DISTRESS";
+pub const SANCTION_SIGNAL: &str = "SANCTION_SIGNAL";
 const CASE_CHANGE: &str = "CASE_CHANGE";
 
 /// Who loads the list again within a quarter of an hour isn't told of twice.
 static READINGS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(1, 15 * 60));
 
 /// Something to tell.
-pub(crate) struct Alert<'a> {
+pub struct Alert<'a> {
     pub event: &'static str,
     /// Who did it: they aren't told of it themselves.
     pub actor_id: &'a str,
@@ -38,7 +44,7 @@ pub(crate) struct Alert<'a> {
 }
 
 /// The text `name` of the alerts, in French as the bot writes them.
-pub(crate) fn text_of(name: &str, values: &[(&str, &str)]) -> String {
+pub fn text_of(name: &str, values: &[(&str, &str)]) -> String {
     let text = Lang::from("fr").get(&format!("bot.x10_wb_{name}"));
     values.iter().fold(text.into_owned(), |text, (key, value)| {
         text.replace(&format!("{{{key}}}"), value)
@@ -46,12 +52,12 @@ pub(crate) fn text_of(name: &str, values: &[(&str, &str)]) -> String {
 }
 
 /// How Discord writes the member `user_id`.
-pub(crate) fn mention(user_id: &str) -> String {
+pub fn mention(user_id: &str) -> String {
     format!("<@{user_id}>")
 }
 
 /// Tells whoever `config` says of the `alert`, without waiting.
-pub(crate) fn send(db: &ADb, config: &config::Model, alert: Alert<'_>) {
+pub fn send(db: &ADb, config: &config::Model, alert: Alert<'_>) {
     let is_watched = listed(&config.alert_events)
         .iter()
         .any(|event| event == alert.event);
@@ -86,7 +92,7 @@ pub(crate) fn send(db: &ADb, config: &config::Model, alert: Alert<'_>) {
 
 /// Writes in private to some members, out of the alerts the cell chose, without
 /// waiting: nothing goes in its channel.
-pub(crate) fn send_to(db: &ADb, guild_id: &str, user_ids: Vec<String>, text: String) {
+pub fn send_to(db: &ADb, guild_id: &str, user_ids: Vec<String>, text: String) {
     if user_ids.is_empty() {
         return;
     }
@@ -130,7 +136,7 @@ async fn tell_each(db: &ADb, guild_id: &str, user_ids: Vec<String>, text: &str) 
 }
 
 /// What tells, under a private message, which server it comes from.
-pub(crate) async fn sent_from(db: &ADb, guild_id: &str) -> String {
+pub async fn sent_from(db: &ADb, guild_id: &str) -> String {
     let lang = language::spoken_on(db, guild_id).await;
     let name = server_name(guild_id).await;
     lang.get("bot.y3_patch_sent_from")
@@ -138,7 +144,7 @@ pub(crate) async fn sent_from(db: &ADb, guild_id: &str) -> String {
 }
 
 /// The name of a server, or its identifier when Discord doesn't give it.
-pub(crate) async fn server_name(guild_id: &str) -> String {
+pub async fn server_name(guild_id: &str) -> String {
     let server = server::server(guild_id).await.ok();
     let server = server.as_deref().and_then(Option::as_ref);
     server.map_or_else(

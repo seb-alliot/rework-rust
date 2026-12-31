@@ -95,6 +95,21 @@ pub fn in_words(guild_name: &str, resources: &[Resource<'_>]) -> String {
     text
 }
 
+/// Those of the language `locale` and those for everybody. Without any, all of them: a
+/// number in another language is better than none.
+pub fn for_language<'a>(resources: Vec<Resource<'a>>, locale: Option<&str>) -> Vec<Resource<'a>> {
+    let language = locale.and_then(|locale| locale.get(..2));
+    let is_for_them = |resource: &Resource<'_>| {
+        let theirs = resource.locale;
+        theirs.is_none_or(|theirs| language.is_some_and(|own| own.eq_ignore_ascii_case(theirs)))
+    };
+    if resources.iter().any(is_for_them) {
+        resources.into_iter().filter(is_for_them).collect()
+    } else {
+        resources
+    }
+}
+
 fn checked(list: &Value) -> Vec<Resource<'_>> {
     objects(list)
         .filter_map(resource)

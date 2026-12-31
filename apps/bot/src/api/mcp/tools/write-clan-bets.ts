@@ -39,32 +39,27 @@ export function registerWriteClanBetsTools(ctx: McpToolContext) {
       // désigner un responsable ferait porter la décision à quelqu'un qui ne
       // l'a pas prise. Le journal d'audit garde la trace de la clé qui l'a
       // demandée.
-      const settled = await settleBetBySide({
-        client,
-        guildId,
-        betId: bet_id,
-        side: typeof side === 'number' ? side : String(side),
-        resolvedById: null,
-      });
-
+      const settled = await settleBetBySide(guildId, bet_id, side);
       if (!settled.ok) return err(settled.message);
+      const bet = await loadFullBet(bet_id);
+      if (!bet) return err('Pari introuvable sur ce serveur.');
 
-      const sides = describeBetSides(settled.bet);
-      const winningPosition = settled.bet.sides.find((entry) => entry.id === settled.bet.winningSideId)?.position;
+      const sides = describeBetSides(bet);
+      const winningPosition = bet.sides.find((entry) => entry.id === bet.winningSideId)?.position;
       const winners = sides.find((entry) => entry.position === winningPosition);
 
       await audit(
         key_name,
         'Verdict de pari MCP',
-        settled.bet.subject,
-        `Pari ${settled.bet.id} tranché en faveur de « ${winners?.label ?? '?'} », ${betPotOf(settled.bet)} point(s) distribués.`,
+        bet.subject,
+        `Pari ${bet.id} tranché en faveur de « ${winners?.label ?? '?'} », ${betPotOf(bet)} point(s) distribués.`,
       );
 
       return ok({
         ok: true,
-        betId: settled.bet.id,
-        subject: settled.bet.subject,
-        pot: betPotOf(settled.bet),
+        betId: bet.id,
+        subject: bet.subject,
+        pot: betPotOf(bet),
         winningSide: winners?.label ?? null,
         winners: winners?.members.map((member) => ({ userId: member.userId, engaged: member.engaged })) ?? [],
         sides,
@@ -88,21 +83,21 @@ export function registerWriteClanBetsTools(ctx: McpToolContext) {
       const before = await loadFullBet(bet_id);
       if (!before || before.guildId !== guildId) return err('Pari introuvable sur ce serveur.');
 
-      const settled = await voidBetById({ client, guildId, betId: bet_id, resolvedById: null });
+      const settled = await voidBetById(guildId, bet_id);
       if (!settled.ok) return err(settled.message);
 
       await audit(
         key_name,
         'Annulation de pari MCP',
-        settled.bet.subject,
-        `Pari ${settled.bet.id} annulé, ${betPotOf(before)} point(s) rendus.`,
+        before.subject,
+        `Pari ${before.id} annulé, ${betPotOf(before)} point(s) rendus.`,
       );
 
       return ok({
         ok: true,
-        betId: settled.bet.id,
-        subject: settled.bet.subject,
-        status: settled.bet.status,
+        betId: before.id,
+        subject: before.subject,
+        status: 'REFUNDED',
         refunded: betPotOf(before),
       });
     })

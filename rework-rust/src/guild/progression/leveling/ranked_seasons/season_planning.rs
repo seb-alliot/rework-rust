@@ -1,7 +1,10 @@
 //! `POST /seasons` and `PATCH /seasons/{season_id}`: plans a season, or changes one that
 //! isn't over. One whose start is already past opens at once.
 
-use runique::{prelude::*, sea_orm::TransactionTrait};
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::TransactionTrait,
+};
 
 use super::{
     season_input::SeasonInput,
@@ -24,9 +27,17 @@ pub async fn plan(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     enter_to_change(&engine.db, &member, SEASONS, Right::Configure).await?;
-    let input = SeasonInput::read(&sent)?;
-    let season = create(&engine, &member.guild_id, &input).await?;
+    let season = create_sent(&engine, &member.guild_id, &sent).await?;
     Ok((StatusCode::CREATED, Json(whole_row(&season))).into_response())
+}
+
+/// Plans the season `sent` describes, under the names of the dashboard.
+pub async fn create_sent(
+    engine: &AEngine,
+    guild_id: &str,
+    sent: &Value,
+) -> Result<season::Model, Failure> {
+    create(engine, guild_id, &SeasonInput::read(sent)?).await
 }
 
 /// Writes the season after the last one, and opens it when its time has come and no other
@@ -75,17 +86,28 @@ pub async fn change(
     Path(SeasonInPath { season_id }): Path<SeasonInPath>,
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
-    let (db, guild_id) = (&engine.db, member.guild_id.as_str());
-    enter_to_change(db, &member, SEASONS, Right::Configure).await?;
+    enter_to_change(&engine.db, &member, SEASONS, Right::Configure).await?;
+    write_changes(&engine, &member.guild_id, &season_id, &sent).await?;
+    Ok(done())
+}
+
+/// Changes a season that isn't over: what isn't `sent` stays.
+pub async fn write_changes(
+    engine: &AEngine,
+    guild_id: &str,
+    season_id: &str,
+    sent: &Value,
+) -> Result<(), Failure> {
+    let db = &engine.db;
     let data_id = data_server_of(db, guild_id, season::Entity).await;
     let season = search!(season::Entity =>
-        Id eq season_id.as_str(), GuildId eq data_id.as_str())
+        Id eq season_id, GuildId eq data_id.as_str())
     .first(db)
     .await?;
     let gone = || Failure::named(StatusCode::NOT_FOUND, "sea_not_editable", &[]);
     let season = season.filter(|season| season.status != SeasonStatus::Ended);
     let season = season.ok_or_else(gone)?;
-    let input = SeasonInput::changed(&season, &sent)?;
+    let input = SeasonInput::changed(&season, sent)?;
 
     let is_upcoming = season.status == SeasonStatus::Upcoming;
     let mut changes = input.columns();
@@ -108,8 +130,8 @@ pub async fn change(
         return Err(gone());
     }
     if is_upcoming && input.start <= now() {
-        season_opening::open(&engine, guild_id, &season.id).await?;
+        season_opening::open(engine, guild_id, &season.id).await?;
     }
-    tell(&engine, guild_id).await;
-    Ok(done())
+    tell(engine, guild_id).await;
+    Ok(())
 }

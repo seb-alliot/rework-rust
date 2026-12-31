@@ -4,12 +4,12 @@ import { clearWidgetForUser, pushWidgetForUser, refreshAllStaffWidgets } from '.
 import { guardAdminGrant, roleGrantsAdministrator } from '../../../services/moderation/adminLockService.js';
 import { invalidateLevelConfigCache } from '../../../services/progression/levelingService.js';
 import { createXpBoost, listXpBoosts, stopOrDeleteXpBoost } from '../../../services/progression/xpBoostService.js';
-import { generateAllStaffEvaluations, generateStaffEvaluation, updateEvaluationNote } from '../../../services/staff/staffEvaluationService.js';
 import { updateCallPermissionConfig } from '../../../services/staff/staffLeadershipService.js';
 import { addStaffMember, removeStaffMember } from '../../../services/staff/staffManagementService.js';
 import prisma from '../../../utils/db.js';
 import { PermissionFlagsBits } from 'discord.js';
 import { z } from 'zod';
+import { askRustBot } from '../../../services/core/askRustBot.js';
 import { type McpToolContext, SNOWFLAKE, err, ok, resolveMember, toolError } from '../toolkit.js';
 
 import { RPG_ITEM_RARITIES, RPG_ITEM_TYPES, type RpgItemPayload } from '@kotbo/contracts';
@@ -21,6 +21,11 @@ import { FIRST_KILL_ANNOUNCE_MODES } from '../../../services/features/rpg/rpgBes
 import { setGamblingState } from '../../../services/features/gamblingCommandsService.js';
 import { GAMBLING_COMMANDS, type GamblingCommand } from '../../../utils/commandAccess.js';
 import { CELL_ROLE_REFUSAL, cellRoleIds } from '../../../services/staff/wellbeingRoles.js';
+
+/** Un pseudo remplacé demande une pause : le scan d'un gros serveur prend du temps. */
+const NICKNAME_SCAN_MS = 120_000;
+/** Tout le staff peut être évalué d'un coup. */
+const EVALUATIONS_MS = 30_000;
 
 const nonNegative = z.number().int().min(0);
 const announceMode = z.enum(ANNOUNCE_MODE_VALUES);
@@ -362,14 +367,19 @@ export function registerWriteMembersNewTools(ctx: McpToolContext) {
       },
       guard('WRITE_MEMBERS', async ({ member, period_days, key_name }) => {
         try {
-          if (member) {
-            const resolved = await resolveMember(guildId, member);
-            if (!resolved.ok) return resolved.response;
-            const evaluation = await generateStaffEvaluation(guildId, resolved.userId, period_days);
-            await audit(key_name, 'Évaluation staff MCP', resolved.label, `Score: ${evaluation.overallScore}`);
+          const resolved = member ? await resolveMember(guildId, member) : null;
+          if (resolved && !resolved.ok) return resolved.response;
+          const asked = await askRustBot('evaluations', 'evaluation_make', guildId, {
+            member: resolved?.userId,
+            days: period_days,
+          }, EVALUATIONS_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
+          const evaluations = asked.answer as { overallScore: number }[];
+          if (resolved) {
+            const [evaluation] = evaluations;
+            await audit(key_name, 'Évaluation staff MCP', resolved.label, `Score: ${evaluation?.overallScore}`);
             return ok({ ok: true, evaluation });
           }
-          const evaluations = await generateAllStaffEvaluations(guildId, period_days);
           await audit(key_name, 'Évaluations staff MCP (batch)', '', `${evaluations.length} évaluation(s)`);
           return ok({ ok: true, count: evaluations.length, evaluations });
         } catch (e) {
@@ -391,11 +401,14 @@ export function registerWriteMembersNewTools(ctx: McpToolContext) {
       },
       guard('WRITE_MEMBERS', async ({ evaluation_id, manager_note, key_name }) => {
         try {
-          const existing = await prisma.staffEvaluation.findFirst({ where: { id: evaluation_id, guildId } });
-          if (!existing) return err('Évaluation introuvable');
-          const updated = await updateEvaluationNote(guildId, evaluation_id, manager_note);
+          const asked = await askRustBot('evaluations', 'evaluation_note', guildId, {
+            evaluation: evaluation_id,
+            note: manager_note,
+          }, EVALUATIONS_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
+          if (!asked.answer) return err('Évaluation introuvable');
           await audit(key_name, 'Note évaluation staff MCP', evaluation_id, manager_note.slice(0, 200));
-          return ok({ ok: true, evaluation: updated });
+          return ok({ ok: true, evaluation: asked.answer });
         } catch (e) {
           return toolError(e);
         }
@@ -659,12 +672,10 @@ export function registerWriteMembersNewTools(ctx: McpToolContext) {
         _meta: toolMeta,
       },
       guard('WRITE_MEMBERS', async ({ key_name }) => {
-        const guild = client.guilds.cache.get(guildId);
-        if (!guild) return err('Serveur Discord introuvable');
-
         try {
-          const { scanAndModeratePseudos } = await import('../../../services/moderation/nicknameModerationService.js');
-          const scanRes = await scanAndModeratePseudos(guild);
+          const asked = await askRustBot('nickname_moderation', 'nicknames_scan', guildId, {}, NICKNAME_SCAN_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
+          const scanRes = asked.answer as { scannedCount: number; renamedCount: number };
 
           await audit(key_name, 'Rescan pseudos MCP', 'Scan manuel déclenché par l\'IA', `Scannés: ${scanRes.scannedCount} | Renommés: ${scanRes.renamedCount}`);
           return ok(scanRes);

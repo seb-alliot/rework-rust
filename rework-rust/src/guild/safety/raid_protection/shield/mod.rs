@@ -254,6 +254,20 @@ pub async fn publish_panel(
     Ok((channel_id, saved))
 }
 
+/// Posts the panel where it was, or in a new channel once that one is gone, for who the bot
+/// already let do it. Gives the channel.
+pub async fn post_panel_again(engine: &AEngine, guild_id: &str) -> Result<String, Failure> {
+    let db = &engine.db;
+    let server = known_server(guild_id).await?;
+    let known = of_server(db, guild_id).await?.shield_panel_channel_id;
+    let channel_id = match known.filter(|id| server.channel(id).is_some()) {
+        Some(channel_id) => channel_id,
+        None => displays::create_panel_channel(db, guild_id).await?,
+    };
+    post_panel(engine, guild_id, &channel_id).await?;
+    Ok(channel_id)
+}
+
 /// Posts the panel in the channel, for who the bot already let do it. A refusal is in the
 /// language of the server.
 pub async fn post_panel(

@@ -3,6 +3,7 @@
 //! the channels whose name holds a figure, whose settings are in `guild_stat_channels`.
 mod activity;
 mod asset_sources;
+mod bridges;
 mod channel_registry;
 mod commands;
 mod consent;
@@ -16,6 +17,9 @@ mod stat_channels;
 mod voice;
 mod waiting;
 mod words;
+
+pub use asset_sources::servers::owner_of_emoji;
+pub use bridges::{Relayed, count_relayed};
 
 use twilight_model::gateway::{Intents, event::EventType};
 

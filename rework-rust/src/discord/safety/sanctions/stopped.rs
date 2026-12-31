@@ -35,11 +35,7 @@ impl Stopped {
             Self::Told(why) => (usual_title, why),
             Self::Broken(failure) => {
                 tracing::error!(%failure, "sanction non appliquée");
-                let unexpected = Failed::Undelivered("").told();
-                let why = match failure.told() {
-                    told if told == unexpected => said(lang, usual_reason, &[]),
-                    told => told.to_string(),
-                };
+                let why = failure.told_or(|| said(lang, usual_reason, &[]));
                 (usual_title, why)
             }
         };

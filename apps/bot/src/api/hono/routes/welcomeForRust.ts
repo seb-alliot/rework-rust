@@ -1,8 +1,6 @@
 import type { Context, Hono } from 'hono';
 import { DiscordAPIError, type Client, type Guild, type GuildMember } from 'discord.js';
 import { cardPalette, defaultCardDesign, parseCardDesign } from '@kotbo/shared/welcomeCard';
-import { autoAssignClanOnJoin, syncMemberClanFromDcLink } from '../../../services/community/clanService.js';
-import { checkMemberCountTriggers } from '../../../services/core/ctfTriggerService.js';
 import { normalizeCardBackground, normalizeHexColor } from '../../../services/features/welcomeAppearance.js';
 import { generateWelcomeCard, getOrCreateWelcomeConfig } from '../../../services/features/welcomeGoodbyeService.js';
 import { humanCount } from '../../../utils/placeholders.js';
@@ -84,23 +82,4 @@ export function registerWelcomeRoutes(router: Hono, client: Client, readJson: Re
     return c.body(new Uint8Array(png), 200, { 'Content-Type': 'image/png' });
   });
 
-  // { guildId, userId } : d'abord le clan du double compte, puis l'attribution automatique.
-  router.post('/api/internal/welcome/clan', async (c) => {
-    const { guildId, userId } = await readJson(c);
-    if (!isDiscordId(userId)) return c.json({ error: 'Membre illisible.' }, 400);
-    const guild = served(guildId);
-    if (!guild) return unavailable(c);
-    await syncMemberClanFromDcLink(guild.id, userId, null);
-    const member = await memberOf(guild, userId);
-    if (member) await autoAssignClanOnJoin(guild.id, member);
-    return c.body(null, 204);
-  });
-
-  // { guildId }
-  router.post('/api/internal/welcome/member-count', async (c) => {
-    const guild = served((await readJson(c)).guildId);
-    if (!guild) return unavailable(c);
-    await checkMemberCountTriggers(guild, client);
-    return c.body(null, 204);
-  });
 }

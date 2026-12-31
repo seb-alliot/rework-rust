@@ -5,7 +5,6 @@ use runique::{
     prelude::*,
     sea_orm::{Condition, TransactionTrait},
 };
-use sea_query::extension::postgres::PgFunc;
 
 use crate::{
     draws::{
@@ -14,7 +13,7 @@ use crate::{
     },
     note,
 };
-use base_database::db::create_or_change;
+use base_database::{db::create_or_change, list_columns::ListColumn};
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::{Failure, succeeded};
 use base_writing::format::is_discord_id;
@@ -115,9 +114,9 @@ async fn write(
             .add(
                 Condition::all()
                     .add(Column::Ended.eq(false))
-                    .add(holds(Column::Participants, user_id)),
+                    .add(Column::Participants.holds(user_id)),
             )
-            .add(holds(Column::PendingWinners, user_id));
+            .add(Column::PendingWinners.holds(user_id));
         let draws = search!(Entity => GuildId eq data_id, asc Id)
             .into_select()
             .filter(entered)
@@ -130,11 +129,4 @@ async fn write(
     }
     transaction.commit().await?;
     Ok(left)
-}
-
-/// Whether the list `column` holds the member.
-pub(in crate::draws) fn holds(column: Column, user_id: &str) -> Expr {
-    use sea_query::ExprTrait;
-
-    Expr::val(user_id).eq(PgFunc::any(Expr::col(column.as_column_ref())))
 }

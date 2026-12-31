@@ -53,19 +53,30 @@ pub async fn add(
         let why = t("api.staff_link_role_not_found");
         return Err(Failure::wrong_saying(&why));
     }
-    let mapping = mapping::ActiveModel {
-        link_id: Set(link_id),
-        staff_role_id: Set(named("staffRoleId").map(str::to_string)),
-        main_discord_role_id: Set(main_role.map(str::to_string)),
-        staff_discord_role_id: Set(staff_role.map(str::to_string)),
-        ..Default::default()
-    }
-    .insert(db)
-    .await
-    .map_err(refused_by_rule)?;
+    let mapping = write(db, &link_id, named("staffRoleId"), main_role, staff_role).await;
+    let mapping = mapping.map_err(refused_by_rule)?;
 
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok((StatusCode::CREATED, Json(ShownMapping::from(&mapping))).into_response())
+}
+
+/// Makes `main_role` of the community's server and `staff_role` of the staff's stand for
+/// each other.
+pub async fn write(
+    db: &ADb,
+    link_id: &str,
+    grade_id: Option<&str>,
+    main_role: Option<&str>,
+    staff_role: Option<&str>,
+) -> Result<mapping::Model, DbErr> {
+    let mapping = mapping::ActiveModel {
+        link_id: Set(link_id.to_string()),
+        staff_role_id: Set(grade_id.map(str::to_string)),
+        main_discord_role_id: Set(main_role.map(str::to_string)),
+        staff_discord_role_id: Set(staff_role.map(str::to_string)),
+        ..Default::default()
+    };
+    mapping.insert(db).await
 }
 
 #[derive(Deserialize)]

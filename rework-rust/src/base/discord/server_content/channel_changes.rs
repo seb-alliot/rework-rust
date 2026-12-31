@@ -132,6 +132,20 @@ pub async fn copy(guild_id: &str, channel_id: &str, reason: &str) -> Result<Foun
     create(guild_id, &settings_of(channel_id).await?, reason).await
 }
 
+/// [`copy`] under another name.
+pub async fn copy_as(
+    guild_id: &str,
+    channel_id: &str,
+    name: &str,
+    reason: &str,
+) -> Result<Found, Refusal> {
+    let settings = ChannelSettings {
+        name: Some(name.to_owned()),
+        ..settings_of(channel_id).await?
+    };
+    create_or_why(guild_id, &settings, reason).await
+}
+
 /// A channel already there, with all it is set to.
 #[derive(Deserialize)]
 pub struct SetChannel {

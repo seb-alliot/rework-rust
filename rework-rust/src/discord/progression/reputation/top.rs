@@ -3,7 +3,10 @@ use base_discord::{requests::messages::components::Component, server_content::em
 use discord_shared::{
     checks::failures::Failed,
     language::{said, said_with},
-    screens::panels::{DARK, PRIMARY, Panel},
+    screens::{
+        panels::{DARK, PRIMARY, Panel},
+        ranks::place,
+    },
     sending::calls::CommandCall,
 };
 use guild_reputation::standings;
@@ -42,7 +45,7 @@ pub async fn top(call: &CommandCall, guild_id: &str) -> Result<(), Failed> {
         let leaders = board.leaders.iter().zip(1..);
         let lines: Vec<String> = leaders
             .map(|((user_id, points), rank)| {
-                format!("{} <@{user_id}> - **{points}** rep", medal(&emojis, rank))
+                format!("{} <@{user_id}> - **{points}** rep", place(&emojis, rank))
             })
             .collect();
         let givers = board.givers.to_string();
@@ -58,11 +61,4 @@ pub async fn top(call: &CommandCall, guild_id: &str) -> Result<(), Failed> {
         }
     };
     call.edit_answer(&panel.drawn(&emojis)).await
-}
-
-fn medal(emojis: &Emojis, rank: u32) -> String {
-    match rank {
-        1..=3 => emojis.draw(&format!(":rank{rank}:")),
-        _ => format!("**#{rank}**"),
-    }
 }

@@ -1,0 +1,22 @@
+[package]
+name = "discord_seasons"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+doctest = false
+
+[dependencies]
+base_database.workspace = true
+base_discord.workspace = true
+base_web.workspace = true
+base_writing.workspace = true
+discord_shared.workspace = true
+entities_progression.workspace = true
+guild_leveling.workspace = true
+
+runique.workspace = true
+serde.workspace = true

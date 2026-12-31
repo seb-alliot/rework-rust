@@ -28,7 +28,7 @@ use self::{
     },
 };
 pub use self::{
-    tables::{content::ContentDay, items::ItemKind},
+    tables::{bridges::BridgeDay, content::ContentDay, items::ItemKind},
     writing::{turn, write_apart},
 };
 use crate::{
@@ -115,6 +115,8 @@ pub struct Waiting {
     /// By server, day, who speaks then to whom.
     exchange_days: HashMap<(u64, NaiveDate, u64, u64), ExchangeDay>,
     mass_pings: HashMap<(u64, Ping), MassPing>,
+    /// By bridge, day, server then channel.
+    bridge_days: HashMap<(String, NaiveDate, String, String), BridgeDay>,
     signals: HashMap<(u64, u64), Signal>,
     authors: Authors,
 }
@@ -237,6 +239,22 @@ impl Waiting {
         };
         self.mass_pings
             .insert((measured.guild, measured.ping), line);
+    }
+
+    pub fn bridge_day(
+        &mut self,
+        bridge_id: &str,
+        (guild_id, channel_id): (&str, &str),
+        moment: Moment,
+    ) -> &mut BridgeDay {
+        let bridge = bridge_id.to_string();
+        let key = (
+            bridge,
+            moment.day,
+            guild_id.to_string(),
+            channel_id.to_string(),
+        );
+        self.bridge_days.entry(key).or_default()
     }
 
     pub fn word_lines(&self) -> usize {

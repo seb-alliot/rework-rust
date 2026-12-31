@@ -13,7 +13,6 @@ use super::{
     decisions::{self, Decision, Server},
 };
 use crate::formulaires::usual_reason;
-use base_bot::told::after_write::{self, tell_bot_about};
 use base_database::db::{create_or_change, now, set_if_present};
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{
@@ -25,8 +24,9 @@ use base_writing::{
     sent_values::text,
 };
 use entities_sanctions::linked_account::{
-    ActiveModel, Column, Entity, LinkedAccountStatus, LinkedAccountType,
+    ActiveModel, Column, Entity, LinkedAccountStatus, LinkedAccountType, Model,
 };
+use guild_clans::one_clan::align;
 use guild_core::{access::InGuild, language, network::data_server};
 use guild_moderation::applied_sanctions::linked_accounts::catch_up;
 use member_notifications::sending::{self, Kind, Notice, Severity};
@@ -69,13 +69,6 @@ pub struct Linking<'a> {
 }
 
 /// The accounts of a new link, as the bot is told of them.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Accounts {
-    user1_id: String,
-    user2_id: String,
-}
-
 /// Saves the link as confirmed by `linked_by`, `None` when nobody had to. [`tell_linked`]
 /// follows, once it is saved for good.
 pub async fn write_link<C: ConnectionTrait>(
@@ -83,22 +76,38 @@ pub async fn write_link<C: ConnectionTrait>(
     linked_by: Option<&str>,
     data_id: &str,
     linking: Linking<'_>,
-) -> Result<(), DbErr> {
+) -> Result<Model, DbErr> {
+    write(
+        db,
+        linked_by,
+        data_id,
+        linking,
+        LinkedAccountStatus::Validated,
+    )
+    .await
+}
+
+async fn write<C: ConnectionTrait>(
+    db: &C,
+    linked_by: Option<&str>,
+    data_id: &str,
+    linking: Linking<'_>,
+    status: LinkedAccountStatus,
+) -> Result<Model, DbErr> {
     let [first, second] = linking.pair.accounts();
     let link = ActiveModel {
         guild_id: Set(data_id.to_string()),
         user1_id: Set(first.to_string()),
         user2_id: Set(second.to_string()),
         kind: Set(linking.kind),
-        status: Set(LinkedAccountStatus::Validated),
+        status: Set(status),
         reason: Set(Some(linking.reason.to_string())),
         linked_by_user_id: Set(linked_by.map(str::to_string)),
         metadata: set_if_present(linking.metadata.map(Some)),
         ..Default::default()
     };
     let key = [Column::GuildId, Column::User1Id, Column::User2Id];
-    create_or_change(db, link, &key).await?;
-    Ok(())
+    create_or_change(db, link, &key).await
 }
 
 /// Tells both accounts they are linked, and lets the bot learn from who confirmed it and
@@ -127,16 +136,15 @@ pub async fn tell_linked(db: &ADb, server: Server<'_>, linked_by: Option<&str>, 
         actor_id: linked_by,
     };
     tell_both(db, guild_id, pair, told).await;
-    let about = Accounts {
-        user1_id: first.to_string(),
-        user2_id: second.to_string(),
-    };
-    tell_bot_about(guild_id, after_write::LINKED_ACCOUNTS, about);
 
-    // The sanctions of one follow the other: Discord is asked a few times for it.
+    // The clan and the sanctions of one follow the other: Discord is asked a few times for
+    // it.
     let (db, guild_id, data_id) = (db.clone(), guild_id.to_string(), data_id.to_string());
     let accounts = [first.to_string(), second.to_string()];
     tokio::spawn(async move {
+        if let Err(error) = align(&db, &guild_id, &accounts[0], &accounts[1]).await {
+            tracing::error!(?error, guild_id, "clans des comptes liés non alignés");
+        }
         catch_up(&db, &guild_id, &data_id, &[&accounts[0], &accounts[1]]).await;
     });
 }
@@ -200,6 +208,61 @@ async fn tell_both(db: &ADb, guild_id: &str, pair: &Pair, told: Told<'_>) {
     tokio::join!(tell(first, second), tell(second, first));
 }
 
+/// The link a member says there is, left to the staff. One already confirmed stays so: the
+/// sanctions of one account would stop following the other otherwise.
+pub async fn ask_for_link(
+    engine: &AEngine,
+    guild_id: &str,
+    asked_by: &str,
+    linking: Linking<'_>,
+) -> Result<(), DbErr> {
+    let db = &engine.db;
+    let data_id = data_server(db, guild_id).await;
+    let data_id = data_id.as_str();
+    let [first, second] = linking.pair.accounts();
+    let confirmed = search!(Entity =>
+        GuildId eq data_id, User1Id eq first, User2Id eq second,
+        Status eq LinkedAccountStatus::Validated);
+    if confirmed.count(db).await? > 0 {
+        return Ok(());
+    }
+    let pending = LinkedAccountStatus::Pending;
+    write(&**db, Some(asked_by), data_id, linking, pending).await?;
+    forget_server_at_once(engine, guild_id).await;
+    Ok(())
+}
+
+/// Closes the request of a link the staff refused; what was already decided stays.
+pub async fn refuse_link(engine: &AEngine, guild_id: &str, pair: &Pair) -> Result<(), DbErr> {
+    let db = &engine.db;
+    let data_id = data_server(db, guild_id).await;
+    let [first, second] = pair.accounts();
+    let refused = ActiveModel {
+        status: Set(LinkedAccountStatus::Rejected),
+        updated_at: Set(now()),
+        ..Default::default()
+    };
+    Entity::update_many()
+        .set(refused)
+        .filter(Column::GuildId.eq(data_id))
+        .filter(Column::User1Id.eq(first))
+        .filter(Column::User2Id.eq(second))
+        .filter(Column::Status.eq(LinkedAccountStatus::Pending))
+        .exec(&**db)
+        .await?;
+    forget_server_at_once(engine, guild_id).await;
+    Ok(())
+}
+
+/// [`unlink`] for the staff.
+pub async fn unlink_by_hand(engine: &AEngine, guild_id: &str, pair: &Pair) -> Result<bool, DbErr> {
+    let db = &engine.db;
+    let data_id = data_server(db, guild_id).await;
+    let was_linked = unlink(db, guild_id, &data_id, pair).await?;
+    forget_server_at_once(engine, guild_id).await;
+    Ok(was_linked)
+}
+
 #[derive(Deserialize)]
 pub struct PairInPath {
     user_id: String,
@@ -211,6 +274,31 @@ fn without_mark(user_id: &str) -> &str {
     user_id.strip_prefix('!').unwrap_or(user_id)
 }
 
+/// Who said so by hand, and when: what a manual link keeps beside its reason.
+pub fn said_by_hand(user_id: &str) -> Value {
+    json!({ "linkedBy": user_id, "at": iso_date(&now()) })
+}
+
+/// Links the two accounts for `linked_by`, of the staff, and tells everybody.
+pub async fn link_by_hand(
+    engine: &AEngine,
+    guild_id: &str,
+    linked_by: &str,
+    linking: Linking<'_>,
+) -> Result<Model, DbErr> {
+    let db = &engine.db;
+    let data_id = data_server(db, guild_id).await;
+    let pair = linking.pair;
+    let link = write_link(db, Some(linked_by), &data_id, linking).await?;
+    let server = Server {
+        own: guild_id,
+        data: &data_id,
+    };
+    tell_linked(db, server, Some(linked_by), pair).await;
+    forget_server_at_once(engine, guild_id).await;
+    Ok(link)
+}
+
 /// `POST /members/{user_id}/link`: `{ targetAccountId, reason? }`, for the
 /// administrators.
 pub async fn link_member(
@@ -219,9 +307,6 @@ pub async fn link_member(
     Path(MemberInPath { user_id }): Path<MemberInPath>,
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
-    let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
-
     let account = without_mark(&user_id);
     let other = text(body.get("targetAccountId"));
     let usual_reason = usual_reason();
@@ -250,14 +335,7 @@ pub async fn link_member(
         reason,
         metadata: Some(metadata),
     };
-    let linked_by = Some(member.session.user_id.as_str());
-    write_link(db, linked_by, &data_id, linking).await?;
-    let server = Server {
-        own: &member.guild_id,
-        data: &data_id,
-    };
-    tell_linked(db, server, linked_by, &pair).await;
-    forget_server_at_once(&engine, &member.guild_id).await;
+    link_by_hand(&engine, &member.guild_id, &member.session.user_id, linking).await?;
     Ok(succeeded())
 }
 
@@ -267,11 +345,8 @@ pub async fn unlink_member(
     member: InGuild,
     Path(PairInPath { user_id, target_id }): Path<PairInPath>,
 ) -> Result<Response, Failure> {
-    let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
     if let Some(pair) = Pair::of(without_mark(&user_id), &target_id) {
-        unlink(db, &member.guild_id, &data_id, &pair).await?;
+        unlink_by_hand(&engine, &member.guild_id, &pair).await?;
     }
-    forget_server_at_once(&engine, &member.guild_id).await;
     Ok(succeeded())
 }

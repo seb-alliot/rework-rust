@@ -173,62 +173,6 @@ async function reconcileGuildBoosts(guild: Guild): Promise<void> {
 
 // ─── Lecture ────────────────────────────────────────────────────────────────
 
-export type BoostPeriod = { start: string; end: string | null; days: number };
-
-export type MemberBoostStats = {
-  boostingSince: string | null;
-  totalDays: number;
-  periodCount: number;
-  periods: BoostPeriod[];
-};
-
-type EventRow = { userId: string; type: string; boostingSince: Date | null; createdAt: Date };
-
-/** Périodes de boost reconstruites à partir des événements, dans l'ordre chronologique. */
-export function buildBoostPeriods(events: EventRow[], liveSince: Date | null, now = new Date()): Array<{ start: Date; end: Date | null }> {
-  const periods: Array<{ start: Date; end: Date | null }> = [];
-  let open: { start: Date; end: Date | null } | null = null;
-  for (const e of [...events].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
-    if (e.type === 'START') {
-      if (open) open.end = e.createdAt;
-      open = { start: e.boostingSince ?? e.createdAt, end: null };
-      periods.push(open);
-    } else if (e.type === 'STOP') {
-      if (open) open.end = e.createdAt;
-      else periods.push({ start: e.boostingSince ?? e.createdAt, end: e.createdAt });
-      open = null;
-    }
-  }
-  // Boost en cours connu de Discord mais sans événement (historique d'avant le suivi).
-  if (liveSince && !(open && sameInstant(open.start, liveSince))) {
-    if (open) open.end = liveSince;
-    periods.push({ start: liveSince, end: null });
-  } else if (!liveSince && open) {
-    open.end = now;
-  }
-  return periods;
-}
-
-function periodDays(p: { start: Date; end: Date | null }, now: Date): number {
-  return Math.max(0, ((p.end ?? now).getTime() - p.start.getTime()) / DAY_MS);
-}
-
-export async function getMemberBoostStats(guildId: string, userId: string, liveSince: Date | null, now = new Date()): Promise<MemberBoostStats> {
-  const events = await prisma.boostEvent
-    .findMany({ where: { guildId, userId }, orderBy: { createdAt: 'asc' }, take: 500 })
-    .catch(() => []);
-  const periods = buildBoostPeriods(events, liveSince, now);
-  return {
-    boostingSince: liveSince?.toISOString() ?? null,
-    totalDays: Math.round(periods.reduce((sum, p) => sum + periodDays(p, now), 0)),
-    periodCount: periods.length,
-    periods: periods
-      .slice(-20)
-      .reverse()
-      .map((p) => ({ start: p.start.toISOString(), end: p.end?.toISOString() ?? null, days: Math.round(periodDays(p, now)) })),
-  };
-}
-
 export type BoostAnalytics = {
   boostCount: number;
   tier: number;

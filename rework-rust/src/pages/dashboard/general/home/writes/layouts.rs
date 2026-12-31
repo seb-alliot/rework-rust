@@ -21,6 +21,7 @@ use dashboard_frame::{
         opened_page::OpenedPage,
     },
 };
+use guild_bot_language::panels::Report;
 use guild_preferences::{
     self as preferences,
     formulaires::{HomeLayout, ImportedLayout, LayoutPreset},
@@ -216,9 +217,13 @@ pub(super) struct Panels {
 }
 
 impl Panels {
-    pub(super) fn of(answer: &Value) -> Self {
-        let count = |name: &str| answer["rerender"][name].as_i64().unwrap_or_default();
-        let (failed, updated) = (count("failed"), count("updated"));
+    /// `None` when the language is the same as before.
+    pub(super) fn of(report: Option<&Report>) -> Self {
+        let count = |of: fn(&Report) -> usize| {
+            let panels = report.map_or(0, of);
+            i64::try_from(panels).unwrap_or(i64::MAX)
+        };
+        let (failed, updated) = (count(Report::failed), count(Report::written));
         let said = if failed > 0 {
             counted(
                 failed,

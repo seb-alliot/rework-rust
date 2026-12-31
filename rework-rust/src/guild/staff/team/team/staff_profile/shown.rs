@@ -75,7 +75,7 @@ struct Stats {
 impl Rows {
     /// The file without what `visibility` closes. `roles`: those of the member on the
     /// server.
-    pub fn shown<'a>(
+    pub(super) fn shown<'a>(
         &'a self,
         roles: &'a [NamedRole],
         visibility: Visibility,

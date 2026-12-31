@@ -43,7 +43,7 @@ use member_notifications::{
     sending::{Notice, Severity, Ways, send_to_each},
 };
 
-const USUAL_DAYS: i64 = 3;
+pub const USUAL_DAYS: i64 = 3;
 const MOST_DAYS: i64 = 30;
 /// The profiles written in one go.
 const AT_ONCE: usize = 500;
@@ -54,11 +54,17 @@ const ORANGE: u32 = 0xff_a5_00;
 const PAGE: &str = "/security/accounts/detections";
 const EVENT: &str = "alt_detection";
 
-/// How many members were looked at, and how many are young accounts.
-#[derive(Clone, Copy)]
+/// How many members were looked at, and the young accounts among them.
+#[derive(Default)]
 pub struct Scanned {
     pub looked_at: usize,
-    pub flagged: usize,
+    pub young: Vec<Young>,
+}
+
+pub struct Young {
+    pub user_id: String,
+    /// How old the account was on its arrival, as [`said_age`] says it.
+    pub age: String,
 }
 
 pub async fn send(
@@ -70,7 +76,7 @@ pub async fn send(
     let answer = json!({
         "success": true,
         "scannedCount": scanned.looked_at,
-        "flaggedCount": scanned.flagged,
+        "flaggedCount": scanned.young.len(),
     });
     Ok(Json(answer).into_response())
 }
@@ -82,14 +88,19 @@ pub async fn scan(
     member: &InGuild,
     days: Option<&Value>,
 ) -> Result<Scanned, Failure> {
-    let (db, guild_id) = (&engine.db, member.guild_id.as_str());
-    enter(db, member, Doing::Writing).await?;
+    enter(&engine.db, member, Doing::Writing).await?;
     let days = match days {
         None => USUAL_DAYS,
         Some(days) => {
             threshold(days).ok_or_else(|| Failure::wrong("api.detection_days_invalid"))?
         }
     };
+    scan_server(engine, &member.guild_id, days).await
+}
+
+/// [`scan`] of the server `guild_id`, for who was already let do it.
+pub async fn scan_server(engine: &AEngine, guild_id: &str, days: i64) -> Result<Scanned, Failure> {
+    let db = &engine.db;
     let longest = TimeDelta::days(days);
     let data_id = data_server(db, guild_id).await;
     let members = server::all_members(guild_id).await?;
@@ -104,16 +115,16 @@ pub async fn scan(
             .into_iter()
             .collect();
 
-    let mut scanned = Scanned {
-        looked_at: 0,
-        flagged: 0,
-    };
+    let mut scanned = Scanned::default();
     let mut new: Vec<(&Member, TimeDelta)> = Vec::new();
     for member in members.iter().filter(|member| !member.user.bot) {
         scanned.looked_at += 1;
         let is_young = |age: &TimeDelta| *age >= TimeDelta::zero() && *age <= longest;
         if let Some(age) = age_on_arrival(member).filter(is_young) {
-            scanned.flagged += 1;
+            scanned.young.push(Young {
+                user_id: member.id().to_string(),
+                age: said_age(age),
+            });
             if !suspected.contains(member.id()) {
                 new.push((member, age));
             }

@@ -33,8 +33,9 @@ pub async fn give_again(
     Ok(Json(answer).into_response())
 }
 
-/// How many members were seen to again, and how many still miss something.
-async fn give_missing(
+/// Gives what is still missing: how many members were seen to again, and how many still
+/// miss something.
+pub async fn give_missing(
     engine: &AEngine,
     guild_id: &str,
     season_id: &str,

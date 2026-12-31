@@ -1,11 +1,11 @@
-//! `POST /clans/clear`: nobody is in a clan any more. The clans stay.
+//! `POST /clans/clear` and `/clan clear`: nobody is in a clan any more. The clans stay.
 use runique::{
     prelude::*,
     translation::{t, tf},
 };
 
-use super::{Followed, MEMBER_PAUSE, said, twin_role};
-use crate::{enter, record_write};
+use super::{Asker, Followed, MEMBER_PAUSE, said, twin_role};
+use crate::{enter, record_change};
 use base_database::db::now;
 use base_discord::{
     members::roles,
@@ -89,9 +89,20 @@ pub async fn clear(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
 ) -> Result<Response, Failure> {
-    let guild_id = member.guild_id.clone();
     let data_id = enter(&engine.db, &member, |rights| rights.can_configure).await?;
-    let mut task = Followed::start(&engine, &guild_id, "clear").await?;
+    start(&engine, Asker::from_page(&member, data_id))
+        .await
+        .map(said)
+}
+
+/// Starts emptying the clans, and gives what to say of it.
+pub async fn start(engine: &AEngine, asker: Asker) -> Result<String, Failure> {
+    let Asker {
+        guild_id,
+        data_id,
+        who,
+    } = asker;
+    let mut task = Followed::start(engine, &guild_id, "clear").await?;
 
     let clans = of_server(&engine.db, &data_id).await?;
     if clans.is_empty() {
@@ -117,6 +128,7 @@ pub async fn clear(
     });
 
     let details = format!("Retrait des clans lancé sur {count} rôle(s), par recréation du rôle.");
-    record_write(&engine, &member, "Lancement retrait de clans", &details).await;
-    Ok(said(tf("api.clan_clearing_started", &[count])))
+    let action = "Lancement retrait de clans";
+    record_change(engine, &guild_id, who, action, &details).await;
+    Ok(tf("api.clan_clearing_started", &[count]))
 }

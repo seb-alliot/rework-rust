@@ -29,6 +29,8 @@ use guild_moderation::{
     bot_texts::said,
 };
 
+pub use self::way_in::give_verified_role;
+
 /// Who answered, and what the server's level of verification asks about them.
 pub struct Proof {
     pub discord_id: String,

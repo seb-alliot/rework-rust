@@ -1,7 +1,7 @@
 //! `GET /events/{event_id}/stats`: who solved each challenge of a flag hunt,
 //! or how the answers to a quiz question are spread.
 mod flag_hunt;
-mod quiz;
+pub mod quiz;
 
 use runique::prelude::{serde_json::json, *};
 

@@ -22,6 +22,8 @@ use base_web::response::Failure;
 use computed_board::{own_tournament, shown_board, tournament_board};
 use guild_core::access::InGuild;
 
+pub mod sign_ups;
+
 pub use seeds_and_scores::{clear, generate, report, reset, swap};
 
 /// The language the bot speaks on the server: its own choice, else English.

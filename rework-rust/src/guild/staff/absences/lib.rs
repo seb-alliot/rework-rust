@@ -23,13 +23,13 @@ use runique::prelude::*;
 
 pub use self::{
     calendar::read as read_calendar,
-    decision::decide,
-    deletion::remove,
+    decision::{Changed, Decision, change, decide, tell_away},
+    deletion::{erase, remove},
     export::read as read_export,
     extras::read as read_extras,
     ical_feed::read as read_ical_feed,
     ical_link::{read as read_ical_link, renew as renew_ical_link},
-    new_absence::add,
+    new_absence::{BAD_RECIPIENT, Declaration, add, declare},
     settings::{read as read_settings, save_settings as write_settings, write_approval},
     superiors::read as read_superiors,
 };

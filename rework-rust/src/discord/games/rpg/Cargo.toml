@@ -21,6 +21,7 @@ entities_games.workspace = true
 guild_adventures.workspace = true
 guild_economy.workspace = true
 guild_progression.workspace = true
+guild_quests.workspace = true
 guild_rpg.workspace = true
 guild_rpg_pictures.workspace = true
 

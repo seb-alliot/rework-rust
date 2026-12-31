@@ -35,6 +35,24 @@ pub struct Delivered {
     pub fallback: Option<Fallback>,
 }
 
+impl Delivered {
+    /// As the journal of the dashboard says it.
+    pub fn noted(&self) -> String {
+        match &self.fallback {
+            _ if self.in_private => "Oui.".to_string(),
+            Some(fallback) => {
+                let kind = match fallback.kind {
+                    FallbackKind::Thread => "thread privé",
+                    FallbackKind::Ticket => "ticket",
+                };
+                let id = &fallback.channel_id;
+                format!("Non (MP fermés). Repli: {kind} <#{id}>.")
+            }
+            None => "Non (MP fermés). Repli: aucun (échec de création).".to_string(),
+        }
+    }
+}
+
 pub struct Fallback {
     pub kind: FallbackKind,
     pub channel_id: String,

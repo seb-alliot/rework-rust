@@ -53,11 +53,7 @@ pub async fn reverify(call: &CommandCall) -> Result<(), Failed> {
 
 /// Why it broke: the usual words when nothing precise can be said.
 fn reason_of(call: &CommandCall, failure: &Failed) -> String {
-    let unexpected = Failed::Undelivered("").told();
-    match failure.told() {
-        told if told == unexpected => said(call.lang, "rv_error", &[]),
-        told => told.to_string(),
-    }
+    failure.told_or(|| said(call.lang, "rv_error", &[]))
 }
 
 /// Gives why it can't be done, by the name of its text.

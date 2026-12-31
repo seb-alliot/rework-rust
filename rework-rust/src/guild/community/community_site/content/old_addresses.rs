@@ -7,6 +7,7 @@ use runique::prelude::{
     *,
 };
 
+use super::wiki::open_site;
 use base_redis::shared_with_bot::{keep, kept};
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
@@ -15,9 +16,7 @@ use entities_websites::{
     community_site as site, site_page as page,
     site_page::{SitePageKind, SiteVisibility},
 };
-use guild_core::features;
 
-const SITE: &str = "site";
 const SECONDS_KEPT: u64 = 300;
 const MOST_PAGES: u64 = 500;
 const KEPT: [(&str, &str); 1] = [("cache-control", "public, max-age=60")];
@@ -94,20 +93,10 @@ pub async fn read(
     Ok((KEPT, Json(json!({ "path": path }))).into_response())
 }
 
-/// The site older pages lead to: published, not suspended, its module on and
-/// the redirection left on.
+/// The site older pages lead to: open to visitors, and the redirection left on.
 async fn site_of(db: &ADb, guild_id: &str) -> Result<Option<site::Model>, DbErr> {
-    let found = search!(
-        site::Entity => GuildId eq guild_id, Published eq true, SuspendedAt isnull
-    )
-    .first(db)
-    .await?;
-    let Some(found) = found.filter(|site| site.settings["legacyRedirect"] != false) else {
-        return Ok(None);
-    };
-    let server = features::of_server_named(db, guild_id).await?;
-    let is_running = server.is_some_and(|(.., running)| running.get(SITE) == Some(&true));
-    Ok(is_running.then_some(found))
+    let found = open_site(db, guild_id).await?;
+    Ok(found.filter(|site| site.settings["legacyRedirect"] != false))
 }
 
 async fn path_of_form(db: &ADb, form_id: &str) -> Result<Option<String>, DbErr> {

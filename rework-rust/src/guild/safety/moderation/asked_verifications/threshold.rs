@@ -4,8 +4,8 @@ use runique::{chrono::TimeDelta, prelude::*, sea_orm::DerivePartialModel, transl
 
 use super::{
     Wording, ask,
-    delivery::{FallbackKind, Parcel, deliver},
-    link_of,
+    delivery::{Parcel, deliver},
+    level_of, link_of,
 };
 use crate::{
     applied_sanctions::{
@@ -27,12 +27,12 @@ use base_discord::{
 };
 use base_web::response::Failure;
 use base_writing::format::iso_date;
-use entities_protection::security_verification::{
-    Entity as Asked, VerificationLevel as Level, VerificationStatus,
-};
+use entities_protection::security_verification::{Entity as Asked, VerificationStatus};
 use entities_servers::guild::{self, VerificationLevel};
-use entities_settings::dashboard_audit_log as log;
-use guild_core::language;
+use guild_core::{
+    journal::{self, Entry},
+    language,
+};
 use guild_discord_logs::event_channel;
 
 /// The longest Discord allows.
@@ -135,21 +135,14 @@ impl Reached<'_> {
     async fn ask_at_once(&self, db: &ADb, setting: &Setting) -> Result<(), Failure> {
         let (guild_id, lang) = (self.guild_id, self.lang);
         let user_id = self.target.id.as_str();
-        let level = setting.verification_level_command.db_value();
-        let level = level.parse().unwrap_or(Level::High);
+        let level = level_of(&setting.verification_level_command);
         let asked = ask(db, guild_id, user_id, level, None).await?;
 
         let about = [("threshold", self.threshold)];
         let why = said(lang, "x8_verifthreshold_timeout_reason", &about);
         let member = server::ask_member(guild_id, user_id).await?;
         let is_silenced = match &member {
-            Some(member) => match silence(guild_id, member, &why).await {
-                Ok(is_silenced) => is_silenced,
-                Err(error) => {
-                    tracing::warn!(?error, guild_id, user_id, "membre à vérifier non exclu");
-                    false
-                }
-            },
+            Some(member) => silence(guild_id, member, &why).await,
             None => false,
         };
 
@@ -176,21 +169,10 @@ impl Reached<'_> {
         })
         .await;
 
-        let brought = match &delivered.fallback {
-            _ if delivered.in_private => "DM: Oui.".to_string(),
-            Some(fallback) => {
-                let kind = match fallback.kind {
-                    FallbackKind::Thread => "thread privé",
-                    FallbackKind::Ticket => "ticket",
-                };
-                let id = &fallback.channel_id;
-                format!("DM: Non (MP fermés). Repli: {kind} <#{id}>.")
-            }
-            None => "DM: Non (MP fermés). Repli: aucun (échec de création).".to_string(),
-        };
         let silenced = if is_silenced { "Oui" } else { "Non" };
         let action = "Vérification de sécurité auto (seuil warns)";
-        let details = format!("Seuil atteint. Timeout: {silenced}. {brought}");
+        let brought = delivered.noted();
+        let details = format!("Seuil atteint. Timeout: {silenced}. DM: {brought}");
         self.note(db, action, details).await?;
         Ok(())
     }
@@ -264,27 +246,32 @@ impl Reached<'_> {
     }
 
     async fn note(&self, db: &ADb, action: &str, details: String) -> Result<(), DbErr> {
-        log::ActiveModel {
-            guild_id: Set(self.guild_id.to_string()),
-            user: Set("Bot (automatique)".to_string()),
-            action: Set(action.to_string()),
-            context: Set(format!("{} ({})", self.target.tag, self.target.id)),
-            module: Set("Vérification".to_string()),
-            event_type: Set("Automatique".to_string()),
-            details: Set(details),
-            ..Default::default()
-        }
-        .insert(db)
-        .await?;
-        Ok(())
+        let entry = Entry {
+            module: "Vérification",
+            action,
+            details: &details,
+            kind: "Automatique",
+            channel_id: None,
+        };
+        let who = "Bot (automatique)".to_string();
+        let context = format!("{} ({})", self.target.tag, self.target.id);
+        journal::write(db, self.guild_id, who, entry, context).await
     }
 }
 
-/// Whether the member can no longer speak.
-pub async fn silence(guild_id: &str, member: &Member, why: &str) -> Result<bool, Failure> {
-    if !BotReach::on(guild_id).await?.may_time_out(member) {
-        return Ok(false);
-    }
-    time_out(guild_id, member.id(), Some(now() + SILENCED_FOR), why).await?;
-    Ok(true)
+/// Keeps the member from speaking for as long as Discord allows. Whether it was done: a
+/// refusal is only logged, the link goes to them all the same.
+pub async fn silence(guild_id: &str, member: &Member, why: &str) -> bool {
+    let silencing = async {
+        if !BotReach::on(guild_id).await?.may_time_out(member) {
+            return Ok(false);
+        }
+        time_out(guild_id, member.id(), Some(now() + SILENCED_FOR), why).await?;
+        Ok::<_, Failure>(true)
+    };
+    silencing.await.unwrap_or_else(|error| {
+        let user_id = member.id();
+        tracing::warn!(?error, guild_id, user_id, "membre à vérifier non exclu");
+        false
+    })
 }

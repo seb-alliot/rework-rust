@@ -7,7 +7,7 @@
 mod changes;
 mod outcome;
 
-use runique::prelude::{ActiveModelTrait, Set, serde_json::Value, tracing};
+use runique::prelude::{serde_json::Value, tracing};
 
 use base_discord::{
     DiscordError,
@@ -17,7 +17,7 @@ use discord_shared::{
     checks::failures::Failed,
     module::{Request, Requested},
 };
-use entities_settings::dashboard_audit_log::ActiveModel;
+use guild_core::journal::{self, Entry};
 use guild_temp_voice::open::{self, TempChannel};
 
 use self::outcome::{NOT_FOUND, NOT_TEMPORARY, Stopped, answered};
@@ -120,19 +120,19 @@ impl<'a> Asked<'a> {
     /// The line of the dashboard. What it tells is done: one that can't be written must not
     /// make it look refused.
     async fn note(&self, action: String, details: String) {
-        let line = ActiveModel {
-            guild_id: Set(self.around.guild_id.clone()),
-            channel_id: Set(Some(self.channel_id.to_string())),
-            user: Set(format!("{} ({})", self.user, self.user_id)),
-            action: Set(action),
-            context: Set(self.around.server().name.clone()),
-            module: Set("Gestion des salons".to_string()),
-            event_type: Set("Manuel".to_string()),
-            details: Set(details),
-            ..Default::default()
+        let channel_id = self.channel_id.to_string();
+        let entry = Entry {
+            module: "Gestion des salons",
+            action: &action,
+            details: &details,
+            kind: "Manuel",
+            channel_id: Some(&channel_id),
         };
-        if let Err(error) = line.insert(self.around.db()).await {
-            let channel_id = self.channel_id;
+        let around = &self.around;
+        let who = format!("{} ({})", self.user, self.user_id);
+        let context = around.server().name.clone();
+        let written = journal::write(around.db(), &around.guild_id, who, entry, context);
+        if let Err(error) = written.await {
             tracing::error!(%error, channel_id, "journal du dashboard non écrit");
         }
     }

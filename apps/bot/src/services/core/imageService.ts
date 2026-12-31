@@ -309,7 +309,6 @@ export async function generateProfileCard(options: {
   displayName: string;
   username: string;
   avatarUrl: string;
-  bannerColor?: string;
   bio?: string;
   messageCount: number;
   voiceTime: string;
@@ -320,7 +319,6 @@ export async function generateProfileCard(options: {
   roles: string[];
   /** Libellé du boost en cours (« Booster · 3 mois »), absent si le membre ne booste pas. */
   booster?: string;
-  isPrivate?: boolean;
   curve?: LevelCurve;
   locale?: StatImageLocale;
 }): Promise<Buffer> {

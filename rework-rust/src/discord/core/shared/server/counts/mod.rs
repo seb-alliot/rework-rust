@@ -192,26 +192,36 @@ pub enum Gesture {
     Component,
 }
 
+/// One use of a module.
+pub struct Use {
+    pub gesture: Gesture,
+    pub took: Duration,
+    pub is_done: bool,
+    /// Whether who used it may be counted.
+    pub is_shown: bool,
+}
+
 /// Counts what a module did, well or not.
-pub fn count_module(call: &Call, module: &str, gesture: Gesture, took: Duration, is_done: bool) {
+pub fn count_module(call: &Call, module: &str, use_of_it: &Use) {
     let (Some(guild_id), Some(settings)) = (&call.guild_id, &call.settings) else {
         return;
     };
-    let (today, ms) = (today(), f64::from(in_ms(took)));
+    let (today, ms) = (today(), f64::from(in_ms(use_of_it.took)));
     let mut waiting = waiting();
-    let is_new = counted(call).is_some_and(|(_, user_id)| {
+    let who = counted(call).filter(|_| use_of_it.is_shown);
+    let is_new = who.is_some_and(|(_, user_id)| {
         let member = (guild_id.clone(), module.to_string(), user_id.clone());
         waiting.seen.is_new(&today, member)
     });
     let key = (guild_id.clone(), module.to_string(), today);
     let line = waiting.modules.entry(key).or_default();
     line.runs += 1;
-    line.errors += i32::from(!is_done);
+    line.errors += i32::from(!use_of_it.is_done);
     line.total_ms += ms;
     line.longest_ms = line.longest_ms.max(ms);
     line.shortest_ms = Some(line.shortest_ms.map_or(ms, |shortest| shortest.min(ms)));
     if settings.analytics_enabled {
-        match gesture {
+        match use_of_it.gesture {
             Gesture::Command => line.counted_commands += 1,
             Gesture::Component => line.counted_components += 1,
         }

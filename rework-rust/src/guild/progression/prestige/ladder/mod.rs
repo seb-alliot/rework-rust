@@ -167,12 +167,12 @@ pub(super) fn floor_of(key: Option<&str>, ladder: &[Tier]) -> i64 {
 }
 
 /// The ladder in force: the server's own, else the usual one.
-pub(super) fn in_force(settings: Option<&ranked_config::Model>) -> Ladder {
+pub fn in_force(settings: Option<&ranked_config::Model>) -> Ladder {
     normalised(settings.and_then(|settings| settings.ladder.as_ref()))
 }
 
 /// The tier under the key `key`; `None` when the ladder no longer has it.
-pub(super) fn by_key<'a>(key: Option<&str>, ladder: &'a [Tier]) -> Option<&'a Tier> {
+pub fn by_key<'a>(key: Option<&str>, ladder: &'a [Tier]) -> Option<&'a Tier> {
     key.and_then(|key| ladder.iter().find(|tier| tier.key == key))
 }
 

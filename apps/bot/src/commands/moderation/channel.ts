@@ -1,10 +1,7 @@
 import type { SlashCommandDefinition } from '../../commands.js';
-import { SlashCommandBuilder, PermissionFlagsBits, MessageFlags, type ChatInputCommandInteraction } from 'discord.js';
-import { errorEmbed, successEmbed } from '../../utils/embeds.js';
-import { getCommandMetadata, getEffectiveLocale, localized } from '../../utils/i18n.js';
-import { executeChannelInfo } from '../../services/moderation/channelInfoCard.js';
+import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
+import { getCommandMetadata, localized } from '../../utils/i18n.js';
 import * as m from '../../lib/paraglide/messages.js';
-import { publicErrorMessage } from '../../utils/publicError.js';
 
 const meta = getCommandMetadata('b4_channel');
 const clearMeta = getCommandMetadata('b4_channel_clear');
@@ -49,115 +46,4 @@ const data = new SlashCommandBuilder()
       .addChannelOption((option) => localized(option, 'fi_channel_info_opt').setRequired(false)),
   );
 
-async function execute(interaction: ChatInputCommandInteraction): Promise<void> {
-  const subcommand = interaction.options.getSubcommand();
-  if (subcommand === 'info') return executeChannelInfo(interaction);
-  const locale = await getEffectiveLocale(interaction);
-  const channel = interaction.channel;
-  const guild = interaction.guild;
-
-  if (!guild || !channel) {
-    await interaction.reply({
-      embeds: [errorEmbed(m.x1_channel_impossible_title({}, { locale }), m.x1_channel_guild_only({}, { locale }))],
-      flags: [MessageFlags.Ephemeral],
-    });
-    return;
-  }
-
-  if (subcommand === 'clear') {
-    const currentGuildChannel = guild.channels.cache.get(channel.id);
-    if (!currentGuildChannel || !('clone' in currentGuildChannel) || !currentGuildChannel.deletable) {
-      await interaction.reply({
-        embeds: [errorEmbed(m.x1_channel_impossible_title({}, { locale }), m.x1_channel_clear_unsupported({}, { locale }))],
-        flags: [MessageFlags.Ephemeral],
-      });
-      return;
-    }
-
-    try {
-      // 1. Envoyer une réponse d'attente éphémère
-      await interaction.reply({
-        content: m.x1_channel_clearing({}, { locale }),
-        flags: [MessageFlags.Ephemeral],
-      }).catch(() => null);
-
-      // 2. Cloner le salon avec la même position et configurations
-      const position = currentGuildChannel.position;
-      const cloned = await currentGuildChannel.clone({
-        position,
-        reason: m.x1_channel_clear_reason({user: interaction.user.tag}, { locale }),
-      });
-
-      // 3. Supprimer l'ancien salon
-      await currentGuildChannel.delete(m.x1_channel_clear_reason({user: interaction.user.tag}, { locale }));
-
-      // 4. Envoyer un message dans le nouveau salon pour informer
-      if (cloned.isTextBased() && cloned.isSendable()) await cloned.send({
-        embeds: [
-          successEmbed(
-            m.x1_channel_cleaned_title({}, { locale }),
-            m.x1_channel_cleaned_body({}, { locale })
-          ).setFooter({ text: m.x1_channel_cleaned_footer({user: interaction.user.tag}, { locale }) }),
-        ],
-      });
-    } catch (error) {
-      await interaction.reply({
-        embeds: [
-          errorEmbed(
-            m.x1_channel_error_title({}, { locale }),
-            m.x1_channel_clear_error({error: publicErrorMessage(error)}, { locale })
-          ),
-        ],
-        flags: [MessageFlags.Ephemeral],
-      }).catch(() => null);
-    }
-    return;
-  }
-
-  if (subcommand === 'duplicate') {
-    const targetChannelOption = interaction.options.getChannel('salon');
-    const targetGuildChannel = targetChannelOption
-      ? (guild.channels.cache.get(targetChannelOption.id) || await guild.channels.fetch(targetChannelOption.id).catch(() => null))
-      : guild.channels.cache.get(channel.id);
-
-    const newName = interaction.options.getString('nom');
-
-    if (!targetGuildChannel || !('clone' in targetGuildChannel)) {
-      await interaction.reply({
-        embeds: [errorEmbed(m.x1_channel_impossible_title({}, { locale }), m.x1_channel_dup_unsupported({}, { locale }))],
-        flags: [MessageFlags.Ephemeral],
-      });
-      return;
-    }
-
-    await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
-
-    try {
-      const finalName = newName || `${targetGuildChannel.name}-copy`;
-      const cloned = await targetGuildChannel.clone({
-        name: finalName,
-        reason: m.x1_channel_dup_reason({user: interaction.user.tag}, { locale }),
-      });
-
-      await interaction.editReply({
-        embeds: [
-          successEmbed(
-            m.x1_channel_dup_title({}, { locale }),
-            m.x1_channel_dup_body({source: `${targetGuildChannel}`, copy: `${cloned}`}, { locale })
-          ),
-        ],
-      });
-    } catch (error) {
-      await interaction.editReply({
-        embeds: [
-          errorEmbed(
-            m.x1_channel_error_title({}, { locale }),
-            m.x1_channel_dup_error({error: publicErrorMessage(error)}, { locale })
-          ),
-        ],
-      });
-    }
-  }
-}
-
-export const channelCommand = { data, execute } satisfies SlashCommandDefinition;
+export const channelCommand = { data } satisfies SlashCommandDefinition;

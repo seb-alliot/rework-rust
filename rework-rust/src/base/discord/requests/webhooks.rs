@@ -1,7 +1,9 @@
 //! The webhooks of a channel: the bot writes there under another name.
+use std::sync::LazyLock;
+
 use reqwest::{Method, Url};
 use runique::prelude::{
-    Deserialize, Serialize,
+    Deserialize, Regex, Serialize,
     serde_json::{self, Value},
 };
 
@@ -25,6 +27,21 @@ use base_writing::sent_values::cut_text;
 
 /// Discord refuses a longer name.
 const LONGEST_NAME: usize = 80;
+/// Discord doesn't know the webhook any more: somebody removed it.
+pub const UNKNOWN_WEBHOOK: u32 = 10015;
+
+/// Discord refuses a webhook that has them in its name.
+static REFUSED_NAMES: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new("(?i)discord|clyde").expect("the pattern is valid"));
+
+/// The name of a member as Discord lets a webhook write under it.
+pub fn accepted_name(shown: &str) -> String {
+    let name = REFUSED_NAMES.replace_all(shown, "").replace("```", "");
+    match cut_text(name.trim(), LONGEST_NAME) {
+        "" => "Membre".to_owned(),
+        name => name.to_owned(),
+    }
+}
 
 /// What writes through a webhook: whoever holds it can, so it has no `Debug`
 /// and never goes in a log.
@@ -157,6 +174,9 @@ pub async fn made_by_bot(channel_id: &str) -> Result<Vec<Webhook>, DiscordError>
 pub struct Written {
     pub id: String,
     pub channel_id: String,
+    /// What Discord kept of the text: it takes away the emojis refused in the channel.
+    #[serde(default)]
+    pub content: String,
 }
 
 pub async fn send(
@@ -218,6 +238,22 @@ fn sending_path(webhook: &WebhookKey, shown: Appearance<'_>) -> Result<String, D
         "{}?wait=true&with_components=true{thread}",
         webhook.path()
     ))
+}
+
+/// Writes `message` over one the webhook sent. What it doesn't say stays, its files too.
+pub async fn edit_message(
+    webhook: &WebhookKey,
+    message_id: &str,
+    message: &Message,
+) -> Result<(), Refusal> {
+    let written = dressed(message.written()?, Appearance::default()).await?;
+    let message_id = checked_id(message_id)?;
+    let path = format!(
+        "{}/messages/{message_id}?with_components=true",
+        webhook.path()
+    );
+    change_by_secret(Method::PATCH, &path, &written).await?;
+    Ok(())
 }
 
 /// Removes a message the webhook sent; one already gone is no failure.

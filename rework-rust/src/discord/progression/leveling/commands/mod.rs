@@ -2,11 +2,12 @@
 pub mod leaderboard;
 pub mod rank;
 pub mod staff;
-mod standing;
+pub mod standing;
 pub mod top;
 
 use runique::translation::Lang;
 
+use base_bot::told::leveling::DrawnCurve;
 use base_discord::{
     requests::{
         attached_files::AttachedFile,
@@ -15,6 +16,17 @@ use base_discord::{
     server_content::emojis::Emojis,
 };
 use discord_shared::{checks::failures::Failed, language::said, sending::calls::CommandCall};
+use guild_progression::levels::Curve;
+
+/// How much XP each level asks, as the drawings take it.
+pub fn drawn_curve(curve: &Curve) -> DrawnCurve {
+    DrawnCurve {
+        base_xp: curve.base_xp,
+        linear_xp: curve.linear_xp,
+        exponent: curve.exponent,
+        max_level: curve.max_level,
+    }
+}
 
 /// `text` behind the emoji `sign`: `:error:`, `:success:`.
 async fn signed(sign: &str, text: &str) -> Message {
@@ -30,11 +42,7 @@ async fn refuse_outside_servers(call: &CommandCall, text: &str) -> Result<(), Fa
 
 /// Why it failed, as the member is told: the text `usual` when nothing precise can be said.
 fn reason_of(lang: Lang, failure: &Failed, usual: &str) -> String {
-    let unexpected = Failed::Undelivered("").told();
-    match failure.told() {
-        told if told == unexpected => said(lang, usual),
-        told => told.to_string(),
-    }
+    failure.told_or(|| said(lang, usual))
 }
 
 /// A container that shows the picture named `name`, above `parts`.

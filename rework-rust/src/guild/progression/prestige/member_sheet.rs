@@ -8,7 +8,7 @@ use runique::{
 use super::{
     Doing, enter,
     inactivity_decay::day_in,
-    ladder::{self, Tier},
+    ladder::{self, Ladder, Tier},
     leaderboard::{Named, PICTURE, flames, named},
 };
 use base_database::{db::now, ranked_settings};
@@ -139,55 +139,76 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
-    let data_id = data_id.as_str();
 
-    let of_member = search!(Entity => GuildId eq data_id, UserId eq user_id.as_str()).first(db);
     // Someone who can't be named is shown without a name.
     let identity = async {
         let who = identities::of_members(db, &member.guild_id, &[&user_id], PICTURE).await;
         Ok::<HashMap<String, Identity>, DbErr>(who.unwrap_or_default())
     };
-    let (settings, known, history, who) = tokio::try_join!(
-        ranked_settings::settings(db, data_id),
-        of_member,
-        history(db, data_id, &user_id),
+    let (sheet, history, who) = tokio::try_join!(
+        Sheet::read(db, &data_id, &user_id),
+        history(db, &data_id, &user_id),
         identity,
     )?;
-
-    // Someone who never earned a point: the bot adds their line to read it,
-    // the answer is the same without it.
-    let known = known.as_ref();
-    let points = known.map_or(0, |known| known.rp);
-    let (ahead, ranked) = ahead_and_ranked(db, data_id, points).await?;
-
-    let tiers = ladder::in_force(settings.as_ref());
-    let climb = ladder::place_on_ladder(i64::from(points), &tiers);
-    let peak_key = known.and_then(|known| known.peak_tier_key.as_deref());
-    let previous_key = known.and_then(|known| known.previous_tier_key.as_deref());
-    let peak = ladder::by_key(peak_key, &tiers).unwrap_or(climb.tier);
-    let previous = ladder::by_key(previous_key, &tiers);
-    let streak_days = known.map_or(0, |known| known.streak_days);
-    let profile = ShownProfile {
-        guild_id: &member.guild_id,
-        user_id: &user_id,
-        rp: points,
-        peak_rp: known.map_or(0, |known| known.peak_rp),
-        rank: ahead + 1,
-        total_ranked: ranked,
-        streak_days,
-        best_streak: known.map_or(0, |known| known.best_streak),
-        streak_alive: is_streak_alive(settings.as_ref(), known),
-        streak_flames: flames(streak_days),
-        streak_freezes: known.map_or(0, |known| known.streak_freezes),
-        total_rp_earned: known.map_or(0, |known| known.total_rp_earned),
-        ladder: &tiers,
-        tier: climb.tier,
-        previous_tier: previous,
-        peak_tier: peak,
-        next_tier: climb.next,
-        percent: climb.percent,
-        rp_remaining: climb.points_left,
-    };
-    let profile = named(profile, &user_id, &who);
+    let profile = named(sheet.profile(&member.guild_id, &user_id), &user_id, &who);
     Ok(Json(ProfileAnswer { profile, history }).into_response())
+}
+
+/// Where a member stands, with the ladder they climb.
+pub struct Sheet {
+    settings: Option<ranked_config::Model>,
+    /// `None` for who never earned a point: the TypeScript bot adds their line to read it,
+    /// what is told is the same without it.
+    known: Option<Model>,
+    tiers: Ladder,
+    ahead: i64,
+    ranked: i64,
+}
+
+impl Sheet {
+    pub async fn read(db: &ADb, data_id: &str, user_id: &str) -> Result<Self, DbErr> {
+        let (settings, known) = tokio::try_join!(
+            ranked_settings::settings(db, data_id),
+            search!(Entity => GuildId eq data_id, UserId eq user_id).first(db),
+        )?;
+        let points = known.as_ref().map_or(0, |known| known.rp);
+        let (ahead, ranked) = ahead_and_ranked(db, data_id, points).await?;
+        Ok(Self {
+            tiers: ladder::in_force(settings.as_ref()),
+            settings,
+            known,
+            ahead,
+            ranked,
+        })
+    }
+
+    pub fn profile<'a>(&'a self, guild_id: &'a str, user_id: &'a str) -> ShownProfile<'a> {
+        let (known, tiers) = (self.known.as_ref(), &*self.tiers);
+        let points = known.map_or(0, |known| known.rp);
+        let climb = ladder::place_on_ladder(i64::from(points), tiers);
+        let peak_key = known.and_then(|known| known.peak_tier_key.as_deref());
+        let previous_key = known.and_then(|known| known.previous_tier_key.as_deref());
+        let streak_days = known.map_or(0, |known| known.streak_days);
+        ShownProfile {
+            guild_id,
+            user_id,
+            rp: points,
+            peak_rp: known.map_or(0, |known| known.peak_rp),
+            rank: self.ahead + 1,
+            total_ranked: self.ranked,
+            streak_days,
+            best_streak: known.map_or(0, |known| known.best_streak),
+            streak_alive: is_streak_alive(self.settings.as_ref(), known),
+            streak_flames: flames(streak_days),
+            streak_freezes: known.map_or(0, |known| known.streak_freezes),
+            total_rp_earned: known.map_or(0, |known| known.total_rp_earned),
+            ladder: tiers,
+            tier: climb.tier,
+            previous_tier: ladder::by_key(previous_key, tiers),
+            peak_tier: ladder::by_key(peak_key, tiers).unwrap_or(climb.tier),
+            next_tier: climb.next,
+            percent: climb.percent,
+            rp_remaining: climb.points_left,
+        }
+    }
 }

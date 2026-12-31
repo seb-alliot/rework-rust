@@ -25,24 +25,6 @@ export function openWellbeing(guildId: string, stored: string): string | null {
   return box.open(stored, guildId);
 }
 
-function readable(guildId: string, stored: string): string {
-  return openWellbeing(guildId, stored) ?? UNREADABLE;
-}
-
-export interface CaseTextFields {
-  title: string;
-  subjectName: string;
-  summary: string;
-}
-
-export function sealCaseFields(guildId: string, fields: CaseTextFields): CaseTextFields {
-  return {
-    title: sealWellbeing(guildId, fields.title),
-    subjectName: sealWellbeing(guildId, fields.subjectName),
-    summary: sealWellbeing(guildId, fields.summary),
-  };
-}
-
 export function openNote<T extends { caseId: string; content: string; originalContent?: string | null }>(note: T): T {
   const context = `case:${note.caseId}`;
   return {
@@ -51,29 +33,6 @@ export function openNote<T extends { caseId: string; content: string; originalCo
     // Note corrigée : sa première version, chiffrée de la même façon.
     ...(note.originalContent ? { originalContent: box.open(note.originalContent, context) ?? UNREADABLE } : {}),
   };
-}
-
-/** Document joint : nom et lien chiffrés, liés à leur dossier comme une note. */
-export function openAttachment<T extends { caseId: string; label: string; url: string }>(attachment: T): T {
-  const context = `case:${attachment.caseId}`;
-  return {
-    ...attachment,
-    label: box.open(attachment.label, context) ?? UNREADABLE,
-    url: box.open(attachment.url, context) ?? UNREADABLE,
-  };
-}
-
-/**
- * Échange avec l'auteur d'un signalement : lié au serveur, comme le dossier,
- * pour que `/confidentiel suivi` le relise sans avoir à connaître le dossier.
- */
-export function openReporterMessage<T extends { content: string }>(guildId: string, message: T): T {
-  return { ...message, content: readable(guildId, message.content) };
-}
-
-/** Tâche du plan d'action : libellé chiffré et lié à son dossier, comme une note. */
-export function openTask<T extends { caseId: string; label: string }>(task: T): T {
-  return { ...task, label: box.open(task.label, `case:${task.caseId}`) ?? UNREADABLE };
 }
 
 /**

@@ -39,12 +39,20 @@ pub async fn remove(
             return Err(refused(StatusCode::FORBIDDEN, "api.absence_not_yours"));
         }
     }
-    absence::Entity::delete_by_id(absence_id.as_str())
-        .exec(db)
-        .await?;
+    erase(&engine, &member.guild_id, &absence_id).await?;
 
     let details = format!("Absence {absence_id} supprimée");
     note(db, &member, "Suppression absence", &details).await;
-    told(&engine, &member.guild_id).await;
     Ok(done())
+}
+
+/// Whether there was such an absence on the server.
+pub async fn erase(engine: &AEngine, guild_id: &str, absence_id: &str) -> Result<bool, DbErr> {
+    let db = &engine.db;
+    let erased = absence::Entity::delete_by_id(absence_id)
+        .filter(absence::Column::GuildId.eq(data_server(db, guild_id).await))
+        .exec(db)
+        .await?;
+    told(engine, guild_id).await;
+    Ok(erased.rows_affected > 0)
 }

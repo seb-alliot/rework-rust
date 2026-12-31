@@ -13,14 +13,12 @@ use crate::{
             whole_case::{ShownWholeCase, WholeCase},
         },
     },
+    people::away::away_now,
 };
-use base_database::db::now;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
 use entities_support::wellbeing_case as case;
-use entities_team::staff_absence::{self as absence, AbsenceStatus};
 use guild_core::access::InGuild;
-use runique::sea_orm::Condition;
 
 /// What the history says of a reading under an emergency access.
 const EMERGENCY: &str = "EMERGENCY";
@@ -86,27 +84,11 @@ pub async fn read(
 }
 
 /// Until when the one who follows the case is away, if they are.
-// Bot: wellbeingAbsence.ts, `currentAbsence`.
 async fn away(db: &ADb, cell: &Cell, assignee: Option<&str>) -> Result<Option<Away>, DbErr> {
     let Some(assignee) = assignee else {
         return Ok(None);
     };
-    let now = now();
-    let not_over = Condition::any()
-        .add(absence::Column::IsIndefinite.eq(true))
-        .add(absence::Column::EndDate.is_null())
-        .add(absence::Column::EndDate.gt(now));
-    let current = search!(absence::Entity =>
-        GuildId eq cell.guild_id(),
-        StaffUserId eq assignee,
-        Status in ([AbsenceStatus::Approved, AbsenceStatus::Acknowledged]),
-        IsVoid eq false,
-        EndedAt isnull,
-        StartDate lte now)
-    .into_select()
-    .filter(not_over)
-    .one(db)
-    .await?;
+    let current = away_now(db, cell.guild_id(), assignee).await?;
     let backup = cell.config.as_ref();
     let backup = backup.and_then(|config| config.backup_user_id.clone());
     Ok(current.map(|absence| Away {

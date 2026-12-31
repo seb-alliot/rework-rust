@@ -22,14 +22,14 @@ use dashboard_frame::{
 };
 use forms_nicknames::{AllowedNickname, BannedWord, BannedWordSwitch, ExemptMember};
 use guild_automod::{banned_words, nickname_moderation};
-use guild_core::{access::Own, language};
+use guild_core::{access::Own, language::Spoken};
 use page_content::{Config, Content, exempt};
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::PageTab,
     writing::{kept_texts::kept_texts, translated_texts::Texts},
 };
-use word_lists::{Language, Words};
+use word_lists::Words;
 
 pub use routes::routes;
 pub use writes::{add_word, change_settings, change_word};
@@ -109,7 +109,7 @@ async fn show(
             visit.engine(),
             Own(visit.member.clone())
         )),
-        read_answer::<Language>(language::read(visit.engine(), visit.member.clone())),
+        Spoken::on(&engine.db, visit.guild_id()),
     );
     let Some((shell, state)) = shell? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -121,7 +121,7 @@ async fn show(
             let files = MemberFiles::of(visit, &state);
             Some(Content {
                 exempt: exempt(visit, &config.bypass, &files).await,
-                ..Content::of(config, words, language, id, is_own)
+                ..Content::of(config, words, language.ok(), id, is_own)
             })
         }
         None => None,

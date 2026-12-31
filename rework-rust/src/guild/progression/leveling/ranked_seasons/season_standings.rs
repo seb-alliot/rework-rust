@@ -3,16 +3,126 @@
 use runique::{
     chrono::NaiveDateTime,
     prelude::*,
-    sea_orm::{Condition, ConnectionTrait, JoinType, RelationDef},
+    sea_orm::{Condition, ConnectionTrait, FromQueryResult, JoinType, RelationDef},
 };
 use sea_query::{Func, Order};
 
+use base_database::db::now;
 use base_memory::wellbeing_team;
 use entities_measures::member_daily_stat as day;
 use entities_progression::{
-    member_level as level, season_baseline as opening, season_snapshot as archived,
+    leveling_season as season, leveling_season::SeasonStatus, member_level as level,
+    season_baseline as opening, season_snapshot as archived,
 };
 use entities_servers::guild;
+use guild_core::network::data_server_of;
+
+/// The first `most` members of a season of the server: as they stand now while it runs, as
+/// they were written down once it ended. Nobody when it has no such season.
+pub async fn leaderboard(
+    db: &ADb,
+    guild_id: &str,
+    season_id: &str,
+    most: u64,
+) -> Result<Vec<SeasonLine>, DbErr> {
+    let data_id = data_server_of(db, guild_id, season::Entity).await;
+    let asked: Option<(SeasonStatus, NaiveDateTime)> =
+        search!(season::Entity => Id eq season_id, GuildId eq data_id.as_str())
+            .into_select()
+            .select_only()
+            .columns([season::Column::Status, season::Column::StartDate])
+            .into_tuple()
+            .one(db)
+            .await?;
+    match asked {
+        None => Ok(Vec::new()),
+        Some((SeasonStatus::Active, start)) => {
+            let kept_out = kept_out(db, guild_id).await?;
+            let end = now();
+            let counted = Counted {
+                season_id,
+                start,
+                end,
+            };
+            under_way(db, guild_id, &data_id, counted, &kept_out, most).await
+        }
+        Some(_) => at_the_end(db, guild_id, season_id, most).await,
+    }
+}
+
+/// The rank of the member `user_id` and what they earned, however far they are; `None` when
+/// they aren't ranked.
+pub async fn standing_of(
+    db: &ADb,
+    guild_id: &str,
+    season: &season::Model,
+    user_id: &str,
+) -> Result<Option<(i64, i32)>, DbErr> {
+    use sea_query::ExprTrait;
+
+    let season_id = season.id.as_str();
+    if season.status != SeasonStatus::Active {
+        let ranked = search!(archived::Entity => SeasonId eq season_id, UserId eq user_id)
+            .first(db)
+            .await?;
+        return Ok(ranked.map(|ranked| (ranked.rank.into(), ranked.xp)));
+    }
+    let kept_out = kept_out(db, guild_id).await?;
+    let mine: Option<i32> = taking_part(&season.guild_id, season_id, &kept_out)
+        .expr_as(earned(), "earned")
+        .filter(level::Column::UserId.eq(user_id))
+        .into_tuple()
+        .one(db)
+        .await?;
+    let Some(mine) = mine else {
+        return Ok(None);
+    };
+    // Ranked as `under_way` does.
+    let as_much_and_first = Condition::all()
+        .add(earned().eq(mine))
+        .add(level::Column::UserId.lt(user_id));
+    let ahead = Condition::any()
+        .add(earned().gt(mine))
+        .add(as_much_and_first);
+    let ahead: Option<i64> = taking_part(&season.guild_id, season_id, &kept_out)
+        .column_as(level::Column::Id.count(), "ahead")
+        .filter(ahead)
+        .into_tuple()
+        .one(db)
+        .await?;
+    Ok(Some((ahead.unwrap_or(0) + 1, mine)))
+}
+
+/// Where a member stood at the end of a season.
+#[derive(FromQueryResult)]
+pub struct RankedSeason {
+    pub number: i32,
+    pub name: String,
+    pub rank: i32,
+    pub xp: i32,
+}
+
+/// The seasons over a member was ranked in, from the latest.
+pub async fn history_of(
+    db: &ADb,
+    guild_id: &str,
+    user_id: &str,
+    most: u64,
+) -> Result<Vec<RankedSeason>, DbErr> {
+    search!(archived::Entity => GuildId eq guild_id, UserId eq user_id)
+        .into_select()
+        .select_only()
+        .columns([archived::Column::Rank, archived::Column::Xp])
+        .column(season::Column::Number)
+        .column(season::Column::Name)
+        .inner_join(season::Entity)
+        .filter(season::Column::Status.eq(SeasonStatus::Ended))
+        .order_by_desc(season::Column::Number)
+        .limit(most)
+        .into_model()
+        .all(db)
+        .await
+}
 
 /// The members shown of a season.
 pub(crate) const SHOWN: u64 = 20;
@@ -218,10 +328,11 @@ pub(crate) async fn totals<C: ConnectionTrait>(
 
 /// The first members of a season that ended. What was written down belongs to
 /// the server itself.
-pub(crate) async fn at_the_end(
+async fn at_the_end(
     db: &ADb,
     guild_id: &str,
     season_id: &str,
+    most: u64,
 ) -> Result<Vec<SeasonLine>, DbErr> {
     let rows: Vec<(String, i32, i32, i32, i32, i32)> = search!(archived::Entity =>
         GuildId eq guild_id, SeasonId eq season_id, asc Rank)
@@ -235,7 +346,7 @@ pub(crate) async fn at_the_end(
         archived::Column::MessagesCount,
         archived::Column::VoiceMinutes,
     ])
-    .limit(SHOWN)
+    .limit(most)
     .into_tuple()
     .all(db)
     .await?;

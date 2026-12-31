@@ -57,15 +57,4 @@ export function parseLinkedSanctionSettings(metadata: unknown): LinkedSanctionSe
   };
 }
 
-/**
- * Le principal d'un groupe : celui choisi par le staff s'il fait partie du
- * groupe, sinon le compte Discord le plus ancien (les ids Discord croissent
- * avec la date de création).
- */
-export function pickPrimary(groupIds: string[], chosen: string[]): string {
-  const picked = groupIds.find((id) => chosen.includes(id));
-  if (picked) return picked;
-  return [...groupIds].sort((a, b) => (a.length - b.length) || a.localeCompare(b))[0];
-}
-
 export { collapseSanctionGroups } from '@kotbo/shared';

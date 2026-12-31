@@ -22,6 +22,8 @@ pub type Run<C> = for<'a> fn(&'a C) -> Answer<'a>;
 pub struct Module {
     /// As in the registry of the modules. Without one, it can't listen to events.
     pub key: Option<&'static str>,
+    /// Nothing written says who uses it: neither the journal nor the counts.
+    pub hides_who_uses_it: bool,
     pub commands: &'static [Command],
     /// Exactly the `interactionPrefixes` the registry gives the module: only the
     /// components named so stop with it and are counted. The others are its own all the
@@ -46,6 +48,7 @@ impl Module {
     pub const fn of(key: Option<&'static str>) -> Self {
         Self {
             key,
+            hides_who_uses_it: false,
             commands: &[],
             registered_prefixes: &[],
             prefixes_of_others: &[],
@@ -185,6 +188,7 @@ pub struct Listener {
     /// What to ask of Discord to be sent these events.
     pub intents: Intents,
     pub is_heard_when_off: bool,
+    pub is_in_channel_order: bool,
     pub run: Run<Heard>,
 }
 
@@ -194,6 +198,7 @@ impl Listener {
             events,
             intents,
             is_heard_when_off: false,
+            is_in_channel_order: false,
             run,
         }
     }
@@ -201,6 +206,13 @@ impl Listener {
     /// Runs even on the servers where the module is off: to forget who left, say.
     pub const fn even_when_off(mut self) -> Self {
         self.is_heard_when_off = true;
+        self
+    }
+
+    /// Hears the messages of a channel one after the other, as they were sent: each waits
+    /// for the module to be done with the former. For what depends on the message before.
+    pub const fn in_channel_order(mut self) -> Self {
+        self.is_in_channel_order = true;
         self
     }
 }

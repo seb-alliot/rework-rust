@@ -2,7 +2,10 @@
 //! history.
 use runique::{
     prelude::{serde_json::json, *},
-    sea_orm::{ActiveModelTrait, DatabaseTransaction, DerivePartialModel, IntoActiveModel},
+    sea_orm::{
+        ActiveModelTrait, DatabaseTransaction, DerivePartialModel, IntoActiveModel,
+        TransactionTrait,
+    },
 };
 
 use crate::{Cell, Place};
@@ -75,6 +78,23 @@ pub async fn mark_case_active(transaction: &DatabaseTransaction, id: &str) -> Re
     Ok(())
 }
 
+/// Who writes in the history of a case.
+#[derive(Clone, Copy)]
+pub struct Author<'a> {
+    /// `None` for who reported it without their name, and for the bot.
+    pub id: Option<&'a str>,
+    pub name: &'a str,
+}
+
+impl<'a> From<&'a Cell> for Author<'a> {
+    fn from(cell: &'a Cell) -> Self {
+        Self {
+            id: Some(cell.user_id()),
+            name: cell.user_name(),
+        }
+    }
+}
+
 /// Something done on a case: its kind, and the value it leaves.
 pub type Done<'a> = (&'a str, Option<&'a str>);
 
@@ -89,8 +109,40 @@ pub async fn add_events(
     case_id: &str,
     done: &[Done<'_>],
 ) -> Result<(), DbErr> {
+    add_events_by(transaction, cell.into(), case_id, done).await
+}
+
+/// [`add_events`], for what isn't done from the page of the cell.
+pub async fn add_events_by(
+    transaction: &DatabaseTransaction,
+    author: Author<'_>,
+    case_id: &str,
+    done: &[Done<'_>],
+) -> Result<(), DbErr> {
     let done = done.iter().map(|(kind, to)| (*kind, None, *to));
-    write_down(transaction, cell, case_id, done.collect()).await
+    write_down(transaction, author, case_id, done.collect()).await
+}
+
+/// Writes one line in the history of a case, and nothing else.
+pub async fn note_alone(
+    db: &ADb,
+    author: Author<'_>,
+    case_id: &str,
+    done: Done<'_>,
+) -> Result<(), DbErr> {
+    let transaction = db.begin().await?;
+    let known = case::Entity::find_by_id(case_id)
+        .select_only()
+        .column(case::Column::Id)
+        .lock_exclusive()
+        .into_tuple::<String>()
+        .one(&transaction)
+        .await?;
+    if known.is_none() {
+        return Ok(());
+    }
+    add_events_by(&transaction, author, case_id, &[done]).await?;
+    transaction.commit().await
 }
 
 /// The same for what replaces a value.
@@ -103,14 +155,14 @@ pub async fn add_changes(
     let changes = changes
         .iter()
         .map(|(kind, from, to)| (*kind, from.as_deref(), to.as_deref()));
-    write_down(transaction, cell, case_id, changes.collect()).await
+    write_down(transaction, cell.into(), case_id, changes.collect()).await
 }
 
 type Line<'a> = (&'a str, Option<&'a str>, Option<&'a str>);
 
 async fn write_down(
     transaction: &DatabaseTransaction,
-    cell: &Cell,
+    author: Author<'_>,
     case_id: &str,
     done: Vec<Line<'_>>,
 ) -> Result<(), DbErr> {
@@ -141,8 +193,8 @@ async fn write_down(
             id: Uuid::now_v7().to_string(),
             case_id: case_id.to_owned(),
             kind: kind.to_owned(),
-            actor_id: Some(cell.user_id().to_owned()),
-            actor_name: cell.user_name().to_owned(),
+            actor_id: author.id.map(ToOwned::to_owned),
+            actor_name: author.name.to_owned(),
             from_value: filled(from),
             to_value: filled(to),
             created_at: DateTime::from_timestamp_millis(at).map_or_else(now, |at| at.naive_utc()),

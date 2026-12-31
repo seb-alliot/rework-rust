@@ -69,7 +69,7 @@ pub(super) async fn lift_ban(
 }
 
 /// Lets the member speak again, unless a moderator silenced them, and gives them the role
-/// of the verified members, never one that administers the server.
+/// of the verified members.
 pub(super) async fn open(
     db: &ADb,
     asked: &Model,
@@ -101,7 +101,15 @@ pub(super) async fn open(
             }
         }
     }
+    give_verified_role(guild_id, user_id, role_id).await
+}
 
+/// Gives the member the role of the verified ones, never one that administers the server.
+pub async fn give_verified_role(
+    guild_id: &str,
+    user_id: &str,
+    role_id: Option<&str>,
+) -> Result<(), Failure> {
     let Some(role_id) = role_id.filter(|id| !id.is_empty()) else {
         return Ok(());
     };

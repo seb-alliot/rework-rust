@@ -9,7 +9,10 @@ use entities_games::{
 use guild_economy::rewards::quests::{window_end, window_key};
 use guild_progression::{
     players::Playing,
-    quests::teams::{Team, of_member},
+    quests::{
+        PAID, done_among,
+        teams::{Team, of_member},
+    },
 };
 
 const GUILDS: &str = "RPG_GUILD";
@@ -22,6 +25,10 @@ pub struct Followed {
     /// The name of the team that runs it together, `None` for a quest of their own.
     pub team: Option<String>,
     pub ends_at: NaiveDateTime,
+    /// Whether it was rewarded.
+    pub is_paid: bool,
+    /// Whether it waits for another quest, and counts nothing yet.
+    pub is_locked: bool,
 }
 
 impl Followed {
@@ -99,7 +106,8 @@ pub async fn followed(player: &impl Playing) -> Result<Vec<Followed>, DbErr> {
     if quests.is_empty() {
         return Ok(Vec::new());
     }
-    let teams = Teams::of(player, &quests).await?;
+    let (teams, done) =
+        tokio::try_join!(Teams::of(player, &quests), done_among(db, user_id, &quests),)?;
 
     let windows: HashMap<&str, String> = quests
         .iter()
@@ -132,12 +140,22 @@ pub async fn followed(player: &impl Playing) -> Result<Vec<Followed>, DbErr> {
     let own = own
         .into_iter()
         .filter(|row| is_current(&row.quest_id, &row.window_key))
-        .map(|row| ((row.quest_id, row.team_key), row.current));
+        .map(|row| {
+            (
+                (row.quest_id, row.team_key),
+                (row.current, row.status == PAID),
+            )
+        });
     let shared = shared
         .into_iter()
         .filter(|row| is_current(&row.quest_id, &row.window_key))
-        .map(|row| ((row.quest_id, row.team_key), row.current));
-    let progress: HashMap<(String, String), i32> = own.chain(shared).collect();
+        .map(|row| {
+            (
+                (row.quest_id, row.team_key),
+                (row.current, row.rewarded_at.is_some()),
+            )
+        });
+    let progress: HashMap<(String, String), (i32, bool)> = own.chain(shared).collect();
 
     let followed = quests.into_iter().filter_map(|quest| {
         let team = match quest.scope {
@@ -145,9 +163,14 @@ pub async fn followed(player: &impl Playing) -> Result<Vec<Followed>, DbErr> {
             RpgQuestScope::Team => Some(teams.running(&quest)?),
         };
         let key = team.map_or_else(String::new, |team| team.key.clone());
-        let current = progress.get(&(quest.id.clone(), key));
+        let reached = progress.get(&(quest.id.clone(), key));
+        let (current, is_paid) = reached.copied().unwrap_or_default();
+        let awaited = quest.prerequisite_quest_id.as_ref();
         Some(Followed {
-            current: current.copied().unwrap_or(0),
+            current,
+            is_paid,
+            is_locked: awaited
+                .is_some_and(|awaited| !awaited.is_empty() && !done.contains(awaited)),
             team: team.map(|team| team.name.clone()),
             ends_at: window_end(quest.window_hours, at),
             quest,

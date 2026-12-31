@@ -14,10 +14,10 @@ use base_web::response::Failure;
 use entities_channels::channel_link_group_member::ChannelLinkMemberMode;
 
 /// A channel to link.
-pub(super) struct End {
-    pub(super) guild_id: String,
-    pub(super) channel_id: String,
-    pub(super) mode: ChannelLinkMemberMode,
+pub struct End {
+    pub guild_id: String,
+    pub channel_id: String,
+    pub mode: ChannelLinkMemberMode,
 }
 
 /// What is asked of another server: `None` for a channel to create.

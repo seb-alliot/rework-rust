@@ -19,6 +19,7 @@ base_memory.workspace = true
 base_redis.workspace = true
 base_settings.workspace = true
 base_writing.workspace = true
+discord_server_tools.workspace = true
 discord_shared.workspace = true
 entities_measures.workspace = true
 entities_protection.workspace = true

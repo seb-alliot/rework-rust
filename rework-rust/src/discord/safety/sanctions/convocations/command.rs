@@ -57,10 +57,7 @@ fn why(stopped: Stopped) -> String {
         Stopped::Refused { why, .. } | Stopped::Told(why) => why,
         Stopped::Broken(failure) => {
             tracing::error!(%failure, "convocation impossible");
-            match failure.told() {
-                told if told == Failed::Undelivered("").told() => UNEXPECTED.to_string(),
-                told => told.to_string(),
-            }
+            failure.told_or(|| UNEXPECTED.to_string())
         }
     }
 }

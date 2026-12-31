@@ -15,7 +15,7 @@ use base_web::{
     response::Failure,
 };
 use dashboard_frame::{
-    communication::answers::{ask_bot, written_by},
+    communication::answers::written_by,
     visit::{
         member_visit::{OwnVisit, Visit, render_page},
         opened_page::OpenedPage,
@@ -114,10 +114,12 @@ pub async fn save_language(
     let written = async {
         let form = accepted::<BotLanguage>(&request, BotLanguage::NAME).await?;
         // None is that of the Discord server.
-        let body = json!({ "language": form.cleaned::<String>("language") });
-        ask_bot(&visit, Method::PATCH, "/language", &body).await
+        let language = form.cleaned::<String>("language");
+        guild_bot_language::save(&engine, visit.guild_id(), language.as_deref()).await
     };
-    let written = written.await.map(|answer| Some(Panels::of(&answer)));
+    let written = written
+        .await
+        .map(|answer| Some(Panels::of(answer.rerender.as_ref())));
     block_again(&engine, &visit, request, written, false).await
 }
 

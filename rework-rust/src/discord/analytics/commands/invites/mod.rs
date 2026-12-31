@@ -66,11 +66,8 @@ fn with_code(error: DiscordError) -> Refusal {
 
 /// What to say of `failure`: its cause when it is a known one, else the text `usual`.
 fn told_of(call: &CommandCall, failure: &Failed, usual: &str) -> String {
-    let unexpected = Failed::Undelivered("").told();
-    let told = failure.told();
-    if told != unexpected {
-        return told.to_string();
-    }
-    tracing::error!(%failure, "commande /invites en échec");
-    said(call.lang, usual)
+    failure.told_or(|| {
+        tracing::error!(%failure, "commande /invites en échec");
+        said(call.lang, usual)
+    })
 }

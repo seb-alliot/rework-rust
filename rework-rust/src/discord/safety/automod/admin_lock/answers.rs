@@ -113,7 +113,7 @@ pub async fn decide(call: &FormCall) -> Result<(), Failed> {
     };
     let by = Person::new(call.user_id.as_str(), call.user_tag());
     let reason = call.text(TEXT).unwrap_or_default();
-    let settled = settle(db, server, &request.id, &by, is_approved, reason).await;
+    let settled = settle(&call.engine, server, &request.id, &by, is_approved, reason).await;
     let answer = match settled? {
         None => {
             let why = said(call.lang, "y1_adminlock_already_handled");

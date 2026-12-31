@@ -134,6 +134,17 @@ async fn announced(
     Ok((published, message_id))
 }
 
+/// Publishes a draft whose moment has come, as the page of the events does.
+pub async fn publish_due(engine: &AEngine, guild_id: &str, event: &Model) -> Result<(), Failure> {
+    if is_announced(&event.kind) {
+        announced(engine, guild_id, event).await?;
+    } else {
+        open(engine, guild_id, event).await?;
+    }
+    tell_change(engine, guild_id).await;
+    Ok(())
+}
+
 pub async fn publish(
     Extension(engine): Extension<AEngine>,
     member: InGuild,

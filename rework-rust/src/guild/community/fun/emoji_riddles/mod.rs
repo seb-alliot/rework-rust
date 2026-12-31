@@ -2,7 +2,7 @@
 //! members guess what a few emojis stand for.
 mod given_riddles;
 mod riddle_storage;
-pub(crate) mod riddle_under_way;
+pub mod riddle_under_way;
 
 use runique::{
     http::request::Request as Page,

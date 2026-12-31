@@ -1,9 +1,12 @@
 //! The menus of a message.
 use runique::prelude::Serialize;
 
-use crate::{requests::Kind, server_content::emojis::PartialEmoji};
+use crate::{
+    requests::Kind,
+    server_content::{emojis::PartialEmoji, server::kind},
+};
 
-/// A menu among given choices, or among the members or the roles of the server.
+/// A menu among given choices, or among the members, the roles or the channels of the server.
 #[derive(Clone, Serialize)]
 #[serde(untagged)]
 pub enum Menu {
@@ -28,7 +31,17 @@ pub enum Menu {
         asked: Asked,
         /// Those already ticked. Discord refuses one that is gone.
         #[serde(rename = "default_values", skip_serializing_if = "Vec::is_empty")]
-        chosen: Vec<ChosenRole>,
+        chosen: Vec<Chosen>,
+    },
+    Channels {
+        #[serde(rename = "type")]
+        kind: Kind<8>,
+        #[serde(flatten)]
+        asked: Asked,
+        /// The kinds of channels shown.
+        channel_types: Vec<u8>,
+        #[serde(rename = "default_values", skip_serializing_if = "Vec::is_empty")]
+        chosen: Vec<Chosen>,
     },
 }
 
@@ -45,21 +58,36 @@ impl Menu {
         Self::Members { kind: Kind, asked }
     }
 
-    pub fn of_roles(asked: Asked, chosen: Option<&str>) -> Self {
-        let chosen = chosen.map(|id| ChosenRole {
+    pub fn of_roles<'a>(asked: Asked, chosen: impl IntoIterator<Item = &'a str>) -> Self {
+        let chosen = chosen.into_iter().map(|id| Chosen {
             id: id.to_string(),
             kind: "role",
         });
         Self::Roles {
             kind: Kind,
             asked,
+            chosen: chosen.collect(),
+        }
+    }
+
+    /// Among the channels where messages are written.
+    pub fn of_text_channels(asked: Asked, chosen: Option<&str>) -> Self {
+        let chosen = chosen.map(|id| Chosen {
+            id: id.to_string(),
+            kind: "channel",
+        });
+        Self::Channels {
+            kind: Kind,
+            asked,
+            channel_types: vec![kind::TEXT, kind::ANNOUNCEMENT],
             chosen: chosen.into_iter().collect(),
         }
     }
 }
 
+/// What is already ticked in a menu of roles or of channels.
 #[derive(Clone, Serialize)]
-pub struct ChosenRole {
+pub struct Chosen {
     id: String,
     #[serde(rename = "type")]
     kind: &'static str,

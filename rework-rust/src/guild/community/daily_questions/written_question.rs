@@ -4,7 +4,7 @@ use base_writing::{format::without_accents, sent_values::length};
 use form_shared::once_each;
 
 pub const LONGEST_PROMPT: usize = 1000;
-const LONGEST_ANSWER: usize = 200;
+pub const LONGEST_ANSWER: usize = 200;
 const MOST_ANSWERS: usize = 10;
 /// A row of buttons on Discord, and the label of one.
 const MOST_CHOICES: usize = 5;
@@ -78,6 +78,12 @@ impl WrittenQuestion {
 fn lines<'a>(sent: impl Iterator<Item = &'a str>) -> Vec<String> {
     let written = sent.map(str::trim).filter(|line| !line.is_empty());
     once_each(written.map(str::to_string))
+}
+
+/// Whether `answer` is one of the `accepted` ones. Without any, taking part is enough.
+pub fn is_right(answer: &str, accepted: &[String]) -> bool {
+    let given = compared(answer);
+    accepted.is_empty() || accepted.iter().any(|wanted| compared(wanted) == given)
 }
 
 /// An answer as the bot compares it: case, accents, spaces and the punctuation at its

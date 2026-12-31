@@ -21,7 +21,7 @@ pub(crate) fn is_announced(kind: &EventType) -> bool {
 }
 
 /// When it starts, for one that has a date.
-pub(crate) fn start_of(event: &Model) -> Option<NaiveDateTime> {
+pub fn start_of(event: &Model) -> Option<NaiveDateTime> {
     let is_planned = event.trigger_type.as_deref() == Some("SCHEDULED");
     date_in(event.trigger_value.as_deref().filter(|_| is_planned)?)
 }

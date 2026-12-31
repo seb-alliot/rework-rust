@@ -18,7 +18,6 @@ pub use moderation_and_greeting::{save_greeting, save_moderation};
 pub use new_roles_and_channels::{make_channel, make_staff_roles};
 pub use quests_and_drops::{add_quest, set_up_drops};
 use runique::{
-    axum::http::Method,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
@@ -42,9 +41,8 @@ use tools::{
 /// `POST …/language`: the bot writes its published panels again in the new language.
 pub async fn save_language(visit: Visit, request: Page) -> Result<Response, Failure> {
     let form = accepted::<BotLanguage>(&request, BotLanguage::NAME).await?;
-    let body = json!({ "language": form.cleaned::<String>("language") });
-    let written = visit.send_to_bot(Method::PATCH, "/language", &body).await;
-    written.map_err(told)?;
+    let language = form.cleaned::<String>("language");
+    guild_bot_language::save(&visit.engine(), visit.guild_id(), language.as_deref()).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 

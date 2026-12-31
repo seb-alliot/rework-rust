@@ -13,7 +13,7 @@ use runique::{
     translation::Lang,
 };
 use twilight_model::{
-    application::interaction::{Interaction, InteractionData},
+    application::interaction::{Interaction, InteractionData, InteractionDataResolved},
     channel::{Message as Shown, message::MessageFlags},
     guild::{PartialMember, Permissions},
     user::User,
@@ -37,7 +37,7 @@ use base_discord::{
         Message,
         components::{Button, Component},
     },
-    server_content::server::Member,
+    server_content::server::{self, Member},
 };
 
 const SUPPORT_SERVER: &str = "https://discord.gg/Anh9ed9WRz";
@@ -173,6 +173,17 @@ impl Call {
         shown_name(nick, &self.user)
     }
 
+    /// The name of the server it comes from; `None` outside one, or Discord out of reach.
+    pub async fn server_name(&self) -> Option<String> {
+        let server = server::server(self.guild_id.as_deref()?).await.ok()?;
+        server.as_ref().as_ref().map(|server| server.name.clone())
+    }
+
+    /// The language of their Discord, as it writes it: `en-US`.
+    pub fn user_locale(&self) -> Option<&str> {
+        self.user_locale.as_deref()
+    }
+
     /// The account's name, with the number the old ones still have.
     pub fn user_tag(&self) -> String {
         tag_of(&self.user)
@@ -297,6 +308,14 @@ impl Call {
             .with_components(vec![Component::buttons(vec![support])]);
         self.answer_privately(&message).await
     }
+}
+
+/// Whether one of the accounts `chosen` in a menu is a bot.
+fn has_bot_among(resolved: Option<&InteractionDataResolved>, chosen: &[String]) -> bool {
+    let users = resolved.into_iter().flat_map(|known| known.users.values());
+    users
+        .filter(|user| user.bot)
+        .any(|bot| chosen.contains(&bot.id.to_string()))
 }
 
 /// The name a server sees: the nickname, else the name chosen for the account.

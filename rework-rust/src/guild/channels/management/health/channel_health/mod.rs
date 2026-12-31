@@ -24,10 +24,12 @@ use guild_core::{
     hold_server,
     network::data_server,
 };
-use sent_and_shown::{Changes, alert_shown, archive_shown, channels_in, settings_as_json};
+use sent_and_shown::{alert_shown, archive_shown, channels_in};
+
+pub use sent_and_shown::{Changes, settings_as_json};
 
 /// The module, and its section.
-const CHANNEL_HEALTH: &str = "channel_health";
+pub const CHANNEL_HEALTH: &str = "channel_health";
 
 const MOST_WAITING: u64 = 50;
 
@@ -91,19 +93,13 @@ pub async fn read(
     .into_response())
 }
 
-/// `PUT /channel-health/config`: only what is sent changes. A server saving
-/// its settings for the first time leaves its trap channel out of the
-/// analysis, unless it sends the channels to leave out itself: nobody writes
-/// there, on purpose.
+/// `PUT /channel-health/config`: only what is sent changes.
 pub async fn configure(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
-    let db = &engine.db;
-    enter(db, &member, Doing::Writing).await?;
-    let guild_id = member.guild_id.as_str();
-
+    enter(&engine.db, &member, Doing::Writing).await?;
     let excluded = match body.get("excludedChannelIds") {
         None => None,
         Some(sent) => Some(channels_in(sent).ok_or_else(|| {
@@ -111,11 +107,24 @@ pub async fn configure(
             Failure::wrong_saying(&why)
         })?),
     };
-    let changes = Changes::sent(&body, excluded).map_err(|()| {
+    let changes = Changes::sent(&body, excluded).ok_or_else(|| {
         let why = t("api.channel_health_invalid");
         Failure::wrong_saying(&why)
     })?;
 
+    let saved = write(&engine, &member.guild_id, changes).await?;
+    Ok(Json(settings_as_json(&saved)).into_response())
+}
+
+/// Writes the settings `changes` names. A server saving them for the first time leaves its
+/// trap channel out of the analysis, unless it names the channels to leave out itself:
+/// nobody writes there, on purpose.
+pub async fn write(
+    engine: &AEngine,
+    guild_id: &str,
+    changes: Changes,
+) -> Result<settings::Model, DbErr> {
+    let db = &engine.db;
     let transaction = db.begin().await?;
     hold_server(&transaction, guild_id).await?;
     let saved = settings::Entity::find_by_id(guild_id)
@@ -148,6 +157,6 @@ pub async fn configure(
         row.update(&transaction).await?
     };
     transaction.commit().await?;
-    forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(settings_as_json(&saved)).into_response())
+    forget_server_at_once(engine, guild_id).await;
+    Ok(saved)
 }

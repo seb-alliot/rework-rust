@@ -33,7 +33,6 @@ import {
   tierTextColor,
   type AvatarFrameGeometry,
 } from './rankCardDecor.js';
-import { creditRpFromXp } from './ranked/rankedService.js';
 import { visiblePresenceStatus } from '../core/presencePrivacyService.js';
 import { isModuleEnabled } from '../core/moduleGate.js';
 import { kotboEventBus } from '@kotbo/core';
@@ -268,10 +267,6 @@ async function consumeDailyXpAllowance(guildId: string, userId: string, amount: 
  * un octroi manuel de staff ou une récompense de quête ne doit pas être rogné
  * par le plafond quotidien.
  *
- * `rankedSource` branche le RP compétitif sur ce même gain. Il n'est renseigné
- * que par les sources d'activité, pour la même raison : un ajustement de staff
- * ne doit pas faire grimper un membre dans le classement.
- *
  * `manual` marque un ajustement de staff, exclu des gains comptés par membre.
  *
  * Le module est vérifié ici et non chez l'appelant : drops, quêtes, boutique,
@@ -284,7 +279,7 @@ export async function addXp(
   amount: number,
   client: Client,
   channelId?: string,
-  options: { applyDailyCap?: boolean; rankedSource?: 'text' | 'voice'; fromQuest?: boolean; manual?: boolean } = {},
+  options: { applyDailyCap?: boolean; fromQuest?: boolean; manual?: boolean } = {},
 ) {
   if (amount <= 0) return;
   if (!(await isModuleEnabled(guildId, 'leveling'))) return;
@@ -350,14 +345,6 @@ export async function addXp(
     void import('../features/rpg/rpgQuestService.js')
       .then((m) => m.trackRpgQuest(client, guildId, userId, 'XP_EARNED', finalAmount, { channelId }))
       .catch(() => null);
-  }
-
-  // Le RP compétitif se greffe ici, sur l'XP *réellement* accordée : il hérite
-  // ainsi du cooldown, des exclusions de salons/rôles et du plafond quotidien
-  // sans les redéclarer. `creditRpFromXp` avale ses propres erreurs, une panne
-  // du classement ne doit pas faire échouer le gain d'XP.
-  if (options.rankedSource) {
-    await creditRpFromXp(guildId, userId, finalAmount, client, options.rankedSource);
   }
 
   const previousLevel = memberLevel.level;

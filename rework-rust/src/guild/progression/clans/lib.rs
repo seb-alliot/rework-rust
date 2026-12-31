@@ -1,18 +1,20 @@
 //! `/api/dashboard/guilds/{guild_id}/clans`: the clans of a server.
 //!
-//! The bot keeps one thing: settling a raid under way before a season ends.
+//! Their life on Discord, `/clan` included, is in `discord_clans`, which calls what is here.
 pub mod bets;
 pub mod changes;
 pub mod debts;
 pub mod formulaires;
 pub mod group_tasks;
 pub mod hand_given_points;
+pub mod one_clan;
 pub mod overview;
 pub mod public_page;
 pub mod rebalancing;
 mod routes;
 pub mod seasons;
 pub mod settings;
+pub mod weekly_digest;
 
 pub use routes::routes;
 use runique::prelude::*;
@@ -50,6 +52,12 @@ async fn enter(db: &ADb, member: &InGuild, may: fn(Rights) -> bool) -> Result<St
 /// What follows a write: the journal, what is kept of the server, the pages
 /// open on it.
 async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details: &str) {
+    let who = member.written_name();
+    record_change(engine, &member.guild_id, who, action, details).await;
+}
+
+/// [`record_write`] for `who`, as the journal writes them.
+async fn record_change(engine: &AEngine, guild_id: &str, who: String, action: &str, details: &str) {
     let entry = journal::Entry {
         module: "Clans",
         action,
@@ -57,7 +65,7 @@ async fn record_write(engine: &AEngine, member: &InGuild, action: &str, details:
         kind: "Manuel",
         channel_id: None,
     };
-    journal::note(&engine.db, member, entry).await;
-    forget_server_at_once(engine, &member.guild_id).await;
-    tell_pages(&member.guild_id, live_updates::CLANS);
+    journal::note_from(&engine.db, guild_id, who, entry).await;
+    forget_server_at_once(engine, guild_id).await;
+    tell_pages(guild_id, live_updates::CLANS);
 }

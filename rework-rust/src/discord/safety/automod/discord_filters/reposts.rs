@@ -5,17 +5,16 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use runique::{
     aliases::ADb,
-    prelude::{AEngine, Duration, HashMap, Regex, tokio, tracing},
+    prelude::{AEngine, Duration, HashMap, tokio, tracing},
 };
 
 use super::masks::{Span, masked};
 use base_discord::{
     DiscordError, Refusal,
     requests::{
-        api::HTTP,
-        attached_files::AttachedFile,
+        attached_files::{DistantFile, downloaded},
         messages::{Mentions, Message},
-        webhooks::{self, Appearance, WebhookKey},
+        webhooks::{self, Appearance, UNKNOWN_WEBHOOK, WebhookKey, accepted_name},
     },
     rights::permissions::MANAGE_WEBHOOKS,
     server_content::server::{self, Member, Server, bot_id, kind},
@@ -23,7 +22,6 @@ use base_discord::{
 use base_discord_people::identities::any_avatar_of;
 use base_locks::LockAnyway;
 use base_memory::short_memory::ShortMemory;
-use base_writing::sent_values::cut_text;
 use guild_core::language;
 use guild_moderation::bot_texts::said;
 
@@ -32,27 +30,13 @@ const WEBHOOK: &str = "Kotbo · censure";
 /// before it is posted once.
 const GATHERING: Duration = Duration::from_millis(800);
 const WEBHOOK_KEPT: Duration = Duration::from_secs(3600);
-const UNKNOWN_WEBHOOK: u32 = 10015;
-const LONGEST_NAME: usize = 80;
-/// The most a server takes, whatever its boosts.
-const HEAVIEST_FILES: u64 = 100 * 1024 * 1024;
 const PICTURE_SIZE: u16 = 128;
-
-/// Discord refuses a webhook that has them in its name.
-static REFUSED_NAMES: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new("(?i)discord|clyde").expect("the pattern is valid"));
 
 /// By the channel they are on.
 static WEBHOOKS: LazyLock<ShortMemory<WebhookKey>> =
     LazyLock::new(|| ShortMemory::new(WEBHOOK_KEPT));
 
 static GATHERED: LazyLock<Mutex<HashMap<String, Repost>>> = LazyLock::new(Mutex::default);
-
-pub struct Attached {
-    pub name: String,
-    pub url: String,
-    pub size: u64,
-}
 
 pub struct Repost {
     pub guild_id: String,
@@ -62,7 +46,7 @@ pub struct Repost {
     /// What to hide.
     pub spans: Vec<Span>,
     /// Its files, while the message is still there.
-    pub files: Vec<Attached>,
+    pub files: Vec<DistantFile>,
 }
 
 impl Repost {
@@ -163,7 +147,7 @@ async fn try_to_post(db: &ADb, repost: &Repost) -> Result<(), Refusal> {
     let author = server::member(guild_id, &repost.user_id).await;
     let author = author.ok();
     let author = author.as_deref().and_then(Option::as_ref);
-    let name = author.map_or_else(|| name_from(""), |author| name_from(author.shown_name()));
+    let name = accepted_name(author.map_or("", |author| author.shown_name()));
     let picture = author.map(|author| any_avatar_of(guild_id, author, PICTURE_SIZE));
     let shown = Appearance {
         name: Some(&name),
@@ -176,7 +160,11 @@ async fn try_to_post(db: &ADb, repost: &Repost) -> Result<(), Refusal> {
     let content = masked(&repost.content, &repost.spans, lang);
     // The members stay notified, as by the message itself; the roles and everyone never are.
     let mut message = Message::text(content).notifying(Mentions::Members);
-    message.files = downloaded(&repost.files).await;
+    // Without one of them, the text goes alone.
+    message.files = downloaded(&repost.files).await.unwrap_or_else(|error| {
+        tracing::warn!(%error, "pièces jointes d'un message censuré non recopiées");
+        Vec::new()
+    });
     let sent = send(place.host_id, &reason, &message, shown).await;
     if sent.is_err() && !message.files.is_empty() {
         // A file too heavy doesn't take the text with it.
@@ -214,39 +202,4 @@ async fn webhook_of(host_id: &str, reason: &str) -> Result<WebhookKey, DiscordEr
         .ok_or_else(|| DiscordError::Unavailable("webhook de censure sans clé".to_string()))?;
     WEBHOOKS.keep(host_id, webhook.clone());
     Ok(webhook)
-}
-
-/// All the files, or none: without one of them, the text goes alone.
-async fn downloaded(files: &[Attached]) -> Vec<AttachedFile> {
-    let size: u64 = files.iter().map(|file| file.size).sum();
-    if size > HEAVIEST_FILES {
-        return Vec::new();
-    }
-    let mut downloaded = Vec::with_capacity(files.len());
-    for file in files {
-        let content = async {
-            let answer = HTTP.get(&file.url).send().await?.error_for_status()?;
-            answer.bytes().await
-        };
-        match content.await {
-            Ok(content) => downloaded.push(AttachedFile {
-                name: file.name.clone(),
-                content,
-            }),
-            Err(error) => {
-                let error = error.without_url();
-                tracing::warn!(%error, "pièce jointe d'un message censuré non recopiée");
-                return Vec::new();
-            }
-        }
-    }
-    downloaded
-}
-
-fn name_from(shown: &str) -> String {
-    let name = REFUSED_NAMES.replace_all(shown, "").replace("```", "");
-    match cut_text(name.trim(), LONGEST_NAME) {
-        "" => "Membre".to_string(),
-        name => name.to_string(),
-    }
 }

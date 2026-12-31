@@ -15,7 +15,6 @@ export {
   enchantCapacity,
   parseEnchants,
   aggregateEnchantEffects,
-  formatEnchant,
 } from '@kotbo/contracts';
 export type {
   EnchantSlot,

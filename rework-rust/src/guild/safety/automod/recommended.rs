@@ -18,10 +18,28 @@ pub async fn arm(engine: &AEngine, guild_id: &str) -> Result<Option<String>, DbE
         create_or_change(db, filters_of(guild_id), &[filters::Column::GuildId]).await?;
         create_or_change(db, raid_of(guild_id), &[raid::Column::GuildId]).await?;
     }
+    tell_changed(engine, guild_id).await;
+    Ok(why_not_on_discord(guild_id).await)
+}
+
+/// Turns on what stops the spam, the other filters staying as they are.
+pub async fn arm_against_spam(engine: &AEngine, guild_id: &str) -> Result<(), DbErr> {
+    let filters = filters::ActiveModel {
+        guild_id: Set(guild_id.to_string()),
+        spam_enabled: Set(true),
+        spam_group_slowmode_enabled: Set(true),
+        preventive_slowmode_enabled: Set(true),
+        ..Default::default()
+    };
+    create_or_change(&engine.db, filters, &[filters::Column::GuildId]).await?;
+    tell_changed(engine, guild_id).await;
+    Ok(())
+}
+
+async fn tell_changed(engine: &AEngine, guild_id: &str) {
     forget_server_at_once(engine, guild_id).await;
     tell_bot(guild_id, NATIVE_AUTOMOD);
     native_rules::copy_filters(engine, guild_id);
-    Ok(why_not_on_discord(guild_id).await)
 }
 
 async fn has_filter_on(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {

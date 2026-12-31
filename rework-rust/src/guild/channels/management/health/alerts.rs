@@ -50,11 +50,11 @@ fn not_found() -> Failure {
     Failure::refused(StatusCode::NOT_FOUND, &why)
 }
 
-/// What `member` decided of an alert.
-fn decided(status: Status, member: &InGuild, note: Option<&str>) -> alert::ActiveModel {
+/// What the account `by` decided of an alert.
+fn decided(status: Status, by: &str, note: Option<&str>) -> alert::ActiveModel {
     alert::ActiveModel {
         status: Set(status),
-        resolved_by: Set(Some(member.session.user_id.clone())),
+        resolved_by: Set(Some(by.to_string())),
         resolved_at: Set(Some(now())),
         resolved_note: set_if_present(note.map(|note| Some(note.to_string()))),
         updated_at: Set(now()),
@@ -68,18 +68,41 @@ async fn dismiss(
     alert_id: &str,
     note: Option<&str>,
 ) -> Result<(), Failure> {
-    let data_id = data_server(&engine.db, &member.guild_id).await;
+    let by = &member.session.user_id;
+    let is_known = settle(
+        engine,
+        &member.guild_id,
+        alert_id,
+        Status::Dismissed,
+        by,
+        note,
+    )
+    .await?;
+    if is_known { Ok(()) } else { Err(not_found()) }
+}
+
+/// Writes what the account `by` decided of an alert, without doing anything to the channel;
+/// gives whether the server has such an alert.
+pub async fn settle(
+    engine: &AEngine,
+    guild_id: &str,
+    alert_id: &str,
+    status: Status,
+    by: &str,
+    note: Option<&str>,
+) -> Result<bool, DbErr> {
+    let data_id = data_server(&engine.db, guild_id).await;
     let written = alert::Entity::update_many()
-        .set(decided(Status::Dismissed, member, note))
+        .set(decided(status, by, note))
         .filter(alert::Column::Id.eq(alert_id))
         .filter(alert::Column::GuildId.eq(data_id))
         .exec(&engine.db)
         .await?;
-    if written.rows_affected == 0 {
-        return Err(not_found());
+    let is_known = written.rows_affected > 0;
+    if is_known {
+        forget_server_at_once(engine, guild_id).await;
     }
-    forget_server_at_once(engine, &member.guild_id).await;
-    Ok(())
+    Ok(is_known)
 }
 
 /// Splits or archives the channel as the alert suggests. The alert is taken first, so
@@ -99,7 +122,7 @@ pub async fn apply(
         .ok_or_else(not_found)?;
     let of_alert = || alert::Entity::update_many().filter(alert::Column::Id.eq(alert_id));
     let taken = of_alert()
-        .set(decided(Status::Applied, member, note))
+        .set(decided(Status::Applied, &member.session.user_id, note))
         .filter(alert::Column::Status.eq(Status::Pending))
         .exec(db)
         .await?;

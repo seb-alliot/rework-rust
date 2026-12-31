@@ -21,8 +21,8 @@ use guild_core::{access::Own, language};
 /// How many roles were given or taken, and how many members one couldn't be for.
 #[derive(Clone, Copy, Default, Serialize)]
 pub struct Copied {
-    synced: usize,
-    errors: usize,
+    pub synced: usize,
+    pub errors: usize,
 }
 
 /// A second click joins the copy under way instead of starting another.
@@ -54,64 +54,107 @@ pub async fn sync(
     Ok(Json(copied).into_response())
 }
 
-/// Copies every role of the link; nothing for a link undone meanwhile.
-pub async fn copy_all(db: &ADb, link_id: &str) -> Result<Copied, Failure> {
-    let Some(link) = search!(link::Entity => Id eq link_id).first(db).await? else {
-        return Ok(Copied::default());
-    };
-    let pairs = search!(mapping::Entity => LinkId eq link_id, asc Id)
+/// The roles a link pairs: the community's, then its staff's.
+pub type Pairs = Vec<(Option<String>, Option<String>)>;
+
+/// The links that count of a server, on either side, each with its roles.
+pub async fn links_around(db: &ADb, guild_id: &str) -> Result<Vec<(link::Model, Pairs)>, DbErr> {
+    let links = search!(link::Entity =>
+        or(MainGuildId eq guild_id, StaffGuildId eq guild_id), Enabled eq true, asc CreatedAt)
+    .all(db)
+    .await?;
+    let mut around = Vec::with_capacity(links.len());
+    for link in links {
+        let pairs = pairs_of(db, &link.id).await?;
+        around.push((link, pairs));
+    }
+    Ok(around)
+}
+
+async fn pairs_of(db: &ADb, link_id: &str) -> Result<Pairs, DbErr> {
+    search!(mapping::Entity => LinkId eq link_id, asc Id)
         .into_select()
         .select_only()
         .columns([
             mapping::Column::MainDiscordRoleId,
             mapping::Column::StaffDiscordRoleId,
         ])
-        .into_tuple::<(Option<String>, Option<String>)>()
+        .into_tuple()
         .all(db)
-        .await?;
-    let from_staff = link.sync_mode == StaffServerSyncMode::StaffToMain;
-    let (source_id, target_id) = if from_staff {
-        (link.staff_guild_id, link.main_guild_id)
-    } else {
-        (link.main_guild_id, link.staff_guild_id)
+        .await
+}
+
+/// Copies every role of the link; nothing for a link undone meanwhile.
+pub async fn copy_all(db: &ADb, link_id: &str) -> Result<Copied, Failure> {
+    let Some(link) = search!(link::Entity => Id eq link_id).first(db).await? else {
+        return Ok(Copied::default());
     };
-    let reason = language::spoken_on(db, &target_id)
+    let pairs = pairs_of(db, link_id).await?;
+    let copy = RoleCopy::of(
+        &link,
+        &pairs,
+        link.sync_mode == StaffServerSyncMode::StaffToMain,
+    );
+    let reason = language::spoken_on(db, &copy.target_id)
         .await
         .get("bot.x9_ss_reason_full_sync")
         .into_owned();
-    let copy = RoleCopy {
-        pairs: pairs
-            .into_iter()
-            .map(|(main, staff)| {
-                if from_staff {
-                    (staff, main)
-                } else {
-                    (main, staff)
-                }
-            })
-            .collect(),
-        simple_role: link
-            .simple_staff_role_id
-            .filter(|_| link.sync_mode != StaffServerSyncMode::Bidirectional),
-        source_id,
-        target_id,
-        reason,
-    };
-    Ok(*RUNS.get(link_id, true, copy.run()).await?)
+    Ok(*RUNS.get(link_id, true, copy.run(reason)).await?)
 }
 
-struct RoleCopy {
+/// The roles that go from one server of a link to the other.
+pub struct RoleCopy {
     /// The role on the server copied from, then the one on the other.
-    pairs: Vec<(Option<String>, Option<String>)>,
+    pairs: Pairs,
     /// Given to whoever has one of the roles copied.
     simple_role: Option<String>,
     source_id: String,
     target_id: String,
-    reason: String,
 }
 
 impl RoleCopy {
-    async fn run(self) -> Result<Copied, DiscordError> {
+    pub fn of(link: &link::Model, pairs: &Pairs, from_staff: bool) -> Self {
+        let ends = (link.main_guild_id.clone(), link.staff_guild_id.clone());
+        let (source_id, target_id) = if from_staff { (ends.1, ends.0) } else { ends };
+        let pairs = pairs.iter().cloned();
+        let is_two_way = link.sync_mode == StaffServerSyncMode::Bidirectional;
+        Self {
+            pairs: if from_staff {
+                pairs.map(|(main, staff)| (staff, main)).collect()
+            } else {
+                pairs.collect()
+            },
+            simple_role: link.simple_staff_role_id.clone().filter(|_| !is_two_way),
+            source_id,
+            target_id,
+        }
+    }
+
+    /// The server the roles are copied to.
+    pub fn target_id(&self) -> &str {
+        &self.target_id
+    }
+
+    pub fn is_simple_role(&self, role_id: &str) -> bool {
+        self.simple_role.as_deref() == Some(role_id)
+    }
+
+    /// Whether one of these roles is among those copied.
+    pub fn copies_one_of(&self, role_ids: &[String]) -> bool {
+        self.pairs
+            .iter()
+            .any(|(from, _)| from.as_ref().is_some_and(|from| role_ids.contains(from)))
+    }
+
+    /// Whether the role `target_role` stands for one of these.
+    pub fn stands_for_one_of(&self, target_role: &str, role_ids: &[String]) -> bool {
+        self.pairs.iter().any(|(from, to)| {
+            to.as_deref() == Some(target_role)
+                && from.as_ref().is_some_and(|from| role_ids.contains(from))
+        })
+    }
+
+    async fn run(self, reason: String) -> Result<Copied, DiscordError> {
         let mut copied = Copied::default();
         // Asked again: a role of the target may just have been made.
         let target = read_again(&self.target_id).await?;
@@ -127,13 +170,9 @@ impl RoleCopy {
             let Some(member) = targets.get(source.id()) else {
                 continue;
             };
-            for (role_id, is_given) in self.changes(target, source, member) {
+            for (role_id, is_given) in self.changes(target, |id| source.has_role(id), member) {
                 let (server_id, user_id) = (self.target_id.as_str(), member.id());
-                let done = if is_given {
-                    give(server_id, user_id, role_id, &self.reason).await
-                } else {
-                    take(server_id, user_id, role_id, &self.reason).await
-                };
+                let done = self.set(user_id, role_id, is_given, &reason).await;
                 if let Err(error) = done {
                     tracing::warn!(%error, user_id, role_id, server_id, "rôle du staff non copié");
                     copied.errors += 1;
@@ -145,11 +184,27 @@ impl RoleCopy {
         Ok(copied)
     }
 
+    /// Gives the member of the target the role, or takes it from them.
+    pub async fn set(
+        &self,
+        user_id: &str,
+        role_id: &str,
+        is_given: bool,
+        reason: &str,
+    ) -> Result<(), DiscordError> {
+        if is_given {
+            give(&self.target_id, user_id, role_id, reason).await
+        } else {
+            take(&self.target_id, user_id, role_id, reason).await
+        }
+    }
+
     /// The roles to give (`true`) to the member of the target, and to take from them.
-    fn changes<'a>(
+    /// `has`: whether they have a role on the server copied from.
+    pub fn changes<'a>(
         &'a self,
         target: &Server,
-        source: &Member,
+        has: impl Fn(&str) -> bool,
         member: &Member,
     ) -> Vec<(&'a str, bool)> {
         let mut changes = Vec::new();
@@ -164,7 +219,7 @@ impl RoleCopy {
                 changes.push((role_id, is_due));
             }
         };
-        let gives = |from: &Option<String>| from.as_deref().is_some_and(|id| source.has_role(id));
+        let gives = |from: &Option<String>| from.as_deref().is_some_and(&has);
         // A role paired with several is due to whoever has one of them.
         for (from, to) in &self.pairs {
             if let (Some(_), Some(to)) = (from, to) {

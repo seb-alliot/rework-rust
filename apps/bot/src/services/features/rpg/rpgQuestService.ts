@@ -32,13 +32,11 @@ import {
   readQuestConditions,
   readQuestRewards,
   type QuestContext,
-  type QuestReward,
 } from './rpgQuestRules.js';
 import {
   ABSOLUTE_QUEST_OBJECTIVES,
   isQuestOnCooldown,
   normalizeRpgQuestInput,
-  questWindowBounds,
   questWindowKey,
   QUEST_MEMBER_COOLDOWN_MS,
   type RpgQuestInput,
@@ -532,101 +530,4 @@ async function awardQuestClanPoints(
     .catch((error: unknown) => {
       logger.error('RpgQuest', `Points de clan non versés sur ${guildId}:`, error);
     });
-}
-
-// ── Lecture ───────────────────────────────────────────────────────────────
-
-export interface QuestView {
-  id: string;
-  name: string;
-  description: string;
-  emoji: string;
-  objective: string;
-  scope: string;
-  target: number;
-  windowHours: number;
-  endsAt: Date;
-  rewardCoins: number;
-  rewardXp: number;
-  rewardClanPoints: number;
-  current: number;
-  status: string;
-  teamName: string | null;
-  /** Récompenses libres : XP de niveau, rôle, objet, concours, message. */
-  rewards: QuestReward[];
-  /** Quête enchaînée dont la prérequise n'est pas terminée : elle ne compte rien encore. */
-  locked: boolean;
-}
-
-/** Quêtes en cours d'un membre : les siennes, puis celles de son équipe. */
-export async function getMemberQuests(client: Client, guildId: string, userId: string): Promise<QuestView[]> {
-  const now = new Date();
-  const quests = (await prisma.rpgQuest.findMany({ where: { guildId, enabled: true }, orderBy: { name: 'asc' } }))
-    .filter((quest) => (!quest.activeFrom || quest.activeFrom <= now) && (!quest.activeUntil || quest.activeUntil > now));
-  if (quests.length === 0) return [];
-
-  const prerequisiteIds = [...new Set(quests.map((q) => q.prerequisiteQuestId).filter((id): id is string => !!id))];
-  const done = prerequisiteIds.length === 0 ? [] : await prisma.rpgQuestProgress.findMany({
-    where: { userId, questId: { in: prerequisiteIds }, OR: [{ status: 'CLAIMED' }, { completions: { gt: 0 } }] },
-    select: { questId: true },
-  });
-  const doneIds = new Set(done.map((row) => row.questId));
-
-  const views: QuestView[] = [];
-  const teams = new Map<string, { key: string; name: string } | null>();
-
-  for (const quest of quests) {
-    const windowKey = questWindowKey(quest.windowHours);
-    const { endsAt } = questWindowBounds(quest.windowHours);
-    const base = {
-      id: quest.id,
-      name: quest.name,
-      description: quest.description,
-      emoji: quest.emoji,
-      objective: quest.objective,
-      scope: quest.scope,
-      target: quest.target,
-      windowHours: quest.windowHours,
-      endsAt,
-      rewardCoins: quest.rewardCoins,
-      rewardXp: quest.rewardXp,
-      rewardClanPoints: quest.rewardClanPoints,
-      rewards: readQuestRewards(quest.rewards),
-      locked: !!quest.prerequisiteQuestId && !doneIds.has(quest.prerequisiteQuestId),
-    };
-
-    if (quest.scope === 'MEMBER') {
-      const progress = await prisma.rpgQuestProgress.findUnique({
-        where: { questId_userId_windowKey_teamKey: { questId: quest.id, userId, windowKey, teamKey: NO_TEAM } },
-      });
-      views.push({
-        ...base,
-        current: progress?.current ?? 0,
-        status: progress?.status ?? 'IN_PROGRESS',
-        teamName: null,
-      });
-      continue;
-    }
-
-    // Une même équipe sert souvent plusieurs quêtes : on ne la résout qu'une fois par mode.
-    const mode = asRpgTeamMode(quest.teamMode);
-    if (!teams.has(mode)) {
-      const identity = await resolveRpgTeamForUser(guildId, userId, mode, client);
-      teams.set(mode, identity ? { key: identity.key, name: identity.name } : null);
-    }
-    const team = teams.get(mode) ?? null;
-    if (!team) continue;
-
-    const progress = await prisma.rpgQuestTeamProgress.findUnique({
-      where: { questId_teamKey_windowKey: { questId: quest.id, teamKey: team.key, windowKey } },
-    });
-    views.push({
-      ...base,
-      current: progress?.current ?? 0,
-      status: progress?.rewardedAt ? 'CLAIMED' : (progress && progress.current >= quest.target ? 'COMPLETED' : 'IN_PROGRESS'),
-      teamName: team.name,
-    });
-  }
-
-  return views;
 }

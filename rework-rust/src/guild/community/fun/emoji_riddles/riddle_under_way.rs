@@ -14,9 +14,13 @@ use base_discord::{
 };
 use entities_community_life::fun_game_state::{ActiveModel, Model};
 
+/// The buttons of a riddle.
+pub const HINT: &str = "funriddle:hint";
+pub const SKIP: &str = "funriddle:skip";
+
 /// Puts another riddle under way than the one of `games`: one of the staff, or of those
 /// the bot brings when the server keeps them or has none of its own.
-pub(crate) async fn change_riddle<C: ConnectionTrait>(
+pub async fn change_riddle<C: ConnectionTrait>(
     db: &C,
     games: &Model,
     uses_given: bool,
@@ -55,9 +59,19 @@ pub(crate) async fn change_riddle<C: ConnectionTrait>(
     .await
 }
 
+/// Those under a riddle. They act on the one under way, even below a former one.
+pub fn buttons(lang: Lang) -> Component {
+    let button =
+        |id: &str, label: &str| Button::new(Style::Secondary, id, lang.get(label).to_string());
+    Component::buttons(vec![
+        button(HINT, "bot.fun_riddle_btn_hint"),
+        button(SKIP, "bot.fun_riddle_btn_skip"),
+    ])
+}
+
 /// Shows the riddle in `channel_id`. The change is written by then: a failure is only
 /// logged, as in the bot.
-pub(crate) async fn announce(guild_id: &str, channel_id: &str, emojis: &str, lang: Lang) {
+pub async fn announce(guild_id: &str, channel_id: &str, emojis: &str, lang: Lang) {
     let channel = match channels::to_write_in(guild_id, channel_id).await {
         Ok(Some(channel)) => channel,
         Ok(None) => return,
@@ -69,12 +83,7 @@ pub(crate) async fn announce(guild_id: &str, channel_id: &str, emojis: &str, lan
     let text = lang
         .get("bot.y1_fun_riddle_new")
         .replace("{emojis}", emojis);
-    let button =
-        |id: &str, label: &str| Button::new(Style::Secondary, id, lang.get(label).to_string());
-    let message = Message::text(text).with_components(vec![Component::buttons(vec![
-        button("funriddle:hint", "bot.fun_riddle_btn_hint"),
-        button("funriddle:skip", "bot.fun_riddle_btn_skip"),
-    ])]);
+    let message = Message::text(text).with_components(vec![buttons(lang)]);
     if let Err(error) = messages::post(&channel.id, &message).await {
         tracing::warn!(%error, guild_id, channel_id, "rébus non publié");
     }

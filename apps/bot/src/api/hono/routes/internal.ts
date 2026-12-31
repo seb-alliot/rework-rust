@@ -12,7 +12,6 @@ import { logger } from '../../../utils/logger.js';
 import { AFTER_WRITE, isDiscordId } from './afterRustWrite.js';
 import { registerAnalyticsRoutes } from './analyticsForRust.js';
 import { registerLevelingRoutes } from './levelingForRust.js';
-import { registerLogsRoutes } from './logsForRust.js';
 import { registerTempVoiceRoutes } from './tempVoiceForRust.js';
 import { registerWelcomeRoutes } from './welcomeForRust.js';
 
@@ -117,7 +116,6 @@ export function createInternalRouter(client: Client) {
   registerTempVoiceRoutes(router, readJson);
   registerAnalyticsRoutes(router, readJson);
   registerLevelingRoutes(router, client, readJson);
-  registerLogsRoutes(router, client, readJson);
 
   // POST /api/internal/live-updates : { guildId, reason }
   router.post('/api/internal/live-updates', async (c) => {

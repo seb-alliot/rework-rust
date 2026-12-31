@@ -5,19 +5,19 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::QueryTrait,
 };
 
-use super::{ListedBridge, group, linked, servers_of, traffic::shown_member};
+use super::{ListedBridge, group, kept_bridges, linked, servers_of, traffic::shown_member};
 use base_discord::server_content::server;
-use base_redis::shared_with_bot::forget_key;
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use entities_channels::channel_link_group_member::{ChannelLinkMemberMode, ChannelLinkRelayMode};
 
-pub(crate) struct Bridge {
-    pub(super) group: group::Model,
+pub struct Bridge {
+    pub group: group::Model,
     /// Its channels, from the first one linked.
-    pub(super) members: Vec<linked::Model>,
+    pub members: Vec<linked::Model>,
 }
 
 pub(super) fn not_found(key: &str) -> Failure {
@@ -25,7 +25,7 @@ pub(super) fn not_found(key: &str) -> Failure {
 }
 
 impl Bridge {
-    pub(super) async fn read(db: &ADb, id: &str) -> Result<Option<Self>, DbErr> {
+    pub async fn read(db: &ADb, id: &str) -> Result<Option<Self>, DbErr> {
         let Some(group) = search!(group::Entity => Id eq id).first(db).await? else {
             return Ok(None);
         };
@@ -35,8 +35,39 @@ impl Bridge {
         Ok(Some(Self { group, members }))
     }
 
+    /// Those the server takes part in, the latest first. A bridge names the servers
+    /// themselves, even inside a network.
+    pub async fn all_of(db: &ADb, guild_id: &str) -> Result<Vec<Self>, DbErr> {
+        let joined = linked::Entity::find()
+            .select_only()
+            .column(linked::Column::GroupId)
+            .filter(linked::Column::GuildId.eq(guild_id))
+            .into_query();
+        let groups = search!(group::Entity => desc CreatedAt)
+            .filter(group::Column::Id.in_subquery(joined))
+            .all(db)
+            .await?;
+        if groups.is_empty() {
+            return Ok(Vec::new());
+        }
+        let group_ids: Vec<&str> = groups.iter().map(|group| group.id.as_str()).collect();
+        let members = search!(linked::Entity => GroupId in (group_ids), asc CreatedAt)
+            .all(db)
+            .await?;
+        let mut by_group: HashMap<String, Vec<linked::Model>> = HashMap::new();
+        for member in members {
+            let group_id = member.group_id.clone();
+            by_group.entry(group_id).or_default().push(member);
+        }
+        let with_members = groups.into_iter().map(|group| Self {
+            members: by_group.remove(&group.id).unwrap_or_default(),
+            group,
+        });
+        Ok(with_members.collect())
+    }
+
     /// The bridge `id`, when the server takes part in it.
-    pub(crate) async fn of_server(db: &ADb, id: &str, guild_id: &str) -> Result<Self, Failure> {
+    pub async fn of_server(db: &ADb, id: &str, guild_id: &str) -> Result<Self, Failure> {
         Self::read(db, id)
             .await?
             .filter(|bridge| {
@@ -51,15 +82,21 @@ impl Bridge {
         found.ok_or_else(|| not_found("api.bridge_channel_not_found"))
     }
 
-    /// Has the bot read the bridges of these channels again at their next message.
+    /// Whether the channel is of the bridge already.
+    pub fn has(&self, guild_id: &str, channel_id: &str) -> bool {
+        let mut members = self.members.iter();
+        members.any(|member| member.guild_id == guild_id && member.channel_id == channel_id)
+    }
+
+    /// Has the bot read the bridges of these servers again at their next message.
     pub(super) async fn forget(&self, engine: &AEngine) {
-        for member in &self.members {
-            let (guild_id, channel_id) = (&member.guild_id, &member.channel_id);
-            forget_key(
-                engine,
-                &format!("channellinkgroups:{guild_id}:{channel_id}"),
-            )
-            .await;
+        let servers: HashSet<&str> = self
+            .members
+            .iter()
+            .map(|member| member.guild_id.as_str())
+            .collect();
+        for guild_id in servers {
+            kept_bridges::forget(engine, guild_id).await;
         }
     }
 
@@ -95,7 +132,7 @@ pub(super) fn relay_mode_in(sent: Option<&Value>) -> ChannelLinkRelayMode {
 
 /// Refuses a server the member doesn't administer on Discord, under `not_admin`; one
 /// without the bot under `absent`, when that is told apart.
-pub(super) async fn check_administers(
+pub async fn check_administers(
     guild_id: &str,
     user_id: &str,
     absent: Option<&str>,

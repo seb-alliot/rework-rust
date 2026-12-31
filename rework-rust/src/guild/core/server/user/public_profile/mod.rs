@@ -102,7 +102,7 @@ pub async fn read_as(
     let roles = roles_shown(&kept).await;
     let is_open = !kept.is_profile_private || is_let_in(db, viewer, &kept).await;
     let (came_by, played) = if is_open {
-        tokio::try_join!(last_invite(db, &kept), last_events(db, &kept))?
+        tokio::try_join!(last_invite(db, &kept), last_events(db, &kept, MOST_EVENTS))?
     } else {
         (None, Vec::new())
     };
@@ -171,21 +171,22 @@ async fn roles_shown(kept: &Model) -> Vec<NamedRole> {
 }
 
 /// How the member last came on the server.
-async fn last_invite(db: &ADb, kept: &Model) -> Result<Option<invite::Model>, DbErr> {
+pub async fn last_invite(db: &ADb, kept: &Model) -> Result<Option<invite::Model>, DbErr> {
     let (guild_id, user_id) = (kept.guild_id.as_str(), kept.user_id.as_str());
     search!(invite::Entity => GuildId eq guild_id, UserId eq user_id, desc JoinedAt)
         .first(db)
         .await
 }
 
-type Played = (participant::Model, event::Model);
+pub type Played = (participant::Model, event::Model);
 
-/// The last events of the server the member took part in, the latest first.
-async fn last_events(db: &ADb, kept: &Model) -> Result<Vec<Played>, DbErr> {
+/// The last events of the server the member took part in, `most` of them, the latest
+/// first.
+pub async fn last_events(db: &ADb, kept: &Model, most: u64) -> Result<Vec<Played>, DbErr> {
     let (guild_id, user_id) = (kept.guild_id.as_str(), kept.user_id.as_str());
     let played = search!(participant::Entity =>
         GuildId eq guild_id, UserId eq user_id, desc CreatedAt)
-    .limit(MOST_EVENTS)
+    .limit(most)
     .all(db)
     .await?;
     if played.is_empty() {

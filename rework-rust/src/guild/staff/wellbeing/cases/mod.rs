@@ -8,6 +8,7 @@ pub mod removal;
 
 use runique::prelude::Deserialize;
 
+pub use case_record::{Author, Done, add_events_by, mark_case_active, note_alone};
 pub use follow_up::case_plans::apply_plan;
 
 /// The case an address names.

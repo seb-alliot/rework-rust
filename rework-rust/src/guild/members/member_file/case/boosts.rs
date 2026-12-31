@@ -11,10 +11,10 @@ const SHOWN: usize = 20;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct Boosts {
+pub struct Boosts {
     boosting_since: Option<IsoDate>,
-    total_days: i64,
-    period_count: usize,
+    pub total_days: i64,
+    pub period_count: usize,
     periods: Vec<ShownPeriod>,
 }
 
@@ -40,9 +40,9 @@ impl Period {
 }
 
 /// A start or a stop: what it is, since when they boosted, and when it was noted.
-pub(super) type Event = (String, Option<NaiveDateTime>, NaiveDateTime);
+pub type Event = (String, Option<NaiveDateTime>, NaiveDateTime);
 
-pub(super) async fn read(db: &ADb, guild_id: &str, user_id: &str) -> Result<Vec<Event>, DbErr> {
+pub async fn read(db: &ADb, guild_id: &str, user_id: &str) -> Result<Vec<Event>, DbErr> {
     search!(Entity => GuildId eq guild_id, UserId eq user_id, asc CreatedAt)
         .into_select()
         .limit(READ)
@@ -53,7 +53,7 @@ pub(super) async fn read(db: &ADb, guild_id: &str, user_id: &str) -> Result<Vec<
         .await
 }
 
-pub(super) fn shown(events: Vec<Event>, live_since: Option<NaiveDateTime>) -> Boosts {
+pub fn shown(events: Vec<Event>, live_since: Option<NaiveDateTime>) -> Boosts {
     let now = now();
     let periods = periods(events, live_since, now);
     let days: f64 = periods.iter().map(|period| period.days(now)).sum();

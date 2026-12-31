@@ -7,11 +7,12 @@
 pub mod announcement_channel;
 pub mod change_settings;
 pub mod earned_points;
+pub mod event_announcements;
 pub mod events;
 pub mod formulaires;
 pub mod global_ranking;
 pub mod inactivity_decay;
-mod ladder;
+pub mod ladder;
 pub mod ladder_impact;
 pub mod leaderboard;
 pub mod member_points;
@@ -24,6 +25,7 @@ pub mod season_closing;
 mod streak;
 mod tier_announcement;
 pub mod tier_roles;
+pub mod upkeep;
 
 pub use routes::routes;
 use runique::aliases::ADb;

@@ -1,11 +1,19 @@
 //! What comes back every week or every month, at an hour of the server's time zone.
 use runique::{
-    chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, Offset, TimeDelta, TimeZone},
-    chrono_tz::Tz,
+    chrono::{
+        Datelike, NaiveDate, NaiveDateTime, NaiveTime, Offset, TimeDelta, TimeZone, Timelike, Utc,
+    },
+    chrono_tz::{Europe::Paris, Tz},
 };
 
 /// The days looked ahead for the next time: two months.
 const DAYS_AHEAD: i64 = 62;
+
+/// Whether the clocks of Paris show `hour`. The tasks of the bot are planned on the clock of
+/// the machine: one meant for an hour of Paris starts every hour and only goes on at that one.
+pub fn is_hour_in_paris(hour: u32) -> bool {
+    Utc::now().with_timezone(&Paris).hour() == hour
+}
 
 /// Every week on `weekday`, 0 being Sunday, or every month on `month_day`.
 pub struct Rhythm {

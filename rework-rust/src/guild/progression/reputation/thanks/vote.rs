@@ -10,7 +10,7 @@ use crate::{
     kept_settings::KeptSettings,
     standings::{points_of, today, votes_on},
 };
-use base_database::data_server::data_server;
+use base_database::{data_server::data_server, named_lock};
 use entities_progression::reputation_vote::{ActiveModel, Column, Entity, ReputationVoteKind};
 
 pub(super) struct Written {
@@ -139,11 +139,7 @@ async fn lock_giver(
     giver_id: &str,
 ) -> Result<(), DbErr> {
     let name = format!("reputation:{guild_id}:{giver_id}");
-    let lock = Func::cust("pg_advisory_xact_lock").arg(number_of(name));
-    transaction
-        .execute(&Query::select().expr(lock).to_owned())
-        .await?;
-    Ok(())
+    named_lock::hold(transaction, name).await
 }
 
 /// Named by two numbers: PostgreSQL never mistakes such a lock for one named by a single

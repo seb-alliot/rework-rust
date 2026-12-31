@@ -3,14 +3,10 @@
 // Bot: quizMessage.ts, and `showQuizQuestion` of eventService.ts.
 use std::time::Duration;
 
-use runique::{
-    aliases::ADb,
-    prelude::{serde_json::Value, *},
-    translation::Lang,
-};
+use runique::{aliases::ADb, prelude::*, translation::Lang};
 
 use super::{OVER, RUNNING, described, place, shortened};
-use crate::public_quiz::options_of;
+use crate::public_quiz::{label, options_of};
 use base_discord::{
     DiscordError,
     requests::messages::{
@@ -39,12 +35,6 @@ const LONGEST_ANSWER: usize = 100;
 const LONGEST_NAME: usize = 80;
 /// The pieces of the progress bar.
 const SEGMENTS: usize = 10;
-
-/// An answer as it is read: a text, alone or beside its emoji.
-fn label(option: &Value) -> &str {
-    let text = option.as_str().or_else(|| option.get("text")?.as_str());
-    text.unwrap_or_default()
-}
 
 /// The right answer of a question, when it is one of its options.
 fn right_answer(question: &question::Model) -> Option<&str> {

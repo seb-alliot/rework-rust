@@ -11,7 +11,10 @@ use runique::{
     translation::{Lang, current_lang},
 };
 
-use super::{RequestInPath, enter, find_request, request_as_json, request_message::refresh};
+use super::{
+    RequestInPath, enter, find_request, private_copies, request_as_json,
+    request_message::{refresh, written},
+};
 use crate::{applied_sanctions::Person, bot_texts::said};
 use base_bot::told::after_write::{ADMIN_LOCK, tell_bot_about};
 use base_database::db::{now, read_column};
@@ -42,14 +45,14 @@ pub async fn send(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let (decision, reason) = (text(sent.get("decision")), text(sent.get("reason")));
-    let decided = decide(&engine.db, &member, &request_id, decision, reason).await?;
+    let decided = decide(&engine, &member, &request_id, decision, reason).await?;
     Ok(Json(json!({ "request": request_as_json(&decided) })).into_response())
 }
 
 /// Decides on the request, for the owner of the server or a member the lock trusts:
 /// managing the dashboard isn't enough, a stolen account would approve itself.
 pub async fn decide(
-    db: &ADb,
+    engine: &AEngine,
     member: &InGuild,
     request_id: &str,
     decision: &str,
@@ -60,7 +63,7 @@ pub async fn decide(
     // Asked again: who is trusted can have changed a minute ago.
     let server = server::ask_server(guild_id).await?;
     let server = server.ok_or_else(|| Failure::unknown("api.discord_server_not_found"))?;
-    if !is_trusted(db, &server, &member.session.user_id).await? {
+    if !is_trusted(&engine.db, &server, &member.session.user_id).await? {
         return Err(Failure::because(
             StatusCode::FORBIDDEN,
             "api.admin_lock_not_trusted",
@@ -77,7 +80,7 @@ pub async fn decide(
 
     let by = Person::from(member);
     let is_approved = status == Status::Approved;
-    let settled = settle(db, &server, request_id, &by, is_approved, reason).await?;
+    let settled = settle(engine, &server, request_id, &by, is_approved, reason).await?;
     let Some(settled) = settled else {
         let why = said(current_lang(), "y1_adminlock_already_handled", &[]);
         return Err(Failure::refused(StatusCode::CONFLICT, &why));
@@ -96,14 +99,14 @@ pub struct Settled {
 /// it was taken already. Whether `by` may decide is checked by the caller, with
 /// [`is_trusted`].
 pub async fn settle(
-    db: &ADb,
+    engine: &AEngine,
     server: &Server,
     request_id: &str,
     by: &Person,
     is_approved: bool,
     reason: &str,
 ) -> Result<Option<Settled>, Failure> {
-    let guild_id = server.id();
+    let (db, guild_id) = (&engine.db, server.id());
     let status = if is_approved {
         Status::Approved
     } else {
@@ -142,7 +145,8 @@ pub async fn settle(
         }
     }
     refresh(server, &request, lang).await;
-    // The bot alone knows which private messages carry the buttons.
+    private_copies::refresh(engine, &request.id, &written(server, &request, lang)).await;
+    // Those the TypeScript bot sent, only it knows.
     tell_bot_about(guild_id, ADMIN_LOCK, json!({ "requestId": request.id }));
     Ok(Some(Settled {
         request,

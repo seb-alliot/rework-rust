@@ -4,7 +4,7 @@
 //!
 //! Each opening of a case or of a person's file is written down, and the cell is
 //! warned on Discord of what its owner chose.
-mod alerts;
+pub mod alerts;
 pub mod cases;
 pub mod formulaires;
 pub mod oversight;
@@ -255,7 +255,7 @@ fn check_session(member: &InGuild) -> Result<(), Failure> {
 }
 
 /// Seals a text of the cell; without a key, nothing is written in clear.
-fn sealed(text: &str, context: &str) -> Result<String, Failure> {
+pub fn sealed(text: &str, context: &str) -> Result<String, Failure> {
     secret_box::seal_wellbeing(text, context).ok_or_else(|| {
         Failure::because(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -266,7 +266,7 @@ fn sealed(text: &str, context: &str) -> Result<String, Failure> {
 
 /// A sealed text as the cell reads it; sealed with another key, or moved from another
 /// server, it can't be.
-fn readable_text(text: &str, context: &str) -> String {
+pub fn readable_text(text: &str, context: &str) -> String {
     secret_box::open_wellbeing(text, context)
         .unwrap_or_else(|| t("api.wellbeing_unreadable").into_owned())
 }
@@ -276,6 +276,6 @@ fn closed(why: &str) -> Failure {
 }
 
 /// A list of identifiers the database may leave empty.
-fn listed(ids: &Option<Vec<String>>) -> &[String] {
+pub fn listed(ids: &Option<Vec<String>>) -> &[String] {
     ids.as_deref().unwrap_or_default()
 }

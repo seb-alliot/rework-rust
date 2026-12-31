@@ -1,7 +1,9 @@
 //! `/api/dashboard/guilds/{guild_id}/admin-lock`: the requests to give a role
 //! or a member administrator permissions, which the lock holds until someone
 //! trusted decides.
+pub mod asking;
 pub mod decision;
+mod private_copies;
 mod request_message;
 
 use runique::{

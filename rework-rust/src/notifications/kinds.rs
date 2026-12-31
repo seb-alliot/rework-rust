@@ -102,6 +102,8 @@ pub const ABSENCE_PENDING: Kind = Kind::new("planning.absence_pending", PLANNING
 pub const ABSENCE_REQUESTED: Kind = Kind::new("planning.absence_requested", PLANNING);
 pub const ABSENCE_DECIDED: Kind = Kind::new("planning.absence_decided", PLANNING).mandatory();
 pub const MEETING_SCHEDULED: Kind = Kind::new("planning.meeting_scheduled", PLANNING);
+pub const MEETING_STARTED: Kind = Kind::new("planning.meeting_started", PLANNING).urgent();
+pub const MEETING_ENDED: Kind = Kind::new("planning.meeting_ended", PLANNING);
 pub const CALL_SCHEDULED: Kind = Kind::new("planning.call_scheduled", PLANNING);
 pub const DATE_POLL: Kind = Kind::new("planning.date_poll", PLANNING);
 pub const CALL_STARTED: Kind = Kind::new("planning.call_started", PLANNING).urgent();
@@ -151,6 +153,8 @@ pub const REPORT_UPDATED: Kind = Kind::new("moderation.report_update", MODERATIO
 pub const LEVEL_UP: Kind = Kind::new("community.level_up", COMMUNITY);
 /// Something happened on the website of a server.
 pub const SITE_ACTIVITY: Kind = Kind::new("community.site", COMMUNITY);
+/// The teams of an event: an invitation, and what became of it.
+pub const EVENT_TEAM: Kind = Kind::new("community.event_team", COMMUNITY);
 /// What the staff decides on an order of the shop.
 pub const SHOP: Kind = Kind::new("community.shop", COMMUNITY);
 

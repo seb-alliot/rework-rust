@@ -3,6 +3,49 @@ use std::hash::{BuildHasher, Hasher, RandomState};
 
 use runique::{axum::body::Bytes, prelude::Serialize};
 
+use super::api::HTTP;
+use crate::DiscordError;
+
+/// The most a server takes, whatever its boosts.
+const HEAVIEST_FILES: u64 = 100 * 1024 * 1024;
+
+/// A file of a message, still where Discord keeps it.
+#[derive(Clone)]
+pub struct DistantFile {
+    pub name: String,
+    pub url: String,
+    /// Zero when Discord doesn't tell.
+    pub size: u64,
+}
+
+/// All the files, or none: a message without one of them would mislead.
+pub async fn downloaded(files: &[DistantFile]) -> Result<Vec<AttachedFile>, DiscordError> {
+    let size: u64 = files.iter().map(|file| file.size).sum();
+    if size > HEAVIEST_FILES {
+        return Err(DiscordError::Unavailable(
+            "pièces jointes trop lourdes".to_owned(),
+        ));
+    }
+    let mut downloaded = Vec::with_capacity(files.len());
+    for file in files {
+        let content = async {
+            let answer = HTTP.get(&file.url).send().await?.error_for_status()?;
+            answer.bytes().await
+        };
+        let content = content.await.map_err(|error| {
+            // Its address opens it to whoever has it.
+            let error = error.without_url();
+            DiscordError::Unavailable(format!("pièce jointe illisible : {error}"))
+        })?;
+        downloaded.push(AttachedFile {
+            name: file.name.clone(),
+            content,
+        });
+    }
+    Ok(downloaded)
+}
+
+#[derive(Clone)]
 pub struct AttachedFile {
     /// Its name on Discord; an embed shows it as `attachment://name`.
     pub name: String,

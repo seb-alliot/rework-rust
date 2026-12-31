@@ -11,10 +11,10 @@ const RANKED: usize = 10;
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Rank {
-    module_name: String,
-    total_usage: i64,
-    avg_execution_time_ms: f64,
-    error_rate: f64,
+    pub module_name: String,
+    pub total_usage: i64,
+    pub avg_execution_time_ms: f64,
+    pub error_rate: f64,
 }
 
 /// What a module counted over the days read.
@@ -27,7 +27,7 @@ struct Totals {
 }
 
 /// The modules used the most, with their mean time and share of errors.
-pub(super) fn ranking(usage: &[Usage], performance: &[Speed]) -> Vec<Rank> {
+pub fn ranking(usage: &[Usage], performance: &[Speed]) -> Vec<Rank> {
     // In the order they are met: it settles the ties.
     let mut order: Vec<&str> = Vec::new();
     let mut totals: HashMap<&str, Totals> = HashMap::new();

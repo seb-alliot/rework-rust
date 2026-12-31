@@ -8,13 +8,16 @@
 import type { Interaction } from 'discord.js';
 
 const RUST_MODULES: ReadonlySet<string> = new Set([
-  'analytics', 'auto_responses', 'auto_thread', 'automod', 'birthdays', 'bump_reminder', 'confessions', 'drops',
-  'economy', 'giveaways', 'leveling', 'logs', 'lottery', 'raid_protection', 'reaction_roles', 'reputation',
-  'sanctions', 'starboard', 'suggestions', 'tickets', 'welcome_goodbye', 'workflows',
+  'absences', 'analytics', 'auto_responses', 'auto_thread', 'automod', 'birthdays', 'bump_reminder', 'channel_health', 'channel_links', 'clans', 'confessions', 'double_accounts', 'drops',
+  'economy', 'evaluations', 'events', 'fun', 'giveaways', 'leveling', 'logs', 'lottery', 'marketplace', 'meetings', 'nickname_moderation', 'prestige', 'quests', 'raid_protection', 'reaction_roles', 'regulation', 'reputation',
+  'sanctions', 'seasons', 'security_verification', 'site_wiki', 'staff_directory', 'staff_server', 'starboard', 'suggestions', 'tickets', 'welcome_goodbye', 'wellbeing', 'workflows',
 ]);
 
-/** Commandes portées sans module au registre. */
-const RUST_COMMANDS: ReadonlySet<string> = new Set(['ping', 'reminder']);
+/** Commandes portées sans module au registre, ou avant le reste de leur module. */
+const RUST_COMMANDS: ReadonlySet<string> = new Set([
+  'admin', 'channel', 'clear', 'config', 'dashboard', 'devutils', 'duty', 'emojis', 'epoch', 'help', 'info', 'languages', 'paris', 'ping', 'prestige', 'prestige-admin', 'privacy', 'profil', 'profile',
+  'reminder', 'role', 'say', 'setup', 'simulation', 'staff-panel', 'status',
+]);
 
 /**
  * `customId` rattachés à un module sans figurer dans ses `interactionPrefixes`.
@@ -22,6 +25,8 @@ const RUST_COMMANDS: ReadonlySet<string> = new Set(['ping', 'reminder']);
  * ce qui changerait le comportement du bot.
  */
 const UNDECLARED_PREFIXES: Array<[prefix: string, moduleKey: string]> = [
+  ['absence:decide:', 'absences'],
+  ['absence-indeterminee-', 'absences'],
   ['suggest_form_', 'suggestions'],
   ['bday:', 'birthdays'],
   ['giveaway_check:', 'giveaways'],
@@ -42,6 +47,7 @@ const UNDECLARED_PREFIXES: Array<[prefix: string, moduleKey: string]> = [
   ['modal:convoc:', 'sanctions'],
   ['modal:moderator-note:', 'sanctions'],
   ['modal:signal:', 'sanctions'],
+  ['modal:resignation:', 'staff_directory'],
   ['modtools:cache:', 'sanctions'],
   ['modtools:casier:', 'sanctions'],
   ['modtools:sheet:', 'sanctions'],
@@ -50,7 +56,17 @@ const UNDECLARED_PREFIXES: Array<[prefix: string, moduleKey: string]> = [
   ['wfbtn:', 'workflows'],
   ['wfinfo:', 'workflows'],
   ['shop:', 'economy'],
+  ['mkt:', 'marketplace'],
+  ['event-', 'events'],
+  ['season_advent:', 'events'],
+  ['season_egg:', 'events'],
+  ['tournament-team-modal:', 'events'],
+  ['custom-form-modal:', 'events'],
+  ['modal:event-ctf-submit-flag:', 'events'],
 ];
+
+/** `customId` des commandes de `RUST_COMMANDS`, qui n'ont pas de module. */
+const COMMAND_PREFIXES = ['emojirole:', 'help_', 'modtools:duty:', 'modtools:role:', 'rappel_snooze:', 'setup:', 'sim:'];
 
 /**
  * `customId` que le registre donne à un module alors que leur code est dans un
@@ -68,7 +84,7 @@ export function isLeftToRust(interaction: Interaction, moduleKey: string | undef
     const ownerIn = (table: Array<[prefix: string, moduleKey: string]>) => table.find(([prefix]) => customId.startsWith(prefix))?.[1];
     const misplaced = ownerIn(MISPLACED_PREFIXES);
     if (misplaced) return RUST_MODULES.has(misplaced);
-    if (customId.startsWith('rappel_snooze:')) return true;
+    if (COMMAND_PREFIXES.some((prefix) => customId.startsWith(prefix))) return true;
     return RUST_MODULES.has(moduleKey ?? '') || RUST_MODULES.has(ownerIn(UNDECLARED_PREFIXES) ?? '');
   }
   if (moduleKey !== undefined && RUST_MODULES.has(moduleKey)) return true;

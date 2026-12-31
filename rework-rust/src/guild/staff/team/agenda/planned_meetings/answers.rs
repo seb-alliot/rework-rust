@@ -63,10 +63,24 @@ pub async fn answer(
     .await?
     .ok_or_else(|| Failure::because(StatusCode::FORBIDDEN, "api.absence_not_in_staff"))?;
 
-    write_answer(db, &asked, &line, status, note).await?;
-    show_again(db, &member.guild_id, &asked).await;
-    tell_plannings(&member.guild_id);
+    give(db, &member.guild_id, &asked, &line, status, note).await?;
     Ok(done())
+}
+
+/// Keeps the answer of the staff's line `line`, and shows it where the meeting is
+/// announced.
+pub async fn give(
+    db: &ADb,
+    guild_id: &str,
+    asked: &meeting::Model,
+    line: &str,
+    status: PresenceStatus,
+    note: &str,
+) -> Result<(), DbErr> {
+    write_answer(db, asked, line, status, note).await?;
+    show_again(db, guild_id, asked).await;
+    tell_plannings(guild_id);
+    Ok(())
 }
 
 /// Keeps the answer of the staff's line `line`; who doesn't come is away for the time of
@@ -141,8 +155,27 @@ async fn write_answer(
     transaction.commit().await
 }
 
-/// Excuses from a meeting just planned who is away at that time.
-pub(super) async fn excuse_absent(db: &ADb, planned: &meeting::Model) -> Result<(), DbErr> {
+/// What becomes of an answer already given by who is away.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Given {
+    Stays,
+    IsReplaced,
+}
+
+/// Excuses again who is away at the time of the meeting, whatever they answered.
+pub async fn excuse_again(db: &ADb, guild_id: &str, planned: &meeting::Model) -> Result<(), DbErr> {
+    excuse_absent(db, planned, Given::IsReplaced).await?;
+    show_again(db, guild_id, planned).await;
+    tell_plannings(guild_id);
+    Ok(())
+}
+
+/// Excuses from a meeting who is away at that time.
+pub(super) async fn excuse_absent(
+    db: &ADb,
+    planned: &meeting::Model,
+    given: Given,
+) -> Result<(), DbErr> {
     let accepted = [AbsenceStatus::Approved, AbsenceStatus::Acknowledged];
     let lasts = Condition::any()
         .add(absence::Column::EndDate.gte(planned.scheduled_at))
@@ -178,13 +211,18 @@ pub(super) async fn excuse_absent(db: &ADb, planned: &meeting::Model) -> Result<
     if excused.is_empty() {
         return Ok(());
     }
-    // An answer given in the meantime on the announcement stays.
+    let mut known =
+        OnConflict::columns([presence::Column::MeetingId, presence::Column::StaffUserId]);
+    match given {
+        Given::Stays => known.do_nothing(),
+        Given::IsReplaced => known.update_columns([
+            presence::Column::Status,
+            presence::Column::Note,
+            presence::Column::UpdatedAt,
+        ]),
+    };
     presence::Entity::insert_many(excused)
-        .on_conflict(
-            OnConflict::columns([presence::Column::MeetingId, presence::Column::StaffUserId])
-                .do_nothing()
-                .to_owned(),
-        )
+        .on_conflict(known)
         .exec_without_returning(db)
         .await?;
     Ok(())

@@ -25,10 +25,6 @@ export function buildInviteSourceLabel(prefix: string, detail?: string | null): 
  * n'est pas nommée depuis le tableau de bord.
  */
 export const INVITE_SOURCE = {
-  /** Invitation affichée dans le topic du salon lié : elle amène les membres de l'autre serveur. */
-  channelLink: (linkedGuildName?: string | null) => buildInviteSourceLabel('Link', linkedGuildName),
-  /** Invitation partagée pour appairer deux salons (serveur distant encore inconnu). */
-  channelLinkPairing: () => buildInviteSourceLabel('Link', 'Appairage'),
   /** Onboarding d'un staff vers le serveur staff. */
   staffOnboarding: (mainGuildName?: string | null) => buildInviteSourceLabel('Staff', mainGuildName),
   /** Réinvitation automatique après un déclenchement du honeypot. */

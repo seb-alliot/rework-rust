@@ -1,12 +1,8 @@
 //! What the panel of `/setup` sends: the language of the bot's texts, which it writes
 //! itself, and the channels, the roles and the modules to lay out. Its script says how it went.
-use runique::{
-    http::request::Request as Page,
-    prelude::{serde_json::json, *},
-};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::PATH;
-use base_bot::relay::forward_to_bot;
 use base_web::response::Failure;
 use dashboard_frame::visit::{member_visit::Visit, opened_page::OpenedPage};
 use forms_server_settings::{BotLanguage, ServerLayout};
@@ -15,15 +11,17 @@ use tools::forms::htmx_forms::{is_from_htmx, refused, why_refused};
 /// `POST /setup/language`
 pub async fn save_language(visit: Visit, request: Page) -> Result<Response, Failure> {
     let form = request.form::<BotLanguage>(BotLanguage::NAME);
-    let sent = match ValidationForm::try_form(form, &request).await {
+    let language = match ValidationForm::try_form(form, &request).await {
         // None is that of the Discord server.
-        Ok(form) => json!({ "language": form.into_form().cleaned::<String>("language") }),
+        Ok(form) => form.into_form().cleaned::<String>("language"),
         Err(form) => {
             return answer_for_script(&visit, &request, Err(why_refused(form.forms()))).await;
         }
     };
-    let asked = visit.request_with(Method::PATCH, "/language", &sent);
-    answer_for_script(&visit, &request, Ok(forward_to_bot(asked).await)).await
+    let Extension(engine) = visit.engine();
+    let saved = guild_bot_language::save(&engine, visit.guild_id(), language.as_deref());
+    let answer = saved.await.map(|answer| Json(answer).into_response());
+    answer_for_script(&visit, &request, answer).await
 }
 
 /// `POST /setup/apply`: a setup that stopped says in its refusal what it had made.

@@ -1,7 +1,7 @@
 //! The addresses this crate answers.
 use runique::prelude::*;
 
-use super::{language, mcp, modules, network, notifications, timezone, user, wrapped};
+use super::{mcp, modules, network, notifications, timezone, user, wrapped};
 use base_bot::relay::forward_to_bot;
 
 pub fn routes() -> Routes {
@@ -24,8 +24,6 @@ pub fn routes() -> Routes {
         "/api/feedback/{id}/attachments/{attachment_id}" => get(user::feedback::download_attachment), name = "feedback_attachment",
         // `rank-card/preview`, a drawing, is the bot's.
         "/api/user/rank-card" => get(user::rank_card::read).put(user::rank_card::save_rank_card), name = "rank_card",
-        // A new language writes the panels left on Discord again: the bot's.
-        "/api/dashboard/guilds/{guild_id}/language" => get(language::read).patch(forward_to_bot), name = "language",
         "/api/dashboard/guilds/{guild_id}/timezone" => get(timezone::read).patch(timezone::save_timezone), name = "timezone",
         "/api/dashboard/guilds/{guild_id}/billing/network/guilds/{target_guild_id}" => delete(network::leaving::remove), name = "server_network_member",
         "/api/dashboard/guilds/{guild_id}/billing/network" => post(network::founding::save).get(network::reading::read), name = "billing_network",

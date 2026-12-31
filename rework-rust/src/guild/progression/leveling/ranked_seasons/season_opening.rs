@@ -23,7 +23,7 @@ use entities_progression::{
 use guild_core::{access::Own, hold_server, network::data_server_of};
 
 #[derive(Clone, Copy, PartialEq)]
-pub(super) enum Opening {
+pub enum Opening {
     Done,
     /// One at a time: closing the other in passing would cost its rewards.
     AnotherRuns,
@@ -53,11 +53,7 @@ pub async fn start(
 }
 
 /// Opens the season and tells of it.
-pub(super) async fn open(
-    engine: &AEngine,
-    guild_id: &str,
-    season_id: &str,
-) -> Result<Opening, Failure> {
+pub async fn open(engine: &AEngine, guild_id: &str, season_id: &str) -> Result<Opening, Failure> {
     let db = &engine.db;
     let data_id = data_server_of(db, guild_id, season::Entity).await;
     let transaction = db.begin().await?;

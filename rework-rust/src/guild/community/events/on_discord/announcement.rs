@@ -1,15 +1,13 @@
 //! The announcement of a custom event or of a quick tournament, with the button to sign
 //! up. It follows the event when it changes, and goes with it.
-use runique::{
-    aliases::ADb,
-    prelude::{serde_json::Value, *},
-};
+use runique::{aliases::ADb, prelude::*};
 
 use super::{
     RUNNING, described, embed, place,
     planned_event::{self, is_announced, start_of},
     take_away,
 };
+use crate::sign_up_settings::SignUpSettings;
 use base_database::db::now;
 use base_discord::{
     DiscordError,
@@ -21,18 +19,8 @@ use base_discord::{
 };
 use base_settings::SETTINGS;
 use base_web::response::Failure;
-use base_writing::sent_values::number;
 use entities_community_life::event::{ActiveModel, Column, Entity, EventType, Model};
 use guild_core::language::spoken_on;
-
-const MOST_ENTRIES: f64 = 1000.0;
-const LARGEST_TEAM: f64 = 10.0;
-
-/// A whole number of the settings, within what is allowed; 0 when it can't be read.
-fn setting(config: Option<&Value>, name: &str, most: f64) -> i64 {
-    let sent = config.and_then(|config| config.get(name));
-    number(sent).map_or(0, |number| number.trunc().clamp(0.0, most) as i64)
-}
 
 pub(crate) fn tournament_page(guild_id: &str, event_id: &str) -> String {
     format!(
@@ -52,12 +40,12 @@ async fn message(db: &ADb, guild_id: &str, event: &Model) -> Message {
         tell("🕒 Date", format!("<t:{start}:F>"), true);
     }
     if event.kind == EventType::Custom {
-        let config = event.config.as_ref();
-        let places = setting(config, "maxEntries", MOST_ENTRIES);
+        let settings = SignUpSettings::of(event.config.as_ref());
+        let places = settings.most_entries;
         if places > 0 {
             tell("Places", places.to_string(), true);
         }
-        let team = setting(config, "teamSize", LARGEST_TEAM);
+        let team = settings.team_size;
         if team > 1 {
             let lang = spoken_on(db, guild_id).await;
             let size = lang

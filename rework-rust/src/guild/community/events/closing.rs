@@ -66,6 +66,13 @@ pub(crate) async fn close(engine: &AEngine, guild_id: &str, event: Model) -> Res
     Ok(())
 }
 
+/// Ends an event, and has the bot and the pages open on it know.
+pub async fn close_and_tell(engine: &AEngine, guild_id: &str, event: Model) -> Result<(), Failure> {
+    close(engine, guild_id, event).await?;
+    tell_change(engine, guild_id).await;
+    Ok(())
+}
+
 /// The final ranking of a quiz or of a flag hunt.
 async fn results(engine: &AEngine, guild_id: &str, event: &Model) -> Result<Message, DbErr> {
     let db = &engine.db;
@@ -109,8 +116,7 @@ pub async fn finish(
 ) -> Result<Response, Failure> {
     let guild_id = member.guild_id.as_str();
     let event = own_event(&engine.db, &member, &event_id).await?;
-    close(&engine, guild_id, event).await?;
-    tell_change(&engine, guild_id).await;
+    close_and_tell(&engine, guild_id, event).await?;
     Ok(Json(json!({ "status": "completed" })).into_response())
 }
 

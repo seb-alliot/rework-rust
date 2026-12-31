@@ -41,7 +41,6 @@ pub async fn link(
     reason: Option<&str>,
 ) -> Result<(), Failure> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
     if other.is_empty() {
         return Err(Failure::wrong("api.detection_alt_missing"));
     }
@@ -49,48 +48,89 @@ pub async fn link(
         return Err(Failure::wrong("api.member_id_invalid"));
     }
 
-    let pair = Pair::of(user_id, other);
     let lang = language::spoken_on(db, &member.guild_id).await;
     let usual_reason = lang.get("defaults.detection_reason");
-    let linked_by = Some(member.session.user_id.as_str());
-    let transaction = db.begin().await?;
-    if let Some(pair) = &pair {
-        let linking = Linking {
-            pair,
-            kind: LinkedAccountType::Automatic,
-            reason: reason.unwrap_or(&usual_reason),
-            metadata: None,
-        };
-        pairing::write_link(&transaction, linked_by, &data_id, linking).await?;
-    }
-    suspect(&transaction, &data_id, &[user_id, other], false).await?;
-    transaction.commit().await?;
-
-    if let Some(pair) = &pair {
-        let server = Server {
-            own: &member.guild_id,
-            data: &data_id,
-        };
-        pairing::tell_linked(db, server, linked_by, pair).await;
-    }
-    forget_server_at_once(engine, &member.guild_id).await;
+    let decided = Decided {
+        accounts: &[user_id, other],
+        by: &member.session.user_id,
+        keeps_score: true,
+    };
+    let reason = reason.unwrap_or(&usual_reason);
+    confirm(engine, &member.guild_id, decided, reason).await?;
     Ok(())
 }
 
 /// The detection was wrong. Whoever calls it has gone through
 /// [`check_detection_decision`].
 pub async fn dismiss(engine: &AEngine, member: &InGuild, user_id: &str) -> Result<(), Failure> {
+    let decided = Decided {
+        accounts: &[user_id],
+        by: &member.session.user_id,
+        keeps_score: true,
+    };
+    clear(engine, &member.guild_id, decided).await?;
+    Ok(())
+}
+
+/// The accounts of a detection, and who of the staff decided about it.
+#[derive(Clone, Copy)]
+pub struct Decided<'a> {
+    pub accounts: &'a [&'a str],
+    pub by: &'a str,
+    /// Whether their profile keeps what the detection weighed.
+    pub keeps_score: bool,
+}
+
+/// Links the two accounts, which nobody suspects anymore.
+pub async fn confirm(
+    engine: &AEngine,
+    guild_id: &str,
+    decided: Decided<'_>,
+    reason: &str,
+) -> Result<(), DbErr> {
     let db = &engine.db;
-    let data_id = data_server(db, &member.guild_id).await;
+    let data_id = data_server(db, guild_id).await;
+    let linked_by = Some(decided.by);
+    let pair = match decided.accounts {
+        [account, other] => Pair::of(account, other),
+        _ => None,
+    };
+    let transaction = db.begin().await?;
+    if let Some(pair) = &pair {
+        let linking = Linking {
+            pair,
+            kind: LinkedAccountType::Automatic,
+            reason,
+            metadata: None,
+        };
+        pairing::write_link(&transaction, linked_by, &data_id, linking).await?;
+    }
+    settle(&transaction, &data_id, decided).await?;
+    transaction.commit().await?;
+
+    if let Some(pair) = &pair {
+        let server = Server {
+            own: guild_id,
+            data: &data_id,
+        };
+        pairing::tell_linked(db, server, linked_by, pair).await;
+    }
+    forget_server_at_once(engine, guild_id).await;
+    Ok(())
+}
+
+/// Nobody suspects the accounts anymore, and the bot learns it was wrong.
+pub async fn clear(engine: &AEngine, guild_id: &str, decided: Decided<'_>) -> Result<(), DbErr> {
+    let db = &engine.db;
+    let data_id = data_server(db, guild_id).await;
     let server = Server {
-        own: &member.guild_id,
+        own: guild_id,
         data: &data_id,
     };
-
-    suspect(db, &data_id, &[user_id], false).await?;
-    let moderator_id = &member.session.user_id;
-    decisions::label_samples(db, server, &[user_id], Decision::Dismissed, moderator_id).await;
-    forget_server_at_once(engine, &member.guild_id).await;
+    settle(&**db, &data_id, decided).await?;
+    let Decided { accounts, by, .. } = decided;
+    decisions::label_samples(db, server, accounts, Decision::Dismissed, by).await;
+    forget_server_at_once(engine, guild_id).await;
     Ok(())
 }
 
@@ -108,22 +148,41 @@ pub async fn restore(
         data: &data_id,
     };
 
-    suspect(db, &data_id, &[user_id.as_str()], true).await?;
+    let suspected = profile::ActiveModel {
+        is_suspected_dc: Set(true),
+        ..Default::default()
+    };
+    mark(&**db, &data_id, &[user_id.as_str()], suspected).await?;
     decisions::dismissal_undone(db, server, &user_id).await;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(succeeded())
 }
 
-/// Marks `accounts` as suspected of being second accounts, or clears them.
-async fn suspect<C: ConnectionTrait>(
+async fn settle<C: ConnectionTrait>(
+    db: &C,
+    data_id: &str,
+    decided: Decided<'_>,
+) -> Result<(), DbErr> {
+    let mut settled = profile::ActiveModel {
+        is_suspected_dc: Set(false),
+        ..Default::default()
+    };
+    if !decided.keeps_score {
+        settled.dc_score = Set(None);
+    }
+    mark(db, data_id, decided.accounts, settled).await
+}
+
+/// Writes `marks` on the profile of each of `accounts`.
+async fn mark<C: ConnectionTrait>(
     db: &C,
     data_id: &str,
     accounts: &[&str],
-    is_suspected: bool,
+    mut marks: profile::ActiveModel,
 ) -> Result<(), DbErr> {
+    marks.updated_at = Set(now());
     profile::Entity::update_many()
-        .col_expr(profile::Column::IsSuspectedDc, Expr::value(is_suspected))
-        .col_expr(profile::Column::UpdatedAt, Expr::value(now()))
+        .set(marks)
         .filter(profile::Column::GuildId.eq(data_id))
         .filter(profile::Column::UserId.is_in(accounts.iter().copied()))
         .exec(db)

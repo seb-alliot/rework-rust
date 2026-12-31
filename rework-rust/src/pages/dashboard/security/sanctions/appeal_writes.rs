@@ -139,7 +139,7 @@ pub async fn decide_approval(
         check_token(&request)?;
         let reason = reason(&request).unwrap_or_default();
         let decision = sent_field(&request, "decision");
-        admin_lock::decision::decide(&engine.db, &visit.member, &id, decision, reason).await
+        admin_lock::decision::decide(&engine, &visit.member, &id, decision, reason).await
     };
     let decided = decided.await;
     let place = Place {

@@ -20,13 +20,13 @@ const GRADES_READ: u64 = 20;
 pub struct Written {
     id: String,
     user: String,
-    action: String,
+    pub action: String,
     context: String,
     module: String,
     event_type: String,
     source: &'static str,
-    details: String,
-    date_iso: IsoDate,
+    pub details: String,
+    pub date_iso: IsoDate,
     channel_id: Option<String>,
 }
 
@@ -108,12 +108,17 @@ pub struct Entry<'a> {
 }
 
 pub async fn add(db: &ADb, member: &InGuild, entry: Entry<'_>) -> Result<(), DbErr> {
-    let server = server::server(&member.guild_id).await.ok();
-    let name = server.as_deref().and_then(Option::as_ref).map_or_else(
-        || format!("Serveur {}", member.guild_id),
-        |server| server.name.clone(),
-    );
+    let name = shown_name(&member.guild_id).await;
     add_in(db, member, &member.guild_id, entry, name).await
+}
+
+/// The name of the server, as the journal writes it.
+async fn shown_name(guild_id: &str) -> String {
+    let server = server::server(guild_id).await.ok();
+    server.as_deref().and_then(Option::as_ref).map_or_else(
+        || format!("Serveur {guild_id}"),
+        |server| server.name.clone(),
+    )
 }
 
 /// Writes in the journal of the server `guild_id`, about `context`.
@@ -124,10 +129,20 @@ async fn add_in(
     entry: Entry<'_>,
     context: String,
 ) -> Result<(), DbErr> {
-    let session = &member.session;
+    write(db, guild_id, member.written_name(), entry, context).await
+}
+
+/// Writes what `who`, an account or the bot, did on Discord.
+pub async fn write(
+    db: &ADb,
+    guild_id: &str,
+    who: String,
+    entry: Entry<'_>,
+    context: String,
+) -> Result<(), DbErr> {
     dashboard_audit_log::ActiveModel {
         guild_id: Set(guild_id.to_string()),
-        user: Set(format!("{} ({})", session.username, session.user_id)),
+        user: Set(who),
         action: Set(entry.action.to_string()),
         context: Set(context),
         module: Set(entry.module.to_string()),
@@ -147,6 +162,15 @@ pub async fn note(db: &ADb, member: &InGuild, entry: Entry<'_>) {
     let action = entry.action;
     if let Err(error) = add(db, member, entry).await {
         tracing::warn!(%error, action, "journal du dashboard non écrit");
+    }
+}
+
+/// [`note`] of what `who`, an account or the bot, did on Discord.
+pub async fn note_from(db: &ADb, guild_id: &str, who: String, entry: Entry<'_>) {
+    let action = entry.action;
+    let name = shown_name(guild_id).await;
+    if let Err(error) = write(db, guild_id, who, entry, name).await {
+        tracing::warn!(%error, guild_id, action, "journal du dashboard non écrit");
     }
 }
 

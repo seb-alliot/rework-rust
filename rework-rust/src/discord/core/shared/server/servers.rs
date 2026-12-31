@@ -12,6 +12,7 @@ use base_locks::{LockAnyway, ReadAnyway};
 use base_memory::short_memory::ShortMemory;
 use base_redis::shared_with_bot::kept_as;
 use entities_servers::guild;
+use entities_team::staff_server_link as link;
 use guild_core::features;
 
 const REFRESH_PERIOD: Duration = Duration::from_secs(30);
@@ -100,6 +101,31 @@ pub async fn runs(engine: &AEngine, guild_id: &str, module: &str) -> Result<bool
 pub async fn ran_lately(engine: &AEngine, guild_id: &str, module: &str) -> Result<bool, DbErr> {
     let running = RUNNING.recent(guild_id, read_running(engine, guild_id));
     Ok(running.await?.contains(module))
+}
+
+/// The server whose team the commands typed on `guild_id` are about: the community's when
+/// this one is its staff's, else itself.
+// Bot: teamGuild.ts, `resolveTeamGuildId`.
+pub async fn team_server(engine: &AEngine, guild_id: &str) -> Result<String, DbErr> {
+    const STAFF_SERVER: &str = "staff_server";
+
+    let community: Option<String> = search!(link::Entity =>
+        StaffGuildId eq guild_id, Enabled eq true)
+    .into_select()
+    .select_only()
+    .column(link::Column::MainGuildId)
+    .into_tuple()
+    .one(&engine.db)
+    .await?;
+    let Some(community) = community else {
+        return Ok(guild_id.to_string());
+    };
+    let is_led = runs(engine, &community, STAFF_SERVER).await? && is_still_served(&community).await;
+    Ok(if is_led {
+        community
+    } else {
+        guild_id.to_string()
+    })
 }
 
 async fn read_running(engine: &AEngine, guild_id: &str) -> Result<HashSet<String>, DbErr> {

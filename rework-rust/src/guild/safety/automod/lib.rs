@@ -2,6 +2,7 @@
 //! and stickers, and the tags members display; and what Discord's own AutoMod
 //! stopped.
 pub mod aegis;
+pub mod banned_text;
 pub mod banned_words;
 pub mod discord_triggers;
 pub mod emoji_bans;

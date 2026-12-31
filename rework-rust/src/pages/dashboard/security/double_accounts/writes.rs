@@ -107,7 +107,7 @@ pub async fn scan_members(
             "da_scan_done",
             &[
                 ("scanned", &scanned.looked_at.to_string()),
-                ("flagged", &scanned.flagged.to_string()),
+                ("flagged", &scanned.young.len().to_string()),
             ],
         ))
     });

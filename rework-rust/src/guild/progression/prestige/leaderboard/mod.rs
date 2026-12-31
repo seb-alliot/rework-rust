@@ -47,7 +47,7 @@ pub struct Asked {
 type Member = (String, i32, i32);
 
 /// The flames shown for a streak, 0 to 5.
-pub(super) fn flames(streak_days: i32) -> u8 {
+pub fn flames(streak_days: i32) -> u8 {
     match streak_days {
         100.. => 5,
         30.. => 4,

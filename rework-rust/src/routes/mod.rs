@@ -71,6 +71,7 @@ fn of_modules() -> Vec<Routes> {
         guild_sanction_evidence::routes(),
         guild_scheduled_tasks::routes(),
         guild_server_template::routes(),
+        guild_bot_language::routes(),
         guild_settings::routes(),
         guild_setup::routes(),
         guild_simulation::routes(),

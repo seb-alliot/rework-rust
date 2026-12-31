@@ -14,12 +14,13 @@ use runique::{
 
 use super::{FAILED, FIRST_RETRY, PENDING, SUCCESS, count};
 use crate::{
-    address::{self, OnlyPublic, Unreachable},
+    address,
     events::API_VERSION,
     failure_texts::{kept, kept_with},
 };
 use base_database::db::now;
 use base_security::{crypto::hex, secret_box};
+use base_web::outside_addresses::{OnlyPublic, Unreachable};
 use base_writing::sent_values::cut_text;
 use entities_channels::{outgoing_webhook as webhook, outgoing_webhook_delivery as delivery};
 use reqwest::{Client, header::CONTENT_TYPE, redirect::Policy};
@@ -187,10 +188,14 @@ pub(super) fn undelivered(error: &reqwest::Error) -> Undelivered {
     let mut why = String::new();
     for cause in successors(Some(first), |&error| error.source()) {
         if let Some(unreachable) = cause.downcast_ref::<Unreachable>() {
-            return Undelivered {
-                why: unreachable.to_string(),
-                // A name not found may be a failure of the moment.
-                for_good: matches!(unreachable, Unreachable::Internal),
+            return match unreachable {
+                // It may be a failure of the moment.
+                Unreachable::Unknown(host) => {
+                    Undelivered::for_now(kept_with("api.webhook_failed_unknown_domain", host))
+                }
+                Unreachable::Internal => {
+                    Undelivered::for_good(kept("api.webhook_failed_internal_domain"))
+                }
             };
         }
         why = cause.to_string();

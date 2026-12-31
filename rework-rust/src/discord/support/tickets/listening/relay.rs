@@ -2,19 +2,22 @@
 //! the staff, and what the staff writes there goes to the member.
 // Bot: ticketService.ts, `relayDmToThread` and `relayThreadToDm`.
 use runique::{prelude::*, translation::Lang};
-use twilight_model::{channel::Attachment, gateway::payload::incoming::MessageCreate};
+use twilight_model::gateway::payload::incoming::MessageCreate;
 
 use super::{is_under_way, turns};
 use crate::TICKETS;
 use base_discord::{
+    Refusal,
     requests::{
-        api::HTTP,
-        attached_files::AttachedFile,
+        attached_files::downloaded,
         messages::{self, Author, Embed, Message, Reply},
     },
     server_content::server,
 };
-use discord_shared::{checks::failures::Failed, language::said, server::servers::ran_lately};
+use discord_shared::{
+    checks::failures::Failed, language::said, messages::described::DescribedFile,
+    server::servers::ran_lately,
+};
 use entities_support::ticket::{Entity, Model, TicketStatus};
 use guild_tickets::{
     cycle::{
@@ -23,9 +26,6 @@ use guild_tickets::{
     },
     records::journal,
 };
-
-/// The most a server takes, whatever its boosts.
-const HEAVIEST_FILES: u64 = 100 * 1024 * 1024;
 
 /// From the member to the thread of their last ticket, marked once it is there.
 pub async fn to_thread(engine: &AEngine, message: &MessageCreate) -> Result<(), Failed> {
@@ -133,7 +133,8 @@ async fn relayed(
     } else {
         message.content.clone()
     };
-    let files = downloaded(&message.attachments).await?;
+    let files: Vec<_> = message.attachments.iter().map(DescribedFile::distant).collect();
+    let files = downloaded(&files).await.map_err(Refusal::from)?;
     Ok(Message {
         // Bot: turned into containers, which name no file: Discord didn't show them.
         keeps_embeds: !files.is_empty(),
@@ -147,29 +148,4 @@ async fn relayed(
             ..embed(String::new(), description, journal::PRIMARY)
         })
     })
-}
-
-/// All the files, or none: a message without one of them would mislead.
-async fn downloaded(files: &[Attachment]) -> Result<Vec<AttachedFile>, Failed> {
-    let size: u64 = files.iter().map(|file| file.size).sum();
-    if size > HEAVIEST_FILES {
-        return Err(Failed::Undelivered("pièces jointes trop lourdes"));
-    }
-    let mut downloaded = Vec::with_capacity(files.len());
-    for file in files {
-        let content = async {
-            let answer = HTTP.get(&file.url).send().await?.error_for_status()?;
-            answer.bytes().await
-        };
-        let content = content.await.map_err(|error| {
-            let error = error.without_url();
-            tracing::warn!(%error, "pièce jointe d'un ticket non recopiée");
-            Failed::Undelivered("pièce jointe illisible")
-        })?;
-        downloaded.push(AttachedFile {
-            name: file.filename.clone(),
-            content,
-        });
-    }
-    Ok(downloaded)
 }

@@ -178,6 +178,12 @@ impl Channel {
             .collect()
     }
 
+    /// The roles and the members it has rules for, with what each allows and denies.
+    pub fn rules(&self) -> impl Iterator<Item = (&str, u128, u128)> {
+        let rules = self.permission_overwrites.iter();
+        rules.map(|rule| (rule.id.as_str(), rule.allow, rule.deny))
+    }
+
     /// What the channel allows and denies to a role or a member.
     pub fn rule_of(&self, id: &str) -> (u128, u128) {
         self.permission_overwrites.rule_of(id)
@@ -221,6 +227,9 @@ pub struct Closed {
 pub struct Server {
     pub(super) id: String,
     pub name: String,
+    /// What it says of itself, when it says something.
+    #[serde(default)]
+    pub description: Option<String>,
     /// The hash of its icon, when it has one.
     #[serde(default)]
     pub icon: Option<String>,
@@ -263,6 +272,10 @@ pub struct Server {
 impl Server {
     pub fn id(&self) -> &str {
         &self.id
+    }
+
+    pub fn role(&self, id: &str) -> Option<&Role> {
+        self.roles.iter().find(|role| role.id == id)
     }
 
     pub fn channel(&self, id: &str) -> Option<&Channel> {
@@ -360,6 +373,23 @@ impl Server {
                 .collect()
         };
         said(channel) == said(category)
+    }
+
+    /// All that a role gives in the channel to who has no other, the rules of the channel
+    /// included. An administrator has every permission.
+    pub fn given_by_role(&self, channel: &Channel, role: &Role) -> u128 {
+        let of_everybody = self.role(&self.id).map_or(0, |role| role.permissions);
+        let granted = of_everybody | role.permissions;
+        if granted & ADMINISTRATOR != 0 {
+            return u128::MAX;
+        }
+        let corrected = |granted: u128, (allow, deny): (u128, u128)| (granted & !deny) | allow;
+        let granted = corrected(granted, channel.rule_of(&self.id));
+        if self.is_everyone(role) {
+            granted
+        } else {
+            corrected(granted, channel.rule_of(&role.id))
+        }
     }
 
     /// Whether everybody sees the channel.

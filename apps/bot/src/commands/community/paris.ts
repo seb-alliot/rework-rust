@@ -1,14 +1,7 @@
-import { SlashCommandBuilder, type ChatInputCommandInteraction, type SlashCommandSubcommandBuilder } from 'discord.js';
+import { SlashCommandBuilder, type SlashCommandSubcommandBuilder } from 'discord.js';
 import type { SlashCommandDefinition } from '../../commands.js';
 import { getCommandMetadata } from '../../utils/i18n.js';
-import { handleBetCommand } from '../../services/community/clanBetService.js';
-import {
-  BET_PARTICIPANTS_CEILING,
-  BET_PARTICIPANTS_MIN,
-  BET_STAKE_CEILING,
-  BET_STAKE_FLOOR,
-  BET_SUBJECT_MAX_LENGTH,
-} from '@kotbo/shared';
+import { BET_PARTICIPANTS_CEILING, BET_PARTICIPANTS_MIN, BET_STAKE_CEILING, BET_STAKE_FLOOR, BET_SUBJECT_MAX_LENGTH } from '@kotbo/shared';
 import * as m from '../../lib/paraglide/messages.js';
 
 const meta = getCommandMetadata('c4_paris');
@@ -56,7 +49,7 @@ function withCommonOptions(sub: SlashCommandSubcommandBuilder): SlashCommandSubc
 
 // Pas de `setDefaultMemberPermissions` : la commande s'adresse à tout le monde,
 // seul le verdict est réservé aux administrateurs.
-export const data = new SlashCommandBuilder()
+const data = new SlashCommandBuilder()
   .setName(meta.name)
   .setNameLocalizations(meta.nameLocalizations)
   .setDescription(meta.description)
@@ -114,8 +107,4 @@ export const data = new SlashCommandBuilder()
       );
   });
 
-export async function execute(interaction: ChatInputCommandInteraction): Promise<void> {
-  await handleBetCommand(interaction);
-}
-
-export const parisCommand = { data, execute } satisfies SlashCommandDefinition;
+export const parisCommand = { data } satisfies SlashCommandDefinition;

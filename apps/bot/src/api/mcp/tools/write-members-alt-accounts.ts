@@ -1,9 +1,12 @@
 /** Outils MCP - write members alt accounts (permission WRITE_MEMBERS). */
-import { getAllLinkedUserIds, linkAccounts, unlinkAccounts } from '../../../services/moderation/altAccountService.js';
+import { askRustBot } from '../../../services/core/askRustBot.js';
+import { getAllLinkedUserIds } from '../../../services/moderation/altAccountService.js';
 import prisma from '../../../utils/db.js';
-import { LinkedAccountStatus, LinkedAccountType } from '@prisma/client';
 import { z } from 'zod';
 import { type McpToolContext, err, ok, resolveMember, toolError } from '../toolkit.js';
+
+/** Lier deux comptes prévient chacun d'eux avant de répondre. */
+const LINK_MS = 15_000;
 
 export function registerWriteMembersAltAccountsTools(ctx: McpToolContext) {
   const { server, guildId, shouldRegister, guard, audit, toolMeta } = ctx;
@@ -43,23 +46,16 @@ export function registerWriteMembersAltAccountsTools(ctx: McpToolContext) {
           if (!p1) return err(`Membre introuvable en base : ${r1.label} (${r1.userId}). Le membre n'a peut-être jamais rejoint le serveur.`);
           if (!p2) return err(`Membre introuvable en base : ${r2.label} (${r2.userId}). Le membre n'a peut-être jamais rejoint le serveur.`);
 
-          const link = await linkAccounts({
-            guildId,
-            user1Id: r1.userId,
-            user2Id: r2.userId,
-            type: LinkedAccountType.MANUAL,
-            status: LinkedAccountStatus.VALIDATED,
+          const asked = await askRustBot('double_accounts', 'accounts_link', guildId, {
+            first: r1.userId,
+            second: r2.userId,
             reason: reason || `Liaison manuelle via MCP par ${key_name ?? 'agent'}`,
-            linkedByUserId: 'mcp_agent',
-            metadata: { linkedBy: key_name ?? 'mcp_agent', at: new Date().toISOString() },
-          });
-
-          if (!link) {
-            return err(`La liaison n'a pas pu être créée (IDs identiques après normalisation ? ${r1.userId} / ${r2.userId})`);
-          }
+            by: key_name,
+          }, LINK_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
 
           await audit(key_name, 'Liaison comptes MCP', `${r1.label} ↔ ${r2.label}`, `IDs: ${r1.userId} / ${r2.userId}`);
-          return ok({ ok: true, linkId: link.id, user1Id: r1.userId, user1Label: r1.label, user2Id: r2.userId, user2Label: r2.label });
+          return ok({ ok: true, linkId: asked.answer, user1Id: r1.userId, user1Label: r1.label, user2Id: r2.userId, user2Label: r2.label });
         } catch (e) {
           return toolError(e, 'Erreur lors de la liaison');
         }
@@ -129,14 +125,18 @@ export function registerWriteMembersAltAccountsTools(ctx: McpToolContext) {
         if (!r2.ok) return r2.response;
 
         try {
-          const result = await unlinkAccounts(guildId, r1.userId, r2.userId);
+          const asked = await askRustBot('double_accounts', 'accounts_unlink', guildId, {
+            first: r1.userId,
+            second: r2.userId,
+          }, LINK_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
 
-          if (result.count === 0) {
+          if (asked.answer !== true) {
             return err(`Aucun lien trouvé entre ${r1.label} et ${r2.label}.`);
           }
 
           await audit(key_name, 'Suppression liaison MCP', `${r1.label} ↔ ${r2.label}`, `IDs: ${r1.userId} / ${r2.userId}`);
-          return ok({ ok: true, removed: result.count, user1: r1.userId, user2: r2.userId });
+          return ok({ ok: true, removed: 1, user1: r1.userId, user2: r2.userId });
         } catch (e) {
           return toolError(e, 'Erreur lors de la suppression du lien');
         }

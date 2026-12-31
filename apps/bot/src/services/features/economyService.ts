@@ -1,3 +1,4 @@
+import { closeListingsAfterReset, closeListingsOfDeletedItems } from '../economy/marketplaceService.js';
 import { Prisma } from '@prisma/client';
 import { withoutCoinGain } from '../analytics/coinGainTracking.js';
 import prisma from '../../utils/db.js';
@@ -401,8 +402,7 @@ export async function adminResetGuildEconomy(guildId: string, component: 'all' |
     await prisma.rpgItem.deleteMany({
       where: { guildId }
     });
-    const { closeListingsOfDeletedItems } = await import('../economy/marketplaceService.js');
-    await closeListingsOfDeletedItems(guildItems);
+    await closeListingsOfDeletedItems(guildId, guildItems);
 
     // Les butins désignent leur objet par son nom. Inutile pour « tout réinitialiser », qui
     // supprime le bestiaire du serveur juste après.
@@ -474,7 +474,6 @@ export async function adminResetGuildEconomy(guildId: string, component: 'all' |
     await prisma.rpgProfile.deleteMany({
       where: { guildId }
     });
-    const { closeListingsAfterReset } = await import('../economy/marketplaceService.js');
     await closeListingsAfterReset(guildId);
     restored = await restoreLevelUpCoins(guildId);
   }
@@ -533,10 +532,7 @@ export async function adminDeleteShopItem(guildId: string, itemId: string) {
     prisma.rpgItem.delete({ where: { id: itemId } })
   ]);
 
-  const { closeListingsOfDeletedItems } = await import('../economy/marketplaceService.js');
-  await closeListingsOfDeletedItems([item]).catch((err) => {
-    logger.error('EconomyService', `Annonces du marché non fermées après la suppression de ${item.name}:`, err);
-  });
+  await closeListingsOfDeletedItems(guildId, [item]);
 
   // Un butin désigne son objet par son nom : sans ce nettoyage, les monstres du serveur
   // continueraient d'annoncer un butin que plus rien ne peut verser. L'objet est deja

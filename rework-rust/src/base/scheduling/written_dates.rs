@@ -66,6 +66,12 @@ pub fn day(day: NaiveDate, lang: &str) -> String {
     }
 }
 
+/// `05 décembre 2026`, or `05 December 2026`. `lang`: `fr`, or English.
+pub fn long_day(day: NaiveDate, lang: &str) -> String {
+    let month = MONTHS[usize::from(lang != "fr")][day.month0() as usize];
+    format!("{:02} {month} {}", day.day(), day.year())
+}
+
 /// `21/12/2026 14:05`, or `12/21/26, 2:05 PM`. `lang`: `fr`, or English.
 pub fn short(moment: NaiveDateTime, zone: Tz, lang: &str) -> String {
     let format = if lang == "fr" {

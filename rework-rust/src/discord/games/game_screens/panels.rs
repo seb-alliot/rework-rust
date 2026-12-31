@@ -117,7 +117,19 @@ pub trait Panel {
         page_count: i32,
         id_of: impl Fn(i32) -> String,
     ) -> Component {
-        let mut buttons = Vec::with_capacity(4);
+        let mut buttons = Self::page_buttons(seat, page, page_count, id_of);
+        buttons.push(Self::home_button(seat));
+        Component::buttons(buttons)
+    }
+
+    /// The pages from one to the next, nothing for a single page.
+    fn page_buttons(
+        seat: &Seat<'_>,
+        page: i32,
+        page_count: i32,
+        id_of: impl Fn(i32) -> String,
+    ) -> Vec<Button> {
+        let mut buttons = Vec::with_capacity(5);
         if page_count > 1 {
             let turning = |page: i32, label: &str| {
                 Button::new(Style::Secondary, id_of(page), seat.said(label))
@@ -128,8 +140,7 @@ pub trait Panel {
             buttons.push(here.disabled(true));
             buttons.push(turning(page + 1, "rpg_shop_next").disabled(page >= page_count - 1));
         }
-        buttons.push(Self::home_button(seat));
-        Component::buttons(buttons)
+        buttons
     }
 }
 

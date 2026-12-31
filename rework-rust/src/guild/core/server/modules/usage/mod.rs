@@ -17,10 +17,12 @@ use entities_measures::{
     module_usage_stat as usage,
 };
 
-use ranking::{Rank, ranking};
+pub use ranking::ranking;
+
+use ranking::Rank;
 
 /// The names the bot counts the modules under.
-const COUNTED: [&str; 34] = [
+pub const COUNTED: [&str; 34] = [
     "sanction",
     "ticket",
     "staffManagement",
@@ -58,7 +60,7 @@ const COUNTED: [&str; 34] = [
 ];
 
 /// How far back is read when nothing says it.
-const USUAL_DAYS: i64 = 30;
+pub const USUAL_DAYS: i64 = 30;
 
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -72,9 +74,9 @@ pub struct Asked {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Activation {
-    module_name: String,
-    enabled: bool,
+pub struct Activation {
+    pub module_name: String,
+    pub enabled: bool,
     activated_at: Option<IsoDate>,
     deactivated_at: Option<IsoDate>,
     last_used_at: Option<IsoDate>,
@@ -83,14 +85,14 @@ struct Activation {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Usage {
+pub struct Usage {
     guild_id: Option<String>,
-    module_name: String,
+    pub module_name: String,
     date_key: String,
-    command_executions: i32,
-    api_calls: i32,
-    event_triggers: i32,
-    total_usage: i32,
+    pub command_executions: i32,
+    pub api_calls: i32,
+    pub event_triggers: i32,
+    pub total_usage: i32,
     unique_users: i32,
     action_breakdown: Option<Value>,
     top_users: Option<Value>,
@@ -98,15 +100,15 @@ struct Usage {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Speed {
+pub struct Speed {
     guild_id: Option<String>,
-    module_name: String,
+    pub module_name: String,
     date_key: String,
-    avg_execution_time_ms: f64,
+    pub avg_execution_time_ms: f64,
     max_execution_time_ms: f64,
     min_execution_time_ms: f64,
-    total_executions: i32,
-    error_count: i32,
+    pub total_executions: i32,
+    pub error_count: i32,
     error_rate: f64,
     error_types: Option<Value>,
     success_count: i32,
@@ -132,7 +134,7 @@ enum Listed {
 }
 
 /// The days read, by their key `YYYY-MM-DD`.
-struct Days {
+pub struct Days {
     from: Option<String>,
     to: Option<String>,
 }
@@ -151,6 +153,11 @@ impl Days {
             None | Some("") => Some(USUAL_DAYS),
             Some(period) => leading_number(period).filter(|days| *days != 0),
         };
+        Self::last(days)
+    }
+
+    /// The last `days`; every one of them without a number that makes sense.
+    pub fn last(days: Option<i64>) -> Self {
         let first = days
             .and_then(TimeDelta::try_days)
             .and_then(|days| Utc::now().checked_sub_signed(days));
@@ -201,7 +208,7 @@ pub async fn read(
     .into_response())
 }
 
-async fn activations(db: &ADb, guild_id: &str) -> Result<Vec<Activation>, DbErr> {
+pub async fn activations(db: &ADb, guild_id: &str) -> Result<Vec<Activation>, DbErr> {
     let lines = search!(activation::Entity => GuildId eq guild_id, asc ModuleName)
         .all(db)
         .await?;
@@ -216,7 +223,7 @@ async fn activations(db: &ADb, guild_id: &str) -> Result<Vec<Activation>, DbErr>
     Ok(shown.collect())
 }
 
-async fn usages(
+pub async fn usages(
     db: &ADb,
     guild_id: &str,
     module: Option<&str>,
@@ -248,7 +255,7 @@ async fn usages(
     Ok(shown.collect())
 }
 
-async fn speeds(
+pub async fn speeds(
     db: &ADb,
     guild_id: &str,
     module: Option<&str>,

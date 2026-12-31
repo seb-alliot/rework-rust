@@ -22,6 +22,8 @@ const GROUP: &str = "dc_group:";
 #[derive(Clone, Copy)]
 pub(super) enum Why {
     Copied,
+    /// They arrived while the sanction of another account still ran.
+    Arrived,
     /// They wrote while the sanction of another account still ran.
     Evaded,
 }
@@ -65,6 +67,7 @@ pub(super) async fn publish(
     let embed = Embed {
         title: match why {
             Why::Copied => text("log_title_propagated").replace("{type}", first.kind.db_value()),
+            Why::Arrived => text("log_title_join"),
             Why::Evaded => text("log_title_evasion"),
         },
         color: COLOR,

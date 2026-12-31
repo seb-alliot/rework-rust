@@ -1,12 +1,16 @@
 /** Outils MCP - read analytics (permission READ_ANALYTICS). */
-import { analyzeGuildChannelHealth, getChannelHealthDashboardData } from '../../../services/analytics/channelHealthService.js';
+import { getChannelHealthDashboardData } from '../../../services/analytics/channelHealthService.js';
 import { getHourlyHeatmapData } from '../../../services/analytics/dashboardAnalyticsService.js';
 import { resolveGuildTimezone } from '../../../utils/timezone.js';
 import { getPredictionData } from '../../../services/analytics/predictionService.js';
 import { getPulseDashboardData } from '../../../services/analytics/pulseService.js';
 import prisma from '../../../utils/db.js';
 import { z } from 'zod';
-import { type McpToolContext, ok, resolveMember, toolError } from '../toolkit.js';
+import { askRustBot } from '../../../services/core/askRustBot.js';
+import { type McpToolContext, err, ok, resolveMember, toolError } from '../toolkit.js';
+
+/** Plusieurs semaines de messages sont relues. */
+const ANALYSIS_MS = 15_000;
 
 export function registerReadAnalyticsTools(ctx: McpToolContext) {
   const { server, guildId, client, shouldRegister, guard, toolMeta } = ctx;
@@ -170,8 +174,9 @@ export function registerReadAnalyticsTools(ctx: McpToolContext) {
       },
       guard('READ_ANALYTICS', async () => {
         try {
-          const summary = await analyzeGuildChannelHealth(client, guildId);
-          return ok(summary ?? { channels: [], overloaded: [], underused: [], dead: [], healthy: [] });
+          const asked = await askRustBot('channel_health', 'channel_health_analyse', guildId, {}, ANALYSIS_MS);
+          if (asked.state === 'unanswered') return err(asked.reason);
+          return ok(asked.answer ?? { channels: [], overloaded: [], underused: [], dead: [], healthy: [] });
         } catch (e) {
           return toolError(e);
         }
