@@ -6,8 +6,8 @@ use super::{
     is_admin, place_of,
     texts::{removal, revealed},
 };
-use base_discord::{Refusal, requests::messages::Message};
-use base_web::response::Failure;
+use base_discord::requests::messages::Message;
+
 use discord_shared::{
     calls::{Call, CommandCall},
     embeds::{failure, success},
@@ -69,9 +69,7 @@ async fn set_up(call: &CommandCall, guild_id: &str) -> Result<Told, Failed> {
     if let Some(seconds) = call.integer("cooldown") {
         wanted.cooldown_seconds = seconds.clamp(0, LONGEST_WAIT) as i32;
     }
-    let unfit = save_from_command(&call.engine, guild_id, &wanted)
-        .await
-        .map_err(failed)?;
+    let unfit = save_from_command(&call.engine, guild_id, &wanted).await?;
     if let Some(unfit) = unfit {
         let why = format!("conf_err_{}", unfit.name());
         return Ok(Err(said(call.lang, &why)));
@@ -121,14 +119,5 @@ async fn numbered(call: &CommandCall, guild_id: &str) -> Result<Option<posts::Ta
     match call.integer("number") {
         Some(number) => posts::numbered(&call.engine.db, guild_id, number).await,
         None => Ok(None),
-    }
-}
-
-fn failed(failure: Failure) -> Failed {
-    match failure {
-        Failure::Db(error) => error.into(),
-        Failure::Discord(error) => Refusal::from(error).into(),
-        // A server the database doesn't know: nothing the member can do.
-        Failure::Refused(status, why) => DbErr::Custom(format!("{status} : {why}")).into(),
     }
 }

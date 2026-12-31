@@ -1,12 +1,10 @@
 //! Which messages open a thread.
 use runique::prelude::{LazyLock, Regex, serde_json::Value};
 
-use super::{
-    Configuration, Facts, LONGEST_TEXT, pattern,
-    spaces::{is_space, trimmed},
-};
+use super::{Configuration, Facts, LONGEST_TEXT, pattern, spaces::trimmed};
 use crate::threads::auto_threads::sent_configuration::CUSTOM;
 use base_writing::{
+    format::is_script_space,
     sent_values::{length, number_in},
     staff_patterns::Pattern,
 };
@@ -143,7 +141,7 @@ impl Asks {
             Self::Attachment => facts.attachments > 0,
             Self::Holds(words) => content.to_lowercase().contains(words),
             Self::StartsWith(words) => {
-                let content = content.trim_start_matches(is_space).to_lowercase();
+                let content = content.trim_start_matches(is_script_space).to_lowercase();
                 content.starts_with(words)
             }
             Self::Matches(pattern) => pattern

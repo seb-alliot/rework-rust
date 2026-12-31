@@ -1,12 +1,13 @@
 //! Files sent to Discord with a message or a sticker.
 use std::hash::{BuildHasher, Hasher, RandomState};
 
-use runique::prelude::Serialize;
+use runique::{axum::body::Bytes, prelude::Serialize};
 
 pub struct AttachedFile {
     /// Its name on Discord; an embed shows it as `attachment://name`.
     pub name: String,
-    pub content: Vec<u8>,
+    /// Shared: what was received or drawn is sent without a copy.
+    pub content: Bytes,
 }
 
 /// A file as the message announces it.
@@ -51,7 +52,10 @@ impl Form {
 
     /// A message with its files.
     pub(super) fn of_message(message: &[u8], files: &[AttachedFile]) -> Self {
-        let form = Self::new().json("payload_json", message);
+        let mut form = Self::new();
+        let size: usize = files.iter().map(|file| file.content.len()).sum();
+        form.body.reserve(size + message.len());
+        let form = form.json("payload_json", message);
         files.iter().enumerate().fold(form, |form, (place, file)| {
             form.file(&format!("files[{place}]"), file)
         })

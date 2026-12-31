@@ -7,20 +7,15 @@ pub mod invitations;
 pub mod profiles;
 pub mod staff_activity;
 
-use runique::{
-    chrono::TimeDelta,
-    prelude::{serde_json, *},
-    translation::Lang,
-};
-use serde::de::DeserializeOwned;
+use runique::{chrono::TimeDelta, prelude::*, translation::Lang};
+
 use twilight_model::gateway::event::Event;
 
+use crate::texts::text;
 use base_discord::server_content::server::{self, Member};
 use base_writing::format::created_at_of_id;
 use discord_shared::{
-    failures::Failed,
-    language::{said, said_with},
-    module::Heard,
+    described::AsDescribed, failures::Failed, language::said_with, module::Heard,
 };
 
 pub use self::{arrival::on_arrival, departure::on_departure};
@@ -45,7 +40,7 @@ pub async fn on_change(heard: &Heard) -> Result<(), Failed> {
     let (Event::MemberUpdate(update), Some(guild_id)) = (&heard.event, &heard.guild_id) else {
         return Ok(());
     };
-    if let Some(member) = described::<Member>(&**update) {
+    if let Some(member) = update.as_described::<Member>() {
         profiles::save_changed(&heard.engine.db, guild_id, &member).await?;
     }
     Ok(())
@@ -57,26 +52,10 @@ pub async fn write_counts(db: &ADb) {
     staff_activity::write_waiting(db).await;
 }
 
-/// The member, or the account, an event describes, as everywhere else.
-pub fn described<T: DeserializeOwned>(told: &impl Serialize) -> Option<T> {
-    let described = serde_json::to_value(told).and_then(serde_json::from_value);
-    match described {
-        Ok(described) => Some(described),
-        Err(error) => {
-            tracing::error!(%error, "membre illisible dans un événement");
-            None
-        }
-    }
-}
-
 /// Discord's way to show how long ago an account was made.
 fn made_ago(user_id: &str) -> String {
     let made_at = created_at_of_id(user_id).unwrap_or_default();
     format!("<t:{}:R>", made_at.and_utc().timestamp())
-}
-
-fn text(lang: Lang, name: &str) -> String {
-    said(lang, &format!("y5_advancedLogs_{name}"))
 }
 
 /// Whole days, less than one being said so.

@@ -9,7 +9,7 @@ use super::{
     points_feed::Group,
 };
 use base_bot::told::live_updates::{self, tell_pages};
-use base_database::data_server::data_server;
+use base_database::{data_server::data_server, server_part::ServerPart};
 use base_discord::server_content::server;
 use base_redis::shared_with_bot::forget_key;
 
@@ -44,7 +44,7 @@ pub async fn award(
     if awards.is_empty() {
         return Ok(granted);
     }
-    let Some(settings) = ServerClans::read(db, guild_id).await? else {
+    let Some(settings) = ServerClans::of_server(db, guild_id).await? else {
         return Ok(granted);
     };
     if !settings.clans_enabled {

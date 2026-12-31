@@ -2,8 +2,9 @@
 use runique::translation::Lang;
 
 use super::rules::{ChannelRules, Said, change_to, said_of};
-use crate::{names::named, texts::said};
+use crate::names::named;
 use base_discord::{rights::permissions::VIEW_CHANNEL, server_content::channel_rules::RuleChange};
+use base_writing::bot_texts::said;
 
 named! {
     #[derive(Default)]

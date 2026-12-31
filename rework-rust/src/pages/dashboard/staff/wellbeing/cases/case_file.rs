@@ -1,7 +1,6 @@
 //! A case opened: what it is, where it stands, and what the cell may change of
 //! it. Read one case at a time, since its route writes down who opened what.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 use std::borrow::Cow;
 
 use super::{

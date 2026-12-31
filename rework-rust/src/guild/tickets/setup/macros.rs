@@ -1,13 +1,17 @@
 //! `/tickets/macros`: the answers the staff sends in one click, and what
 //! each does to the ticket besides.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::{http::request::Request as Page, prelude::*, translation::t};
+use runique::{
+    http::request::Request as Page,
+    prelude::{Serialize, serde_json::Value, *},
+};
 
 use crate::{enter, formulaires::MacroDetails};
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::{
     format::{IsoDate, strings_in},
     sent_values::{number, text},
@@ -19,10 +23,6 @@ use guild_core::access::InGuild;
 #[derive(Deserialize)]
 pub struct MacroInPath {
     macro_id: String,
-}
-
-fn refused(status: StatusCode, why: &'static str) -> Failure {
-    Failure::refused(status, &t(why))
 }
 
 /// The text sent as `name` for `column`, `None` when empty.
@@ -49,10 +49,10 @@ fn keywords(sent: &Value) -> Vec<String> {
 /// only ones it can't do without. What isn't sent takes its usual value,
 /// on a change as on a creation.
 fn read_macro(sent: &Value) -> Result<ActiveModel, Failure> {
-    let name = short(sent, "name", "name")
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, MacroDetails::NEEDS_NAME))?;
+    let name =
+        short(sent, "name", "name").ok_or_else(|| Failure::wrong(MacroDetails::NEEDS_NAME))?;
     let content = short(sent, "content", "content")
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, MacroDetails::NEEDS_CONTENT))?;
+        .ok_or_else(|| Failure::wrong(MacroDetails::NEEDS_CONTENT))?;
     let position = number(sent.get("position")).map_or(0.0, |position| position.floor().max(0.0));
     let is_true = |name: &str| sent.get(name).and_then(Value::as_bool) == Some(true);
 
@@ -174,14 +174,14 @@ pub async fn save_sent(
             .count(db)
             .await?;
         if known == 0 {
-            return Err(refused(StatusCode::NOT_FOUND, "api.ticket_macro_not_found"));
+            return Err(Failure::unknown("api.ticket_macro_not_found"));
         }
     }
     if let Err(form) = Box::pin(form.save(db)).await {
         return Err(why_refused(form.forms()));
     }
     forget_server_at_once(engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 #[derive(Serialize)]
@@ -232,7 +232,7 @@ pub async fn change(
         .exec_with_returning(db)
         .await?;
     let Some(saved) = changed.first() else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.ticket_macro_not_found"));
+        return Err(Failure::unknown("api.ticket_macro_not_found"));
     };
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(MacroAnswer {
@@ -256,8 +256,8 @@ pub async fn remove(
         .exec(db)
         .await?;
     if deleted.rows_affected == 0 {
-        return Err(refused(StatusCode::NOT_FOUND, "api.ticket_macro_not_found"));
+        return Err(Failure::unknown("api.ticket_macro_not_found"));
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }

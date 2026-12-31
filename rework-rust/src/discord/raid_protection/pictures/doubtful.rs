@@ -169,11 +169,11 @@ fn drawn(
     };
     let mut files = vec![AttachedFile {
         name: "suspect.png".to_string(),
-        content: doubt.picture.content.to_vec(),
+        content: doubt.picture.content.clone(),
     }];
     files.extend(reference.map(|content| AttachedFile {
         name: "reference.jpg".to_string(),
-        content,
+        content: content.into(),
     }));
     let button = |style, prefix: &str, name: &str| {
         Button::new(style, format!("{prefix}{}", opened.id), named(name, &[]))

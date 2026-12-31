@@ -2,12 +2,13 @@
 //! another opens. Written over, it might be one they dismissed: Discord doesn't say it, and
 //! they would see nothing.
 use std::{
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
     time::Instant,
 };
 
 use runique::prelude::{Duration, HashMap, LazyLock, tracing};
 
+use base_locks::LockAnyway;
 use discord_shared::calls::InteractionAddress;
 
 /// Discord lets go of it after fifteen minutes.
@@ -56,7 +57,7 @@ type OfMembers = HashMap<String, Kept>;
 static KEPT: LazyLock<Mutex<HashMap<String, OfMembers>>> = LazyLock::new(Mutex::default);
 
 fn kept() -> MutexGuard<'static, HashMap<String, OfMembers>> {
-    KEPT.lock().unwrap_or_else(PoisonError::into_inner)
+    KEPT.lock_anyway()
 }
 
 /// Remembers the message `shown`, unless a later click has another one already. Gives the

@@ -1,15 +1,14 @@
 //! `/staff/warnings`: the warnings given to the staff, the latest first.
 //!
 //! Giving one is in `new_measures`.
-use runique::prelude::serde_json::json;
-use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, tokio::task::JoinSet};
 
-use crate::{DIRECTORY, enter, record_write, refused, section_closed};
+use runique::{prelude::*, sea_orm::DerivePartialModel, tokio::task::JoinSet};
+
+use crate::{DIRECTORY, enter, record_write, section_closed};
 use base_discord::server_content::server;
 use base_discord_people::identities::most_asked;
 use base_redis::unknown_accounts;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use base_writing::format::IsoDate;
 use entities_servers::member_profile as profile;
 use entities_team::{staff_member, staff_warning as warning};
@@ -202,7 +201,7 @@ pub async fn remove(
     .await?
     else {
         let why = "api.staff_warning_not_found";
-        return Err(refused(StatusCode::NOT_FOUND, why));
+        return Err(Failure::unknown(why));
     };
     let warned = staff_member::Entity::find_by_id(line)
         .select_only()
@@ -224,5 +223,5 @@ pub async fn remove(
         &details,
     )
     .await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

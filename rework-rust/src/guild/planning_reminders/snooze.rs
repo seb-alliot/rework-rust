@@ -1,6 +1,5 @@
 //! Putting off a reminder already sent, by the buttons under it.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use base_database::db::{create_or_change, now as this_instant};
 use entities_team::staff_reminder as reminder;

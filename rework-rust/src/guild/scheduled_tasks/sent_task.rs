@@ -12,7 +12,6 @@ use super::{
         ChannelUse, GIVEAWAY, GREATEST_MULTIPLIER, LEAST_MULTIPLIER, LONGEST_BOOST, XP_BOOST,
     },
     task,
-    writes::refused,
 };
 use base_web::response::Failure;
 use base_writing::{
@@ -89,7 +88,7 @@ impl Aim {
             None
         };
         if let Some(why) = missing {
-            return Err(refused(why));
+            return Err(Failure::wrong(why));
         }
         let Some(template_id) = self.template_id.as_deref() else {
             return Ok(());
@@ -98,7 +97,7 @@ impl Aim {
             giveaway_template::Entity => Id eq template_id, GuildId eq guild_id
         );
         if known.count(db).await? == 0 {
-            return Err(refused("api.scheduled_task_template_unknown"));
+            return Err(Failure::wrong("api.scheduled_task_template_unknown"));
         }
         Ok(())
     }

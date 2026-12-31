@@ -14,6 +14,7 @@ use base_discord_people::identities::IMAGES;
 
 use super::{expressions::picture_at, new_ids::NewIds};
 use crate::saved_server::SavedRole;
+use base_writing::sent_values::Filled;
 
 pub(super) async fn put_back(guild_id: &str, saved: &[SavedRole], ids: &mut NewIds) {
     let there = match ask_server(guild_id).await {
@@ -50,7 +51,7 @@ async fn settings_of(role: &SavedRole) -> Result<RoleSettings, DiscordError> {
     let permissions = role.permissions.parse::<u128>();
     let permissions = permissions.map_err(|_| DiscordError::Refused(400))?;
     let unicode_emoji = role.unicode_emoji.clone().filter(|emoji| !emoji.is_empty());
-    let icon = role.icon.as_deref().filter(|hash| !hash.is_empty());
+    let icon = role.icon.filled();
     // Discord may have forgotten the picture of a removed role: it goes without.
     let icon = match icon {
         Some(hash) => picture_at(&format!("{IMAGES}/role-icons/{}/{hash}.png", role.id)).await,

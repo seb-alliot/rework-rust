@@ -6,7 +6,6 @@ use runique::{
     urlencoding,
 };
 
-use crate::refused;
 use base_discord::{
     DiscordError,
     requests::api::as_bot,
@@ -56,10 +55,8 @@ struct State {
 
 /// The oldest first: what was read is told by the last one done.
 pub async fn readable(server: &Server) -> Result<Vec<Channel>, Failed> {
-    let bot_id = server::bot_id().await.map_err(refused)?;
-    let bot = server::member(server.id(), &bot_id)
-        .await
-        .map_err(refused)?;
+    let bot_id = server::bot_id().await?;
+    let bot = server::member(server.id(), &bot_id).await?;
     let Some(bot) = (*bot).as_ref() else {
         return Ok(Vec::new());
     };

@@ -1,6 +1,5 @@
 //! Which modules run on a server.
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use super::{MODULES, Module, find, requirements};
 use crate::network::data_server_of;
@@ -32,16 +31,6 @@ pub struct ServerModules {
     pub sanction_report_enabled: bool,
     pub verification_enabled: bool,
     pub youtube_enabled: bool,
-}
-
-impl ServerModules {
-    /// Reads them; `None` for a server the database doesn't know.
-    pub async fn read(db: &ADb, guild_id: &str) -> Result<Option<Self>, DbErr> {
-        guild::Entity::find_by_id(guild_id)
-            .into_partial_model()
-            .one(db)
-            .await
-    }
 }
 
 impl AsRef<Self> for ServerModules {

@@ -1,7 +1,6 @@
 //! The message as the page sends it, read and checked.
 use runique::prelude::{serde_json::Value, *};
 
-use super::refused;
 use base_discord::{
     requests::{
         attached_files::AttachedFile,
@@ -31,7 +30,7 @@ pub(super) async fn message_in(sent: &Value) -> Result<SentMessage, Failure> {
     let content = text_of(sent, "content");
     let (Some(channel_id), true) = (channel_id, content.is_some() || is_truthy(&sent["embed"]))
     else {
-        return Err(bad_request("api.embed_incomplete"));
+        return Err(Failure::wrong("api.embed_incomplete"));
     };
     let emojis = Emojis::of_discord().await;
     let mut message = Message {
@@ -43,7 +42,7 @@ pub(super) async fn message_in(sent: &Value) -> Result<SentMessage, Failure> {
     }
     message.embeds = embed_in(&sent["embed"], &emojis)?.into_iter().collect();
     if message.content.is_none() && message.embeds.is_empty() {
-        return Err(bad_request("api.embed_empty"));
+        return Err(Failure::wrong("api.embed_empty"));
     }
     Ok(SentMessage {
         channel_id: channel_id.to_string(),
@@ -67,11 +66,11 @@ fn banner_in(embed: &Value) -> Result<Option<AttachedFile>, Failure> {
         .unwrap_or(image);
     let content = bytes_in(image);
     if !content.starts_with(&PNG_START) || content.len() > LARGEST_BANNER {
-        return Err(bad_request("api.embed_banner_invalid"));
+        return Err(Failure::wrong("api.embed_banner_invalid"));
     }
     Ok(Some(AttachedFile {
         name: BANNER_FILE.to_string(),
-        content,
+        content: content.into(),
     }))
 }
 
@@ -92,7 +91,7 @@ fn embed_in(sent: &Value, emojis: &Emojis) -> Result<Option<Embed>, Failure> {
         u32::from_str_radix(color.trim_start_matches('#'), 16)
             .ok()
             .filter(|color| *color <= 0xff_ffff)
-            .ok_or_else(|| bad_request("api.payload_invalid"))
+            .ok_or_else(|| Failure::wrong("api.payload_invalid"))
     });
     let color = color.transpose()?;
     let fields: Vec<(String, String, bool)> = sent["fields"]
@@ -133,8 +132,4 @@ fn embed_in(sent: &Value, emojis: &Emojis) -> Result<Option<Embed>, Failure> {
         || embed.thumbnail.is_some()
         || embed.image.is_some();
     Ok(is_written.then_some(embed))
-}
-
-fn bad_request(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
 }

@@ -1,6 +1,8 @@
 //! The tasks, and the form of the one written.
-use runique::chrono_tz::Tz;
-use runique::prelude::{serde_json::Value, *};
+use runique::{
+    chrono_tz::Tz,
+    prelude::{serde_json::Value, *},
+};
 
 use dashboard_frame::visit::member_visit::Visit;
 use guild_giveaways::templates as giveaway_templates;

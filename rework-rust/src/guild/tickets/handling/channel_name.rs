@@ -1,6 +1,8 @@
 //! `POST /tickets/{ticket_id}/rename`: another name for the ticket's channel.
-use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::json, *},
+    translation::t,
+};
 
 use super::one_ticket::{Actor, TicketInPath, find_ticket};
 use crate::{cycle::renaming, enter_to_write};
@@ -29,7 +31,7 @@ pub async fn rename(
     let asked = sent["name"].as_str().map_or("", str::trim);
     if asked.is_empty() {
         let why = t("api.ticket_name_required");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let known = read_column::<guild::Entity, String>(
         db,

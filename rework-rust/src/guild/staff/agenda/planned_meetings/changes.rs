@@ -1,15 +1,17 @@
 //! `…/meetings/{meeting_id}`: a meeting changed or removed, with its event on Discord and
 //! its announcement.
 // Bot: staffLeadershipService.ts, `updateMeeting` and `deleteMeeting`.
-use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::Lang};
+use runique::{
+    prelude::{serde_json::json, *},
+    translation::Lang,
+};
 
 use super::{
     LONGEST_DESCRIPTION, LONGEST_NAME, USUAL_LENGTH, announcement::show_again,
     answers::MeetingInPath, channels_of, enter, not_found, own_meeting, tell_plannings,
     timezone_in,
 };
-use crate::{record_write, refused};
+use crate::record_write;
 use base_discord::{
     requests::messages::remove as remove_message,
     server_content::{
@@ -17,7 +19,10 @@ use base_discord::{
         scheduled_events::{self, EventSettings, Status},
     },
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::{cut_text, date_in, text};
 use entities_settings::notification;
 use entities_team::{staff_meeting as meeting, staff_meeting::MeetingStatus};
@@ -43,7 +48,7 @@ pub async fn change(
     } else {
         enter(db, &member, |rights| rights.can_configure).await?;
     }
-    let wrong = |key: &str| refused(StatusCode::BAD_REQUEST, key);
+    let wrong = |key: &str| Failure::wrong(key);
     let mut changes = meeting::ActiveModel {
         id: Set(meeting_id.clone()),
         ..Default::default()
@@ -171,7 +176,7 @@ pub async fn remove(
     );
     record_write(&engine, &member, "Suppression réunion", &details).await;
     tell_plannings(guild_id);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 async fn remove_announcement(

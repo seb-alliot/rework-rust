@@ -1,9 +1,11 @@
 //! The forum of the site.
-use runique::chrono_tz::Tz;
-use runique::prelude::Serialize;
+use runique::{chrono_tz::Tz, prelude::Serialize};
 
-use super::forum_category_form::{CategoryForm, category_form};
-use super::{Asked, Moves, moves_in};
+use super::{
+    Asked, Moves,
+    forum_category_form::{CategoryForm, category_form},
+    moves_in,
+};
 use crate::saved::{CatalogRole, ForumAnswer, ForumCategory, ForumChannel, ForumPost};
 use base_writing::format::without_accents;
 use tools::writing::translated_texts::{date_and_time, number, text, text_with};

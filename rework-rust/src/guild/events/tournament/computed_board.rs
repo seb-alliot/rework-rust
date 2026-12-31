@@ -3,7 +3,7 @@ use std::collections::HashMap;
 
 use runique::{prelude::*, translation::Lang};
 
-use super::{bracket, language, refused};
+use super::{bracket, language};
 use crate::{
     data_of, event_not_found,
     tournament::bracket::{Entrant, SignedUp, Stored, Tournament},
@@ -51,7 +51,7 @@ async fn tournament(db: &ADb, event_id: &str) -> Result<Loaded, Failure> {
 
 fn not_a_tournament() -> Failure {
     // The bot says it in French whatever the server speaks.
-    refused(&Lang::from("fr").get("bot.x6_tourn_not_found"))
+    Failure::wrong_saying(&Lang::from("fr").get("bot.x6_tourn_not_found"))
 }
 
 fn loaded(event: event::Model, (registrations, matches): Entries) -> Result<Loaded, Failure> {

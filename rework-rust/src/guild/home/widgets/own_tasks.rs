@@ -1,6 +1,5 @@
 //! « Mes tâches »: what the reader still has to do for the staff.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 use sea_query::{NullOrdering, Order};
 
 use super::{Reading, Section, count};

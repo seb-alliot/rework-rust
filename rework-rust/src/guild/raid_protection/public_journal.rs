@@ -11,7 +11,7 @@ use base_discord::{
 use base_web::response::Failure;
 use base_writing::{
     format::iso_date,
-    sent_values::{cut_text, length},
+    sent_values::{Filled, cut_text, length},
 };
 use entities_protection::mod_transparency_config::Entity;
 use entities_sanctions::sanction::Model;
@@ -59,7 +59,7 @@ pub(crate) async fn publish_silence(
     };
 
     let text = |key: &str| said(lang, &format!("mtr_{key}"), &[]);
-    let tag = given.target_tag.as_deref().filter(|tag| !tag.is_empty());
+    let tag = given.target_tag.filled();
     let tag = tag.map(|tag| format!(" · {tag}")).unwrap_or_default();
     let target = format!("<@{}>{tag}", given.target_user_id);
     let mut fields = vec![

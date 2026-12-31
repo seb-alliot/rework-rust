@@ -2,13 +2,14 @@
 //! already in the database stays as it is.
 use std::{
     mem,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
 };
 
 use runique::prelude::*;
 
 use super::servers;
 use base_database::db::now;
+use base_locks::LockAnyway;
 use base_writing::{format::is_discord_id, sent_values::cut_text};
 use entities_measures::discord_asset_source::{ActiveModel, Entity};
 
@@ -43,7 +44,7 @@ struct Noted {
 static NOTED: LazyLock<Mutex<Noted>> = LazyLock::new(Mutex::default);
 
 fn noted() -> MutexGuard<'static, Noted> {
-    NOTED.lock().unwrap_or_else(PoisonError::into_inner)
+    NOTED.lock_anyway()
 }
 
 pub fn note(sightings: Vec<Sighting>) {

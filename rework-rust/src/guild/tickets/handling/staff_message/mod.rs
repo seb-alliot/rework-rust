@@ -3,9 +3,8 @@
 pub mod on_discord;
 
 // Bot: modules/tickets.ts; ticketService.ts, `postStaffMessage`.
-use runique::prelude::Serialize;
 use runique::{
-    prelude::*,
+    prelude::{Serialize, *},
     translation::{t, tf},
 };
 
@@ -20,10 +19,11 @@ use base_discord::{
     requests::messages::Mentions,
     server_content::{channels, server},
 };
+use base_discord_people::identities::server_name;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::IsoDate,
-    sent_values::{length, text},
+    sent_values::{Filled, length, text},
 };
 use entities_support::{
     ticket::{self, Model},
@@ -73,7 +73,7 @@ pub async fn send(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let ticket = ticket_to_change(&engine, &member, ticket_id).await?;
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, why);
+    let refused = |why: &str| Failure::wrong_saying(why);
     let written = text(sent.get("content"));
     let content = written.trim();
     if content.is_empty() {
@@ -83,7 +83,7 @@ pub async fn send(
         let longest = LONGEST.to_string();
         return Err(refused(&tf("api.ticket_message_too_long", &[&*longest])));
     }
-    let Some(channel_id) = ticket.channel_id.as_deref().filter(|id| !id.is_empty()) else {
+    let Some(channel_id) = ticket.channel_id.filled() else {
         let message = keep_answer(&engine.db, &member, &ticket, content).await?;
         return Ok(answer(message));
     };
@@ -137,12 +137,6 @@ fn answer(message: Sent) -> Response {
         message,
     })
     .into_response()
-}
-
-async fn server_name(guild_id: &str) -> String {
-    let server = server::server(guild_id).await.ok();
-    let server = server.as_deref().and_then(Option::as_ref);
-    server.map_or_else(String::new, |server| server.name.clone())
 }
 
 /// A ticket from the web or a mail has no channel: the answer is read on its page.

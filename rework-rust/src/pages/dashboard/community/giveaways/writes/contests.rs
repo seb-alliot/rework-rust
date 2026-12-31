@@ -1,10 +1,12 @@
 //! The contests.
-use runique::chrono_tz::Tz;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{chrono_tz::Tz, http::request::Request as Page, prelude::*};
 
 use super::{answer, settings::look_of_the_bot};
 use crate::Bonus;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     community::bot_deeds::done_by,
     visit::{
@@ -17,11 +19,13 @@ use guild_giveaways::{
     draws,
     formulaires::{Ending, GiveawayTemplate},
 };
-use tools::writing::clock::Clock;
 use tools::{
     answers::route_answers::path_with,
     forms::htmx_forms::{check_action, why_refused},
-    writing::translated_texts::{Texts, text, texts},
+    writing::{
+        clock::Clock,
+        translated_texts::{Texts, text, texts},
+    },
 };
 
 const BONUS_LINE: &str = "pages/dashboard/community/_giveaway_bonus_line.html";
@@ -57,7 +61,7 @@ pub async fn change_contest(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("contest_id").unwrap_or_default();
+    let id = request.part("contest_id");
     let named = || path_with("giveaway_id", id);
     let (shared, member) = (visit.engine(), Own(visit.member.clone()));
     let (written, said) = match request.get_path("deed") {

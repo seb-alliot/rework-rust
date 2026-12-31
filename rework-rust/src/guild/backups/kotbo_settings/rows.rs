@@ -1,9 +1,13 @@
 //! A row of any table, as a copy keeps it: under the names of its columns, its dates
 //! as a browser writes them and its bytes in base64, as the bot does.
 use base64::{Engine, engine::general_purpose::STANDARD};
-use runique::prelude::serde_json::{self, Map, Value, json};
-use runique::prelude::*;
-use runique::sea_orm::{ColumnType, IdenStatic, IntoActiveModel, Iterable, TryIntoModel};
+use runique::{
+    prelude::{
+        serde_json::{self, Map, Value, json},
+        *,
+    },
+    sea_orm::{ColumnType, IdenStatic, IntoActiveModel, Iterable, TryIntoModel},
+};
 use serde::de::DeserializeOwned;
 
 use base_database::db::create_or_change;

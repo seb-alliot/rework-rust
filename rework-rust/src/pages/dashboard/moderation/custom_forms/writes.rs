@@ -1,6 +1,6 @@
 //! What the page changes: the forms, and the messages where the recruitment is announced.
-use runique::chrono_tz::Tz;
 use runique::{
+    chrono_tz::Tz,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
@@ -14,7 +14,10 @@ use super::{
     is_form_id, saved_form, show, texts,
 };
 use base_bot::relay::Refusal;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     moderation::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit, render_page},
@@ -25,13 +28,12 @@ use guild_custom_forms::{
     formulaires::{FormSetting, MOST_STEPS, NewForm, RecruitmentSteps, StatusPanel},
 };
 use guild_recruitment::panel_changes;
-use tools::writing::clock::Clock;
 use tools::{
     answers::route_answers::{
         path_with, query_in, read_answer, read_answer_or_why, read_long_answer_or_why,
     },
     forms::htmx_forms::{check_action, is_from_htmx, leaving_for, refused, why_refused},
-    writing::{kept_texts::kept_texts, translated_texts::Texts},
+    writing::{clock::Clock, kept_texts::kept_texts, translated_texts::Texts},
 };
 
 const STEP: &str = "pages/dashboard/moderation/_custom_form_step.html";
@@ -254,7 +256,7 @@ pub async fn remove_panel(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("panel").unwrap_or_default().to_owned();
+    let id = request.part("panel").to_owned();
     let removed = read_long_answer_or_why(async {
         let panel = path_with("panel_id", &id)?;
         panel_changes::remove(visit.engine(), Own(visit.member.clone()), panel).await

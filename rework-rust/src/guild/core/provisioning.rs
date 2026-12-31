@@ -2,15 +2,16 @@
 //! each server, and not again right after, as `channelProvisioningService.ts`.
 use std::{
     collections::HashSet,
-    sync::{LazyLock, Mutex, PoisonError},
+    sync::{LazyLock, Mutex},
 };
 
-use runique::prelude::{
-    AEngine, Deserialize, RateLimiter, Serialize, StatusCode, Utc, tokio, tracing,
+use runique::{
+    prelude::{AEngine, Deserialize, RateLimiter, Serialize, StatusCode, Utc, tokio, tracing},
+    translation::{current_lang, t, with_lang},
 };
-use runique::translation::{current_lang, t, with_lang};
 
 use super::access::InGuild;
+use base_locks::LockAnyway;
 use base_redis::shared_with_bot::{keep, kept_as};
 use base_web::{limits::rate_limiter, response::Failure};
 
@@ -39,7 +40,7 @@ pub struct UnderWay(String);
 impl UnderWay {
     /// `None` when the same is already being made.
     pub fn start(key: &str) -> Option<Self> {
-        let mut under_way = UNDER_WAY.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut under_way = UNDER_WAY.lock_anyway();
         under_way
             .insert(key.to_string())
             .then(|| Self(key.to_string()))
@@ -48,7 +49,7 @@ impl UnderWay {
 
 impl Drop for UnderWay {
     fn drop(&mut self) {
-        let mut under_way = UNDER_WAY.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut under_way = UNDER_WAY.lock_anyway();
         under_way.remove(&self.0);
     }
 }

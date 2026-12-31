@@ -1,8 +1,13 @@
 //! `PATCH /api/dashboard/guilds/{guild_id}/members/{user_id}/note`: what the
 //! moderators keep in writing about a member.
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+    translation::t,
+};
 
 use base_database::db::{create_or_change, now};
 use base_discord::server_content::server::ask_member;
@@ -42,7 +47,7 @@ pub async fn write(
     }
     // A mention copied from Discord may keep its `!`.
     let user_id = user_id.strip_prefix('!').unwrap_or(&user_id);
-    let invalid = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    let invalid = |why: &str| Failure::wrong(why);
     if !is_discord_id(user_id) {
         return Err(invalid("api.member_id_invalid"));
     }

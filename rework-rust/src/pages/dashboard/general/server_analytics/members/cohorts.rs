@@ -4,6 +4,7 @@
 //! days.
 use runique::prelude::*;
 
+use base_writing::sent_values::Filled;
 use guild_analytics::headcount::newcomer_cohorts;
 use server_analytics_frame::{
     advanced,
@@ -172,8 +173,7 @@ pub async fn load(ask: &Ask<'_>) -> Cohorts {
                     href: invite_sheet(guild_id, &source.invite_code),
                     invited_by: source
                         .inviter_tag
-                        .as_deref()
-                        .filter(|tag| !tag.is_empty())
+                        .filled()
                         .map(|tag| text_with("an_adv_invited_by", &[("tag", tag)])),
                     joined: text_with(
                         "an_adv_joined_count",

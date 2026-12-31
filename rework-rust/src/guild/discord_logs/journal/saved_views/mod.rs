@@ -2,19 +2,19 @@
 //! a name for oneself, for the team or behind a link.
 mod view;
 
-use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     aliases::ADb,
-    prelude::{
-        serde_json::{self, json},
-        *,
-    },
+    prelude::{serde_json, *},
+    sea_orm::ActiveValue::Unchanged,
     translation::t,
 };
 
 pub use self::view::{NewView, SavedFilters, SavedPeriod, SavedView, ViewChanges};
 use crate::LOGS;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::cut_text;
 use entities_settings::log_saved_view::{ActiveModel, Entity, Model};
 use guild_core::{access::InGuild, features::sections::Sections};
@@ -37,11 +37,11 @@ struct OneView {
 }
 
 fn invalid() -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t("api.logs_view_invalid"))
+    Failure::wrong("api.logs_view_invalid")
 }
 
 fn unknown() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.logs_view_unknown"))
+    Failure::unknown("api.logs_view_unknown")
 }
 
 /// The views of the member, and those of the others they may read.
@@ -182,5 +182,5 @@ pub async fn remove(
     enter(&engine.db, &member).await?;
     let view = own(&engine.db, &member, &id).await?;
     view.delete(&engine.db).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

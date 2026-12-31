@@ -4,7 +4,7 @@
 use runique::prelude::{serde_json::Value, *};
 
 use super::{Captcha, sessions, start};
-use crate::{refused, settings};
+use crate::settings;
 use base_discord::server_content::server;
 use discord_shared::{
     failures::Failed,
@@ -59,7 +59,7 @@ async fn release(engine: &AEngine, guild_id: &str) -> Result<usize, Failed> {
 /// `false` for who left meanwhile.
 async fn release_one(captcha: &Captcha<'_>, session: &Session) -> Result<bool, Failed> {
     let member = server::ask_member(&session.guild_id, &session.user_id).await;
-    let Some(member) = member.map_err(refused)? else {
+    let Some(member) = member? else {
         sessions::close(captcha.db(), session, sessions::EXPIRED).await?;
         return Ok(false);
     };

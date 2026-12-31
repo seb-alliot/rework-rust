@@ -1,10 +1,10 @@
 //! Who may no longer open a ticket, until when and why.
 use std::borrow::Cow;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::Rights;
+use base_writing::sent_values::Filled;
 use dashboard_frame::{
     people::shown_members::{MemberFiles, ShownMember},
     visit::member_visit::Visit,
@@ -136,7 +136,7 @@ impl Bans {
 
 impl<'a> Row<'a> {
     fn of(entry: &'a Entry, files: &MemberFiles, zone: &Tz, now: DateTime<Utc>) -> Self {
-        let username = entry.username.as_deref().filter(|name| !name.is_empty());
+        let username = entry.username.filled();
         let name = username.unwrap_or(&entry.user_id);
         let mut member = files.show(&entry.user_id, None, entry.avatar_url.as_deref());
         member.name = format!("@{name}");
@@ -166,8 +166,7 @@ impl<'a> Row<'a> {
             kinds: kinds.join(" ").trim().to_string(),
             reason: entry
                 .reason
-                .as_deref()
-                .filter(|reason| !reason.is_empty())
+                .filled()
                 .map_or_else(|| text("e1_tickets_bl_no_reason").into(), Cow::Borrowed),
             added_by: entry.added_by_tag.as_deref().map(|tag| {
                 let id = entry.added_by_user_id.as_deref().unwrap_or_default();

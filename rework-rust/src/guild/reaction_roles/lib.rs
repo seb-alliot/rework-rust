@@ -13,7 +13,7 @@ pub mod writes;
 
 pub use message::copy_of;
 pub use routes::routes;
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use base_web::response::Failure;
 use guild_core::{
@@ -42,8 +42,4 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> 
         Doing::Reading => sections::closed(REACTION_ROLES),
         Doing::Writing | Doing::Removing => sections::admins_only(),
     })
-}
-
-fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
 }

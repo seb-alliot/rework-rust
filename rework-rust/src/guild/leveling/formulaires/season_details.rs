@@ -3,8 +3,9 @@
 //!
 //! Its rewards are two lists of lines. Each line has its own numbered fields,
 //! `rewards_0_from`…: the page only draws those in use.
-use runique::chrono::NaiveDate;
+use form_shared::settings_parts::CheckedFields;
 use runique::{
+    chrono::NaiveDate,
     prelude::{
         serde_json::{Map, Value, json},
         *,
@@ -182,10 +183,6 @@ impl SeasonDetails {
                 prize
             })
             .collect()
-    }
-
-    fn is_on(&self, name: &str) -> bool {
-        self.cleaned(name).unwrap_or_default()
     }
 
     fn picked(&self, name: &str) -> Option<&str> {

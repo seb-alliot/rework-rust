@@ -1,7 +1,6 @@
 //! `POST /api/admin/staff-servers/reconcile`: the servers of the staff take
 //! again the plan of the community's they are linked to.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::json, *};
 
 use base_web::response::Failure;
 use bot_administrators::{Admin, Decision};

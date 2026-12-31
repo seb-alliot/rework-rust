@@ -14,8 +14,7 @@ mod routes;
 mod shown_link;
 
 pub use routes::routes;
-use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, sea_orm::Condition};
 
 use base_web::response::Failure;
 use entities_team::staff_server_link as link;
@@ -66,5 +65,5 @@ async fn own_link(db: &ADb, guild_id: &str, link_id: &str) -> Result<(String, St
         .into_tuple::<(String, String)>()
         .one(db)
         .await?;
-    found.ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.staff_link_not_found")))
+    found.ok_or_else(|| Failure::unknown("api.staff_link_not_found"))
 }

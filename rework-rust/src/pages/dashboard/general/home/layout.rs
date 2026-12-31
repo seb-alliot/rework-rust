@@ -1,7 +1,6 @@
 //! The blocks of the home page: those there are, who may see them, and how the
 //! member laid them out (`bentoLayout` of `guild::preferences`).
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use dashboard_frame::layout::page_frame::Overview;
 

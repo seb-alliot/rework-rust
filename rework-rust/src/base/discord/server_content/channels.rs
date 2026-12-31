@@ -25,6 +25,18 @@ pub(super) struct Rule {
     pub(super) deny: u128,
 }
 
+pub(super) trait RulesOfChannel {
+    /// What they allow and deny to a role or a member.
+    fn rule_of(&self, id: &str) -> (u128, u128);
+}
+
+impl RulesOfChannel for [Rule] {
+    fn rule_of(&self, id: &str) -> (u128, u128) {
+        let rule = self.iter().find(|rule| rule.id == id);
+        rule.map_or((0, 0), |rule| (rule.allow, rule.deny))
+    }
+}
+
 /// A channel or a thread as Discord tells it now.
 #[derive(Deserialize)]
 pub struct Found {
@@ -49,18 +61,12 @@ impl Found {
     }
 
     pub fn is_thread(&self) -> bool {
-        matches!(
-            self.kind,
-            kind::ANNOUNCEMENT_THREAD | kind::PUBLIC_THREAD | kind::PRIVATE_THREAD
-        )
+        kind::is_thread(self.kind)
     }
 
     /// What the channel allows and denies to a role or a member.
     pub fn rule_of(&self, id: &str) -> (u128, u128) {
-        self.permission_overwrites
-            .iter()
-            .find(|rule| rule.id == id)
-            .map_or((0, 0), |rule| (rule.allow, rule.deny))
+        self.permission_overwrites.rule_of(id)
     }
 
     /// Whether messages can be posted there.

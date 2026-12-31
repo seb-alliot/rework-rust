@@ -1,10 +1,10 @@
 //! The settings as sent, read and checked.
 use runique::{
     prelude::{serde_json::Value, *},
-    translation::{t, tf},
+    translation::tf,
 };
 
-use super::{bad_request, settings_in_force::ServerClans};
+use super::settings_in_force::ServerClans;
 use crate::formulaires::{Bounded, ClansSettings};
 use base_database::db::set_if_sent;
 use base_web::response::Failure;
@@ -24,13 +24,13 @@ fn season_date(sent: &Value, refusal: &str) -> Result<Option<NaiveDateTime>, Fai
     if !is_truthy(sent) {
         return Ok(None);
     }
-    date(sent).map(Some).ok_or_else(|| bad_request(&t(refusal)))
+    date(sent).map(Some).ok_or_else(|| Failure::wrong(refusal))
 }
 
 /// The roles that settle the bets, each once.
 fn referees(sent: &Value) -> Result<Option<Vec<String>>, Failure> {
     if !sent.is_array() {
-        return Err(bad_request(&t("api.clan_bet_referees_invalid")));
+        return Err(Failure::wrong("api.clan_bet_referees_invalid"));
     }
     Ok(Some(ClansSettings::referees(strings_in(sent))))
 }
@@ -40,7 +40,7 @@ fn referees(sent: &Value) -> Result<Option<Vec<String>>, Failure> {
 pub(super) fn changes_in(sent: &Value) -> Result<guild::ActiveModel, Failure> {
     let switch = |name: &str| {
         let read = |sent: &Value| {
-            let why = || bad_request(&tf("api.clan_setting_not_a_switch", &[name]));
+            let why = || Failure::wrong_saying(&tf("api.clan_setting_not_a_switch", &[name]));
             sent.as_bool().ok_or_else(why)
         };
         set_if_sent(sent, name, read)
@@ -48,7 +48,8 @@ pub(super) fn changes_in(sent: &Value) -> Result<guild::ActiveModel, Failure> {
     let whole = |number: &Bounded| {
         let read = |sent: &Value| {
             let sent = Some(sent).filter(|sent| sent.is_number());
-            at_least(sent, number.least..=number.most).ok_or_else(|| bad_request(&number.refusal()))
+            at_least(sent, number.least..=number.most)
+                .ok_or_else(|| Failure::wrong_saying(&number.refusal()))
         };
         set_if_sent(sent, &camel_case(number.column), read)
     };
@@ -56,21 +57,21 @@ pub(super) fn changes_in(sent: &Value) -> Result<guild::ActiveModel, Failure> {
     let id = |name: &str| {
         let read = |sent: &Value| match sent {
             Value::String(id) if !id.is_empty() => Ok(Some(id.clone())),
-            sent if is_truthy(sent) => Err(bad_request(&t("api.payload_invalid"))),
+            sent if is_truthy(sent) => Err(Failure::wrong("api.payload_invalid")),
             _ => Ok(None),
         };
         set_if_sent(sent, name, read)
     };
     let rate = |sent: &Value| {
         let rate = sent.as_f64().filter(|rate| *rate >= 1.0);
-        rate.ok_or_else(|| bad_request(&t("api.clan_boost_rate_invalid")))
+        rate.ok_or_else(|| Failure::wrong("api.clan_boost_rate_invalid"))
     };
     let stake_mode = |sent: &Value| {
         let mode = sent
             .as_str()
             .filter(|mode| ClansSettings::STAKE_MODES.contains(mode));
         mode.map(str::to_string)
-            .ok_or_else(|| bad_request(&t("api.clan_bet_stake_mode_invalid")))
+            .ok_or_else(|| Failure::wrong("api.clan_bet_stake_mode_invalid"))
     };
 
     Ok(guild::ActiveModel {
@@ -134,7 +135,7 @@ pub(super) fn check_season(
     let ends = ends.unwrap_or(current.clan_season_ends_at);
     match (starts, ends) {
         (Some(starts), Some(ends)) if ends <= starts => {
-            Err(bad_request(&t("api.clan_season_ends_too_early")))
+            Err(Failure::wrong("api.clan_season_ends_too_early"))
         }
         _ => Ok(()),
     }

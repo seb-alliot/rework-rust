@@ -1,15 +1,14 @@
 //! What a saved view holds, and what is accepted in it.
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use runique::chrono::NaiveDate;
-use runique::{prelude::*, translation::t};
+use runique::{chrono::NaiveDate, prelude::*};
 
 use super::{
-    super::{LONGEST_VALUE, MOST_VALUES, is_identifier},
+    super::{LONGEST_VALUE, MOST_VALUES},
     LINK, PRIVATE, invalid,
 };
 use base_web::response::Failure;
 use base_writing::{
-    format::IsoDate,
+    format::{IsoDate, is_loose_id},
     sent_values::{date_in, length},
 };
 use entities_settings::log_saved_view::{ActiveModel, Model};
@@ -129,7 +128,7 @@ impl NewView {
             && is_short_list(&filters.who)
             && is_short_list(&filters.module)
             && is_short_list(&filters.channel)
-            && filters.channel.iter().all(|id| is_identifier(id))
+            && filters.channel.iter().all(|id| is_loose_id(id))
             && length(&filters.q) <= LONGEST_VALUE
             && PERIODS.contains(&self.period.preset.as_str())
             && dates.all(|date| date_in(date).is_some())
@@ -176,10 +175,7 @@ fn new_token() -> Result<String, Failure> {
     let mut drawn = [0; TOKEN_BYTES];
     getrandom::fill(&mut drawn).map_err(|why| {
         tracing::error!(%why, "tirage du jeton d'une vue des journaux impossible");
-        Failure::refused(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            &t("api.logs_view_failed"),
-        )
+        Failure::because(StatusCode::INTERNAL_SERVER_ERROR, "api.logs_view_failed")
     })?;
     Ok(URL_SAFE_NO_PAD.encode(drawn))
 }

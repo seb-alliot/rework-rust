@@ -1,11 +1,11 @@
 //! `POST /server-template/apply` `{selection?, adopt?}`: makes what was picked in the
 //! plan. What is already there, or shown to be by the staff (`adopt`), is taken as it is.
-use runique::sea_orm::DerivePartialModel;
 use runique::{
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::DerivePartialModel,
     translation::{t, tf},
 };
 
@@ -14,9 +14,9 @@ use crate::{
     laying::{self, Asked, Laid},
     matches::{kind_of_id, pointed_out},
     plan::{self, Kind, completed, needed_permissions, usual_selection},
-    reason_of, refused, turn,
+    reason_of, turn,
 };
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_discord::server_content::server::{self, Server};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::{iso_date, strings_in};
@@ -63,11 +63,11 @@ async fn run(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Value, 
     let under_way = UnderWay::start(&format!("server-template:{guild_id}"));
     let _under_way = under_way.ok_or_else(|| {
         let why = "api.server_template_under_way";
-        refused(StatusCode::CONFLICT, why)
+        Failure::because(StatusCode::CONFLICT, why)
     })?;
     let _place = turn::wait().await.ok_or_else(|| {
         let why = "api.server_template_too_many";
-        refused(StatusCode::TOO_MANY_REQUESTS, why)
+        Failure::because(StatusCode::TOO_MANY_REQUESTS, why)
     })?;
 
     let picked = sent["selection"].is_array();
@@ -78,13 +78,13 @@ async fn run(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Value, 
     };
     if selection.is_empty() {
         let why = "api.server_template_nothing_picked";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     }
     let lang = spoken_on(db, guild_id).await;
     let (taken, not_there) = pointed_out(&sent["adopt"], server, lang);
     if !not_there.is_empty() {
         let why = tf("api.server_template_not_there", &[not_there.join(", ")]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     if !picked {
         check_not_done(engine, server, &selection, &taken).await?;
@@ -126,10 +126,7 @@ async fn check_not_done(
     selection: &[&str],
     taken: &known_ids::KnownIds,
 ) -> Result<(), Failure> {
-    let before: Option<Before> = guild::Entity::find_by_id(server.id())
-        .into_partial_model()
-        .one(&engine.db)
-        .await?;
+    let before = Before::of_server(&engine.db, server.id()).await?;
     let Some(before) = before else { return Ok(()) };
     let Some(at) = &before.server_template_applied_at else {
         return Ok(());

@@ -2,7 +2,6 @@
 // Bot: aegisModules.ts, `scheduleRestore`, `restoreSlowmode`, `restoreDueSlowmodes`.
 use runique::{prelude::*, translation::Lang};
 
-use crate::failed;
 use base_database::db::now;
 use base_discord::server_content::channel_changes::{ChannelSettings, edit};
 use discord_shared::{failures::Failed, servers};
@@ -42,7 +41,10 @@ async fn end(db: &ADb, detection: &Model) {
     let guild_id = detection.guild_id.as_str();
     let lang = language::spoken_on(db, guild_id).await;
     let reason = said(lang, "y2_ag_slowmode_end", &[]);
-    if let Err(error) = lift(db, guild_id, detection, &reason).await.map_err(failed) {
+    if let Err(error) = lift(db, guild_id, detection, &reason)
+        .await
+        .map_err(Failed::from)
+    {
         tracing::warn!(?error, guild_id, "mode lent AegisAI non levé");
     }
 }

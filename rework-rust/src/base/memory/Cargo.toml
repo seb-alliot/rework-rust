@@ -12,6 +12,7 @@ doctest = false
 [dependencies]
 base_discord.workspace = true
 base_discord_people.workspace = true
+base_locks.workspace = true
 
 runique.workspace = true
 serde.workspace = true

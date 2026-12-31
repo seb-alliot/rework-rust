@@ -5,9 +5,11 @@
 //! field by field, within bounds.
 use std::collections::BTreeMap;
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    Serialize,
+    serde_json::{Value, json},
+    *,
+};
 use sea_query::OnConflict;
 
 use crate::enter;

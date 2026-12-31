@@ -1,6 +1,6 @@
 //! The questions asked that wait for their answer, in memory only: which message each one is,
 //! and who it asks.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::{
     prelude::{AEngine, BoxFuture, Duration, LazyLock, tokio},
@@ -9,6 +9,7 @@ use runique::{
 use twilight_model::gateway::payload::incoming::MessageCreate;
 
 use base_discord::requests::messages::Message;
+use base_locks::LockAnyway;
 use discord_shared::{calls::ComponentCall, failures::Failed};
 
 const LONGEST_WAIT: Duration = Duration::from_secs(300);
@@ -37,7 +38,7 @@ pub struct File {
 static WAITING: LazyLock<Mutex<Vec<Waiting>>> = LazyLock::new(Mutex::default);
 
 fn waiting() -> MutexGuard<'static, Vec<Waiting>> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+    WAITING.lock_anyway()
 }
 
 /// Takes out the first question that is so: it has its answer, or waits no more.

@@ -1,9 +1,7 @@
 //! What the last floor gives besides coins, experience and items: the title and the role of
 //! the chest, and the prize of the first one to get there. It comes after the game is closed:
 //! what fails here takes nothing from the rest.
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
-use runique::translation::Lang;
+use runique::{prelude::*, sea_orm::DatabaseTransaction, translation::Lang};
 
 use crate::fights::first_victory::{FirstVictory, Prize, Promise, RoleGiven};
 use base_database::db::now;

@@ -1,8 +1,7 @@
 //! Taking a server out of its setup, and opening again the template that
 //! creates its channels.
-use runique::prelude::serde_json::json;
 use runique::{
-    prelude::*,
+    prelude::{serde_json::json, *},
     translation::{t, tf},
 };
 
@@ -15,7 +14,7 @@ use guild_core::save;
 use guild_onboarding::{self as onboarding, Skipped};
 
 fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.server_not_found"))
+    Failure::unknown("api.server_not_found")
 }
 
 /// `POST /api/admin/guilds/{guild_id}/skip-onboarding`: the server keeps the

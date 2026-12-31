@@ -1,9 +1,11 @@
 //! When the support answers: some slots by day of the week, in the timezone of the
 //! server. One that ends before it starts ends on the next day.
-use runique::chrono::NaiveTime;
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    chrono::NaiveTime,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
 
 /// What the names of the fields of a day start with: `ticketSupportHours_{day}_…`.

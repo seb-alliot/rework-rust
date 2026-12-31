@@ -3,11 +3,10 @@
 mod climb_settings;
 pub mod week;
 
-use runique::prelude::Serialize;
-use runique::sea_orm::DerivePartialModel;
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::Value, *},
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::DerivePartialModel,
 };
 
 use super::PICTURE;

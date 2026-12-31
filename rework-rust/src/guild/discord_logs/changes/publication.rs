@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use super::{channel_sent, enter, refused, refused_about, takes_journals};
+use super::{channel_sent, enter, refused_about, takes_journals};
 use crate::{
     formulaires::FAMILIES,
     publication_settings::{FORMATS, MEMORY_HOURS, PublicationSettings, saved},
@@ -43,13 +43,13 @@ pub async fn save(
     let mut names: Vec<&str> = Vec::new();
     if let Some(format) = sent.get("format") {
         let known = FORMATS.into_iter().find(|known| format == known);
-        let format = known.ok_or_else(|| refused("api.log_format_unknown"))?;
+        let format = known.ok_or_else(|| Failure::wrong("api.log_format_unknown"))?;
         changes.log_format = Set(format.to_string());
         names.push("logFormat");
     }
     if let Some(copies) = sent.get("attachmentCopy") {
         let copies = copies.as_bool();
-        let copies = copies.ok_or_else(|| refused("api.log_copies_not_switch"))?;
+        let copies = copies.ok_or_else(|| Failure::wrong("api.log_copies_not_switch"))?;
         changes.log_attachment_copy = Set(copies);
         names.push("logAttachmentCopy");
     }
@@ -62,7 +62,7 @@ pub async fn save(
     }
     if let Some(channels) = sent.get("categoryChannels") {
         let channels = channels.as_object();
-        let channels = channels.ok_or_else(|| refused("api.log_families_malformed"))?;
+        let channels = channels.ok_or_else(|| Failure::wrong("api.log_families_malformed"))?;
         let before = saved(db, guild_id).await?.category_channels;
         let mut chosen = Map::new();
         for (family, channel) in channels {

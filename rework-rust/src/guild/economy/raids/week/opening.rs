@@ -1,7 +1,9 @@
 //! The next raid: planned up to a week ahead, then opened at its hour.
-use runique::chrono::TimeDelta;
-use runique::prelude::{serde_json::json, *};
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{serde_json::json, *},
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use super::RESOLVED;
 use crate::raids::{

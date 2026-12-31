@@ -7,7 +7,7 @@ use runique::{
     sea_orm::ActiveValue::Unchanged,
 };
 
-use super::{EVENTS, SavedRow, note, refused, series_of, unknown_series};
+use super::{EVENTS, SavedRow, note, series_of, unknown_series};
 use crate::formulaires::{NUMBERS, SeriesDetails};
 use base_database::db::now;
 use base_discord::server_content::server::{self, kind};
@@ -28,10 +28,6 @@ pub struct SeriesInPath {
     pub series_id: String,
 }
 
-fn bad_request(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
-}
-
 /// Refuses a channel the bot can't post a question in.
 async fn check_channel(guild_id: &str, channel_id: &str) -> Result<(), Failure> {
     let server = server::server(guild_id).await?;
@@ -41,32 +37,32 @@ async fn check_channel(guild_id: &str, channel_id: &str) -> Result<(), Failure> 
     if channel.is_some_and(|channel| matches!(channel.kind, kind::TEXT | kind::ANNOUNCEMENT)) {
         Ok(())
     } else {
-        Err(bad_request("api.qotd_channel_unknown"))
+        Err(Failure::wrong("api.qotd_channel_unknown"))
     }
 }
 
 async fn check_has_room(db: &ADb, guild_id: &str) -> Result<(), Failure> {
     let saved = search!(Entity => GuildId eq guild_id).count(db).await?;
     if saved >= MOST_SERIES {
-        return Err(bad_request("api.qotd_too_many_series"));
+        return Err(Failure::wrong("api.qotd_too_many_series"));
     }
     Ok(())
 }
 
 /// The columns `sent` gives: what isn't sent stays as it is.
 fn read_series(sent: &Value) -> Result<ActiveModel, Failure> {
-    let invalid = || bad_request("api.qotd_payload_invalid");
+    let invalid = || Failure::wrong("api.qotd_payload_invalid");
     if !sent.is_object() {
         return Err(invalid());
     }
     let mut row = <ActiveModel as Default>::default();
     if let Some(name) = sent.get("name") {
         let name = SeriesDetails::kept_name(name.as_str().unwrap_or_default());
-        row.name = Set(name.ok_or_else(|| bad_request(SeriesDetails::NAME_INVALID))?);
+        row.name = Set(name.ok_or_else(|| Failure::wrong(SeriesDetails::NAME_INVALID))?);
     }
     if let Some(channel_id) = sent.get("channelId") {
         let channel_id = channel_id.as_str();
-        let channel_id = channel_id.ok_or_else(|| bad_request("api.qotd_channel_unknown"))?;
+        let channel_id = channel_id.ok_or_else(|| Failure::wrong("api.qotd_channel_unknown"))?;
         row.channel_id = Set(channel_id.to_string());
     }
     if let Some(is_on) = sent.get("enabled") {
@@ -84,12 +80,12 @@ fn read_series(sent: &Value) -> Result<ActiveModel, Failure> {
             .and_then(|number| i32::try_from(number).ok());
         let number = number
             .filter(|number| limits.contains(number))
-            .ok_or_else(|| bad_request(SeriesDetails::OUT_OF_RANGE))?;
+            .ok_or_else(|| Failure::wrong(SeriesDetails::OUT_OF_RANGE))?;
         row.set(column, number.into());
     }
     if let Some(date) = sent.get("nextRunAt") {
         let date = date.as_str().and_then(date_in);
-        row.next_run_at = Set(date.ok_or_else(|| bad_request(SeriesDetails::DATE_INVALID))?);
+        row.next_run_at = Set(date.ok_or_else(|| Failure::wrong(SeriesDetails::DATE_INVALID))?);
     }
     Ok(row)
 }
@@ -142,7 +138,7 @@ pub async fn add(
         row.name.try_as_ref().cloned(),
         row.channel_id.try_as_ref().cloned(),
     ) else {
-        return Err(bad_request("api.qotd_name_and_channel_needed"));
+        return Err(Failure::wrong("api.qotd_name_and_channel_needed"));
     };
     check_channel(guild_id, &channel_id).await?;
     check_has_room(db, guild_id).await?;

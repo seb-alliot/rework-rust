@@ -1,8 +1,9 @@
 //! `GET /api/public/forms/{form_id}` and `/api/public/custom-forms/{form_id}`:
 //! a form as its public page shows it, to anyone who has its address.
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::DerivePartialModel,
+};
 
 use super::appearance;
 use base_web::{custom_domain::is_out_of_reach, response::Failure};
@@ -20,7 +21,7 @@ pub struct FormInPath {
 }
 
 fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.public_form_not_found"))
+    Failure::unknown("api.public_form_not_found")
 }
 
 /// A custom form as its public page needs it.

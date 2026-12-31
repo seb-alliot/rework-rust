@@ -1,6 +1,5 @@
 //! What waits for the staff.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 use sea_query::{Asterisk, Func};
 
 use base_database::data_server::{data_server, data_server_of};

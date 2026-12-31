@@ -1,6 +1,8 @@
 //! Writing a vote, once what the giver already gave allows it.
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 use sea_query::{Func, Query};
 
 use super::{Refusal, Thanks};

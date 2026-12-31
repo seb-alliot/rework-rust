@@ -1,6 +1,5 @@
 //! When the members write: a grid of the days and of their hours.
-use runique::chrono::Offset;
-use runique::{prelude::*, translation::current_lang};
+use runique::{chrono::Offset, prelude::*, translation::current_lang};
 
 use crate::figures::ZONE;
 use tools::writing::translated_texts::{number, text, text_with};

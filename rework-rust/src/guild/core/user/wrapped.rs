@@ -1,8 +1,7 @@
 //! `/api/user/wrapped/status` and `…/guilds/{guild_id}/status`: the Wrapped's
 //! light status, for the dashboard's banner and menu. Indexed reads, never a
 //! computation: the snapshots are made by the bot (`wrappedStatus.ts`).
-use runique::prelude::*;
-use runique::translation::t;
+use runique::{prelude::*, translation::t};
 
 use super::access;
 use crate::{

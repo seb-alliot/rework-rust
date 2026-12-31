@@ -1,6 +1,5 @@
 //! A message of the starboard, with what the staff can do of it.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{address, answer::Entry};
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};

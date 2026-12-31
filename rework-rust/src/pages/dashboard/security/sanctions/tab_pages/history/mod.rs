@@ -6,8 +6,7 @@ mod rows;
 
 use std::cmp::Ordering;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use crate::{
     labels::{duration_label, status_label, type_label},

@@ -17,7 +17,6 @@ use twilight_model::{
     guild::PartialMember,
 };
 
-use crate::refused;
 use base_discord::{
     requests::messages,
     rights::permissions::ADMINISTRATOR,
@@ -98,7 +97,7 @@ async fn is_exempt(
         return Ok(true);
     }
     // Not as it was a moment ago: they may have just been given a role made for them.
-    let server = server::read_again(guild_id).await.map_err(refused)?;
+    let server = server::read_again(guild_id).await?;
     let Some(server) = (*server).as_ref() else {
         return Ok(true);
     };

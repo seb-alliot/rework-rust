@@ -5,8 +5,7 @@
 //! Everyone reads their own sheet whole. A colleague's needs the directory,
 //! and shows the warnings and the trial periods only to who may see those
 //! sections.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use crate::{DIRECTORY, line_named, section_closed};
 use base_web::response::Failure;

@@ -8,7 +8,10 @@ use runique::{
 };
 
 use super::{answer, answer_to_field, change, save_setting};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     communication::answers::written_by,
     visit::member_visit::{OwnVisit, Visit},
@@ -118,7 +121,7 @@ pub async fn change_article(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let deed = request.get_path("deed").unwrap_or_default().to_string();
+    let deed = request.part("deed").to_string();
     let said = match deed.as_str() {
         "show" | "hide" => "regulation_article_visibility_updated",
         "remove" => "regulation_article_deleted",
@@ -171,5 +174,5 @@ async fn article_sent(request: &Page) -> Result<Value, Failure> {
 }
 
 pub(super) fn article_id(request: &Page) -> &str {
-    request.get_path("article_id").unwrap_or_default()
+    request.part("article_id")
 }

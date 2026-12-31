@@ -1,8 +1,10 @@
 //! What the bot answers about the tags.
 use std::collections::HashMap;
 
-use runique::chrono::{DateTime, Utc};
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    prelude::*,
+};
 
 use crate::wizard::Target;
 use page_settings_cards::Config;

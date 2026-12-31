@@ -1,6 +1,8 @@
 //! The site, its menu, its pages and their comments.
-use runique::chrono::{DateTime, Utc};
-use runique::prelude::{Deserialize, serde_json::Value};
+use runique::{
+    chrono::{DateTime, Utc},
+    prelude::{Deserialize, serde_json::Value},
+};
 
 /// `GET /api/site-admin/{guild}`.
 #[derive(Deserialize, Default)]

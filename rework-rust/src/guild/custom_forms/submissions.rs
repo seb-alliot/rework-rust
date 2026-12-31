@@ -1,7 +1,5 @@
 //! `GET /custom-forms/{form_id}/submissions`: what members answered to a form.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{Serialize, serde_json::Value, *};
 
 use super::{Doing, FormInPath, enter};
 use base_discord_people::identities;

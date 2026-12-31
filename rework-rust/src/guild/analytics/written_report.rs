@@ -75,7 +75,7 @@ pub async fn write(
     let digest = digest.trim();
     if digest.is_empty() || length(digest) > LONGEST {
         let why = t("api.analytics_share_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     let lang = language_asked(&sent);

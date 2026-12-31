@@ -1,6 +1,5 @@
 //! What the responses to a form say, question by question.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use super::responses::{Question, Submission, answer_text};
 use tools::writing::translated_texts::{text, text_with};

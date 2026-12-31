@@ -1,8 +1,10 @@
 //! The articles of the rules a report names, as `lib/sanctions/reportRules.ts`.
 //! A report keeps them as JSON in `brokenRules`, so that it still reads them
 //! once an article is changed; the oldest wrote their ids one by line.
-use runique::prelude::serde_json::{self, Value};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{self, Value},
+    *,
+};
 
 use super::saved::Rule;
 

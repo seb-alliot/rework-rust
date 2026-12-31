@@ -2,15 +2,12 @@
 //! Discord role brought in at once.
 // Bot: staffManagementService.ts, `addMemberToHierarchy`, `removeMemberFromHierarchy`
 // and `importRoleMembers`.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
 };
 
-use super::{PoleInPath, bad_request, pole_roles};
+use super::{PoleInPath, pole_roles};
 use crate::{
     enter,
     organisation::poles::{PlaceInPole, ShownPole},
@@ -18,13 +15,17 @@ use crate::{
 use base_discord::server_content::server;
 use base_discord_people::identities::avatar_of;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::text;
 use entities_team::{
     staff_hierarchy as pole, staff_member, staff_member_hierarchy_grade as pole_grade,
     staff_role as grade,
 };
 use guild_core::access::InGuild;
+use guild_progression::levels::reward_roles::is_given_by_itself;
 use guild_staff_file::{Arrival, Known, Team, bring_in, follow_grade_aside, write_pole_grade};
 
 const AVATAR_SIZE: u16 = 256;
@@ -42,7 +43,7 @@ pub struct PlaceInPath {
 
 /// What the bot answers here to what it doesn't find: an error of its own.
 fn stopped(why: &str) -> Failure {
-    Failure::refused(StatusCode::INTERNAL_SERVER_ERROR, &t(why))
+    Failure::because(StatusCode::INTERNAL_SERVER_ERROR, why)
 }
 
 /// The line of the member and their main grade.
@@ -94,7 +95,7 @@ pub async fn add(
         grade: Some(grade),
     } = place
     else {
-        return Err(bad_request("api.staff_pole_not_detected"));
+        return Err(Failure::wrong("api.staff_pole_not_detected"));
     };
     let pole = pole_of_server(&team, &pole_id).await?;
     let place = write_pole_grade(&team, (&line, &user_id), &pole_id, &grade).await?;
@@ -215,7 +216,7 @@ pub async fn remove(
         .await?;
     follow_grade_aside(&team, &user_id, &main_grade, None);
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `POST /staff/hierarchies/{pole_id}/import-roles`: `{ discordRoleId, grade }`. Every
@@ -234,7 +235,7 @@ pub async fn import(
         sent.filter(|sent| !sent.is_empty())
     };
     let (Some(role_id), Some(grade)) = (sent_text("discordRoleId"), sent_text("grade")) else {
-        return Err(bad_request("api.staff_import_incomplete"));
+        return Err(Failure::wrong("api.staff_import_incomplete"));
     };
     let pole = pole_of_server(&team, &pole_id).await?;
     let guild_id = member.guild_id.as_str();
@@ -266,7 +267,7 @@ pub async fn import(
     let lines = bring_in(&team, &pole_id, grade, &arrivals).await?;
 
     let role = pole.pole_role_id.as_deref();
-    if let Some(role) = role.filter(|role| pole.enabled && pole_roles::is_harmless(server, role)) {
+    if let Some(role) = role.filter(|role| pole.enabled && is_given_by_itself(server, role)) {
         let lacking: HashSet<&str> = holders
             .iter()
             .filter(|member| !member.has_role(role))

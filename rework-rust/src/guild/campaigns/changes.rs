@@ -1,18 +1,26 @@
 //! Writing a campaign, removing it, starting it and stopping it. The bot sends
 //! nothing at that moment: every minute, it looks in the database for the steps
 //! that are due.
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+    translation::t,
+};
 
 use super::{
     CampaignInPath, campaign_with_steps, enter, not_found,
-    sent_fields::{bad_request, fields, ids, steps},
+    sent_fields::{fields, ids, steps},
 };
 use base_database::db::now;
 use base_discord::server_content::server;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::{format::is_discord_id, sent_values::text};
 use entities_channels::{
     campaign::{self, CampaignStatus},
@@ -30,7 +38,7 @@ pub async fn create(
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
     if text(body.get("name")).is_empty() {
-        return Err(bad_request(&t("api.campaign_name_missing")));
+        return Err(Failure::wrong("api.campaign_name_missing"));
     }
     let steps = steps(body.get("steps"))?;
     let mut row = fields(&body)?;
@@ -121,7 +129,7 @@ pub async fn remove(
     }
     note(&engine, &member, "Suppression de campagne", &campaign_id).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// `POST /campaigns/{campaign_id}/status`: `{ status }`, to start a campaign,
@@ -141,11 +149,11 @@ pub async fn change_status(
         Some("SCHEDULED") => CampaignStatus::Scheduled,
         Some("CANCELLED") => CampaignStatus::Cancelled,
         Some("DRAFT") => CampaignStatus::Draft,
-        _ => return Err(bad_request(&t("api.campaign_status_refused"))),
+        _ => return Err(Failure::wrong("api.campaign_status_refused")),
     };
     if wanted == CampaignStatus::Scheduled {
         if existing.start_at.is_none() {
-            return Err(bad_request(&t("api.campaign_without_date")));
+            return Err(Failure::wrong("api.campaign_without_date"));
         }
         check_audience(&transaction, &existing).await?;
     }
@@ -228,7 +236,7 @@ async fn check_audience(
     .one(transaction)
     .await?;
     if direct_step.is_some() {
-        return Err(bad_request(&t("api.campaign_direct_without_audience")));
+        return Err(Failure::wrong("api.campaign_direct_without_audience"));
     }
     Ok(())
 }

@@ -2,10 +2,14 @@
 //!
 //! A recipe of the server replaces the shipped one crafting the same item:
 //! the page shows what a player will see, not both side by side.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{self, Value};
-use runique::prelude::*;
-use runique::sea_orm::{Condition, QueryTrait};
+use runique::{
+    prelude::{
+        Serialize,
+        serde_json::{self, Value},
+        *,
+    },
+    sea_orm::{Condition, QueryTrait},
+};
 
 use crate::{enter, formulaires::Ingredient};
 use base_web::response::Failure;

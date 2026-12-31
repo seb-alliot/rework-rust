@@ -10,11 +10,10 @@ use runique::{
 use crate::{
     discord_id, discord_ids,
     formulaires::{AlertRule, Said},
-    rounded,
 };
 use base_web::response::Failure;
 use base_writing::{
-    format::iso_date,
+    format::{iso_date, rounded},
     sent_values::{cut_text, number},
 };
 use entities_measures::{analytics_alert_event as event, analytics_alert_rule::Model};

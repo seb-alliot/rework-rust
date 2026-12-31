@@ -5,7 +5,6 @@ use runique::prelude::{
     *,
 };
 
-use crate::refused;
 use base_discord::server_content::server;
 use discord_shared::{
     failures::Failed,
@@ -40,7 +39,7 @@ async fn answer(request: &Request) -> Result<Value, Failed> {
         None if joined_ms.is_some_and(|at| Utc::now().timestamp_millis() - at > LATE_MS) => true,
         None => {
             let member = server::ask_member(guild_id, user_id).await;
-            match member.map_err(refused)? {
+            match member? {
                 Some(member) => admitted(engine, guild_id, &member).await,
                 // Gone by themselves.
                 None => true,

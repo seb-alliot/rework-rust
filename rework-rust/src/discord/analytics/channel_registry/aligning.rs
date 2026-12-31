@@ -8,7 +8,7 @@ use twilight_model::{
 };
 
 use super::mark_all_gone;
-use base_database::db::now;
+use base_database::{db::now, in_lots::InLots};
 use base_discord::server_content::server::{self, kind};
 use discord_shared::{failures::Failed, module::Heard};
 use entities_measures::guild_channel_record::{ActiveModel, Column, Entity};
@@ -123,8 +123,8 @@ async fn align(db: &ADb, server: Server) -> Result<(), DbErr> {
         })
     });
     let rows: Vec<ActiveModel> = changed.map(|seen| row(data_id, seen)).collect();
-    for rows in rows.chunks(LINES) {
-        Entity::insert_many(rows.to_vec())
+    for rows in rows.in_lots(LINES) {
+        Entity::insert_many(rows)
             .on_conflict(
                 OnConflict::columns([Column::GuildId, Column::ChannelId])
                     .update_columns([
@@ -184,12 +184,7 @@ fn leave_out(gone: &mut Vec<(&str, Option<&str>)>, is_there: impl Fn(&str) -> bo
 
 fn is_thread(kind: i32) -> bool {
     let kind = u8::try_from(kind).ok();
-    kind.is_some_and(|kind| {
-        matches!(
-            kind,
-            kind::ANNOUNCEMENT_THREAD | kind::PUBLIC_THREAD | kind::PRIVATE_THREAD
-        )
-    })
+    kind.is_some_and(kind::is_thread)
 }
 
 fn row(data_id: &str, seen: &Seen) -> ActiveModel {

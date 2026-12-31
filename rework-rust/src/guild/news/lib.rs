@@ -9,8 +9,10 @@ mod routes;
 pub mod rss;
 
 pub use routes::routes;
-use runique::prelude::Serialize;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, *},
+    translation::t,
+};
 
 use base_web::{request::GuildInPath, response::Failure};
 use base_writing::format::iso_date;
@@ -72,7 +74,7 @@ pub async fn read_public(
     let db = &engine.db;
     let Some(guild_id) = path.guild_id.as_deref() else {
         let why = t("api.guild_id_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     // The articles are read before knowing whether the server exists: `data_server`
     // keeps every id it is asked, and anyone may send any here.

@@ -8,8 +8,10 @@ pub use answers::{
     ListedDevice, ListedReferrer, ListedSource, PreviousVisits, ReportAnswer, ShownVisits,
     VisitFunnel, VisitTotals, VisitsOfDay, VisitsOfPage,
 };
-use runique::chrono::{Days, NaiveDate, Utc};
-use runique::prelude::*;
+use runique::{
+    chrono::{Days, NaiveDate, Utc},
+    prelude::*,
+};
 
 use super::{SiteMember, forbidden, refused};
 use arrivals::arrivals_since;

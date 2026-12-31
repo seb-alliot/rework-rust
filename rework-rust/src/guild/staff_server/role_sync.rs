@@ -1,7 +1,7 @@
 //! `POST /staff-server/{link_id}/sync`: copies the roles paired by a link from one server
 //! to the other, for every member they share.
 // Bot: staffServerService.ts, `fullSyncStaffRoles`.
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use super::{enter_to_configure, own_link};
 use base_discord::{
@@ -46,9 +46,9 @@ pub async fn sync(
     let run = tokio::spawn(async move { copy_all(&engine.db, &link_id).await });
     let copied = run.await.map_err(|cause| {
         tracing::error!(%cause, "copie des rôles du staff interrompue");
-        Failure::refused(
+        Failure::because(
             StatusCode::INTERNAL_SERVER_ERROR,
-            &t("api.staff_link_setup_failed"),
+            "api.staff_link_setup_failed",
         )
     })??;
     Ok(Json(copied).into_response())

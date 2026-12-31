@@ -6,6 +6,7 @@ mod waiting;
 use runique::{prelude::*, tokio::sync::oneshot, translation::Lang};
 
 use super::fields::{Question, Style, TypeForm};
+use base_database::server_part::ServerPart;
 use base_discord::{
     Refusal,
     requests::messages::{
@@ -53,7 +54,7 @@ struct Asking<'a> {
 
 /// Asks what the type of the ticket asks there, on the server `guild_id`.
 pub async fn ask_all(engine: &AEngine, guild_id: &str, ticket: &Model) -> Result<(), Failed> {
-    let Some(settings) = TicketSettings::of(&engine.db, guild_id).await? else {
+    let Some(settings) = TicketSettings::of_server(&engine.db, guild_id).await? else {
         return Ok(());
     };
     let lang = journal::spoken(engine, guild_id).await;

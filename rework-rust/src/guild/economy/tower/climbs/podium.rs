@@ -1,7 +1,9 @@
 //! The podium of the climb of the day: the three best of the day before receive their
 //! shards, once.
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 use sea_query::ExprTrait;
 
 use super::{ACTIVE, Mode, day_of};

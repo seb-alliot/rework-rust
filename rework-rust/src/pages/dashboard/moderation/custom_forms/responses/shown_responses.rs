@@ -1,6 +1,5 @@
 //! The responses as the page lists them, or put together.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     STATISTICS,

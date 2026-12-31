@@ -14,6 +14,7 @@ base_database.workspace = true
 base_discord.workspace = true
 base_discord_people.workspace = true
 base_web.workspace = true
+base_writing.workspace = true
 entities_protection.workspace = true
 entities_servers.workspace = true
 entities_team.workspace = true

@@ -1,11 +1,9 @@
 //! The settings of the recruitment: where its journal and its interviews go,
 //! what refuses an application by itself, and what each role may do in it.
-use runique::prelude::serde_json::Value as Json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value as Json, *};
 
 use super::MODULE;
-use base_discord::server_content::channel_lists as channels;
-use base_discord::server_content::server;
+use base_discord::server_content::{channel_lists as channels, server};
 use dashboard_frame::{
     people::role_rights::RoleRights,
     visit::{member_visit::Visit, server_choices},

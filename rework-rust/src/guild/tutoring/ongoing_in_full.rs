@@ -1,9 +1,10 @@
 //! `GET /tutoring/apprentice-progress` and `GET /tutoring/tutor-dashboard`:
 //! the ongoing tutorings in full, with every objective, the reports, the
 //! voice time of the newcomer and their coming absences.
-use runique::prelude::*;
-use runique::prelude::{Serialize, serde_json::json};
-use runique::sea_orm::Condition;
+use runique::{
+    prelude::{Serialize, serde_json::json, *},
+    sea_orm::Condition,
+};
 
 use super::{
     Doing, by_owner, enter,

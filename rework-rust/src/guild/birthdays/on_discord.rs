@@ -2,12 +2,12 @@
 //! written, tried on who asks (`POST /birthdays/test`), the message under which the
 //! members write their date (`POST /birthdays/panel`) and the role of the day
 //! (`POST /birthdays/role`).
-use runique::sea_orm::ActiveValue;
 use runique::{
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::ActiveValue,
     translation::{Lang, t, tf},
 };
 
@@ -30,7 +30,11 @@ use base_discord::{
     },
 };
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{limits::rate_limiter, request::JsonBody, response::Failure};
+use base_web::{
+    limits::rate_limiter,
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::{cut_text, text};
 use entities_community_life::birthday_config as config;
 use guild_core::{
@@ -109,7 +113,7 @@ pub async fn try_announcement(
     for message in written.announcement(server, celebrated, lang) {
         messages::post(&channel.id, &message).await?;
     }
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// What an announcement is made of: the settings being written, else those saved.
@@ -210,7 +214,7 @@ pub async fn post_panel(
         channel_id: Some(&channel.id),
     };
     journal::note(db, &member, entry).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 #[derive(Serialize)]

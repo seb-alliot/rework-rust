@@ -11,9 +11,13 @@ use entities_games::{
     rpg_dungeon as dungeon, rpg_fish_book_reward as book, rpg_monster as monster,
     rpg_recipe as recipe, rpg_tower_reward as tower,
 };
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, Condition};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{ActiveValue::Unchanged, Condition},
+};
 use sea_query::CaseStatement;
 
 /// Items leaving the server, or one taking a new name.

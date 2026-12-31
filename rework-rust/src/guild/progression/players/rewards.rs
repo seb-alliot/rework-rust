@@ -1,7 +1,6 @@
 //! What a victory or a chapter gives besides coins and experience: the bonus of the first
 //! win of the day, a title, an item named by the staff.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 use sea_query::ExprTrait;
 
 use super::{Playing, titles::Titles};

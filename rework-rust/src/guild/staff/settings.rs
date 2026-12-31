@@ -1,13 +1,15 @@
 //! `/staff/config`: the roles and channels the staff runs with, and how
 //! warnings turn into a demotion. They are settings of the server itself,
 //! even inside a network.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::{ActiveValue, DerivePartialModel};
-use runique::{http::request::Request as Page, prelude::*, translation::t};
+use runique::{
+    http::request::Request as Page,
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::{ActiveValue, DerivePartialModel},
+};
 
 use super::{enter, record_write};
 use crate::formulaires::{DisciplineSettings, StaffPlaces};
+use base_database::server_part::ServerPart;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{is_truthy, number};
 use entities_servers::guild;
@@ -89,11 +91,9 @@ impl From<guild::Model> for KeptSettings {
 
 /// The settings of the server `guild_id`.
 async fn kept_settings(db: &ADb, guild_id: &str) -> Result<KeptSettings, Failure> {
-    guild::Entity::find_by_id(guild_id)
-        .into_partial_model::<KeptSettings>()
-        .one(db)
+    KeptSettings::of_server(db, guild_id)
         .await?
-        .ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.guild_not_found")))
+        .ok_or_else(|| Failure::unknown("api.guild_not_found"))
 }
 
 fn settings_as_json(server: &KeptSettings) -> ShownSettings<'_> {

@@ -4,8 +4,10 @@
 //! or a single wrong field would keep a ticket from opening.
 use std::borrow::Cow;
 
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use crate::formulaires::{MOST_PROFILES, MOST_QUESTIONS, TicketSettings};
 use base_security::crypto::{hex, random_bytes};

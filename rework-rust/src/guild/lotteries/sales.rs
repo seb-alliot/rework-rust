@@ -3,8 +3,7 @@
 use runique::prelude::Serialize;
 use std::{cmp::Reverse, collections::BTreeMap};
 
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use super::{
     LOTTERY, LotteryInPath, PICTURE, WithIdentity, admins_only, refused_with as refused,

@@ -1,21 +1,21 @@
 //! `PATCH` and `DELETE /channel-links/{group_id}`: what a bridge relays, and its end.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::IntoActiveModel,
 };
-use runique::sea_orm::IntoActiveModel;
 
 use super::{
-    super::channel_link_invites::enter_to_change,
-    bridge::{Bridge, bad_request},
-    group, needs_message_map, topics,
+    super::channel_link_invites::enter_to_change, bridge::Bridge, group, needs_message_map, topics,
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_channels::channel_link_group_message as copy;
 use guild_core::access::Own;
 
 fn invalid() -> Failure {
-    bad_request("api.section_settings_invalid")
+    Failure::wrong("api.section_settings_invalid")
 }
 
 /// Writes in `changed` what was sent; what wasn't stays.
@@ -87,5 +87,5 @@ pub async fn remove(
     if bridge.group.update_topic {
         topics::clear(bridge.members);
     }
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

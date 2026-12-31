@@ -1,27 +1,29 @@
 //! Changing a card and giving it to members.
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
 };
 
 use super::{CardInPath, place_card, sent_fields::changes_in};
 use crate::{
-    Board, Doing, answer_of,
+    Board, Doing,
     finished_tasks::{is_finished, tell_finished},
     note,
     planning_tasks::{GivenTask, give, priority_of, progress_in, steps_of, tell_assignee},
-    refused,
     sent::{self, TASKS},
     shown::Around,
     steps::{check_room, hold_list, name_among},
     tell_thread,
 };
 use base_bot::told::live_updates;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use entities_team::{
     doing_list_column as step, doing_list_item as card, staff_member, staff_task as task,
 };
@@ -57,7 +59,7 @@ pub async fn change(
             let found = steps
                 .iter()
                 .find(|step| Some(step.id.as_str()) == sent.as_str());
-            Some(found.ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_step_not_found"))?)
+            Some(found.ok_or_else(|| Failure::wrong("api.list_step_not_found"))?)
         }
         None => None,
     };
@@ -241,10 +243,7 @@ async fn given_in(
     };
     if sent.is_null() {
         if card.source_module.as_deref() == Some(TASKS) {
-            return Err(refused(
-                StatusCode::BAD_REQUEST,
-                "api.list_task_keeps_assignee",
-            ));
+            return Err(Failure::wrong("api.list_task_keeps_assignee"));
         }
         return Ok(Some(Given::Nobody));
     }
@@ -255,6 +254,6 @@ async fn given_in(
     let assignee = search!(staff_member::Entity => Id eq id, GuildId eq staff_data_id)
         .first(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_assignee_not_staff"))?;
+        .ok_or_else(|| Failure::wrong("api.list_assignee_not_staff"))?;
     Ok(Some(Given::To(Box::new(assignee))))
 }

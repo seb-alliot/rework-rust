@@ -1,7 +1,9 @@
 //! Where a long list goes on: under the last line shown, named by what the
 //! list is sorted on and its identifier. That line may be gone since.
-use runique::prelude::{ColumnTrait, DateTime, NaiveDateTime};
-use runique::sea_orm::{Condition, Value};
+use runique::{
+    prelude::{ColumnTrait, DateTime, NaiveDateTime},
+    sea_orm::{Condition, Value},
+};
 
 const LONGEST_ID: usize = 40;
 

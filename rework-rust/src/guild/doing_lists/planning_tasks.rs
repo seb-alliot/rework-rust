@@ -4,9 +4,10 @@
 //! The progress is read from the step of the card: a step marked as done is a
 //! finished task, the first of the others a task not started, any other a task
 //! under way.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::ActiveValue::Unchanged;
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::ActiveValue::Unchanged,
+};
 
 use base_database::db::now;
 use entities_team::{

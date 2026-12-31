@@ -1,13 +1,13 @@
 //! The sections of the dashboard: where the bot writes for each, and who may use it.
-use runique::sea_orm::{
-    ActiveValue::{self, Unchanged},
-    TransactionTrait,
-};
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
+    },
+    sea_orm::{
+        ActiveValue::{self, Unchanged},
+        TransactionTrait,
     },
     translation::t,
 };
@@ -16,7 +16,10 @@ use std::collections::BTreeMap;
 use base_bot::told::live_updates::{self, tell_pages};
 use base_discord::server_content::server;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::is_truthy;
 use entities_settings::{
     dashboard_feature_config as section, dashboard_feature_role_access as role_rule,
@@ -32,15 +35,11 @@ pub struct SectionInPath {
     key: String,
 }
 
-fn refused(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(key))
-}
-
 async fn section_of(db: &ADb, guild_id: &str, key: &str) -> Result<section::Model, Failure> {
     let found = search!(section::Entity => GuildId eq guild_id, FeatureKey eq key)
         .first(db)
         .await?;
-    found.ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.section_not_found")))
+    found.ok_or_else(|| Failure::unknown("api.section_not_found"))
 }
 
 /// The line of a section with its rules by level and who it warns, and by role when
@@ -72,7 +71,7 @@ fn text_sent(sent: &Value, name: &str) -> Result<ActiveValue<Option<String>>, Fa
         None => Ok(NotSet),
         Some(Value::Null) => Ok(Set(None)),
         Some(Value::String(text)) => Ok(Set(Some(text.clone()))),
-        Some(_) => Err(refused("api.section_settings_invalid")),
+        Some(_) => Err(Failure::wrong("api.section_settings_invalid")),
     }
 }
 
@@ -80,7 +79,7 @@ fn switch_sent(sent: &Value, name: &str) -> Result<ActiveValue<bool>, Failure> {
     match sent.get(name) {
         None => Ok(NotSet),
         Some(Value::Bool(is_on)) => Ok(Set(*is_on)),
-        Some(_) => Err(refused("api.section_settings_invalid")),
+        Some(_) => Err(Failure::wrong("api.section_settings_invalid")),
     }
 }
 
@@ -94,7 +93,7 @@ pub async fn configure(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     if !is_truthy(&body) {
-        return Err(refused("api.section_settings_invalid"));
+        return Err(Failure::wrong("api.section_settings_invalid"));
     }
     if body.get("enabled").is_some() {
         let why = t("api.section_switched_elsewhere");
@@ -120,7 +119,7 @@ pub async fn configure(
         changes.metadata = Set(Some(body["metadata"].clone()));
     }
     if !are_of_server(guild_id, &changes).await? {
-        return Err(refused("api.choice_not_on_server"));
+        return Err(Failure::wrong("api.choice_not_on_server"));
     }
     let line = changes.update(db).await?;
 
@@ -159,13 +158,13 @@ async fn are_of_server(guild_id: &str, changes: &section::ActiveModel) -> Result
 fn rules_in(list: &Value, holder: &str) -> Result<BTreeMap<String, Rights>, Failure> {
     let list = list
         .as_array()
-        .ok_or_else(|| refused("api.section_rules_invalid"))?;
+        .ok_or_else(|| Failure::wrong("api.section_rules_invalid"))?;
     let rules = list.iter().map(|rule| {
         let id = rule[holder].as_str()?.to_string();
         Some((id, RIGHTS.map(|right| rule[right] == Value::Bool(true))))
     });
     let rules: Option<BTreeMap<_, _>> = rules.collect();
-    rules.ok_or_else(|| refused("api.section_rules_invalid"))
+    rules.ok_or_else(|| Failure::wrong("api.section_rules_invalid"))
 }
 
 /// A module that decides alone who reaches it takes no rule.
@@ -239,5 +238,5 @@ pub async fn replace_key_rules(
     let details = format!("Accès des clés MCP pour le module \"{key}\" mis à jour ({count} clés).");
     let action = "Mise à jour accès clés MCP";
     journal::note_by_hand(db, &member, JOURNAL, action, &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

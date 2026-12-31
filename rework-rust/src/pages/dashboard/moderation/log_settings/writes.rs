@@ -254,6 +254,6 @@ async fn put_back(
 
 /// The page keeps what the member picked, and says why it is refused.
 async fn kept_as_sent(visit: &Visit, request: &Page, why: &str) -> Response {
-    let failure = Failure::refused(StatusCode::BAD_REQUEST, why);
+    let failure = Failure::wrong_saying(why);
     refused(request, failure, &link_to(visit.guild_id(), PATH)).await
 }

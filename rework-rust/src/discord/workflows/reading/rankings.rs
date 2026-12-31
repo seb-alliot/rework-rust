@@ -1,7 +1,9 @@
 //! The first three members of the server: those of the month, and by experience.
 // Bot: workflow/rankings.ts.
-use runique::chrono::{Datelike, NaiveTime};
-use runique::prelude::*;
+use runique::{
+    chrono::{Datelike, NaiveTime},
+    prelude::*,
+};
 
 use crate::effects::Around;
 use base_database::{data_server::data_server_of, db::now};

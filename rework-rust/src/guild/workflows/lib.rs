@@ -20,15 +20,16 @@ pub mod values;
 mod workflow_writes;
 
 use crate::sent_workflow::CompleteWorkflow;
-use runique::prelude::Serialize;
-use runique::sea_orm::DerivePartialModel;
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::json, *},
-    translation::t,
+    prelude::{Serialize, *},
+    sea_orm::DerivePartialModel,
 };
 
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::format::iso_date;
 use checking::Issue;
 use entities_automations::workflow;
@@ -77,7 +78,10 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<Entered, Fail
         // Hiding the section in the menu isn't enough: a right to configure
         // without the one to see doesn't open the workflows.
         if !rights.can_view {
-            return Err(refused(StatusCode::FORBIDDEN, "api.workflow_view_closed"));
+            return Err(Failure::because(
+                StatusCode::FORBIDDEN,
+                "api.workflow_view_closed",
+            ));
         }
     }
     Ok(Entered {
@@ -198,23 +202,18 @@ pub async fn validate(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     enter(&engine.db, &member, Doing::Writing).await?;
-    let graph = graph_in(&body)
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.workflow_graph_invalid"))?;
+    let graph = graph_in(&body).ok_or_else(|| Failure::wrong("api.workflow_graph_invalid"))?;
     let graph = checking::graph_of(&graph)?;
     let issues = checking::issues_of(&graph);
     Ok(Json(IssuesAnswer { issues }).into_response())
 }
 
 fn answer_success() -> Response {
-    Json(json!({ "success": true })).into_response()
+    succeeded()
 }
 
 fn not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.workflow_not_found")
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
+    Failure::unknown("api.workflow_not_found")
 }
 
 /// Writes in the server's journal. What was done stays done without it.

@@ -22,7 +22,12 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "scam_text_samples", "scam_text_samples_global_fingerprint_key").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "scam_text_samples",
+            "scam_text_samples_global_fingerprint_key",
+        )
+        .await?;
         Ok(())
     }
 }

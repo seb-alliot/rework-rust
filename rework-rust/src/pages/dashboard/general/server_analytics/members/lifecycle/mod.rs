@@ -5,8 +5,10 @@
 //! first). The list shown is in the address (`?list=`).
 mod bot_answers;
 
-use runique::chrono::{NaiveDate, Utc};
-use runique::prelude::*;
+use runique::{
+    chrono::{NaiveDate, Utc},
+    prelude::*,
+};
 
 use bot_answers::{Answer, Member};
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};

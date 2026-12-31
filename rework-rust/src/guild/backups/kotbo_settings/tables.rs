@@ -4,9 +4,10 @@
 //! hold a secret, since a copy can leave as a file.
 use std::pin::Pin;
 
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
-use runique::sea_orm::EntityName;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::EntityName,
+};
 
 use super::rows;
 use base_database::data_server::data_server_of;

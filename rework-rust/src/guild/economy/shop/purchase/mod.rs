@@ -6,8 +6,10 @@
 mod offer_conditions;
 mod promotion;
 
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, Select};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, Select},
+};
 use sea_query::{ExprTrait, Func, Query};
 
 use super::{

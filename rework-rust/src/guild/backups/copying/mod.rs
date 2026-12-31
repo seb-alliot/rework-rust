@@ -2,9 +2,14 @@
 mod messages;
 mod server_parts;
 
-use runique::prelude::serde_json::{self, Value};
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{self, Value},
+        *,
+    },
+    sea_orm::TransactionTrait,
+    translation::t,
+};
 
 use super::{ListedBackup, backup_as_json, enter, kotbo_settings, note, saved_server::SavedServer};
 use base_discord::server_content::server::read_again;
@@ -91,7 +96,7 @@ pub async fn create(
     enter(member).await?;
     if !sent_values::is_truthy(body) {
         let why = t("api.backup_unreadable");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     check_room(db, db, guild_id).await?;

@@ -1,8 +1,7 @@
 //! Who reported, told what came of it; those refused too often are marked, blocked or
 //! sanctioned, as the server chose.
 // Bot: reportService.ts, `reporterNotice`, `checkReporterAbuse`.
-use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::Lang};
+use runique::{chrono::TimeDelta, prelude::*, translation::Lang};
 
 use super::decision::Settled;
 use base_database::db::{create_or_change, now};

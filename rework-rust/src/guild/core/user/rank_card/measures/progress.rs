@@ -1,6 +1,8 @@
 //! The levels, the rankings and the quests.
-use runique::prelude::*;
-use runique::sea_orm::{Condition, JoinType};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, JoinType},
+};
 use sea_query::ExprTrait;
 
 use super::FEWEST_MEMBERS;

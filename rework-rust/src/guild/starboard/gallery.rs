@@ -1,8 +1,9 @@
 //! `GET /starboard/entries`: every message the members voted for, those the
 //! staff took off included.
-use runique::chrono::TimeDelta;
-use runique::prelude::Serialize;
-use runique::{prelude::*, translation::t};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{Serialize, *},
+};
 
 use super::{STARBOARD, ShownEntry, entries_as_json};
 use base_database::db::now;
@@ -46,7 +47,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     Sections::to_see(db, &member, STARBOARD).await?;
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    let refused = |why: &str| Failure::wrong(why);
     let days = match asked.period.as_deref() {
         None | Some("all") => None,
         Some("week") => Some(7),

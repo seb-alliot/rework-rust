@@ -3,14 +3,17 @@
 use std::collections::BTreeSet;
 
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
+
 use runique::prelude::*;
 use sea_query::OnConflict;
 
 use super::staff_only;
-use crate::refused;
+
 use base_database::db::now;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_team::staff_availability::{ActiveModel, Column, Entity};
 use guild_core::access::{InGuild, Own};
 
@@ -61,7 +64,7 @@ pub async fn save(
     let db = &engine.db;
     let data_id = staff_only(db, &member).await?;
     let Some(sent) = sent["cells"].as_array() else {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.availability_invalid"));
+        return Err(Failure::wrong("api.availability_invalid"));
     };
     let cells: BTreeSet<i32> = sent
         .iter()
@@ -83,5 +86,5 @@ pub async fn save(
     )
     .exec_without_returning(db)
     .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

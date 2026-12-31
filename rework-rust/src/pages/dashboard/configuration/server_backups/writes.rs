@@ -6,7 +6,7 @@ use runique::{
 };
 
 use super::{Asked, PATH, Sent, show};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::Visit;
 use forms_server_backups::{ImportedBackup, NewBackup};
 use guild_backups as backups;
@@ -99,7 +99,7 @@ pub async fn change_backup(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("backup_id").unwrap_or_default();
+    let id = request.part("backup_id");
     let (changed, said) = match request.get_path("change") {
         Some("restore") => {
             let changed = backups::restoring::start(&engine, &visit.member, id).await;
@@ -114,7 +114,7 @@ pub async fn change_backup(
             let changed = read_long_answer_or_say::<Value>(remove)
                 .await
                 .map(|_| ())
-                .map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &why));
+                .map_err(|why| Failure::wrong_saying(&why));
             (changed, None)
         }
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),

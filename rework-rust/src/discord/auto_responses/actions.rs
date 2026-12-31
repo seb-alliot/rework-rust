@@ -2,10 +2,12 @@
 //! private message, a time-out, an alert, XP, channels, roles, a thread.
 use std::fmt::Display;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::{
-    serde_json::{self, Value},
-    tracing,
+use runique::{
+    chrono::TimeDelta,
+    prelude::{
+        serde_json::{self, Value},
+        tracing,
+    },
 };
 
 use super::{messages::Triggered, role_colors, threads};

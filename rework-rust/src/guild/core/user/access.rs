@@ -1,6 +1,9 @@
 //! Who may open a server's dashboard, as the bot decides it.
-use runique::sea_orm::{Condition, DerivePartialModel};
-use runique::{prelude::*, tokio::task::JoinSet};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel},
+    tokio::task::JoinSet,
+};
 
 use crate::network::{data_server_of, data_servers_of};
 use base_database::db::now;

@@ -5,7 +5,7 @@
 use std::{
     cmp::Reverse,
     collections::VecDeque,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
 };
 
 use runique::{
@@ -14,6 +14,7 @@ use runique::{
 };
 
 use base_database::db::now;
+use base_locks::LockAnyway;
 
 const KEPT_FOR: TimeDelta = TimeDelta::minutes(30);
 const SWEPT_EVERY: TimeDelta = TimeDelta::minutes(1);
@@ -61,7 +62,7 @@ impl Memory {
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
 fn memory() -> MutexGuard<'static, Memory> {
-    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
+    MEMORY.lock_anyway()
 }
 
 fn is_fresh(message: &KeptMessage, now: NaiveDateTime) -> bool {

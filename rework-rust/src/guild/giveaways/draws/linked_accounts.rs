@@ -1,7 +1,6 @@
 //! The accounts of one person, as the staff linked them: they count for one entrant when
 //! the server says so.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use base_database::data_server::data_server;
 use entities_sanctions::linked_account::{self as linked, LinkedAccountStatus};

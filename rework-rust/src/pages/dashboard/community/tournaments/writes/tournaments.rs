@@ -210,7 +210,7 @@ async fn save_layout(
         let room_of = |field: &str| sent?.get(field)?.parse().ok();
         match hand_layout::picked_matches(view, room_of) {
             Ok(layout) => Some(layout),
-            Err(why) => return Ok(Err(Failure::refused(StatusCode::BAD_REQUEST, &why))),
+            Err(why) => return Ok(Err(Failure::wrong_saying(&why))),
         }
     };
     Ok(save_over(visit, request, json!({ "phases": phases })).await)

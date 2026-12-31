@@ -1,6 +1,8 @@
 //! The climbs left idle: closed even for who never comes back, and told to them once.
-use runique::chrono::TimeDelta;
-use runique::prelude::{serde_json::Value, *};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{serde_json::Value, *},
+};
 
 use super::{ACTIVE, Mode, PlayedTower, Settlement, UnderWay, record::NewRecord, unreadable};
 use crate::formulaires::towers::tower_settings::IDLE_MINUTES;

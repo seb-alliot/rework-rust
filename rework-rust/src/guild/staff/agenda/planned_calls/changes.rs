@@ -1,14 +1,16 @@
 //! `…/calls/{call_id}`: a call changed or removed. For administrators.
 // Bot: staffLeadershipService.ts, `updateCall` and `deleteCall`.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{Planned, invited, own_channel, texts_in};
-use crate::{record_write, refused};
+use crate::record_write;
 use base_bot::told::live_updates::{self, tell_pages};
 use base_database::db::now;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::{date_in, text};
 use entities_team::{staff_call as call, staff_call::CallStatus, staff_call_invitee as invitee};
 use guild_core::{
@@ -50,9 +52,9 @@ pub async fn change(
     let data_id = data_server(db, guild_id).await;
     let before = own_call(db, &member, &data_id, &call_id)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.call_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.call_not_found"))?;
 
-    let wrong = |key: &str| refused(StatusCode::BAD_REQUEST, key);
+    let wrong = |key: &str| Failure::wrong(key);
     let named = |key: &str| Some(text(sent.get(key))).filter(|said| !said.is_empty());
     let date = |said: &str| date_in(said).ok_or_else(|| wrong("api.call_date_invalid"));
     let mut changes = call::ActiveModel {
@@ -146,5 +148,5 @@ pub async fn remove(
     let details = format!("Appel {call_id} supprimé");
     record_write(&engine, &member, "Suppression appel", &details).await;
     tell_pages(guild_id, live_updates::PLANNING);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

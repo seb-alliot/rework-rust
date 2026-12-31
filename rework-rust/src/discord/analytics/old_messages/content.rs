@@ -1,7 +1,9 @@
 //! What the messages kept before this was counted hold. Nothing there tells of their
 //! stickers, their polls, their forwards nor their reactions.
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::DerivePartialModel,
+};
 
 use super::{
     servers::messages,

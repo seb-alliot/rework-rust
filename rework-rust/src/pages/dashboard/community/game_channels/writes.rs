@@ -6,7 +6,10 @@ use runique::{
 };
 
 use super::{Asked, PATH, Tab, show};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     community::bot_deeds::refused_by,
     visit::{member_visit::Visit, opened_page::OpenedPage},
@@ -130,7 +133,7 @@ pub async fn change_riddle(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request.get_path("riddle_id").unwrap_or_default();
+    let id = request.part("riddle_id");
     let sent = request.form::<EmojiRiddle>(EmojiRiddle::NAME);
     let written = emoji_riddles::change_sent(&engine, &visit.member, id, sent, &request).await;
     show_riddles(
@@ -151,7 +154,7 @@ pub async fn remove_riddle(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("riddle_id").unwrap_or_default();
+    let id = request.part("riddle_id");
     let written = read_answer_or_why::<IgnoredAny>(async {
         let named = path_with("riddle_id", id)?;
         emoji_riddles::remove(visit.engine(), visit.member.clone(), named).await

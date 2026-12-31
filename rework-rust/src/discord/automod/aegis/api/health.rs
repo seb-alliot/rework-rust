@@ -2,7 +2,7 @@
 //! fast it answers, which the queue follows.
 use std::{
     collections::VecDeque,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
 };
 
 use reqwest::StatusCode;
@@ -13,6 +13,7 @@ use runique::prelude::{
 };
 
 use super::is_set;
+use base_locks::LockAnyway;
 
 const FAILURES: u32 = 5;
 const LEFT_ALONE: Duration = Duration::from_secs(30);
@@ -38,7 +39,7 @@ struct Health {
 static HEALTH: LazyLock<Mutex<Health>> = LazyLock::new(Mutex::default);
 
 fn health() -> MutexGuard<'static, Health> {
-    HEALTH.lock().unwrap_or_else(PoisonError::into_inner)
+    HEALTH.lock_anyway()
 }
 
 fn now() -> i64 {

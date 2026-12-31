@@ -3,6 +3,7 @@
 //! of the curve.
 use runique::sea_orm::{self, DerivePartialModel};
 
+use base_writing::format::rounded;
 use entities_progression::level_config;
 
 /// No curve goes further, whatever XP was imported.
@@ -34,11 +35,6 @@ pub const USUAL: Curve = Curve {
     exponent: 2.0,
     max_level: 0.0,
 };
-
-/// As JavaScript rounds: a half goes up.
-fn rounded(number: f64) -> f64 {
-    (number + 0.5).floor()
-}
 
 impl Curve {
     /// A server's settings, brought back to what always rises.

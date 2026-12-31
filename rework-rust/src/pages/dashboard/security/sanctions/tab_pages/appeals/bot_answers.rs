@@ -1,10 +1,12 @@
 //! What the bot answers about the appeals.
 use std::collections::HashMap;
 
-use runique::chrono::{DateTime, Utc};
-use runique::prelude::{
-    serde_json::{self, Value},
-    *,
+use runique::{
+    chrono::{DateTime, Utc},
+    prelude::{
+        serde_json::{self, Value},
+        *,
+    },
 };
 
 use tools::forms::form_choices::Choice;

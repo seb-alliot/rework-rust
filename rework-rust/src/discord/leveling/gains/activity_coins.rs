@@ -1,7 +1,6 @@
 //! The coins and the experience that being active gives to the character of a member
 //! (`handleUserActivity`), on the servers that opened their economy.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{chance, cooldowns::Cooldowns};
 use base_database::{data_server::data_server_of, db::read_column};

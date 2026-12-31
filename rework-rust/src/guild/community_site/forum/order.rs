@@ -1,12 +1,12 @@
 //! `POST /forum/categories/reorder`: `ids`, the categories of the forum in their order.
-use runique::{
-    prelude::{serde_json::json, *},
-    sea_orm::TransactionTrait,
-};
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use crate::{SiteMember, forbidden, sent_fields::texts};
 use base_database::{data_server::data_server, db::now};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_websites::site_forum_category::{ActiveModel, Column, Entity};
 
 const MOST_CATEGORIES: usize = 30;
@@ -36,5 +36,5 @@ pub async fn reorder(
             .await?;
     }
     transaction.commit().await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

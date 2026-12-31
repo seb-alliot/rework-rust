@@ -1,13 +1,13 @@
 //! `GET /api/site-admin/{guild_id}/forum`: the forum as its staff sees it: the
 //! categories, the latest messages, and the forum channels a category may
 //! mirror.
-use runique::sea_orm::{JoinType, RelationDef};
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{JoinType, RelationDef},
 };
 
 use super::{category, counts_of, topic};

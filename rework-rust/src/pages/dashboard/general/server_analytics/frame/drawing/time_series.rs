@@ -1,5 +1,6 @@
 //! Days gathered by week or month, averaged, smoothed, and the next ones
 //! foreseen: what the curves of Analytics are drawn from.
+use base_writing::format::{day_key, day_of};
 use runique::chrono::{Datelike, Duration, NaiveDate};
 
 /// Under it, the period is too short to foresee anything.
@@ -85,21 +86,13 @@ impl Step {
     }
 }
 
-fn parse(key: &str) -> Option<NaiveDate> {
-    NaiveDate::parse_from_str(key, "%Y-%m-%d").ok()
-}
-
-fn key_of(date: NaiveDate) -> String {
-    date.format("%Y-%m-%d").to_string()
-}
-
 /// The Monday of the week of `key`.
 fn week_start(key: &str) -> String {
-    parse(key).map_or_else(
+    day_of(key).map_or_else(
         || key.to_string(),
         |date| {
             let since_monday = i64::from(date.weekday().num_days_from_monday());
-            key_of(date - Duration::days(since_monday))
+            day_key(date - Duration::days(since_monday))
         },
     )
 }
@@ -214,7 +207,7 @@ pub fn forecast(daily: &[f64], dates: &[String], horizon: usize) -> Option<Forec
     } else {
         0.0
     };
-    let last = parse(dates.last()?)?;
+    let last = day_of(dates.last()?)?;
     let mut series = daily.to_vec();
     let mut out = Forecast {
         dates: Vec::new(),
@@ -227,7 +220,7 @@ pub fn forecast(daily: &[f64], dates: &[String], horizon: usize) -> Option<Forec
             .round()
             .max(0.0);
         series.push(value);
-        out.dates.push(key_of(last + Duration::days(ahead as i64)));
+        out.dates.push(day_key(last + Duration::days(ahead as i64)));
         out.values.push(value);
         out.low
             .push((value - LIKELY_SPREAD * spread).round().max(0.0));
@@ -238,7 +231,7 @@ pub fn forecast(daily: &[f64], dates: &[String], horizon: usize) -> Option<Forec
 
 /// The days left in the month of `key`, after it.
 pub fn days_left_in_month(key: &str) -> usize {
-    let Some(date) = parse(key) else { return 0 };
+    let Some(date) = day_of(key) else { return 0 };
     let next_month = if date.month() == 12 {
         NaiveDate::from_ymd_opt(date.year() + 1, 1, 1)
     } else {

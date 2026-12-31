@@ -1,7 +1,6 @@
 //! `GET /economy/items`: the items of the shop, those of the server and
 //! those the game ships with, which belong to no server.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use crate::{enter, rewards::reward_checks::items_of};
 use base_web::response::Failure;

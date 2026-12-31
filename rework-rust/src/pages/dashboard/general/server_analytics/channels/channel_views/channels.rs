@@ -1,8 +1,7 @@
 //! Salons et catégories: each category with its channels, the written and the
 //! voice on the same line. Sorted as on Discord, or by activity. It follows
 //! the period alone.
-use runique::chrono::NaiveDate;
-use runique::prelude::*;
+use runique::{chrono::NaiveDate, prelude::*};
 
 use guild_analytics::channels::channel_tree;
 use server_analytics_frame::{

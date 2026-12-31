@@ -1,6 +1,5 @@
 //! Where the members stand: their points, their rank, what they may still give today.
-use runique::chrono::NaiveDateTime;
-use runique::prelude::*;
+use runique::{chrono::NaiveDateTime, prelude::*};
 use sea_query::Func;
 
 use super::{kept_settings::KeptSettings, member_summary::rank_of, start_of};

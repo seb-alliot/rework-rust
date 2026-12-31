@@ -4,14 +4,13 @@
 mod instance_changes;
 mod served_servers;
 
-use runique::prelude::Serialize;
 use runique::{
     aliases::ADb,
     prelude::{
+        Serialize,
         serde_json::{Value, json},
         *,
     },
-    translation::t,
 };
 
 use base_database::whole_row::whole_row;
@@ -36,17 +35,13 @@ pub struct InstanceInPath {
     instance_id: String,
 }
 
-fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
-}
-
 async fn find_instance(db: &ADb, id: &str) -> Result<Model, Failure> {
     let instance = search!(Entity => Id eq id).first(db).await?;
     instance.ok_or_else(not_found)
 }
 
 fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.whitelabel_not_found"))
+    Failure::unknown("api.whitelabel_not_found")
 }
 
 #[derive(Serialize)]

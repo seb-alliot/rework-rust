@@ -1,9 +1,11 @@
 //! The tower a climb is played in: the one of the server, or the one its clans climb once
 //! a week (`getTowerConfig` and `getTowerPlayConfig`).
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
-use runique::prelude::{serde_json::json, *};
-use runique::sea_orm::{IdenStatic, Iterable};
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::{IdenStatic, Iterable},
+};
 
 use super::{Mode, unreadable};
 use crate::tower::{
@@ -13,6 +15,7 @@ use crate::tower::{
     settings::{TowerRules, of_tower},
     simulation,
 };
+use base_locks::LockAnyway;
 use entities_games::{
     economy_config::Model as Game, rpg_clan_tower_config as clan_tower, rpg_tower_config as tower,
 };
@@ -113,7 +116,7 @@ async fn read<T: HoldsFloors>(
     // Both read the same names, as in the simulation of the dashboard.
     let drawn = serde_json::to_value(&drawn).map_err(unreadable)?;
     let floors: Floors = Arc::new(serde_json::from_value(drawn).map_err(unreadable)?);
-    let mut known = FLOORS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut known = FLOORS.lock_anyway();
     if known.len() >= MOST_KEPT
         && let Some(one) = known.keys().next().cloned()
     {
@@ -124,7 +127,7 @@ async fn read<T: HoldsFloors>(
 }
 
 fn remembered(key: &(&'static str, String), drawn_at: NaiveDateTime) -> Option<Floors> {
-    let known = FLOORS.lock().unwrap_or_else(PoisonError::into_inner);
+    let known = FLOORS.lock_anyway();
     let (read, floors) = known.get(key)?;
     (*read == drawn_at).then(|| Arc::clone(floors))
 }

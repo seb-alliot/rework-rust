@@ -7,6 +7,7 @@ use runique::{
 
 use base_database::db::now;
 use base_discord::server_content::{channel_changes, channels::Found};
+use base_writing::sent_values::Filled;
 use discord_shared::language::said_with;
 use entities_support::{
     ticket::{self, Model},
@@ -93,7 +94,7 @@ async fn transcripts_with(
 /// Removes the channel or the thread the ticket still had.
 // Bot: a thread stayed, with everything said in it.
 pub(super) async fn remove_channel(ticket: &Model, lang: Lang, username: &str) {
-    let Some(channel_id) = ticket.channel_id.as_deref().filter(|id| !id.is_empty()) else {
+    let Some(channel_id) = ticket.channel_id.filled() else {
         return;
     };
     let channel = ticket_channel::read(channel_id).await;

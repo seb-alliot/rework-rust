@@ -5,8 +5,7 @@ mod career;
 mod notes;
 mod testing_period;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     dates::{day_or_dash, time_since},

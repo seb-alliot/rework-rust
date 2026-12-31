@@ -1,9 +1,11 @@
 //! Paying the games under way in a dungeon about to go: its rows take the
 //! games with them, and what the players had already won
 //! (`deleteGuildDungeon` in `rpgDungeonService.ts`).
-use runique::chrono::TimeDelta;
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::{ActiveValue::Unchanged, Condition, ExprTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{serde_json::Value, *},
+    sea_orm::{ActiveValue::Unchanged, Condition, ExprTrait},
+};
 use sea_query::{Alias, Func, OnConflict};
 
 use crate::{game_settings::rules, many_rows::update_each};

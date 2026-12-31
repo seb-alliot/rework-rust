@@ -1,6 +1,5 @@
 //! Who a cleanup would kick, before its number is written to confirm.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use guild_members::directory::ghost_members::Preview;
 use server_analytics_frame::drawing::dates::written_day;

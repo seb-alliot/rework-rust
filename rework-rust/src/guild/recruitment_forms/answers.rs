@@ -1,7 +1,5 @@
 //! `GET /recruitment/forms/{form_id}/responses`: what candidates answered.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{Serialize, serde_json::Value, *};
 
 use super::{Doing, FormInPath, enter, form_of, not_found};
 use base_web::{request::AskedPage, response::Failure};

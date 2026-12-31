@@ -1,6 +1,9 @@
 //! `/{guild_id}/tournaments/{event_id}`: the tree and the ranking of a tournament
 //! of the Events module, as its announcement on Discord links to it.
-use runique::{axum::extract::Request, prelude::serde_json::json, prelude::*};
+use runique::{
+    axum::extract::Request,
+    prelude::{serde_json::json, *},
+};
 
 use super::{Header, Notice, notice_of, state_of};
 use crate::{

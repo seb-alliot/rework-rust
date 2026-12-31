@@ -1,6 +1,5 @@
 //! What is thought of one member of the staff.
-use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, sea_orm::Condition, translation::t};
 
 use super::{
     reader::{Review, enter, people},
@@ -16,7 +15,7 @@ pub(super) fn check_staff_id(id: &str) -> Result<(), Failure> {
         return Ok(());
     }
     let why = t("api.staff_id_invalid");
-    Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
+    Err(Failure::wrong_saying(&why))
 }
 
 #[derive(Deserialize)]

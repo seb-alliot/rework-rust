@@ -17,6 +17,7 @@ use administration_frame::{
     visit::Visit,
     writes::{Written as WrittenDown, done_by, drawn_again, texts_of},
 };
+use base_web::request::InAddress;
 use forms_administration::AchievementGrant;
 use guild_core::user::rank_card::catalogue::{ACHIEVEMENTS, Achievement, MANUAL};
 use page_profile::rank_card::{Drawing, Tier, drawing, label_text, tiers};
@@ -146,7 +147,7 @@ pub async fn give(visit: Visit, request: Page) -> Response {
 /// `POST /admin/achievements/grants/{achievement_id}/{user_id}/remove`
 pub async fn take_back(visit: Visit, request: Page) -> Response {
     let written: WrittenDown = async {
-        let part = |name| request.get_path(name).unwrap_or_default();
+        let part = |name| request.part(name);
         let grant = path_of(json!({
             "achievement_id": part("achievement_id"),
             "user_id": part("user_id"),

@@ -2,6 +2,7 @@
 use runique::translation::Lang;
 
 use base_discord::requests::messages::Message;
+use base_writing::sent_values::Filled;
 use discord_shared::{
     calls::Call,
     failures::Failed,
@@ -34,7 +35,7 @@ pub async fn tell_text(call: &Call, name: &str) -> Result<(), Failed> {
 // Bot: ticketService.ts, `ticketBlacklistMessage`.
 pub fn kept_out(entry: &kept_out::Model, lang: Lang) -> String {
     let mut told = said(lang, "y3_ticket_blacklisted");
-    if let Some(reason) = entry.reason.as_deref().filter(|reason| !reason.is_empty()) {
+    if let Some(reason) = entry.reason.filled() {
         let reason = [("reason", reason)];
         told.push('\n');
         told.push_str(&said_with(lang, "y3_ticket_blacklist_reason", &reason));

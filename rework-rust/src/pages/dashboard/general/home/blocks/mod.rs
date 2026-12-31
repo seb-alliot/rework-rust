@@ -3,8 +3,7 @@
 mod answers;
 mod shortcuts;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     Asked,

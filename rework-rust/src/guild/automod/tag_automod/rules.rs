@@ -17,7 +17,7 @@ use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use entities_protection::tag_automod_rule::{Column, Entity, Model};
-use form_shared::{save_in_row, why_refused};
+use form_shared::{save_in_row, settings_parts::CheckedFields, why_refused};
 use guild_core::{access::InGuild, network::data_server};
 
 pub(super) const MOST_RULES: u64 = 100;
@@ -27,12 +27,8 @@ const ADDED: &str = "Nouvelle règle de l'automod des tags";
 const CHANGED: &str = "Règle de l'automod des tags modifiée";
 const REMOVED: &str = "Règle de l'automod des tags supprimée";
 
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
 fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.tag_rule_not_found"))
+    Failure::unknown("api.tag_rule_not_found")
 }
 
 #[derive(Deserialize)]
@@ -50,7 +46,7 @@ async fn check_written_right(regex: Option<String>) -> Result<(), Failure> {
     let checked: Result<Checked, String> = check_pattern(&sent).await;
     match checked {
         Ok(Checked { valid: true }) => Ok(()),
-        Ok(Checked { valid: false }) => Err(refused(&t("api.tag_rule_regex_invalid"))),
+        Ok(Checked { valid: false }) => Err(Failure::wrong("api.tag_rule_regex_invalid")),
         Err(why) => {
             tracing::warn!(why, "vérification d'une expression régulière impossible");
             let why = t("api.tag_rule_check_unavailable");
@@ -91,7 +87,7 @@ pub async fn add(
         Err(form) => return Err(why_refused(form.forms())),
     };
     if form.lacks_role() {
-        return Err(refused(&t("api.tag_rule_role_missing")));
+        return Err(Failure::wrong("api.tag_rule_role_missing"));
     }
     check_written_right(form.regex()).await?;
     let rules = search!(Entity => GuildId eq data_id.as_str())
@@ -99,15 +95,15 @@ pub async fn add(
         .await?;
     if rules >= MOST_RULES {
         let why = tf("api.tag_rule_too_many", &[&MOST_RULES.to_string()]);
-        return Err(refused(&why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     let details = format!(
         "{} ({} {} → {})",
-        form.text("name"),
-        form.text("effect"),
-        form.text("target_type"),
-        form.text("action")
+        form.text_of("name"),
+        form.text_of("effect"),
+        form.text_of("target_type"),
+        form.text_of("action")
     );
     if let Err(form) = Box::pin(form.save(db)).await {
         return Err(why_refused(form.forms()));
@@ -139,7 +135,7 @@ pub async fn save_sent(
     };
     check_written_right(form.regex()).await?;
 
-    let name = form.text("name");
+    let name = form.text_of("name");
     if let Err(form) = Box::pin(form.save(db)).await {
         return Err(why_refused(form.forms()));
     }

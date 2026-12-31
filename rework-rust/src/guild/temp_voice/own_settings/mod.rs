@@ -17,11 +17,13 @@ pub use self::{
 use crate::{
     generators::MOST_SEATS,
     rights::{ChannelRules, Visibility},
-    texts::said,
     writing::WriteMode,
 };
 use base_discord::requests::messages::Embed;
-use base_writing::sent_values::{cut_text, length};
+use base_writing::{
+    bot_texts::said,
+    sent_values::{cut_text, length},
+};
 
 const LONGEST_NAME: usize = 100;
 /// The longest identifier taken: some saved ones have no more to them than digits.

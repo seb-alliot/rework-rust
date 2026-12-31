@@ -90,7 +90,7 @@ pub async fn publish(db: &ADb, panel: panel::Model) -> Result<panel::Model, Fail
     let channel = to_write_in(&panel.guild_id, &panel.channel_id).await?;
     if channel.is_none() {
         let why = runique::translation::t("bot.x11_panelmessage_channel_unavailable");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let known = panel.message_id.as_deref();
     let message_id = messages::edit_or_post(&panel.channel_id, known, &message).await?;

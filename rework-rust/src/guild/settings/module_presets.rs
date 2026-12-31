@@ -1,8 +1,8 @@
 //! `POST /api/dashboard/guilds/{guild_id}/presets`: a ready-made set, which turns some
 //! modules on, keeps the staff's commands to the staff and opens the dashboard to it.
-use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{serde_json::json, *},
+    sea_orm::TransactionTrait,
     translation::t,
 };
 
@@ -15,7 +15,10 @@ use base_discord::{
     server_content::server::{self, Role},
 };
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_servers::guild;
 use forms_command_access::rules::{self, Rule};
 use forms_management_center::{Rights, replace_roles_in};
@@ -76,7 +79,7 @@ pub async fn apply_sent(
 ) -> Result<Response, Failure> {
     let key = body["presetKey"].as_str().unwrap_or_default().trim();
     apply(&engine, &member, key).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Applies the set `key`, and writes it in the journal.
@@ -86,9 +89,9 @@ pub async fn apply(engine: &AEngine, member: &InGuild, key: &str) -> Result<(), 
     }
     let Some(preset) = PRESETS.iter().find(|preset| preset.key == key) else {
         let why = t("api.module_preset_unknown");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
-    let unknown = || Failure::refused(StatusCode::NOT_FOUND, &t("api.guild_not_found"));
+    let unknown = || Failure::unknown("api.guild_not_found");
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
     let server = server::read_again(guild_id).await?;

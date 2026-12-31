@@ -1,7 +1,7 @@
 //! The message of a menu: what it says, its buttons, and its place on Discord.
-use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     prelude::{serde_json::Value, *},
+    sea_orm::ActiveValue::Unchanged,
     translation::Lang,
 };
 
@@ -19,7 +19,7 @@ use base_discord::{
 };
 use base_redis::role_sizes;
 use base_web::response::Failure;
-use base_writing::sent_values::{cut_text, length};
+use base_writing::sent_values::{Filled, cut_text, length};
 use entities_community_life::reaction_role_menu::{ActiveModel, Model};
 use guild_core::language;
 
@@ -130,7 +130,7 @@ fn built(
     let options = menu.options.as_array().map(Vec::as_slice);
     let options = options.unwrap_or_default();
     let mode = menu_mode(Some(&menu.button_mode));
-    let own = menu.description.as_deref().filter(|text| !text.is_empty());
+    let own = menu.description.filled();
     let description = match own {
         Some(own) => emojis.draw(own),
         None => lang.get(usual_description(options, mode)).into_owned(),

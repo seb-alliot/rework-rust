@@ -1,7 +1,9 @@
 //! What the moderation knows of a server and of those who wear its tag.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{ActiveEnum, Condition, DerivePartialModel, ExprTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{ActiveEnum, Condition, DerivePartialModel, ExprTrait},
+};
 use sea_query::extension::postgres::PgFunc;
 
 use base_database::db::now;

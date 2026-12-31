@@ -10,7 +10,6 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
-base_bot.workspace = true
 base_database.workspace = true
 base_redis.workspace = true
 base_settings.workspace = true

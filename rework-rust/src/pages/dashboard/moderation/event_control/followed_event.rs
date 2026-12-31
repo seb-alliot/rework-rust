@@ -1,6 +1,5 @@
 //! The event as it is followed: its figures, its steps, its people.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     answer::{self, Event, Registration, RegistrationsAnswer, Stats, StatsAnswer},

@@ -1,8 +1,9 @@
 //! `/pages/{page_id}`: a page as its editor opens it, and the versions
 //! published before.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, sea_orm::DerivePartialModel};
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::DerivePartialModel,
+};
 
 use super::{SiteMember, forbidden, is_row_id, refused};
 use base_web::response::Failure;

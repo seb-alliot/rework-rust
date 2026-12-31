@@ -1,11 +1,10 @@
 //! A page as it is sent, checked.
-use runique::sea_orm::SqlErr;
 use runique::{
     prelude::{serde_json::Value, *},
-    translation::{t, tf},
+    sea_orm::SqlErr,
+    translation::tf,
 };
 
-use super::refused;
 use crate::feature_pages::text::{Content, texts};
 use base_web::response::Failure;
 use base_writing::sent_values;
@@ -23,7 +22,7 @@ pub(super) fn key_in(body: &Value) -> Result<String, Failure> {
     let key = sent_values::text(body.get("key")).to_lowercase();
     let is_plain = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_';
     if key.is_empty() || key.len() > LONGEST_KEY || !key.bytes().all(is_plain) {
-        return Err(refused(&t("api.feature_page_key_invalid")));
+        return Err(Failure::wrong("api.feature_page_key_invalid"));
     }
     Ok(key)
 }
@@ -38,7 +37,7 @@ pub(super) fn slug_in(sent: Option<&Value>, why: &str) -> Result<String, Failure
                 .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
     };
     if slug.len() > LONGEST_SLUG || !slug.split('-').all(is_word) {
-        return Err(refused(&t(why)));
+        return Err(Failure::wrong(why));
     }
     Ok(slug)
 }
@@ -63,7 +62,7 @@ pub(super) fn check_complete(content: &Content) -> Result<(), Failure> {
         return Ok(());
     }
     let why = tf("api.feature_page_incomplete", &[&missing.join(", ")]);
-    Err(refused(&why))
+    Err(Failure::wrong_saying(&why))
 }
 
 /// Two pages share neither their key nor an address.
@@ -76,5 +75,5 @@ pub(super) fn conflict(error: DbErr) -> Failure {
         Some(SqlErr::UniqueConstraintViolation(_)) => "api.feature_page_slug_taken",
         _ => return error.into(),
     };
-    Failure::refused(StatusCode::CONFLICT, &t(why))
+    Failure::because(StatusCode::CONFLICT, why)
 }

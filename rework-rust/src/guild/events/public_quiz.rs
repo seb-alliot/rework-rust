@@ -1,11 +1,9 @@
 //! `GET /api/public/guilds/{guild_id}/quizzes/{event_id}`: a running quiz as
 //! its players' page and its big screen show it, with the visitor's own
 //! answer when they are signed in.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t};
+use runique::prelude::{Serialize, serde_json::Value, *};
 
-use super::{EVENTS, ShownServer, shown_server};
+use super::EVENTS;
 use base_auth::session::session_of;
 use base_web::{limits::rate_limiter, request::VisitorIp, response::Failure};
 use base_writing::format::{is_discord_id, is_public_id, iso_date};
@@ -14,7 +12,11 @@ use entities_community_life::{
     event_participant as participant, event_quiz_question as question,
     event_quiz_response as response,
 };
-use guild_core::{features, network::data_server_of};
+use guild_core::{
+    features,
+    network::data_server_of,
+    public_page::{ShownServer, shown_server},
+};
 
 /// A whole room behind one address reloads every 3 seconds: 1200 a minute.
 static READS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(1200, 60));
@@ -98,7 +100,7 @@ pub(crate) async fn running_quiz(
     guild_id: &str,
     event_id: &str,
 ) -> Result<event::Model, Failure> {
-    let refused = |status, key| Failure::refused(status, &t(key));
+    let refused = |status, key| Failure::because(status, key);
     if !is_discord_id(guild_id) || !is_public_id(event_id) {
         let key = "api.quiz_address_invalid";
         return Err(refused(StatusCode::BAD_REQUEST, key));

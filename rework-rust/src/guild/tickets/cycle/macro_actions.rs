@@ -12,7 +12,7 @@ use base_bot::told::{
     business_events::{BusinessEvent, announce},
     live_updates::{self, tell_pages},
 };
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_discord::{
     DiscordError,
     members::roles,
@@ -165,7 +165,7 @@ async fn retype(
     type_id: &str,
     lang: &Lang,
 ) -> Result<Option<(Model, String)>, DbErr> {
-    let Some(settings) = TicketSettings::of(db, home_of(ticket)).await? else {
+    let Some(settings) = TicketSettings::of_server(db, home_of(ticket)).await? else {
         return Ok(None);
     };
     let mut types = PanelType::all(&settings, lang).into_iter();

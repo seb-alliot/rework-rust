@@ -3,8 +3,8 @@
 //! API to the same rules; `guild::tournaments::changes` saves the others.
 use std::ops::RangeInclusive;
 
-use runique::chrono::NaiveDateTime;
 use runique::{
+    chrono::NaiveDateTime,
     prelude::{
         serde_json::{self, Map, Value, json},
         *,

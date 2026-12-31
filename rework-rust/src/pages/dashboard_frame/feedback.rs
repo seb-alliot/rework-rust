@@ -1,9 +1,9 @@
 //! What a member wrote to Kotbo's team, in the window of the search palette
 //! (`components/feedback/feedback_dialog.html`): their reports, and the conversation of the
 //! one opened, where they answer.
-use runique::chrono_tz::Tz;
 use runique::{
     axum::http::request::Parts,
+    chrono_tz::Tz,
     http::request::Request as Page,
     prelude::{serde_json::json, *},
 };
@@ -11,7 +11,7 @@ use runique::{
 use crate::visit::member_visit::render_page;
 use base_auth::signed_in::SignedIn;
 use base_bot::relay::send_to_bot;
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use form_shared::settings_parts::field_text;
 use forms_administration::FeedbackReply;
 use guild_core::user::feedback;
@@ -168,7 +168,7 @@ pub async fn report(
     member: SignedIn,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request.get_path("report_id").unwrap_or_default();
+    let id = request.part("report_id");
     let report = read_report(engine, member, id).await?;
     Ok(render_page(request, REPORT, None, "report", &report))
 }
@@ -182,7 +182,7 @@ pub async fn reply(
     request: Page,
 ) -> Result<Response, Failure> {
     let form = accepted::<FeedbackReply>(&request, FeedbackReply::NAME).await?;
-    let id = request.get_path("report_id").unwrap_or_default();
+    let id = request.part("report_id");
     let path = format!(
         "/api/feedback/{}/messages",
         runique::urlencoding::encode(id)

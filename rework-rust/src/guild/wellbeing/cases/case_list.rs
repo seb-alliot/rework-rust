@@ -1,8 +1,7 @@
 //! `GET /wellbeing/cases`: the cases of the server without what they hold, which is read
 //! one case at a time. `?subjectUserId=` leaves those of a member alone, `?trash=1` shows
 //! the bin to the cell.
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use crate::{Cell, Place, alerts, people::team, readable_text};
 use base_web::response::Failure;

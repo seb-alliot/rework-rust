@@ -43,7 +43,7 @@ use runique::{prelude::*, translation::Lang};
 
 use crate::{records::journal, setup::settings::TicketSettings};
 use base_bot::told::business_events::{TicketStep, TicketTold};
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_discord::{
     DiscordError, Refusal,
     requests::messages::{self, Embed, Message},
@@ -198,7 +198,7 @@ async fn settings_of(
     lang: &Lang,
     key: &str,
 ) -> Result<TicketSettings, NotDone> {
-    let settings = TicketSettings::of(&engine.db, guild_id).await?;
+    let settings = TicketSettings::of_server(&engine.db, guild_id).await?;
     settings.ok_or_else(|| NotDone::Refused(said(lang, key)))
 }
 

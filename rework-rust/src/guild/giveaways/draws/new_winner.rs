@@ -1,18 +1,19 @@
 //! `POST /giveaways/{giveaway_id}/reroll`, `/giveaway reroll` and the button of the staff:
 //! one more winner, among those who entered and didn't win yet.
-use runique::sea_orm::TransactionTrait;
-use runique::{
-    aliases::ADb,
-    prelude::{serde_json::json, *},
-};
+use runique::{aliases::ADb, prelude::*, sea_orm::TransactionTrait};
 
 use super::{
-    Doing, DrawInPath, announcement, announcement::Over, draw_of, drawing::winners_among, held_on,
-    look::Look, mentions, prizes, refused, say, write_over,
+    Doing, DrawInPath,
+    announcement::{self, Over},
+    draw_of,
+    drawing::winners_among,
+    held_on,
+    look::Look,
+    mentions, prizes, say, write_over,
 };
 use base_database::db::now;
 use base_discord::server_content::channels;
-use base_web::response::Failure;
+use base_web::response::{Failure, succeeded};
 use entities_community_life::giveaway::{ActiveModel, Column, Entity, Model};
 use guild_core::access::Own;
 
@@ -24,12 +25,18 @@ pub async fn draw_again(
 ) -> Result<Response, Failure> {
     let draw = draw_of(&engine.db, &member, Doing::RunningDraws, &giveaway_id).await?;
     if !draw.ended {
-        return Err(refused(StatusCode::CONFLICT, "api.giveaway_not_ended"));
+        return Err(Failure::because(
+            StatusCode::CONFLICT,
+            "api.giveaway_not_ended",
+        ));
     }
     if !draw_one_more(&engine, draw).await? {
-        return Err(refused(StatusCode::CONFLICT, "api.giveaway_nobody_to_draw"));
+        return Err(Failure::because(
+            StatusCode::CONFLICT,
+            "api.giveaway_nobody_to_draw",
+        ));
     }
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// Draws one more winner for a draw that is over, pays and names them. `false` when nobody

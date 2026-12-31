@@ -1,15 +1,17 @@
 //! What a member earned, as the dashboard reads it. Reading it writes down
 //! the achievements just reached: those are kept for good, apart from the
 //! ones the catalogue says can be lost.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use super::{
     catalogue::{ACHIEVEMENTS, Achievement, MANUAL},
     measures,
 };
 use base_database::db::now;
-use base_redis::rank_cards;
+use base_redis::{rank_cards, shared_with_bot::forget_key};
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
 use entities_progression::user_achievement::{ActiveModel, Column, Entity};
@@ -118,7 +120,7 @@ pub async fn achievements_of_member(engine: &AEngine, user_id: &str) -> Result<V
         for one in new {
             written_at.insert(one.id.to_string(), unlocked_at);
         }
-        rank_cards::forget(engine, &drawable_key(user_id)).await;
+        forget_key(engine, &drawable_key(user_id)).await;
     }
 
     let is_staff = ACHIEVEMENTS

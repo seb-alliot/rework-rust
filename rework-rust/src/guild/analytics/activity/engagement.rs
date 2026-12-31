@@ -1,8 +1,6 @@
 //! `GET /analytics/audience/engagement`: for each day, the members active
 //! that day, over the week and over the month it ends.
-use runique::chrono::NaiveDate;
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{chrono::NaiveDate, prelude::*, sea_orm::Condition};
 use sea_query::{ExprTrait, Func, JoinType, Order, Query as Statement};
 
 use super::counters::rows;

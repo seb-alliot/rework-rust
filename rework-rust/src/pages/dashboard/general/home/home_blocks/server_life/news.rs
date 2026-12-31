@@ -1,12 +1,12 @@
 //! The latest changes of Kotbo.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{listed, text_with_count};
 use crate::{
     cards::{About, Card, Empty, Line, first_lines},
     layout::Item,
 };
+use base_writing::sent_values::Filled;
 use tools::writing::{
     local_dates::{LocalDate, Written},
     translated_texts::text,
@@ -42,7 +42,7 @@ pub fn news(changelog: Option<&Changelog>, item: &Item, zone: &Tz) -> Card {
             "test" => ("Test".to_string(), "neutral"),
             other => (other.to_string(), "neutral"),
         };
-        let scope = commit.scope.as_deref().filter(|scope| !scope.is_empty());
+        let scope = commit.scope.filled();
         Line {
             about: Some(About {
                 label: match scope {

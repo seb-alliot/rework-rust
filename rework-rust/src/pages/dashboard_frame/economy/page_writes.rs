@@ -1,8 +1,8 @@
 //! What the pages of this section send: their forms go to the routes that hold the
 //! rights, the limits and the refusals, or to the bot for what only it does.
-use runique::chrono::{NaiveDateTime, TimeDelta, TimeZone};
-use runique::chrono_tz::Tz;
 use runique::{
+    chrono::{NaiveDateTime, TimeDelta, TimeZone},
+    chrono_tz::Tz,
     http::request::Request as Page,
     prelude::{serde_json::Value, *},
 };
@@ -35,7 +35,7 @@ pub async fn answer_of_write(
     route: impl Future<Output = impl IntoResponse>,
 ) -> Result<Value, Failure> {
     let answer = read_long_answer_or_say::<Value>(route).await;
-    answer.map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &why))
+    answer.map_err(|why| Failure::wrong_saying(&why))
 }
 
 /// The same for what the bot does, at `path` of the server's API.

@@ -1,16 +1,15 @@
 //! A case of the cell, as the writes about it find it and mark it, and its
 //! history.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::{
-    ActiveModelTrait, DatabaseTransaction, DerivePartialModel, IntoActiveModel,
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::{ActiveModelTrait, DatabaseTransaction, DerivePartialModel, IntoActiveModel},
 };
 
-use crate::{Cell, Place, refused};
+use crate::{Cell, Place};
 use base_database::db::now;
 use base_security::crypto::sha256_hex;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::{format::iso_date, sent_values::Filled};
 use entities_support::{wellbeing_case as case, wellbeing_case_event as event};
 
 /// What a note, a document or a task of the case `id` is sealed with.
@@ -19,7 +18,7 @@ pub fn context(id: &str) -> String {
 }
 
 pub fn not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.wellbeing_case_not_found")
+    Failure::unknown("api.wellbeing_case_not_found")
 }
 
 /// What the writes check of a case before they change it: never what it holds.
@@ -61,7 +60,7 @@ pub async fn locked_whole(
         .await?
         .ok_or_else(|| match place {
             Place::Desk => not_found(),
-            Place::Bin => refused(StatusCode::NOT_FOUND, "api.wellbeing_case_not_in_bin"),
+            Place::Bin => Failure::unknown("api.wellbeing_case_not_in_bin"),
         })
 }
 
@@ -182,7 +181,7 @@ pub fn integrity(lines: &[event::Model]) -> &'static str {
     let mut previous: Option<&str> = None;
     let mut has_unsigned = false;
     for line in lines {
-        let Some(hash) = line.hash.as_deref().filter(|hash| !hash.is_empty()) else {
+        let Some(hash) = line.hash.filled() else {
             if previous.is_some() {
                 return "broken";
             }

@@ -2,8 +2,10 @@
 //! pages, among all of them or those a search is about.
 use std::borrow::Cow;
 
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::tf,
+};
 
 use crate::{LEVELING, enter_to_read};
 use base_database::whole_row::whole_row;

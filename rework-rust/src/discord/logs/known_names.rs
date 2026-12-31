@@ -1,7 +1,7 @@
 //! The names of the servers and of their channels, which each line of the journals keeps.
 //! Discord tells them when the bot connects and at each change; it is only asked for those
 //! never heard of.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::*;
 use twilight_model::{
@@ -10,6 +10,7 @@ use twilight_model::{
 };
 
 use base_discord::server_content::server;
+use base_locks::LockAnyway;
 use discord_shared::module::Heard;
 
 /// Past it, they are all forgotten, and learnt again.
@@ -39,7 +40,7 @@ impl Names {
 static NAMES: LazyLock<Mutex<Names>> = LazyLock::new(Mutex::default);
 
 fn names() -> MutexGuard<'static, Names> {
-    NAMES.lock().unwrap_or_else(PoisonError::into_inner)
+    NAMES.lock_anyway()
 }
 
 pub async fn of_server(guild: u64) -> String {

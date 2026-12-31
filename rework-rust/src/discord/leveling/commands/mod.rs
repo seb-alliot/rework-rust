@@ -44,7 +44,7 @@ fn shown_picture(name: &str, content: Vec<u8>, color: u32, parts: Vec<Component>
     Message {
         files: vec![AttachedFile {
             name: name.to_string(),
-            content,
+            content: content.into(),
         }],
         ..Message::components(vec![Component::container(Some(color), all)])
     }

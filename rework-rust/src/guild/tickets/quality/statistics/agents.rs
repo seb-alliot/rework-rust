@@ -6,6 +6,7 @@ use super::{
     durations::{Durations, InOrder, average, durations, minutes_between},
     service_clock::Ticket,
 };
+use base_writing::sent_values::Filled;
 
 /// What a member of the staff handled over the period.
 #[derive(Default)]
@@ -77,7 +78,7 @@ pub(super) fn agents_shown<'a>(
     let mut agents = handled_by_agent(opened);
     let mut notes_by_staff: HashMap<&str, Vec<f64>> = HashMap::new();
     for (note, staff_id, created_at) in ratings {
-        if let Some(staff_id) = staff_id.as_deref().filter(|id| !id.is_empty())
+        if let Some(staff_id) = staff_id.filled()
             && *created_at >= since
         {
             notes_by_staff

@@ -6,6 +6,7 @@ use runique::{
 };
 
 use super::{Actor, CHANGES, Event, Page, shortened, shortened_to};
+use base_writing::sent_values::Filled;
 use entities_measures::{audit_event as change, member_profile_history as identity};
 
 const MEMBER: &str = "MEMBER";
@@ -102,7 +103,7 @@ pub async fn identity(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
     .all(db)
     .await?;
     let events = changes.into_iter().map(|change| {
-        let old = change.old_value.as_deref().filter(|old| !old.is_empty());
+        let old = change.old_value.filled();
         let new = change.new_value.as_deref();
         let (title, description) = match change.field.as_str() {
             "username" => (

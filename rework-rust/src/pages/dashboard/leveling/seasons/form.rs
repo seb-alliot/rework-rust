@@ -1,6 +1,9 @@
 //! The form of a season, new or saved. The bot checks what it is sent.
-use runique::chrono::{NaiveDate, TimeDelta};
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    chrono::{NaiveDate, TimeDelta},
+    http::request::Request as Page,
+    prelude::*,
+};
 
 use super::{
     Reader,

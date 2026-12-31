@@ -101,7 +101,7 @@ pub async fn change(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<
     }
 
     let known = server::server(guild_id).await?;
-    let missing = |why: &str| Failure::refused(StatusCode::NOT_FOUND, &t(why));
+    let missing = |why: &str| Failure::unknown(why);
     let known = (*known).as_ref();
     let known = known.ok_or_else(|| missing("api.discord_server_not_found"))?;
     let role = known.roles.iter().find(|role| role.id == role_id);

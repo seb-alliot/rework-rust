@@ -1,7 +1,5 @@
 //! What each member of the staff did, and the hours when the tickets wait.
-use runique::chrono::Datelike;
-use runique::chrono_tz::Tz;
-use runique::prelude::HashMap;
+use runique::{chrono::Datelike, chrono_tz::Tz, prelude::HashMap};
 
 use super::{ListedStaffMember, Ticket};
 use crate::{activity::activity_heatmap::slot_of, median, share};

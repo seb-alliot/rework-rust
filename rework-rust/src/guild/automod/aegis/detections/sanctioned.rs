@@ -1,8 +1,7 @@
 //! What a toxic message, or a toxic nickname, costs its author, as the settings of AegisAI
 //! say: once the staff confirmed it, or at once when the bot acts alone.
 // Bot: aegisActions.ts, `sanctionAuthor`, `moderateNickname`.
-use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::Lang};
+use runique::{chrono::TimeDelta, prelude::*, translation::Lang};
 
 use base_discord::{
     members::nickname_and_voice::rename, rights::reach::BotReach, server_content::server,

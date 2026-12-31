@@ -1,11 +1,16 @@
 //! `POST /dashboard/{guild_id}/tutoring/programs/rhythm`: how a trial is followed
 //! (`guild::tutoring::settings::configure`). Each length is sent alone, as soon as it
 //! is changed.
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use entities_team::tutoring_config;
-use form_shared::{leave_labels_to_page, sent_in_camel_case, settings_parts::field_text};
+use form_shared::{leave_labels_to_page, sent_in_camel_case};
 
 /// The lengths, in days: as the route reads them, their column, and the least.
 const LENGTHS: [(&str, &str, i64); 3] = [
@@ -28,7 +33,7 @@ impl TutoringSettings {
     pub fn body(&self) -> Value {
         let mut body = Map::new();
         for (sent, column, _) in LENGTHS {
-            if let Ok(days) = field_text(&self.form, column).parse::<i64>() {
+            if let Some(days) = self.cleaned::<i32>(column) {
                 body.insert(sent.to_string(), json!(days));
             }
         }

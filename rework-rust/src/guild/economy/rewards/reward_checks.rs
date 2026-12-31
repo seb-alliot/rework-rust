@@ -1,9 +1,11 @@
 //! What a reward of the game may be made of: an item players can own, a title
 //! of the server, a role the bot may give.
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue, Condition};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveValue, Condition},
+};
 
-use crate::{refused, refused_by_bot};
+use crate::refused_by_bot;
 use base_discord::{
     rights::{bot_rights, permissions::ADMINISTRATOR},
     server_content::server,
@@ -72,7 +74,7 @@ pub(crate) async fn check_titles(
         .count(db)
         .await?;
     if known < count {
-        return Err(refused(WRONG, "api.game_title_elsewhere"));
+        return Err(Failure::because(WRONG, "api.game_title_elsewhere"));
     }
     Ok(())
 }

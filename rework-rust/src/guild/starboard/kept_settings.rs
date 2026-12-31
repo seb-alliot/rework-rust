@@ -3,12 +3,18 @@
 use runique::prelude::{serde_json::Value, *};
 
 use super::settings;
+use base_memory::short_memory::ShortMemory;
 use base_redis::shared_with_bot::{keep, kept_as};
+use base_writing::sent_values::Filled;
 use entities_progression::starboard_config::{Entity, Model};
 use guild_reputation::formulaires::emoji_key;
 
 /// A save of the dashboard forgets them at once: this only covers what it missed.
 const KEPT_SECONDS: u64 = 300;
+const FRESH_FOR: Duration = Duration::from_secs(5);
+
+static KNOWN: LazyLock<ShortMemory<Option<KeptSettings>>> =
+    LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 /// Most servers never saved any: that is kept too.
 #[derive(Serialize, Deserialize)]
@@ -93,9 +99,14 @@ impl KeptSettings {
         Ok(kept.config.filter(|settings| settings.enabled))
     }
 
+    /// The same up to five seconds late: for what every message and reaction asks.
+    pub async fn lately(engine: &AEngine, guild_id: &str) -> Result<Arc<Option<Self>>, DbErr> {
+        KNOWN.recent(guild_id, Self::read(engine, guild_id)).await
+    }
+
     /// The channel the messages are shown in: without one, nothing is ever shown.
     pub fn board_id(&self) -> Option<&str> {
-        self.channel_id.as_deref().filter(|id| !id.is_empty())
+        self.channel_id.filled()
     }
 
     /// `emoji` is a plain one, or the identifier of a server's own.

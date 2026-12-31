@@ -1,6 +1,5 @@
 //! What a step or a chapter pays.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::terms::Reward;
 use crate::{

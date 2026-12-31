@@ -3,6 +3,7 @@ use runique::prelude::*;
 
 use super::ONLINE;
 use administration_frame::figures::ZONE;
+use base_writing::sent_values::Filled;
 use tools::writing::{
     local_dates::{LocalDate, Written},
     translated_texts::text,
@@ -82,6 +83,6 @@ impl Ban {
     }
 
     pub(super) fn reason(&self) -> Option<&str> {
-        self.reason.as_deref().filter(|reason| !reason.is_empty())
+        self.reason.filled()
     }
 }

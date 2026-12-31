@@ -3,11 +3,12 @@
 // Bot: spam/activityStore.ts.
 use std::{
     collections::VecDeque,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
 };
 
 use runique::prelude::{Arc, HashMap, HashSet, LazyLock, Utc};
 
+use base_locks::LockAnyway;
 use guild_raid_protection::spam::judgement::{Before, Written};
 
 /// The messages kept of each member.
@@ -45,7 +46,7 @@ struct Activity {
 static ACTIVITY: LazyLock<Mutex<Activity>> = LazyLock::new(Mutex::default);
 
 fn activity() -> MutexGuard<'static, Activity> {
-    ACTIVITY.lock().unwrap_or_else(PoisonError::into_inner)
+    ACTIVITY.lock_anyway()
 }
 
 impl Activity {

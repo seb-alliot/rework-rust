@@ -1,11 +1,13 @@
 //! `/economy/quests`: the quests of the server as the page of the game lists
 //! and writes them, with what a quest may ask for.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
-use crate::{answer_of, enter, record_write, refused};
+use crate::{enter, record_write};
 use base_database::db::read_column;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::format::iso_date;
 use entities_games::rpg_quest::{Column, Entity, RpgQuestScope};
 use guild_core::{access::InGuild, network::data_server_of};
@@ -136,7 +138,7 @@ pub async fn save_quest(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.body_missing"));
+        return Err(Failure::wrong("api.body_missing"));
     }
     let (status, quest) = write_sent(db, &member.guild_id, body).await?;
 

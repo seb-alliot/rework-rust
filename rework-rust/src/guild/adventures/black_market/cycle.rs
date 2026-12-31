@@ -2,8 +2,7 @@
 //! that just began announced.
 use std::pin::Pin;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::opening;
 use base_database::{data_server::data_server_of, db::now};

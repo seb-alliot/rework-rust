@@ -1,13 +1,10 @@
 //! The notes on a person, and their last day.
-use runique::chrono::Months;
-use runique::sea_orm::{ActiveValue::Unchanged, DerivePartialModel, TransactionTrait};
 use runique::{
     aliases::ADb,
+    chrono::Months,
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
+    sea_orm::{ActiveValue::Unchanged, DerivePartialModel, TransactionTrait},
 };
 
 use super::{PersonFile, PersonInPath, context, enter, profile_of};
@@ -15,10 +12,13 @@ use crate::{
     Cell,
     cases::shown_case::opened,
     formulaires::{NoteExtension, ProfileNote},
-    refused, sealed,
+    sealed,
 };
 use base_database::db::now;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{format::IsoDate, sent_values::text};
 use entities_support::{wellbeing_profile as profile, wellbeing_profile_note as note};
 use form_shared::sent_columns::checked;
@@ -116,7 +116,7 @@ pub async fn add_note(
     let sensitive = sent.get("sensitive") == Some(&Value::Bool(true));
     let content = ProfileNote::content_in(text(sent.get("content")));
     if content.is_empty() {
-        return Err(refused(StatusCode::BAD_REQUEST, ProfileNote::NEEDS_CONTENT));
+        return Err(Failure::wrong(ProfileNote::NEEDS_CONTENT));
     }
     let written = Written {
         content,
@@ -222,7 +222,7 @@ async fn note_of(db: &ADb, person: &PersonFile, id: &str) -> Result<KeptNote, Fa
         .into_partial_model::<KeptNote>()
         .one(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.wellbeing_note_not_found"))
+        .ok_or_else(|| Failure::unknown("api.wellbeing_note_not_found"))
 }
 
 /// `POST /wellbeing/profiles/{subject_user_id}/notes/{note_id}/extend`:
@@ -240,7 +240,7 @@ pub async fn extend_note(
     let reason = NoteExtension::reason_in(text(sent.get("reason")));
     if reason.is_empty() {
         let why = NoteExtension::NEEDS_REASON;
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     }
     keep_longer(&engine, &cell, &person, note, reason).await
 }
@@ -303,7 +303,7 @@ pub async fn remove_note(
     let person = profile_of(db, &cell, &path.subject_user_id).await?;
     let note = note_of(db, &person, &path.note_id).await?;
     if note.author_id != cell.user_id() {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::FORBIDDEN,
             "api.wellbeing_note_not_yours",
         ));
@@ -318,5 +318,5 @@ pub async fn remove_note(
     );
     let action = "Effacement note de fiche Cellule de suivi";
     cell.noted(&engine, "Sécurité", action, &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

@@ -5,9 +5,11 @@ mod parties;
 mod reminders;
 mod rewards;
 
-use runique::chrono::{TimeDelta, Timelike};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{TimeDelta, Timelike},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use base_discord::{
     Refusal,

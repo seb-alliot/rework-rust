@@ -1,7 +1,6 @@
 //! What climbing a level leads to: points for the member's clan, the roles of
 //! the levels and a message. The coins are already paid, with the level.
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use super::{Curve, LevelSettings, level_message, reward_roles};
 use crate::{
@@ -14,7 +13,7 @@ use crate::{
     is_running,
 };
 use base_bot::told::business_events::{BusinessEvent, announce};
-use base_database::data_server::data_server;
+use base_database::{data_server::data_server, server_part::ServerPart};
 use base_discord::server_content::server::{self, Member};
 use entities_games::economy_config;
 use entities_servers::guild;
@@ -181,10 +180,7 @@ async fn give_to_clan(
     climb: &Climb<'_>,
     curve: &Curve,
 ) -> Result<(), DbErr> {
-    let reward: Option<ClanReward> = guild::Entity::find_by_id(guild_id)
-        .into_partial_model()
-        .one(db)
-        .await?;
+    let reward = ClanReward::of_server(db, guild_id).await?;
     let Some(reward) = reward.filter(|reward| reward.clans_enabled && reward.clan_xp_from_level_up)
     else {
         return Ok(());

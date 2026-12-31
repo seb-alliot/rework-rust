@@ -7,7 +7,7 @@ use crate::{
     answer::{self, Event},
     event_in, named,
 };
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use entities_community_life::event::EventType;
 use guild_events::{
@@ -166,7 +166,7 @@ pub async fn delete_challenge(
     request: Page,
 ) -> Result<Response, Failure> {
     check_token(&request)?;
-    let id = request.get_path("challenge_id").unwrap_or_default();
+    let id = request.part("challenge_id");
     let event_id = event_in(&request).unwrap_or_default();
     let ctf = Contents::of(&engine, &visit.member, &event_id, EventType::Ctf).await?;
     let removed = ctf.remove_challenge(id).await;

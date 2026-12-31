@@ -1,9 +1,11 @@
 //! The dates to remember of a member: the next anniversary of the day they joined, their
 //! birthday when they gave it, and the end of their sanction. The days are those of the
 //! reader's time zone.
-use runique::chrono::{Datelike, NaiveDate, TimeZone};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{Datelike, NaiveDate, TimeZone},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use base_database::{data_server::data_server_of, db::now};
 use base_scheduling::calendar::next_celebration;

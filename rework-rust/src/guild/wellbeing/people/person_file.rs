@@ -2,8 +2,7 @@
 //! opened. Each reading leaves a line in the journal, never what it says.
 use std::sync::LazyLock;
 
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::json, *};
 
 use super::profile_changes::{PersonInPath, ShownPersonNote, enter};
 use crate::{cases::openings, check_session, listed, readable_text};

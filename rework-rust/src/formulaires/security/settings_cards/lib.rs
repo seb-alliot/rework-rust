@@ -2,6 +2,7 @@
 //! settings_cards`), sent all at once. Which ones depends on the page, on its tab
 //! and on what is picked: the page says what it holds, each with its rule, and the
 //! form takes nothing else.
+use form_shared::settings_parts::CheckedFields;
 use runique::prelude::{
     serde_json::{Map, Value, json},
     *,
@@ -97,11 +98,11 @@ impl CardSettings {
                 Kind::Switch => json!(self.form.fields()[name.as_str()].value() == "on"),
                 Kind::Whole { .. } => json!(self.cleaned::<i64>(name)),
                 Kind::Decimal { .. } => json!(self.cleaned::<f64>(name)),
-                Kind::Choice(_, Written::Text) | Kind::Text => json!(self.text(name)),
+                Kind::Choice(_, Written::Text) | Kind::Text => json!(self.text_of(name)),
                 Kind::Choice(_, Written::OrNull) => json!(self.cleaned::<String>(name)),
                 Kind::Choice(_, Written::Number) => json!(self.cleaned::<i64>(name)),
                 Kind::Lines { is_lowercase } => {
-                    let text = self.text(name);
+                    let text = self.text_of(name);
                     let lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
                     let written = lines.map(|line| match is_lowercase {
                         true => line.to_lowercase(),
@@ -119,10 +120,6 @@ impl CardSettings {
             (name.clone(), value)
         };
         settings.iter().map(written).collect()
-    }
-
-    fn text(&self, name: &str) -> String {
-        self.cleaned(name).unwrap_or_default()
     }
 }
 

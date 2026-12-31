@@ -4,8 +4,7 @@
 mod bot_answers;
 mod opened_transcript;
 
-use runique::chrono_tz::Tz;
-use runique::{prelude::*, translation::current_lang};
+use runique::{chrono_tz::Tz, prelude::*, translation::current_lang};
 
 use super::{PATH, Rights};
 use base_settings::SETTINGS;

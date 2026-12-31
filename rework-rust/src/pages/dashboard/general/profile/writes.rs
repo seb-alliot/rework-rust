@@ -8,7 +8,10 @@ use runique::{
 
 use super::{InPath, PATH, is_member_id, show};
 use base_auth::signed_in::SignedIn;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     communication::answers::written_by,
     visit::{
@@ -56,7 +59,7 @@ pub async fn add_note(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let member_id = request.get_path("member_id").unwrap_or_default();
+    let member_id = request.part("member_id");
     if !is_member_id(member_id) {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
@@ -85,8 +88,8 @@ pub async fn delete_note(
     let written = match check_action(&request).await {
         Ok(()) => {
             let note = path_of(json!({
-                "staff_user_id": request.get_path("member_id").unwrap_or_default(),
-                "note_id": request.get_path("note_id").unwrap_or_default(),
+                "staff_user_id": request.part("member_id"),
+                "note_id": request.part("note_id"),
             }))?;
             match on_staff_server(&engine, &visit, &request).await {
                 Ok(member) => written_by(manager_notes::remove(visit.engine(), member, note)).await,
@@ -152,7 +155,7 @@ pub async fn revoke_key(
 ) -> Result<Response, Failure> {
     let written = match check_action(&request).await {
         Ok(()) => {
-            let key = path_with("key_id", request.get_path("key_id").unwrap_or_default())?;
+            let key = path_with("key_id", request.part("key_id"))?;
             match on_staff_server(&engine, &visit, &request).await {
                 Ok(member) => written_by(api_keys::revoke(visit.engine(), member, key)).await,
                 Err(failure) => Err(failure),

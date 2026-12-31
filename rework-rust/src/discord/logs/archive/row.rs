@@ -3,12 +3,12 @@ use runique::prelude::{
     serde_json::{Value, json},
     *,
 };
-use twilight_model::{channel::Message, user::User};
+use twilight_model::channel::Message;
 
 use base_database::db::now;
-use base_discord_people::identities::{IMAGES, image_format, usual_avatar};
+
 use base_writing::format::created_at_of_id;
-use discord_shared::calls::shown_name;
+use discord_shared::{account_picture::AccountPicture, calls::shown_name};
 use entities_measures::message_log::ActiveModel;
 
 pub(super) fn of(message: &Message, guild: u64, channel_name: String) -> ActiveModel {
@@ -27,7 +27,7 @@ pub(super) fn of(message: &Message, guild: u64, channel_name: String) -> ActiveM
         message_id: Set(id),
         author_id: Set(author.id.to_string()),
         author_name: Set(shown_name(nick, author).to_string()),
-        author_avatar: Set(Some(picture_of(author))),
+        author_avatar: Set(Some(author.picture_in(64))),
         is_bot: Set(author.bot),
         content: Set(message.content.clone()),
         attachments: Set(files_of(message)),
@@ -55,16 +55,4 @@ fn files_of(message: &Message) -> Option<Value> {
     });
     let files: Vec<Value> = files.collect();
     (!files.is_empty()).then_some(Value::Array(files))
-}
-
-/// The small picture of the account.
-fn picture_of(user: &User) -> String {
-    let id = user.id.to_string();
-    match user.avatar.map(|hash| hash.to_string()) {
-        Some(hash) => {
-            let kind = image_format(&hash);
-            format!("{IMAGES}/avatars/{id}/{hash}.{kind}?size=64")
-        }
-        None => usual_avatar(&id),
-    }
 }

@@ -1,15 +1,16 @@
 //! Who came, who left, who stays, and the names and pictures the summary shows.
-use runique::prelude::*;
-use runique::sea_orm::{Condition, ExprTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, ExprTrait},
+};
 use sea_query::{Asterisk, Func};
 use std::borrow::Cow;
 
 use super::{
-    super::rounded,
     name_or_unknown,
     period::{Period, before},
 };
-use base_writing::format::iso_date;
+use base_writing::format::{iso_date, rounded};
 use entities_measures::member_invite as invite;
 use entities_servers::member_profile as profile;
 

@@ -9,11 +9,11 @@ use crate::{
     journal::{self, Entry, Who},
     messages::case_button,
     structure::deadline,
+    texts::text,
 };
 use base_database::db::now;
 use base_discord::requests::messages::Embed;
 use base_writing::format::iso_date;
-use discord_shared::language::said;
 
 pub(super) enum Act {
     Kick,
@@ -112,10 +112,6 @@ fn changes_of(changes: &[AuditLogChange]) -> Vec<Act> {
 
 fn is_to_come(until: Timestamp) -> bool {
     until.as_micros() > now().and_utc().timestamp_micros()
-}
-
-fn text(lang: Lang, name: &str) -> String {
-    said(lang, &format!("y5_advancedLogs_{name}"))
 }
 
 /// What the journals of an entry have in common.

@@ -1,11 +1,12 @@
 //! The pinned messages posted again once their channel is quiet: each message starts the
 //! wait again. A restart forgets it, until the next message.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use runique::{prelude::*, tokio::task::AbortHandle};
 
-use crate::{AUTO_THREAD, failed};
+use crate::AUTO_THREAD;
 use base_bot::presence;
+use base_locks::LockAnyway;
 use discord_shared::{failures::Failed, servers};
 use guild_channels::management::pinned::{
     kept::{self, KeptSticky},
@@ -46,7 +47,7 @@ pub fn wait_again(
         minutes: sticky.idle_repost_minutes,
     };
     // Held until the wait is written down: it can't end before.
-    let mut waits = WAITS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut waits = WAITS.lock_anyway();
     let run = tokio::spawn(awaited.post_in_time()).abort_handle();
     if let Some(before) = waits.insert(channel_id, Wait { message_id, run }) {
         before.run.abort();
@@ -68,7 +69,7 @@ impl Awaited {
     }
 
     fn is_last(&self) -> bool {
-        let mut waits = WAITS.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut waits = WAITS.lock_anyway();
         let wait = waits.get(&self.channel_id);
         let is_last = wait.is_some_and(|wait| wait.message_id == self.message_id);
         if is_last {
@@ -91,7 +92,7 @@ impl Awaited {
         let shown = now.last_message_id.as_deref();
         let is_below = shown.is_some_and(|shown| is_after(shown, &self.message_id));
         if now.is_pinned() && now.idle_repost_minutes == self.minutes && !is_below {
-            kept::bring_down(engine, sticky).await.map_err(failed)?;
+            kept::bring_down(engine, sticky).await?;
         }
         Ok(())
     }

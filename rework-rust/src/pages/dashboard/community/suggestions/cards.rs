@@ -1,7 +1,5 @@
 //! A suggestion, with what the staff can do of it.
-use runique::chrono::TimeDelta;
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, chrono_tz::Tz, prelude::*};
 
 use super::{
     DEEDS, address,

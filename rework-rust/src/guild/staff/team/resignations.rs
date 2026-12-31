@@ -1,8 +1,9 @@
 //! `GET /staff/resignations`: who asked to leave the staff. Asking and
 //! deciding are in `resignation_changes`.
-use runique::prelude::Serialize;
-use runique::prelude::*;
-use runique::sea_orm::{DerivePartialModel, QueryTrait};
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::{DerivePartialModel, QueryTrait},
+};
 
 use crate::enter;
 use base_web::response::Failure;

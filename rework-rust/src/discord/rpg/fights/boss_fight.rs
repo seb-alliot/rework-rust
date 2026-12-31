@@ -1,5 +1,5 @@
 //! A fight against a boss, played in one go (`runBossFight` of `rpgPanelService.ts`).
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::*;
 
@@ -10,6 +10,7 @@ use super::{
 };
 use base_database::db::now;
 use base_discord::requests::messages::Embed;
+use base_locks::LockAnyway;
 use discord_game_screens::{Seat, View};
 use discord_shared::failures::Failed;
 use entities_games::rpg_monster::Model as Monster;
@@ -35,7 +36,7 @@ const MINUTE_MS: i64 = 60_000;
 static FIGHTING: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Mutex::default);
 
 fn fighting() -> MutexGuard<'static, HashSet<String>> {
-    FIGHTING.lock().unwrap_or_else(PoisonError::into_inner)
+    FIGHTING.lock_anyway()
 }
 
 /// Holds the place of a player until their fight is over, whatever its end.

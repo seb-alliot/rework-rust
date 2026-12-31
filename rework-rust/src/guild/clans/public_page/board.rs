@@ -1,6 +1,5 @@
 //! The whole page: every clan with the best of its members.
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use super::{
     answers::{Bettor, BettorRewards, Board, Closed, Ranked, ShownClan},
@@ -10,7 +9,7 @@ use super::{
     scores,
 };
 use crate::bets::standings::{Bonuses, Standing, laureates};
-use base_database::data_server::data_server;
+use base_database::{data_server::data_server, server_part::ServerPart};
 use base_redis::{
     role_sizes,
     shared_with_bot::{keep_text, kept_text},
@@ -196,10 +195,7 @@ pub async fn board(engine: &AEngine, guild_id: &str) -> Result<String, Failure> 
         return Ok(kept);
     }
     let db = &engine.db;
-    let settings: Option<Settings> = guild::Entity::find_by_id(guild_id)
-        .into_partial_model()
-        .one(db)
-        .await?;
+    let settings = Settings::of_server(db, guild_id).await?;
     let Some(settings) = settings.filter(|settings| settings.clans_enabled) else {
         return written(&Closed {
             enabled: false,

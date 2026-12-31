@@ -3,8 +3,7 @@ pub mod article_changes;
 pub mod lock;
 pub mod publication;
 
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use base_writing::format::iso_date;
 use entities_servers::guild_regulation_article;

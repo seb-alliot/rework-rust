@@ -1,6 +1,11 @@
 //! What our own route answers about the prestige ranking.
-use runique::prelude::serde_json::{Map, Value, to_value};
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Map, Value, to_value},
+        *,
+    },
+};
 
 use super::steps::percent;
 use form_shared::camel_case;

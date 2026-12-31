@@ -9,8 +9,7 @@ use entities_games::{
     rpg_fish, rpg_fish_book_reward as book_reward, rpg_fish_catch as fish_catch, rpg_title,
 };
 use guild_core::{access::InGuild, network::data_server_of};
-use runique::prelude::*;
-use runique::sea_orm::QueryTrait;
+use runique::{prelude::*, sea_orm::QueryTrait};
 
 /// The rarities, the most common first, and the weight of each when a fish
 /// bites.

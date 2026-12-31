@@ -81,7 +81,7 @@ pub async fn send(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     if !is_truthy(&body) {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.body_missing"));
+        return Err(Failure::wrong("api.body_missing"));
     }
     let sent = match body {
         Value::Object(sent) => sent,
@@ -114,14 +114,14 @@ pub async fn change(
     let notified =
         notified.filter(|id| !id.is_empty() && known["adminLockNotifyChannelId"] != **id);
     if !are_of_server(guild_id, notified.as_slice(), &[]).await? {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.choice_not_on_server"));
+        return Err(Failure::wrong("api.choice_not_on_server"));
     }
 
     let saved = if sent.is_empty() {
         current
     } else {
-        let row = changed_row(&current, &sent)
-            .map_err(|_| refused(StatusCode::BAD_REQUEST, "api.payload_invalid"))?;
+        let row =
+            changed_row(&current, &sent).map_err(|_| Failure::wrong("api.payload_invalid"))?;
         row.update(db).await?
     };
     forget_server_at_once(engine, guild_id).await;
@@ -199,7 +199,7 @@ async fn check_owner(
     if is_owner {
         Ok(())
     } else {
-        Err(refused(StatusCode::FORBIDDEN, why))
+        Err(Failure::because(StatusCode::FORBIDDEN, why))
     }
 }
 
@@ -232,8 +232,4 @@ async fn check_reached(guild_id: &str) -> Result<bool, DiscordError> {
     }
     automod_rules::all(guild_id).await?;
     Ok(true)
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
 }

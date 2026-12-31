@@ -1,6 +1,8 @@
 //! The voice channels whose name holds a figure of the server.
-use runique::prelude::serde_json::{self, Map, Value};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{self, Map, Value},
+    *,
+};
 
 use crate::{
     PATH, answer,

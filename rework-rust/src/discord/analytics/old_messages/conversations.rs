@@ -1,8 +1,11 @@
 //! Who answered and mentioned whom in the old messages, and after how long: they are read
 //! in the order they were sent, as the turns follow each other. Those still open at the end
 //! aren't counted: their answer may have come since.
-use runique::sea_orm::{Condition, DerivePartialModel};
-use runique::{chrono::TimeDelta, prelude::*};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel},
+};
 
 use super::{
     servers::messages,

@@ -10,6 +10,7 @@ use base_discord::{
     DiscordError,
     requests::messages::{self, Posted},
 };
+use base_writing::sent_values::Filled;
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct Votes {
@@ -58,7 +59,7 @@ impl ReactedWith {
         match &self.id {
             // An emoji its server removed has no name any more.
             Some(id) => {
-                let name = self.name.as_deref().filter(|name| !name.is_empty());
+                let name = self.name.filled();
                 format!("<:{}:{id}>", name.unwrap_or("_"))
             }
             None => self.key().to_string(),

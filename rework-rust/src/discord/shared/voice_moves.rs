@@ -3,13 +3,14 @@
 //! already there at the start is.
 use std::{
     collections::VecDeque,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
 };
 
 use runique::prelude::{HashMap, LazyLock, NaiveDateTime};
 use twilight_model::voice::VoiceState;
 
 use base_database::db::now;
+use base_locks::LockAnyway;
 
 const MOST_KEPT: usize = 1_000;
 
@@ -36,7 +37,7 @@ struct Known {
 static KNOWN: LazyLock<Mutex<Known>> = LazyLock::new(Mutex::default);
 
 fn known() -> MutexGuard<'static, Known> {
-    KNOWN.lock().unwrap_or_else(PoisonError::into_inner)
+    KNOWN.lock_anyway()
 }
 
 impl Move {

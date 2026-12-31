@@ -1,6 +1,8 @@
 //! The ladder of tiers, drawn by a curve, and what an absence costs.
-use runique::prelude::serde_json::json;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::{serde_json::json, *},
+};
 
 use super::tier_roles::{self, TierRoles};
 use crate::{

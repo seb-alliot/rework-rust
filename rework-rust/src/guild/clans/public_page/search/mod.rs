@@ -3,8 +3,10 @@
 //! their true rank.
 mod participants;
 
-use runique::prelude::*;
-use runique::sea_orm::{Condition, QueryTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, QueryTrait},
+};
 
 use super::{
     answers::{Debtor, Found},

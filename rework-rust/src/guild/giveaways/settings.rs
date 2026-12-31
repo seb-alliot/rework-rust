@@ -2,9 +2,14 @@
 //! them and how they look.
 use std::borrow::Cow;
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::{prelude::*, translation::Lang};
+use runique::{
+    prelude::{
+        Serialize,
+        serde_json::{Map, Value, json},
+        *,
+    },
+    translation::Lang,
+};
 
 use super::{
     Doing,

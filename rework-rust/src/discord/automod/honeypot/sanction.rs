@@ -12,7 +12,7 @@ use super::{
     reinvitation, remove,
     settings::Settings,
 };
-use crate::failed;
+
 use base_bot::told::after_write::{VISION_REVIEW, tell_bot};
 use base_discord::{requests::messages::Message, server_content::invitations};
 use base_writing::sent_values::cut_text;
@@ -79,7 +79,7 @@ async fn sanction(
     }
 
     let deed = deed_of(db, guild_id, settings).await?;
-    let bot = Person::bot().await.map_err(failed)?;
+    let bot = Person::bot().await?;
     let target = Person::new(caught.user_id.as_str(), caught.tag.as_str());
     let links: Vec<String> = caught.transcript.iter().cloned().collect();
     let proof = links.first();
@@ -105,7 +105,7 @@ async fn sanction(
         {
             tracing::warn!(%error, guild_id, "invitation du salon piège non retirée");
         }
-        return Err(failed(failure));
+        return Err(failure.into());
     }
     tracing::warn!(
         guild_id,
@@ -146,8 +146,8 @@ async fn learn_from(db: &ADb, caught: &Caught) {
 async fn deed_of(db: &ADb, guild_id: &str, settings: &Settings) -> Result<Deed, Failed> {
     let lasts = settings.minutes();
     let lasts = lasts.map(|minutes| TimeDelta::minutes(minutes.into()));
-    let has_jail = settings.honeypot_sanction == SanctionType::Jail
-        && jail::is_set_up(db, guild_id).await.map_err(failed)?;
+    let has_jail =
+        settings.honeypot_sanction == SanctionType::Jail && jail::is_set_up(db, guild_id).await?;
     Ok(match settings.honeypot_sanction {
         SanctionType::Ban => Deed::Ban {
             lasts,

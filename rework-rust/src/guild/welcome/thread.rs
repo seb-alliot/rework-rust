@@ -1,9 +1,9 @@
 //! `GET /welcome-thread`: the thread opened for a newcomer, the steps it
 //! goes through, the pages of its menu, and the role menus a step may carry.
-use runique::sea_orm::sea_query::OnConflict;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
+    sea_orm::sea_query::OnConflict,
 };
 
 use super::enter;

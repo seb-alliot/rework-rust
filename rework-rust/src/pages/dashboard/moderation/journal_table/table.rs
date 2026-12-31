@@ -1,8 +1,7 @@
 //! The table: its columns, its filters and its rows.
 use std::collections::BTreeSet;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     Asked, Column, Journal, State,

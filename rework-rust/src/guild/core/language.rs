@@ -1,8 +1,7 @@
 //! `/api/dashboard/guilds/{guild_id}/language`: the language the bot answers in.
 //! Without a choice, it follows the one the server declares on Discord. The bot
 //! changes it: it writes its published panels again in the new language.
-use runique::prelude::*;
-use runique::translation::Lang;
+use runique::{prelude::*, translation::Lang};
 
 use super::access::InGuild;
 use base_database::db::read_column;

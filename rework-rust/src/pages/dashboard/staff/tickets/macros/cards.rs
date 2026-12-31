@@ -2,6 +2,7 @@
 use runique::prelude::*;
 
 use super::bot_answers::Macro;
+use base_writing::sent_values::Filled;
 use tools::{
     discord::discord_text::{Piece, pieces},
     writing::translated_texts::{text, text_with},
@@ -34,7 +35,7 @@ pub(super) struct Card<'a> {
 
 impl<'a> Card<'a> {
     pub(super) fn of(each: &'a Macro, tab: &str, most: f64, deletes: bool) -> Self {
-        let category = each.category.as_deref().filter(|name| !name.is_empty());
+        let category = each.category.filled();
         let chips = [
             (each.set_ticket_type_id.is_some(), "tmac_sum_retype"),
             (each.add_role_id.is_some(), "tmac_sum_add_role"),
@@ -51,11 +52,7 @@ impl<'a> Card<'a> {
         Self {
             id: &each.id,
             name: &each.name,
-            emoji: each
-                .emoji
-                .as_deref()
-                .filter(|emoji| !emoji.is_empty())
-                .map(pieces),
+            emoji: each.emoji.filled().map(pieces),
             tone: category.map_or("primary", tone_of),
             category,
             words,

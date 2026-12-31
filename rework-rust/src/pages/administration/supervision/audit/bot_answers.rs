@@ -3,6 +3,7 @@ use runique::prelude::{serde_json::Value, *};
 
 use super::{FAILED, NOTHING, wording};
 use administration_frame::figures::{Fact, ZONE};
+use base_writing::sent_values::Filled;
 use tools::writing::{
     local_dates::{LocalDate, Written},
     translated_texts::text,
@@ -53,7 +54,7 @@ impl Entry {
         } else {
             "cns_aud_outcome_ok"
         };
-        let kind = self.target_type.as_deref().filter(|kind| !kind.is_empty());
+        let kind = self.target_type.filled();
         let date = LocalDate::of(&self.created_at, Written::Precise, &ZONE);
         vec![
             Fact::dated("cns_aud_date", date),

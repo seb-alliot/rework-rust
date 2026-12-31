@@ -1,8 +1,7 @@
 //! `POST /fun/{game}/reset`: starts a game again. A new riddle is posted in its channel.
-use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{Serialize, *},
-    translation::t,
+    sea_orm::TransactionTrait,
 };
 
 use super::{
@@ -119,7 +118,7 @@ pub async fn emoji_riddle(
     enter(db, &member).await?;
     let server = ServerGames::read(db, guild_id)
         .await?
-        .ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.guild_not_found")))?;
+        .ok_or_else(|| Failure::unknown("api.guild_not_found"))?;
     let (data_id, lang) = tokio::join!(data_server(db, guild_id), spoken_on(db, guild_id));
 
     let before = games(db, &data_id).await?;

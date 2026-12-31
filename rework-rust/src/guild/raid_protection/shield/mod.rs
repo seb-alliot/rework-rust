@@ -4,7 +4,7 @@ mod displays;
 mod levels;
 mod measures;
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use runique::{
     aliases::ADb,
@@ -28,6 +28,7 @@ use base_discord::{
     requests::messages::{Embed, Message},
     server_content::server::{self, Server},
 };
+use base_locks::LockAnyway;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::iso_date, sent_values::number};
@@ -51,7 +52,7 @@ struct Turn(String);
 impl Turn {
     /// `None` when a change of the same server isn't over.
     fn taken(guild_id: &str) -> Option<Self> {
-        let mut under_way = UNDER_WAY.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut under_way = UNDER_WAY.lock_anyway();
         let is_free = under_way.insert(guild_id.to_string());
         is_free.then(|| Self(guild_id.to_string()))
     }
@@ -59,7 +60,7 @@ impl Turn {
 
 impl Drop for Turn {
     fn drop(&mut self) {
-        let mut under_way = UNDER_WAY.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut under_way = UNDER_WAY.lock_anyway();
         under_way.remove(&self.0);
     }
 }
@@ -123,7 +124,7 @@ pub async fn set_level(engine: &AEngine, member: &InGuild, level: i32) -> Result
     enter(db, member, Doing::Writing).await?;
     let Some(level) = Level::numbered(level) else {
         let why = t("api.raid_shield_level_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let user_id = &member.session.user_id;
     let changed = change_level(engine, &member.guild_id, level, user_id).await?;

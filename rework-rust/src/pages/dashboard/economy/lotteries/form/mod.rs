@@ -5,8 +5,7 @@ mod limits;
 mod rows;
 mod start;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 use std::borrow::Cow;
 
 use super::{

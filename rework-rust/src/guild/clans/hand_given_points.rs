@@ -1,17 +1,17 @@
 //! `POST /clans/points`: points the staff gives to a clan or a member, or takes
 //! back from them.
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{DatabaseTransaction, TransactionTrait},
     translation::{t, tf},
 };
 
 use super::{enter, record_write, seasons::SeasonState};
-use base_database::{db::now, whole_row::whole_row};
+use base_database::{db::now, server_part::ServerPart, whole_row::whole_row};
 use base_discord::server_content::server::{Member, ask_member, server};
 use base_discord_people::{identities::avatar_of, present_members::usual_picture};
 use base_web::{request::JsonBody, response::Failure};
@@ -37,20 +37,16 @@ const MOST: f64 = 1_000_000.0;
 /// The size of the pictures `member_profiles` keeps, in pixels.
 const PICTURE: u16 = 256;
 
-fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
 /// A whole number other than zero, negative to take points back.
 fn amount_in(sent: &Value) -> Result<i64, Failure> {
     let amount = sent.get("amount").and_then(Value::as_f64);
-    let amount = amount.ok_or_else(|| bad_request(&t("api.clan_points_amount_missing")))?;
+    let amount = amount.ok_or_else(|| Failure::wrong("api.clan_points_amount_missing"))?;
     if amount.fract() != 0.0 || amount == 0.0 {
-        return Err(bad_request(&t("api.clan_points_amount_not_whole")));
+        return Err(Failure::wrong("api.clan_points_amount_not_whole"));
     }
     if amount.abs() > MOST {
         let most = grouped_number(MOST as i64, current_lang().code());
-        return Err(bad_request(&tf(
+        return Err(Failure::wrong_saying(&tf(
             "api.clan_points_amount_too_large",
             &[most],
         )));
@@ -122,7 +118,7 @@ async fn member_holder(
     write_profile(db, guild_id, data_id, &member).await;
     let clans = of_server(db, data_id).await?;
     let clan = clan_among(&clans, &member);
-    let clan = clan.ok_or_else(|| bad_request(&t("api.clan_points_member_without_clan")))?;
+    let clan = clan.ok_or_else(|| Failure::wrong("api.clan_points_member_without_clan"))?;
     Ok(Holder {
         clan_id: clan.id.clone(),
         clan_name: clan.name.clone(),
@@ -132,7 +128,7 @@ async fn member_holder(
 
 async fn clan_holder(db: &ADb, data_id: &str, clan_id: &str) -> Result<Holder, Failure> {
     if clan_id.is_empty() {
-        return Err(bad_request(&t("api.clan_points_clan_missing")));
+        return Err(Failure::wrong("api.clan_points_clan_missing"));
     }
     let clans = of_server(db, data_id).await?;
     let clan = clans.into_iter().find(|clan| clan.id == clan_id);
@@ -201,11 +197,11 @@ async fn write(
     if asked < 0 {
         let available = available(&transaction, data_id, holder, season).await?;
         if available <= 0 {
-            return Err(bad_request(&t(if holder.is_whole_clan() {
+            return Err(Failure::wrong(if holder.is_whole_clan() {
                 "api.clan_points_clan_has_none"
             } else {
                 "api.clan_points_member_has_none"
-            })));
+            }));
         }
         amount = Ord::max(asked, -available);
     }
@@ -241,7 +237,7 @@ pub async fn give_points(
     let guild_id = member.guild_id.as_str();
     let data_id = enter(db, &member, |rights| rights.can_configure).await?;
     let asked = amount_in(&sent)?;
-    let state = SeasonState::read(db, guild_id).await?;
+    let state = SeasonState::of_server(db, guild_id).await?;
     let Some(state) = state else {
         let why = t("api.server_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));

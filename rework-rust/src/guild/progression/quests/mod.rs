@@ -9,8 +9,7 @@ mod member_progress;
 mod team_progress;
 pub mod teams;
 
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use base_bot::told::cascade;
 use base_database::data_server::data_server_of;

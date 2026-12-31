@@ -9,7 +9,7 @@ use runique::{
     translation::tf,
 };
 
-use crate::formulaires::{bad_request, general::role_playing::KEPT, wrong_saying};
+use crate::formulaires::{bad_request, general::role_playing::KEPT};
 use base_web::response::Failure;
 use base_writing::sent_values::{clamped, length, text};
 use entities_games::rpg_tower_reward::{self, ActiveModel};
@@ -96,12 +96,12 @@ impl TowerReward {
         }
         if length(name) > LONGEST_NAME {
             let why = tf("api.tower_name_too_long", &[LONGEST_NAME]);
-            return Err(wrong_saying(&why));
+            return Err(Failure::wrong_saying(&why));
         }
         let description = text(field("description"));
         if length(description) > LONGEST_DESCRIPTION {
             let why = tf("api.tower_description_too_long", &[LONGEST_DESCRIPTION]);
-            return Err(wrong_saying(&why));
+            return Err(Failure::wrong_saying(&why));
         }
         let written = text(field("stat"));
         let stat = STATISTICS.into_iter().find(|stat| *stat == written);

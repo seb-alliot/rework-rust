@@ -1,8 +1,6 @@
 //! The health and the energy that come back with time (`getOrCreateRpgProfile` of
 //! `economyService.ts`).
-use runique::chrono::SubsecRound;
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{chrono::SubsecRound, prelude::*, sea_orm::Condition};
 use sea_query::{ExprTrait, Func, OnConflict};
 
 use base_database::db::now;

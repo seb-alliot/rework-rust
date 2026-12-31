@@ -1,9 +1,6 @@
 //! Many destructive actions at once: a stolen account, for sure. Who does them loses the
 //! roles that make them administrator, and nothing else.
-use std::{
-    sync::{Mutex, PoisonError},
-    time::Instant,
-};
+use std::{sync::Mutex, time::Instant};
 
 use runique::{
     aliases::ADb,
@@ -19,13 +16,14 @@ use super::{
     trust::{Trust, trust_in},
     windows::{Window, is_too_much},
 };
-use crate::refused;
+
 use base_discord::{
     members::roles,
     requests::messages::Embed,
     rights::permissions::ADMINISTRATOR,
     server_content::server::{self, Role},
 };
+use base_locks::LockAnyway;
 use discord_shared::failures::Failed;
 use guild_core::language;
 use guild_moderation::bot_texts::said;
@@ -72,7 +70,7 @@ pub fn is_one(guild_id: &str, user_id: &str, settings: &Settings) -> bool {
 /// `false` when the member is left alone for now.
 fn start_pause(key: &str) -> bool {
     let now = Instant::now();
-    let mut left_alone = LEFT_ALONE.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut left_alone = LEFT_ALONE.lock_anyway();
     left_alone.retain(|_, until| *until > now);
     if left_alone.contains_key(key) {
         return false;
@@ -82,12 +80,12 @@ fn start_pause(key: &str) -> bool {
 }
 
 fn end_pause(key: &str) {
-    let mut left_alone = LEFT_ALONE.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut left_alone = LEFT_ALONE.lock_anyway();
     left_alone.remove(key);
 }
 
 fn shorten_pause(key: &str) {
-    let mut left_alone = LEFT_ALONE.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut left_alone = LEFT_ALONE.lock_anyway();
     left_alone.insert(key.to_string(), Instant::now() + TRUSTED_FOR);
 }
 
@@ -127,7 +125,7 @@ async fn take_roles(
     user_id: &str,
 ) -> Result<Outcome, Failed> {
     let server = insisting(|| server::ask_server(guild_id)).await;
-    let Some(server) = server.map_err(refused)? else {
+    let Some(server) = server? else {
         return Ok(Outcome::NothingToTake);
     };
     match trust_in(&server, settings, user_id).await {
@@ -137,7 +135,7 @@ async fn take_roles(
         Trust::Unknown => return Err(Failed::Undelivered("auteur d'une rafale non identifié")),
     }
     let member = insisting(|| server::ask_member(guild_id, user_id)).await;
-    let Some(member) = member.map_err(refused)? else {
+    let Some(member) = member? else {
         return Ok(Outcome::NothingToTake);
     };
     let held = server.roles_of(&member);

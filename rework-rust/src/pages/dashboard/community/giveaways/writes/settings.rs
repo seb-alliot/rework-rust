@@ -16,7 +16,10 @@ use crate::{
     known::settings_in,
     saved::{Presets, SavedSettings},
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     community::bot_deeds::{done_by, refused_by},
     visit::member_visit::{OwnVisit, Visit},
@@ -68,10 +71,7 @@ pub async fn apply_saved(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request
-        .get_path("preset_id")
-        .unwrap_or_default()
-        .to_string();
+    let id = request.part("preset_id").to_string();
     let mut has_backup = false;
     let written = match settings_in_form(&visit, &request).await {
         Ok((form, sent)) => {
@@ -97,10 +97,7 @@ pub async fn rename_saved(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request
-        .get_path("preset_id")
-        .unwrap_or_default()
-        .to_string();
+    let id = request.part("preset_id").to_string();
     let form = request.form::<SavedConfiguration>(SavedConfiguration::NAME);
     let written = match ValidationForm::try_form(form, &request).await {
         Ok(_) => {
@@ -127,7 +124,7 @@ pub async fn remove_saved(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("preset_id").unwrap_or_default();
+    let id = request.part("preset_id");
     let written = read_answer_or_why::<IgnoredAny>(async {
         let named = path_with("preset_id", id)?;
         saved_settings::remove(visit.engine(), Own(visit.member.clone()), named).await

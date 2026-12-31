@@ -4,14 +4,14 @@
 mod followed;
 mod page_parts;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     Badge, Card, Choice, PATH,
     answer::{Candidates, Detail, PeriodAnswer, Role, Status},
     mentor_text, status_badge,
 };
+use base_writing::sent_values::Filled;
 use dashboard_frame::visit::member_visit::Visit;
 use followed::{absences, edit_form, logbook, missions, objectives, readiness, reports, voice};
 use guild_tutoring::{self as tutoring, tutoring_sheet};
@@ -139,11 +139,7 @@ fn shown_period<'a>(
     let edit = candidates.map(|candidates| edit_form(candidates, summary));
     Shown {
         address,
-        description: match summary
-            .target_grade
-            .as_deref()
-            .filter(|grade| !grade.is_empty())
-        {
+        description: match summary.target_grade.filled() {
             Some(grade) => text_with("tu_detail_desc_grade", &[("grade", grade)]),
             None => text("tu_detail_desc"),
         },

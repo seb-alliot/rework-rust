@@ -1,6 +1,5 @@
 //! The team of who strikes, and its place in the raid.
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 
 use base_database::db::read_column;
 use base_redis::role_sizes;

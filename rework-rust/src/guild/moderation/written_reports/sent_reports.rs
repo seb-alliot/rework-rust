@@ -12,7 +12,10 @@ use super::{
     new_report::{Written, write},
     report_changes::{Changes, change, check},
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::{date, text};
 use entities_sanctions::sanction_report::Entity;
 use guild_core::{access::Own, network::data_server_of};
@@ -70,7 +73,7 @@ pub async fn send_changes(
         }),
     };
     change(&engine, &member, &report_id, changes).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// The addresses a browser may open, the others left out.

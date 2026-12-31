@@ -1,6 +1,6 @@
 //! The messages of the members, as they are written and corrected.
 // Bot: aegis.module.ts, `onMessage`, `onMessageUpdate`, `buildMessageJob`.
-use std::sync::{LazyLock, Mutex, PoisonError};
+use std::sync::{LazyLock, Mutex};
 
 use runique::prelude::Utc;
 use twilight_model::{
@@ -15,11 +15,9 @@ use super::{
     settings::{self, Settings},
     text::{excerpt, fingerprint, prepare},
 };
-use crate::{
-    message_filters::{exemptions::server_with, posted::author_of},
-    refused,
-};
+use crate::message_filters::{exemptions::server_with, posted::author_of};
 use base_discord::server_content::server;
+use base_locks::LockAnyway;
 use discord_shared::{failures::Failed, module::Heard, recent_memory::RecentMemory};
 
 /// What a detection keeps of a message.
@@ -34,7 +32,7 @@ static LAST_TEXTS: LazyLock<Mutex<RecentMemory<String>>> = LazyLock::new(Mutex::
 /// Remembers the text of the message; gives the one it had.
 fn replace_text(message: &Message) -> Option<String> {
     let id = message.id.get();
-    let mut texts = LAST_TEXTS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut texts = LAST_TEXTS.lock_anyway();
     let before = texts.get(id).cloned();
     texts.insert(id, fingerprint(&message.content));
     before
@@ -163,7 +161,7 @@ async fn is_exempt(
     }
     let author_id = message.author.id.to_string();
     let author = server::member(server.id(), &author_id).await;
-    let author = author.map_err(refused)?;
+    let author = author?;
     let Some(author) = (*author).as_ref() else {
         return Ok(false);
     };

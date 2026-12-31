@@ -1,6 +1,6 @@
 //! What the modules do at set times.
-use runique::chrono::TimeDelta;
 use runique::{
+    chrono::TimeDelta,
     prelude::*,
     tokio::{
         select,

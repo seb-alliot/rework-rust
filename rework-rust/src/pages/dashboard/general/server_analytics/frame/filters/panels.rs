@@ -1,7 +1,9 @@
 //! The panels that pick a period, channels and roles.
-use runique::chrono::{Duration, Utc};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{Duration, Utc},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use super::{
     Field, Options, USUAL_DAYS,

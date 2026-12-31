@@ -9,9 +9,11 @@ pub use answers::{
 };
 use std::cmp::Reverse;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, Select};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{Condition, Select},
+};
 use sea_query::Func;
 
 use super::{enter, settings::ShownShopSettings};

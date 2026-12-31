@@ -1,7 +1,10 @@
 //! A message as the page shows it.
-use runique::chrono::{Datelike, NaiveDate};
-use runique::chrono_tz::Tz;
-use runique::{prelude::*, translation::current_lang};
+use runique::{
+    chrono::{Datelike, NaiveDate},
+    chrono_tz::Tz,
+    prelude::*,
+    translation::current_lang,
+};
 
 use crate::{
     discord::{

@@ -1,8 +1,9 @@
 //! `POST /wellbeing/cases`: a case opened by the cell, from its page or from a message
 //! that worried it. `POST /wellbeing/cases/from-ticket`: a ticket that becomes one.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, SqlErr, TransactionTrait};
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::{DatabaseTransaction, SqlErr, TransactionTrait},
+};
 
 use super::{
     case_changes::{SEVERITIES, known_tags, one_of, review_day},
@@ -11,7 +12,7 @@ use super::{
     crisis,
     whole_case::case_answer,
 };
-use crate::{Cell, refused, sealed, setup::words_of_new_case::category_and_plan};
+use crate::{Cell, sealed, setup::words_of_new_case::category_and_plan};
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
@@ -48,7 +49,7 @@ struct NewCase<'a> {
 impl NewCase<'_> {
     /// Refuses what the cell can't open. Discord is asked about who follows it.
     async fn check(&self, cell: &Cell) -> Result<(), Failure> {
-        let bad_request = |why| Err(refused(StatusCode::BAD_REQUEST, why));
+        let bad_request = |why| Err(Failure::wrong(why));
         if self.subject_name.is_empty() || self.title.is_empty() || self.summary.is_empty() {
             return bad_request("api.wellbeing_case_fields_required");
         }
@@ -123,7 +124,7 @@ fn as_moved_ticket(error: DbErr) -> Failure {
 }
 
 fn already_moved() -> Failure {
-    refused(StatusCode::CONFLICT, "api.wellbeing_ticket_already_moved")
+    Failure::because(StatusCode::CONFLICT, "api.wellbeing_ticket_already_moved")
 }
 
 fn tell_opened(db: &ADb, cell: &Cell, assignee_id: Option<&str>) {
@@ -141,7 +142,7 @@ pub async fn open(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let cell = Cell::enter_as_team(db, member).await?;
-    let no_signal = || refused(StatusCode::NOT_FOUND, "api.wellbeing_signal_not_found");
+    let no_signal = || Failure::unknown("api.wellbeing_signal_not_found");
 
     let signal_id = cut_text(text(sent.get("signalId")), 64);
     if !signal_id.is_empty() {
@@ -212,7 +213,7 @@ pub async fn from_ticket(
     let ticket = search!(ticket::Entity => Id eq ticket_id, GuildId eq data_id)
         .first(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.wellbeing_ticket_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.wellbeing_ticket_not_found"))?;
     let moved = search!(case::Entity => TicketId eq ticket.id.as_str())
         .count(db)
         .await?;

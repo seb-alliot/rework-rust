@@ -1,7 +1,6 @@
 //! The fight of a floor, played in one go, and the end of the game when it was the last one
 //! or a defeat.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 use sea_query::ExprTrait;
 
 use super::{

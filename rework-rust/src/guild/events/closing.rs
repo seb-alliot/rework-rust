@@ -2,12 +2,13 @@
 //! or goes with what Discord shows of it.
 use runique::prelude::{serde_json::json, *};
 
-use super::{EventInPath, bad_request, own_event, tell_change, tournament};
+use super::{EventInPath, own_event, tell_change, tournament};
 use crate::on_discord::{OVER, embed, place, planned_event, quiz_message, seasons, take_away};
 use base_database::db::now;
 use base_discord::requests::messages::{self, Message};
 use base_scheduling::background::run_in_background;
-use base_web::response::Failure;
+use base_web::response::{Failure, succeeded};
+use base_writing::sent_values::Filled;
 use entities_community_life::{
     event::{ActiveModel, Column, Entity, EventStatus, EventType, Model},
     event_participant as participant, event_quiz_question as question,
@@ -51,11 +52,11 @@ pub(crate) async fn close(engine: &AEngine, guild_id: &str, event: Model) -> Res
         }
         EventType::Quiz | EventType::Ctf => {
             if event.message_id.is_none() {
-                return Err(bad_request("api.quiz_unpublished"));
+                return Err(Failure::wrong("api.quiz_unpublished"));
             }
             let channel_id = place(guild_id, event.channel_id.as_deref()).await?;
             let channel_id =
-                channel_id.ok_or_else(|| bad_request("api.event_channel_not_found"))?;
+                channel_id.ok_or_else(|| Failure::wrong("api.event_channel_not_found"))?;
             let message = results(engine, guild_id, &event).await?;
             let message_id = event.message_id.as_deref();
             messages::edit_or_post(&channel_id, message_id, &message).await?;
@@ -84,7 +85,7 @@ async fn results(engine: &AEngine, guild_id: &str, event: &Model) -> Result<Mess
         .iter()
         .zip(1..)
         .map(|(player, rank): (_, usize)| {
-            let tag = player.user_tag.as_deref().filter(|tag| !tag.is_empty());
+            let tag = player.user_tag.filled();
             let name = tag.unwrap_or(&player.user_id);
             format!("{rank}. **{name}** — {} pts", player.score)
         })
@@ -149,5 +150,5 @@ pub async fn remove(
     )
     .await;
     tell_change(&engine, guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }

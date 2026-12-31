@@ -11,7 +11,7 @@ use base_discord::{
     },
     server_content::emojis::PartialEmoji,
 };
-use base_writing::sent_values::cut_text;
+use base_writing::sent_values::{Filled, cut_text};
 use discord_shared::{
     calls::Call,
     language::{said, said_with},
@@ -88,7 +88,7 @@ fn about_macros(call: &Call, ready: &Usable) -> String {
 
 /// A macro in the menu, with the `mark` of those the request calls for.
 fn choice(ready: &ticket_macro::Model, mark: Option<&str>) -> Choice {
-    let category = ready.category.as_deref().filter(|name| !name.is_empty());
+    let category = ready.category.filled();
     let about: Vec<&str> = mark.into_iter().chain(category).collect();
     let about = about.join(" · ");
     Choice {

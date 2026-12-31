@@ -4,6 +4,7 @@ pub mod changes;
 pub mod event_channel;
 pub mod formulaires;
 pub mod journal;
+pub mod kept_publication;
 pub mod publication_settings;
 pub mod publishing;
 mod routes;

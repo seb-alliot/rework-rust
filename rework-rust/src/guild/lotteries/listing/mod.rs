@@ -3,10 +3,10 @@
 mod answers;
 
 pub use answers::{ListedLottery, ListedRequest, ListedWinner, ListingAnswer, ListingCurrency};
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{
+    prelude::{Serialize, serde_json::json, *},
+    sea_orm::Condition,
+};
 
 use super::{LOTTERY, PICTURE, WithIdentity, look, stored, with_identity};
 use base_database::whole_row::whole_row;
@@ -14,7 +14,7 @@ use base_discord::rights::bot_rights;
 use base_discord_people::present_members::{Known, known_members};
 use base_redis::scheduled_events;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::{format::iso_date, sent_values::Filled};
 use entities_games::{
     economy_config as economy, lottery, lottery_entry as entry, lottery_purchase as purchase,
     lottery_winner as winner, rpg_item as item,
@@ -169,8 +169,8 @@ impl Gathered {
 
 /// Where the announcement is on Discord, once published.
 pub(super) fn message_url(guild_id: &str, lottery: &lottery::Model) -> Option<String> {
-    let channel_id = lottery.channel_id.as_deref().filter(|id| !id.is_empty())?;
-    let message_id = lottery.message_id.as_deref().filter(|id| !id.is_empty())?;
+    let channel_id = lottery.channel_id.filled()?;
+    let message_id = lottery.message_id.filled()?;
     Some(format!(
         "https://discord.com/channels/{guild_id}/{channel_id}/{message_id}"
     ))

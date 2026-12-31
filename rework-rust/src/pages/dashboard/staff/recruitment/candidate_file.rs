@@ -2,9 +2,10 @@
 //! the member may decide about it.
 use std::{borrow::Cow, collections::BTreeMap};
 
-use runique::chrono_tz::Tz;
-use runique::prelude::serde_json;
-use runique::prelude::*;
+use runique::{
+    chrono_tz::Tz,
+    prelude::{serde_json, *},
+};
 
 use super::{
     candidates::status_badge,

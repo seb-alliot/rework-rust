@@ -3,9 +3,10 @@
 mod answers;
 
 pub use answers::{ShownModule, ShownPageOfState, ShownServer, StateAnswer, StateRights};
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::DerivePartialModel,
+};
 
 use super::{SiteMember, previews};
 use base_database::whole_row::whole_row;

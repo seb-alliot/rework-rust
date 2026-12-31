@@ -5,7 +5,7 @@
 use std::{
     error::Error,
     sync::{
-        Mutex, MutexGuard, PoisonError,
+        Mutex, MutexGuard,
         atomic::{AtomicUsize, Ordering},
     },
     time::Instant,
@@ -19,6 +19,7 @@ use runique::{
     tokio::{sync::Semaphore, task::spawn_blocking, time::timeout},
 };
 
+use base_locks::LockAnyway;
 use base_writing::sent_values::cut_text;
 
 static DETECTION: &[u8] = include_bytes!("models/text-detection.onnx");
@@ -111,7 +112,7 @@ fn read(picture: &[u8]) -> Result<Option<String>, Failure> {
 }
 
 fn reader() -> MutexGuard<'static, Option<Reader>> {
-    READER.lock().unwrap_or_else(PoisonError::into_inner)
+    READER.lock_anyway()
 }
 
 /// The models, loaded for the first picture.

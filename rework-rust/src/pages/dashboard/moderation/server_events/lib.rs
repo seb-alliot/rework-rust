@@ -8,7 +8,7 @@ use runique::{
     axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
 
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     community::bot_deeds::done_by,
     layout::{page_frame, page_module::PageModule},
@@ -133,7 +133,7 @@ pub async fn delete_event(
     check_action(&request).await?;
     let Query(Asked { status: shown }) = asked.unwrap_or_default();
     let page = format!("{}{}", link_to(visit.guild_id(), PATH), shown.query());
-    let event = request.get_path("event_id").unwrap_or_default();
+    let event = request.part("event_id");
     let path = path_with("event_id", event)?;
     let member = visit.member.clone();
     let removed = done_by(events::closing::remove(visit.engine(), member, path));

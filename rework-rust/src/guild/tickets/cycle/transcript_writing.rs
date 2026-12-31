@@ -169,7 +169,7 @@ fn date_of(message: &Value) -> Option<NaiveDateTime> {
 }
 
 /// Every message of the channel, the oldest first.
-async fn everything_in(channel_id: &str) -> Result<Vec<Value>, NotDone> {
+pub async fn everything_in(channel_id: &str) -> Result<Vec<Value>, NotDone> {
     let mut messages: Vec<Value> = Vec::new();
     loop {
         let before = messages.last().and_then(|message| message["id"].as_str());

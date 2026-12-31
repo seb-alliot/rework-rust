@@ -13,6 +13,7 @@ use crate::{
     answer::{Candidates, Detail, ObjectiveState, ReportKind, Role, Summary},
     day_of,
 };
+use base_writing::sent_values::Filled;
 use tools::{
     page::page_links::link_to,
     writing::translated_texts::{text, text_with},
@@ -30,10 +31,7 @@ pub(super) fn objectives(period: &Detail) -> Vec<Step<'_>> {
         let row = ObjectiveRow {
             id: &objective.id,
             title: &objective.title,
-            description: objective
-                .description
-                .as_deref()
-                .filter(|text| !text.is_empty()),
+            description: objective.description.filled(),
             state,
             label: text(label),
             tone,

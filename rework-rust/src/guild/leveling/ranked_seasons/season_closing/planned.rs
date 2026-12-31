@@ -1,6 +1,8 @@
 //! Who gets what at the end of a season, and what they really got.
-use runique::prelude::serde_json::{Value, from_value};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, from_value},
+    *,
+};
 
 use crate::ranked_seasons::{
     season_rewards::{self, Prize},

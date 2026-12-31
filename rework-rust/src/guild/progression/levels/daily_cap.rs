@@ -1,7 +1,6 @@
 //! The most XP a server lets a member gain in a day by being active. The day is the one in
 //! UTC, noted on the line of the member beside what they gained in it.
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 
 use super::xp::new_line;
 use crate::as_column;

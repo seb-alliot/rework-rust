@@ -6,7 +6,7 @@ use runique::prelude::{
     *,
 };
 
-use crate::{check_admin, discord_server_not_found, refused, server_for};
+use crate::{check_admin, discord_server_not_found, server_for};
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::is_discord_id;
@@ -23,7 +23,7 @@ pub async fn inspect(member: InGuild, JsonBody(sent): JsonBody) -> Result<Respon
     check_admin(&member)?;
     let Some(export) = sent.get("export") else {
         let why = "api.migration_export_empty";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     };
     let found = ids_in(export);
     let inspected = found.len();
@@ -133,7 +133,7 @@ pub async fn assign(
     }
     if picked.is_empty() {
         let why = "api.migration_no_assignment";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     }
     let filled = fill_settings(&engine.db, &member.guild_id, picked).await?;
     record_filled(&engine, &member, &filled).await;

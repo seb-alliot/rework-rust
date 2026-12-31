@@ -1,9 +1,9 @@
 //! `POST /lotteries/{lottery_id}/winners/{winner_id}/reroll`: another winner for a prize
 //! that wasn't given. The other prizes keep theirs.
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::json, *},
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
 };
 
 use super::chance;
@@ -13,7 +13,7 @@ use crate::{
     prize_payout, stored,
 };
 use base_database::db::now;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_games::{
     lottery::{ActiveModel, Column, Entity, Model},
     lottery_winner as winner,
@@ -122,5 +122,5 @@ pub async fn draw_again(
         Ok(())
     })
     .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

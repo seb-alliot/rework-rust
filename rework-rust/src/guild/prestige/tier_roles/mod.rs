@@ -5,19 +5,26 @@ pub mod making;
 pub(super) mod on_member;
 pub mod removing;
 
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::{ConnectionTrait, DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{ConnectionTrait, DatabaseTransaction, TransactionTrait},
+    translation::t,
+};
 
 use super::{
     Doing,
     change_settings::{self, ListedRole},
     enter, ladder,
 };
-use base_database::db::create_or_change;
-use base_database::ranked_settings;
+use base_database::{db::create_or_change, ranked_settings};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_progression::{
     ranked_config,
     ranked_tier_role::{ActiveModel, Column, Entity},
@@ -56,7 +63,7 @@ pub async fn link(
     let role = sent.get("roleId").and_then(Value::as_str);
     let Some(role) = role.filter(|role| !role.is_empty()) else {
         let why = t("api.ranked_tier_role_missing");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let transaction = db.begin().await?;
     tie(&transaction, guild_id, &tier_key, role).await?;
@@ -142,5 +149,5 @@ pub async fn unlink(
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

@@ -1,7 +1,7 @@
 //! Tries a graph: the server is read for real, but no action leaves, no cooldown starts and
 //! no variable is written: what one would be worth is only remembered, for the conditions that
 //! read it later. Each action is told with what it would have received.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::{HashMap, serde_json::Value};
 use serde::{Deserialize, Serialize};
@@ -19,6 +19,7 @@ use crate::{
     state::Outcome,
     values::{ChannelValue, MemberValue, MessageValue, RoleValue, written},
 };
+use base_locks::LockAnyway;
 
 /// The most waits a trial goes past.
 const MOST_WAITS: usize = 20;
@@ -135,7 +136,7 @@ struct Trial<'a> {
 
 impl Trial<'_> {
     fn kept(&self) -> MutexGuard<'_, HashMap<(String, String), f64>> {
-        self.kept.lock().unwrap_or_else(PoisonError::into_inner)
+        self.kept.lock_anyway()
     }
 }
 

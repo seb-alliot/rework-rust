@@ -1,6 +1,6 @@
 //! The channels a server had before the bot started, found again.
 use std::{
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
     time::Instant,
 };
 
@@ -22,6 +22,7 @@ use crate::{
     ownership, turns,
     writing::{category, presence},
 };
+use base_locks::LockAnyway;
 
 /// Every event of the server would try again otherwise, while Discord is out of reach.
 const PAUSE_AFTER_FAILURE: Duration = Duration::from_secs(30);
@@ -35,7 +36,7 @@ enum State {
 static STATES: LazyLock<Mutex<HashMap<String, State>>> = LazyLock::new(Mutex::default);
 
 fn states() -> MutexGuard<'static, HashMap<String, State>> {
-    STATES.lock().unwrap_or_else(PoisonError::into_inner)
+    STATES.lock_anyway()
 }
 
 /// `None` when it is to be tried.

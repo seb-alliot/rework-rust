@@ -19,12 +19,12 @@ use crate::{
     names::named,
     open::TempChannel,
     rights::{ChannelRules, Said, change_to, from_category, said_of, writing_of_owner},
-    texts::said,
 };
 use base_discord::{
     rights::permissions::{CONNECT, SEND_MESSAGES},
     server_content::channel_rules::RuleChange,
 };
+use base_writing::bot_texts::said;
 
 /// The choice of the menu that gives the chat back to the category. It isn't a mode: the
 /// channel then has none.

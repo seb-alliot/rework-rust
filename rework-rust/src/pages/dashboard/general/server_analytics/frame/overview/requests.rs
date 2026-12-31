@@ -1,6 +1,5 @@
 //! What the views read.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use crate::{
     answers::{Annotation, Breakdown, Hourly, Legacy},

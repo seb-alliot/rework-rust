@@ -17,7 +17,7 @@ use super::{
     settings::Settings,
     text::{excerpt, prepare},
 };
-use crate::refused;
+
 use base_discord::{
     requests::messages::Posted,
     server_content::server::{self, Server},
@@ -112,9 +112,7 @@ impl<'a> Reading<'a> {
         if let Some(is_alone) = self.left_alone.get(author_id) {
             return Ok(*is_alone);
         }
-        let member = server::member(self.server.id(), author_id)
-            .await
-            .map_err(refused)?;
+        let member = server::member(self.server.id(), author_id).await?;
         let is_alone = match (*member).as_ref() {
             Some(member) => {
                 is_member_left_alone(&self.engine.db, self.server, member, settings).await?

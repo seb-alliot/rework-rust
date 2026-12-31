@@ -1,10 +1,11 @@
 //! The dates an event can be given: one that is gone would announce what nobody can
 //! come to any more.
-use runique::chrono::{NaiveTime, TimeDelta};
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::{self, ActiveValue};
+use runique::{
+    chrono::{NaiveTime, TimeDelta},
+    prelude::{serde_json::Value, *},
+    sea_orm::{self, ActiveValue},
+};
 
-use super::bad_request;
 use base_database::db::now;
 use base_web::response::Failure;
 use base_writing::sent_values::date_in;
@@ -91,17 +92,17 @@ pub(super) fn check(
 
     let is_gone = |date: Option<NaiveDateTime>| date.is_some_and(|date| date <= now());
     if new_start && is_gone(sent.starts_at) {
-        return Err(bad_request("api.event_start_past"));
+        return Err(Failure::wrong("api.event_start_past"));
     }
     let is_reversed = sent
         .starts_at
         .zip(sent.ends_at)
         .is_some_and(|(start, end)| end <= start);
     if (new_start || new_end) && is_reversed {
-        return Err(bad_request("api.event_end_before_start"));
+        return Err(Failure::wrong("api.event_end_before_start"));
     }
     if new_end && is_gone(sent.ends_at) {
-        return Err(bad_request("api.event_end_past"));
+        return Err(Failure::wrong("api.event_end_past"));
     }
     Ok(())
 }

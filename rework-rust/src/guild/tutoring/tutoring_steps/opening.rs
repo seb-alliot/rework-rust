@@ -1,15 +1,14 @@
 //! `POST /tutoring/periods`: a new tutoring, and the list of its missions.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::TransactionTrait,
+};
 
 use super::told;
 use crate::{
     Doing, enter, note,
     objectives::pole_sent,
-    tutoring_changes::{
-        LONGEST_GRADE, days_sent, mentor_sent, non_empty_text, refused, unlockable,
-    },
+    tutoring_changes::{LONGEST_GRADE, days_sent, mentor_sent, non_empty_text, unlockable},
     tutoring_sheet::{Entered, Role, answer, staff_name},
 };
 use base_web::{request::JsonBody, response::Failure};
@@ -43,10 +42,7 @@ pub async fn create(
     .one(db)
     .await?;
     let Some(newcomer) = newcomer else {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.tutoring_newcomer_invalid",
-        ));
+        return Err(Failure::wrong("api.tutoring_newcomer_invalid"));
     };
     let mentor = body.get("mentorId").filter(|sent| sent.is_string());
     let mentor = mentor_sent(db, guild_id, &newcomer, mentor.unwrap_or(&Value::Null)).await?;

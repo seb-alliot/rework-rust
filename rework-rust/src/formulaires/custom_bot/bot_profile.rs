@@ -10,7 +10,7 @@ use runique::{
     },
 };
 
-use form_shared::refuse;
+use form_shared::{refuse, settings_parts::CheckedFields};
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -100,10 +100,6 @@ async fn is_image(path: &str) -> bool {
 impl BotProfile {
     pub const NAME: &'static str = "bot_profile";
 
-    fn text(&self, name: &str) -> String {
-        self.cleaned(name).unwrap_or_default()
-    }
-
     /// The image sent in the field `name`, as the bot takes it.
     fn image(&self, name: &str) -> Option<String> {
         let kind = kind_of(&self.cleaned::<Vec<u8>>(name)?)?;
@@ -120,17 +116,20 @@ impl BotProfile {
         for name in TEXTS {
             if sent.contains_key(name) {
                 // A browser sends its line breaks as `\r\n`.
-                body.insert(name.into(), or_null(self.text(name).replace("\r\n", "\n")));
+                body.insert(
+                    name.into(),
+                    or_null(self.text_of(name).replace("\r\n", "\n")),
+                );
             }
         }
         for name in [STATUS, ACTIVITY, SECRET] {
-            let text = self.text(name);
+            let text = self.text_of(name);
             if !text.is_empty() {
                 body.insert(name.into(), text.into());
             }
         }
         for (name, file) in IMAGES {
-            let link = self.text(name);
+            let link = self.text_of(name);
             if let Some(image) = self.image(file).filter(|_| link == FILE) {
                 body.insert(name.into(), image.into());
             } else if link != KEPT && sent.contains_key(name) {
@@ -174,11 +173,11 @@ impl RuniqueForm for BotProfile {
     async fn clean_field(&mut self, name: &str) -> bool {
         for (link, file) in IMAGES {
             // Until the form is accepted, the value of a file is where it waits.
-            let path = self.text(file);
+            let path = self.text_of(file);
             if name == file && !path.is_empty() && !is_image(&path).await {
                 return refuse(self.forms_mut(), file, "dashboard.imgp_unsupported");
             }
-            let is_lost = name == link && self.text(link) == FILE && path.is_empty();
+            let is_lost = name == link && self.text_of(link) == FILE && path.is_empty();
             if is_lost && !self.forms().errors().contains_key(file) {
                 return refuse(self.forms_mut(), link, "dashboard.imgp_unreadable");
             }

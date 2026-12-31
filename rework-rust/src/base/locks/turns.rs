@@ -2,9 +2,10 @@
 //! together, the second sees what the first did.
 use std::{
     collections::HashMap,
-    sync::{Arc, LazyLock, Mutex, PoisonError, Weak},
+    sync::{Arc, LazyLock, Mutex, Weak},
 };
 
+use crate::LockAnyway;
 use runique::prelude::tokio;
 use tokio::sync::OwnedMutexGuard;
 
@@ -15,7 +16,7 @@ static TURNS: LazyLock<Mutex<HashMap<String, Weak<Turn>>>> = LazyLock::new(Mutex
 
 pub async fn wait_for_turn(name: String) -> OwnedMutexGuard<()> {
     let turn = {
-        let mut turns = TURNS.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut turns = TURNS.lock_anyway();
         turns.retain(|_, turn| turn.strong_count() > 0);
         match turns.get(&name).and_then(Weak::upgrade) {
             Some(turn) => turn,

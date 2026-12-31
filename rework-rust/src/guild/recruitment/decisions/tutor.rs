@@ -1,7 +1,6 @@
 //! Who tutors a candidate once they are in the staff.
 // Bot: recruitmentService.ts, `assignTutor`.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::Decision;
 use base_web::response::Failure;

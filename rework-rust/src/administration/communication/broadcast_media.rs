@@ -22,7 +22,7 @@ pub async fn read(
     let token = without_extension(&token);
     if !is_token(token) {
         let why = t("api.broadcast_media_token_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let media: Option<(Vec<u8>, String)> = search!(Entity => Token eq token)
         .into_select()

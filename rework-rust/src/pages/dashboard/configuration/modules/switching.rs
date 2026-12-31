@@ -4,7 +4,7 @@ use runique::{
 };
 
 use super::{Asked, catalog::name_of, show_page_again};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::{
     member_visit::{OwnVisit, Visit},
     opened_page::OpenedPage,
@@ -44,10 +44,7 @@ pub async fn switch_module(
     request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
-    let module = request
-        .get_path("module_id")
-        .unwrap_or_default()
-        .to_string();
+    let module = request.part("module_id").to_string();
     let sent = request.form::<ModuleSwitch>(ModuleSwitch::NAME);
     let switched = match ValidationForm::try_form(sent, &request).await {
         Ok(switch) => switch_to(&engine, &visit, &module, &switch.status()).await,
@@ -70,10 +67,7 @@ pub async fn switch_module_in_place(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let module = request
-        .get_path("module_id")
-        .unwrap_or_default()
-        .to_string();
+    let module = request.part("module_id").to_string();
     let (status, said) = match request.get_path("change") {
         Some("on") => (ModuleSwitch::ON, "d7_module_enabled"),
         Some("off") => (ModuleSwitch::OFF, "d7_module_disabled"),

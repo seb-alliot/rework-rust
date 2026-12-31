@@ -6,17 +6,18 @@ mod afterwards;
 
 use std::sync::{Arc, LazyLock};
 
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
 };
-use runique::sea_orm::TransactionTrait;
 use sea_query::{Expr, ExprTrait};
 
 use super::{
     closure::{self, Limits},
     public_form::FormInPath,
-    refused,
 };
 use afterwards::Answered;
 use base_auth::{session::Session, signed_in::SignedIn};
@@ -76,11 +77,11 @@ pub async fn send_former(
 }
 
 fn sign_in() -> Failure {
-    refused(StatusCode::UNAUTHORIZED, "api.form_sign_in")
+    Failure::because(StatusCode::UNAUTHORIZED, "api.form_sign_in")
 }
 
 fn not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.public_form_not_found")
+    Failure::unknown("api.public_form_not_found")
 }
 
 /// What was answered, by question.
@@ -88,7 +89,7 @@ fn answers_in(body: &Value) -> Result<&Value, Failure> {
     let answers = body.get("data");
     answers
         .filter(|answers| answers.is_object() || answers.is_array())
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.form_answers_missing"))
+        .ok_or_else(|| Failure::wrong("api.form_answers_missing"))
 }
 
 /// A text of the body, unless it is empty.

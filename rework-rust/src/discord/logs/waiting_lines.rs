@@ -3,12 +3,13 @@
 use std::{
     collections::VecDeque,
     mem,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
 };
 
+use base_database::db::is_of_a_server_gone;
+use base_locks::LockAnyway;
 use runique::{
     prelude::*,
-    sea_orm::SqlErr,
     tokio::sync::{Mutex as Turn, Notify},
 };
 use sea_query::OnConflict;
@@ -60,7 +61,7 @@ impl<A: ActiveModelTrait + Send + 'static> WaitingLines<A> {
     }
 
     fn waiting(&self) -> MutexGuard<'_, Waiting<A>> {
-        self.waiting.lock().unwrap_or_else(PoisonError::into_inner)
+        self.waiting.lock_anyway()
     }
 
     pub fn add(&'static self, db: &ADb, line: A) {
@@ -176,11 +177,4 @@ impl<A> Waiting<A> {
         self.lines.drain(..extra);
         self.lost += extra;
     }
-}
-
-fn is_of_a_server_gone(error: &DbErr) -> bool {
-    matches!(
-        error.sql_err(),
-        Some(SqlErr::ForeignKeyConstraintViolation(_))
-    )
 }

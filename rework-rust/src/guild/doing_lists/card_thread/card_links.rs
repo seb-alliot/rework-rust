@@ -1,25 +1,27 @@
 //! The links of a card to the others.
-use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{Condition, TransactionTrait},
     translation::tf,
 };
 
 use crate::{
-    Board, Doing, answer_of, answer_ok,
+    Board, Doing,
     cards::CardInPath,
     references::{Reference, references},
-    refused,
     sent::{LINK_KINDS, known_value},
     steps::hold_list,
     tell_thread,
 };
 use base_bot::told::live_updates;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of, done},
+};
 use entities_team::{doing_list_item as card, doing_list_item_link as link};
 use guild_core::access::{InGuild, Own};
 
@@ -107,7 +109,7 @@ pub async fn add_link(
     let card_id = board.card_id(db, &path.item_id).await?;
     let data_id = board.data_id.as_str();
     let kind = known_value(body.get("type"), &LINK_KINDS)
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_link_kind_unknown"))?;
+        .ok_or_else(|| Failure::wrong("api.list_link_kind_unknown"))?;
     let target = match body.get("targetId").and_then(Value::as_str) {
         Some(target_id) => {
             search!(card::Entity => Id eq target_id, GuildId eq data_id)
@@ -120,10 +122,9 @@ pub async fn add_link(
         }
         None => None,
     };
-    let target =
-        target.ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.list_link_target_not_found"))?;
+    let target = target.ok_or_else(|| Failure::unknown("api.list_link_target_not_found"))?;
     if target == card_id {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.list_link_itself"));
+        return Err(Failure::wrong("api.list_link_itself"));
     }
     let inward = body.get("inward").and_then(Value::as_bool) == Some(true);
     let (from_id, to_id) = if inward {
@@ -150,7 +151,10 @@ pub async fn add_link(
         .count(&transaction)
         .await?;
     if exists > 0 {
-        return Err(refused(StatusCode::CONFLICT, "api.list_link_exists"));
+        return Err(Failure::because(
+            StatusCode::CONFLICT,
+            "api.list_link_exists",
+        ));
     }
     let links = link::Entity::find()
         .filter(touching(&card_id))
@@ -158,7 +162,7 @@ pub async fn add_link(
         .await?;
     if links >= MOST_LINKS {
         let why = tf("api.list_link_limit", &[MOST_LINKS]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     let link = link::ActiveModel {
@@ -199,7 +203,7 @@ pub async fn remove_link(
         .filter(touching(&card_id))
         .one(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.list_link_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.list_link_not_found"))?;
     // Read before the link goes: the threads of both cards tell it.
     let link_id = link.id.clone();
     let removed = Links::with_ends(db, vec![link]).await?;
@@ -207,7 +211,7 @@ pub async fn remove_link(
     let link = removed.shown().next();
     tell_both(db, &member, &board, link.as_ref(), "unlinked").await;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
-    Ok(answer_ok())
+    Ok(done())
 }
 
 /// The links that start from the card or end at it.

@@ -3,7 +3,6 @@
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
-    translation::t,
 };
 
 use super::{
@@ -151,7 +150,7 @@ pub async fn change(
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
     let sections = Sections::of(db, &member, STARBOARD).await?;
-    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let refused = |status, why: &str| Failure::because(status, why);
     let blocks = match deed.as_str() {
         "block" => true,
         "unblock" => false,

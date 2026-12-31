@@ -1,9 +1,9 @@
 //! Where the state of a module is written: its line among the sections, the older
 //! columns of the server, and the table some modules keep their own switch in.
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
+    sea_orm::{DatabaseTransaction, TransactionTrait},
 };
 
 use super::find;

@@ -1,13 +1,21 @@
 //! `/simulation/scenarios`: the exercises an administrator composes.
 use std::borrow::Cow;
 
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
-use super::{note, refused, scenario_rules::issues_of};
+use super::{note, scenario_rules::issues_of};
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::{format::IsoDate, sent_values::cut_text};
 use entities_team::simulation_scenario as scenario;
 use guild_core::{access::InGuild, network::data_server};
@@ -37,10 +45,7 @@ impl Sent {
         let title = body.get("title").and_then(Value::as_str);
         let steps = body.get("steps").filter(|steps| steps.is_array());
         let (Some(title), Some(steps)) = (title, steps) else {
-            return Err(refused(
-                StatusCode::BAD_REQUEST,
-                "api.scenario_title_or_steps_missing",
-            ));
+            return Err(Failure::wrong("api.scenario_title_or_steps_missing"));
         };
         let listed = steps.as_array().map_or(&[][..], Vec::as_slice);
         let issues = issues_of(title, listed);
@@ -151,7 +156,7 @@ pub async fn remove(
     forget_server_at_once(&engine, &member.guild_id).await;
     let details = format!("Scénario {scenario_id} supprimé.");
     note(db, &member, "Suppression scénario", &details).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// `PATCH /simulation/scenarios`: what is wrong in the scenario being
@@ -206,5 +211,5 @@ struct ScenarioAnswer<'a> {
 }
 
 fn not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.scenario_not_found")
+    Failure::unknown("api.scenario_not_found")
 }

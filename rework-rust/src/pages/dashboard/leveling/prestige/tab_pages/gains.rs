@@ -1,6 +1,8 @@
 //! What earns prestige points, and what a streak of active days adds.
-use runique::prelude::serde_json::json;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::{serde_json::json, *},
+};
 
 use crate::{answer::Overview, ladder_curve::GAIN_STEPS, steps::step_of};
 use guild_prestige::formulaires::RankingSettings;

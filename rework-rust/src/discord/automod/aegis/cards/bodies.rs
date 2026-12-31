@@ -5,7 +5,7 @@ use runique::{prelude::NaiveDateTime, translation::Lang};
 
 use super::Body;
 use crate::aegis::found::points;
-use base_writing::sent_values::{cut_text, length};
+use base_writing::sent_values::{Filled, shortened};
 use entities_protection::aegis_detection::Model;
 use guild_moderation::bot_texts::said;
 
@@ -16,14 +16,6 @@ const BLUE: u32 = 0x5865f2;
 const LONGEST_EXCERPT: usize = 900;
 const LONGEST_AUTHORS: usize = 800;
 const LONGEST_LIST: usize = 1000;
-
-fn cut(text: &str, longest: usize) -> String {
-    if length(text) <= longest {
-        text.to_string()
-    } else {
-        format!("{}...", cut_text(text, longest - 3))
-    }
-}
 
 fn fact(name: &str, value: &str) -> String {
     format!("**{name}** {value}")
@@ -44,10 +36,10 @@ fn without_code(text: &str) -> String {
 
 /// In a block of code: nothing in it becomes a mention or a link.
 fn excerpt(detection: &Model, lang: Lang) -> String {
-    let Some(excerpt) = detection.excerpt.as_deref().filter(|text| !text.is_empty()) else {
+    let Some(excerpt) = detection.excerpt.filled() else {
         return String::new();
     };
-    let shown = cut(&without_code(excerpt), LONGEST_EXCERPT);
+    let shown = shortened(&without_code(excerpt), LONGEST_EXCERPT);
     let name = said(lang, "y3_aegis_excerpt", &[]);
     block(&name, &format!("```\n{shown}\n```"))
 }
@@ -61,7 +53,7 @@ fn last_messages(excerpts: &[String], lang: Lang) -> String {
         .map(|text| format!("• {}", without_code(text)));
     let lines = lines.collect::<Vec<_>>().join("\n");
     let name = said(lang, "y3_aegis_last_messages", &[]);
-    block(&name, &cut(&lines, LONGEST_LIST))
+    block(&name, &shortened(&lines, LONGEST_LIST))
 }
 
 fn action(detection: &Model, lang: Lang) -> String {
@@ -201,14 +193,17 @@ pub fn long_harassment(detection: &Model, found: &LongHarassment, lang: Lang) ->
         proofs
     } else {
         let name = said(lang, "y3_aegis_proofs", &[]);
-        block(&name, &cut(&proofs, LONGEST_LIST))
+        block(&name, &shortened(&proofs, LONGEST_LIST))
     };
     Body {
         color: RED,
         title: said(lang, title, &[]),
         texts: vec![
             said(lang, told, &values),
-            block(&said(lang, named, &[]), &cut(&by_author, LONGEST_AUTHORS)),
+            block(
+                &said(lang, named, &[]),
+                &shortened(&by_author, LONGEST_AUTHORS),
+            ),
             action(detection, lang),
             last_messages(&found.excerpts, lang),
             proofs,
@@ -246,7 +241,7 @@ pub fn conflict(
         title: said(lang, "y3_aegis_conflict_title", &[]),
         texts: vec![
             format!("{told}\n{slow_mode}"),
-            block(&involved, &cut(&authors, LONGEST_LIST)),
+            block(&involved, &shortened(&authors, LONGEST_LIST)),
         ],
     }
 }

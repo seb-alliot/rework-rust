@@ -3,8 +3,7 @@
 mod bot_answers;
 mod member_file;
 
-use runique::chrono_tz::Tz;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{chrono_tz::Tz, http::request::Request as Page, prelude::*};
 
 use crate::{
     Asked,

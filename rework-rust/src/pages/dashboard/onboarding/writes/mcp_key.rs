@@ -55,7 +55,7 @@ pub async fn make_mcp_key(visit: Visit, request: Page) -> Result<Response, Failu
     let member = Own(visit.member.clone());
     let made = mcp_keys::create(visit.engine(), member, JsonBody(form.body()));
     let made = read_long_answer_or_say::<Made>(made).await;
-    let made = made.map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &why))?;
+    let made = made.map_err(|why| Failure::wrong_saying(&why))?;
     let link = mcp_keys::read_direct_link(
         visit.engine(),
         visit.member.clone(),

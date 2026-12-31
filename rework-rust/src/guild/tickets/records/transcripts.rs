@@ -1,11 +1,11 @@
 //! `DELETE /tickets/transcripts/{transcript_id}`: the record kept of a
 //! closed ticket. Reading them is in `transcript_reading`.
-use runique::prelude::serde_json::json;
+
 use runique::{prelude::*, translation::t};
 
 use crate::enter;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_support::transcript::{Column, Entity};
 use guild_core::access::InGuild;
 
@@ -32,7 +32,7 @@ pub async fn remove(
     let data_id = enter(db, &member).await?;
     if !is_transcript_id(&transcript_id) {
         let why = t("api.transcript_id_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     let removed = Entity::delete_many()
@@ -45,5 +45,5 @@ pub async fn remove(
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

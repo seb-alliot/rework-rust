@@ -4,10 +4,13 @@
 //! These are settings of the server itself, even inside a network.
 pub mod changes;
 
-use runique::prelude::Serialize;
-use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::DerivePartialModel,
+    translation::t,
+};
 
+use base_database::server_part::ServerPart;
 use base_web::response::Failure;
 use entities_servers::guild;
 use guild_core::{
@@ -84,10 +87,7 @@ pub async fn read(
     if !member.access.can_manage_settings() && !rights.can_view {
         return Err(sections::closed(NICKNAME_MODERATION));
     }
-    let server = guild::Entity::find_by_id(member.guild_id.as_str())
-        .into_partial_model::<Settings>()
-        .one(db)
-        .await?;
+    let server = Settings::of_server(db, member.guild_id.as_str()).await?;
     let Some(server) = server else {
         let why = t("api.server_not_found");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));

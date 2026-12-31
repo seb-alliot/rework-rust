@@ -1,7 +1,9 @@
 //! The busiest channels and members of the period, the members of each role,
 //! and the commands used.
-use runique::prelude::*;
-use runique::sea_orm::{DerivePartialModel, QueryTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{DerivePartialModel, QueryTrait},
+};
 use sea_query::{Asterisk, Func, Order};
 
 use super::{super::name_or_unknown, Reading};

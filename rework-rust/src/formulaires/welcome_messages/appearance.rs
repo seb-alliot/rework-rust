@@ -2,8 +2,10 @@
 //! buttons. The bot refuses what it can't show.
 use std::collections::BTreeSet;
 
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Map, Value, json},
+    *,
+};
 
 use super::{ArrivalMessage, row_field};
 

@@ -1,6 +1,5 @@
 //! `/suggest`, and the form it opens without a text, as the button of the channel does.
-use runique::chrono::DateTime;
-use runique::prelude::tracing;
+use runique::{chrono::DateTime, prelude::tracing};
 
 use super::{FORM, SUGGESTIONS};
 use base_discord::{

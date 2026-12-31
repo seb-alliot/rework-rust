@@ -9,7 +9,7 @@ use runique::{prelude::*, translation::t};
 use crate::Site;
 use base_discord::server_content::server::{User, kind};
 use base_discord_people::identities::{IMAGES, usual_avatar};
-use base_writing::format::{name_sort_key, without_accents};
+use base_writing::format::{name_sort_key, plain_words};
 use known_bots::KNOWN_BOTS;
 use other_bots::OTHER_BOTS;
 use profiles::{LevelingProfile, TicketProfile};
@@ -143,7 +143,7 @@ static BY_NAME: LazyLock<HashMap<String, Named>> = LazyLock::new(|| {
     let mut by_name = HashMap::new();
     for (named, usernames) in known.chain(others) {
         for username in usernames {
-            let spaced = plain(username);
+            let spaced = plain_words(username);
             by_name.entry(spaced.replace(' ', "")).or_insert(named);
             by_name.entry(spaced).or_insert(named);
         }
@@ -158,20 +158,11 @@ const SEPARATORS: [char; 7] = ['|', '•', '·', '/', '»', '–', ':'];
 /// like a known one isn't it.
 fn named(username: &str) -> Option<Named> {
     let find = |name: &str| {
-        let spaced = plain(name);
+        let spaced = plain_words(name);
         let found = BY_NAME.get(&spaced);
         found
             .or_else(|| BY_NAME.get(&spaced.replace(' ', "")))
             .copied()
     };
     find(username).or_else(|| find(username.split(SEPARATORS).next()?))
-}
-
-/// The letters and the digits of a name, a space for all the rest: « ProBot ✨ » is
-/// « probot ».
-fn plain(name: &str) -> String {
-    let name = without_accents(name);
-    let words = name.split(|letter: char| !letter.is_ascii_alphanumeric());
-    let words: Vec<&str> = words.filter(|word| !word.is_empty()).collect();
-    words.join(" ")
 }

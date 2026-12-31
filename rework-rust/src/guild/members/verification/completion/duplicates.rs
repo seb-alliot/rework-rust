@@ -1,12 +1,12 @@
 //! Another account behind the one that answers: a sign-in with it, or an earlier
 //! verification from the same address or the same device.
-use runique::sea_orm::sea_query::SimpleExpr;
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::sea_query::SimpleExpr,
     translation::Lang,
 };
 

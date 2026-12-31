@@ -1,9 +1,15 @@
 //! What a command needs to know of its server before it runs.
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
+use base_database::server_part::ServerPart;
+use base_memory::short_memory::ShortMemory;
 use base_redis::shared_with_bot::kept_as;
 use entities_servers::guild;
+
+const FRESH_FOR: Duration = Duration::from_secs(5);
+
+static KNOWN: LazyLock<ShortMemory<Option<ServerSettings>>> =
+    LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 #[derive(Clone, Deserialize, DerivePartialModel)]
 #[serde(rename_all = "camelCase")]
@@ -34,9 +40,11 @@ impl ServerSettings {
         if kept.is_some() {
             return Ok(kept);
         }
-        guild::Entity::find_by_id(guild_id)
-            .into_partial_model()
-            .one(&engine.db)
-            .await
+        Self::of_server(&engine.db, guild_id).await
+    }
+
+    /// [`Self::read`], for what every message asks.
+    pub async fn lately(engine: &AEngine, guild_id: &str) -> Result<Arc<Option<Self>>, DbErr> {
+        KNOWN.recent(guild_id, Self::read(engine, guild_id)).await
     }
 }

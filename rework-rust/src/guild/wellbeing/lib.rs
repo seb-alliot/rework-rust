@@ -14,9 +14,11 @@ pub mod setup;
 pub mod status;
 
 pub use routes::routes;
-use runique::prelude::serde_json::json;
-use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::Condition,
+    translation::t,
+};
 
 use base_database::db::now;
 use base_discord::server_content::server;
@@ -252,14 +254,10 @@ fn check_session(member: &InGuild) -> Result<(), Failure> {
     Err(Failure::Refused(StatusCode::FORBIDDEN, why))
 }
 
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
-}
-
 /// Seals a text of the cell; without a key, nothing is written in clear.
 fn sealed(text: &str, context: &str) -> Result<String, Failure> {
     secret_box::seal_wellbeing(text, context).ok_or_else(|| {
-        refused(
+        Failure::because(
             StatusCode::SERVICE_UNAVAILABLE,
             "api.encryption_unavailable",
         )
@@ -274,7 +272,7 @@ fn readable_text(text: &str, context: &str) -> String {
 }
 
 fn closed(why: &str) -> Failure {
-    Failure::refused(StatusCode::FORBIDDEN, &t(why))
+    Failure::because(StatusCode::FORBIDDEN, why)
 }
 
 /// A list of identifiers the database may leave empty.

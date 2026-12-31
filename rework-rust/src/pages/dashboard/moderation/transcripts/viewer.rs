@@ -10,6 +10,7 @@ use super::{
     show_part,
 };
 use base_web::response::Failure;
+use base_writing::sent_values::Filled;
 use dashboard_frame::visit::member_visit::Visit;
 use tools::{
     discord::discord_conversation::ShownMessage,
@@ -187,7 +188,7 @@ fn purged(desk: &Desk<'_>, before: &DateTime<Utc>) -> String {
 
 impl ShownCopy {
     fn of(desk: &Desk<'_>, meta: &Meta, is_editable: bool) -> Self {
-        let title = meta.title.as_deref().filter(|title| !title.is_empty());
+        let title = meta.title.filled();
         let last_gap = meta.gaps.iter().map(|gap| gap.before).max();
         let instant =
             |date: &Option<DateTime<Utc>>| date.map_or_else(String::new, |date| date.to_rfc3339());

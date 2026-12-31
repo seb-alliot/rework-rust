@@ -1,6 +1,5 @@
 //! What the managers wrote.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::Heading;
 use crate::{

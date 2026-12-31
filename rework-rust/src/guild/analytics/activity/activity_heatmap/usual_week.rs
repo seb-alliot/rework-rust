@@ -1,12 +1,12 @@
 //! The grid of the days of the week and of the hours, as it is sent.
-use runique::chrono::{Datelike, NaiveDate};
-use runique::prelude::*;
+use runique::{
+    chrono::{Datelike, NaiveDate},
+    prelude::*,
+};
 use serde::Serializer;
 
-use crate::{
-    reading::periods::{days_between, moved},
-    rounded,
-};
+use crate::reading::periods::{days_between, moved};
+use base_writing::format::rounded;
 
 /// What one hour of one day of the week adds up to.
 #[derive(Clone, Copy, Default)]

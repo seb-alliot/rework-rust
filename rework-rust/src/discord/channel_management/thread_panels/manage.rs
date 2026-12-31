@@ -1,5 +1,9 @@
 //! « Gérer » : what the member can do with the thread, as `/thread manage` shows it too.
-use super::{ACT, CLAIM, Here, actions::Action, actions::claiming::is_claimable, either, mentions};
+use super::{
+    ACT, CLAIM, Here,
+    actions::{Action, claiming::is_claimable},
+    either,
+};
 use crate::auto_threads::server_with;
 use base_discord::{
     Refusal,
@@ -10,6 +14,7 @@ use base_discord::{
     },
     server_content::{emojis::PartialEmoji, server::kind},
 };
+use base_writing::format::mentions;
 use discord_shared::{calls::ComponentCall, failures::Failed};
 use guild_channels::threads::thread_panels::{
     applied::{AppliedPanel, PanelButton},

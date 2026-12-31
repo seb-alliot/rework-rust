@@ -1,6 +1,5 @@
 //! The promo code of a purchase.
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 use sea_query::ExprTrait;
 
 use super::refused;

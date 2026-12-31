@@ -2,10 +2,10 @@
 //! (`apps/bot/src/utils/failureKind.ts`).
 use std::fmt;
 
-use runique::prelude::DbErr;
-use runique::sea_orm::SqlErr;
+use runique::{prelude::DbErr, sea_orm::SqlErr};
 
 use base_discord::{DiscordError, Refusal};
+use base_web::response::Failure;
 
 #[derive(Debug)]
 pub enum Failed {
@@ -93,5 +93,22 @@ impl From<Refusal> for Failed {
 impl From<DbErr> for Failed {
     fn from(error: DbErr) -> Self {
         Self::Database(error)
+    }
+}
+
+impl From<DiscordError> for Failed {
+    fn from(error: DiscordError) -> Self {
+        Refusal::from(error).into()
+    }
+}
+
+impl From<Failure> for Failed {
+    fn from(failure: Failure) -> Self {
+        match failure {
+            Failure::Db(error) => error.into(),
+            Failure::Discord(error) => error.into(),
+            // A server the database doesn't know: nothing the member can do.
+            Failure::Refused(status, why) => DbErr::Custom(format!("{status} : {why}")).into(),
+        }
     }
 }

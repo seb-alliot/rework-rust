@@ -8,6 +8,7 @@ use super::{
     signed,
 };
 use crate::server::{Face, safe_color};
+use base_writing::sent_values::Filled;
 use tools::writing::translated_texts::{text, text_with};
 
 const NAMES_SHOWN: usize = 3;
@@ -83,7 +84,7 @@ fn names(side: &[Side]) -> String {
 
 impl Rewards {
     fn of(rewards: &BettorRewards) -> Self {
-        let role = rewards.role_name.as_deref().filter(|name| !name.is_empty());
+        let role = rewards.role_name.filled();
         let color = rewards.role_color.as_deref().and_then(safe_color);
         Self {
             points: text_with(

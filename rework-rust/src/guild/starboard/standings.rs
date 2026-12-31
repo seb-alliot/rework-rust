@@ -1,7 +1,6 @@
 //! Who is the most often on the starboard, and what a member did there. The messages the
 //! staff took off don't count.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::board_copy::address;
 use base_database::db::now;

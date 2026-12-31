@@ -1,7 +1,6 @@
 //! `GET /absences/export`: every absence of the staff, to take away, with the notes
 //! of the managers for those who may read them.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use super::{
     Doing, Own, data_server, enter,

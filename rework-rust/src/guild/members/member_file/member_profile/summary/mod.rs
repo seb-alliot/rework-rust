@@ -10,9 +10,7 @@ mod signals;
 
 use std::future::Future;
 
-use runique::chrono::TimeDelta;
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, chrono_tz::Tz, prelude::*};
 
 use super::{Servers, to_tenth};
 use base_database::data_server::data_server_of;

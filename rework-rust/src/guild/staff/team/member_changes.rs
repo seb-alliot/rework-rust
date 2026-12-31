@@ -5,8 +5,11 @@ use runique::prelude::{
     *,
 };
 
-use crate::{enter, record_write, refused};
-use base_web::{request::JsonBody, response::Failure};
+use crate::{enter, record_write};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use guild_core::{access::InGuild, staff_rows::StaffMember};
 use guild_staff_file::{
     Known, NewMember, NewTrial, Team, add as add_to_staff, change_grade, open_trial, reinstate,
@@ -36,7 +39,7 @@ pub async fn add(
     let (Some(user_id), Some(grade)) = (sent_text(&sent, "userId"), sent_text(&sent, "grade"))
     else {
         let why = "api.staff_member_incomplete";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     };
     let team = Team::of(&engine, &member.guild_id).await;
     let known = |name: &str| sent_text(&sent, name).map(str::to_string);
@@ -112,5 +115,5 @@ pub async fn change(
         }
         _ => {}
     }
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

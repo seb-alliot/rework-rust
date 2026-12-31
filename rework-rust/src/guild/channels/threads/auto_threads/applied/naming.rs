@@ -9,10 +9,11 @@ use runique::{
 
 use super::{
     Configuration, Facts, LONGEST_TEXT, pattern,
-    spaces::{CLASS, collapsed, is_space},
+    spaces::{CLASS, collapsed},
 };
 use crate::threads::auto_threads::sent_configuration::{CUSTOM, PATTERN};
 use base_writing::{
+    format::is_script_space,
     sent_values::{cut_text, length},
     staff_patterns::Pattern,
 };
@@ -174,7 +175,7 @@ fn shortened(text: &str, longest: usize) -> String {
         return text.to_string();
     }
     let kept = cut_text(text, longest - 1);
-    format!("{}…", kept.trim_end_matches(is_space))
+    format!("{}…", kept.trim_end_matches(is_script_space))
 }
 
 /// Both languages of the bot write it so: `31/12/2026`.

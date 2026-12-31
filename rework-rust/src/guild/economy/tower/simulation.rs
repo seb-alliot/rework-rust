@@ -1,7 +1,7 @@
 //! `POST /economy/tower/simulate`: climbs played with the tower as it is
 //! saved, to see how hard it is. Nothing is written.
 use std::{
-    sync::{LazyLock, Mutex, MutexGuard, PoisonError},
+    sync::{LazyLock, Mutex, MutexGuard},
     time::{Duration, Instant},
 };
 
@@ -20,8 +20,9 @@ use super::{
 };
 use crate::{
     creatures::known_monsters::{Bestiary, Creature},
-    enter, refused,
+    enter,
 };
+use base_locks::LockAnyway;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::number;
 use entities_games::{rpg_monster, rpg_tower_config as tower};
@@ -64,7 +65,7 @@ struct Simulations {
 static SIMULATIONS: LazyLock<Mutex<Simulations>> = LazyLock::new(Mutex::default);
 
 fn simulations() -> MutexGuard<'static, Simulations> {
-    SIMULATIONS.lock().unwrap_or_else(PoisonError::into_inner)
+    SIMULATIONS.lock_anyway()
 }
 
 /// The simulation of a server, over once it is dropped.
@@ -76,7 +77,7 @@ impl Turn {
     fn take(guild_id: &str) -> Result<Self, Failure> {
         let mut known = simulations();
         if known.running.contains(guild_id) {
-            return Err(refused(TOO_MANY, "api.tower_simulation_running"));
+            return Err(Failure::because(TOO_MANY, "api.tower_simulation_running"));
         }
         known.started.retain(|_, started| started.elapsed() < WAIT);
         if let Some(started) = known.started.get(guild_id) {
@@ -85,7 +86,7 @@ impl Turn {
             return Err(Failure::refused(TOO_MANY, &why));
         }
         if known.running.len() >= MOST_AT_ONCE {
-            return Err(refused(TOO_MANY, "api.tower_simulations_busy"));
+            return Err(Failure::because(TOO_MANY, "api.tower_simulations_busy"));
         }
         known.running.insert(guild_id.to_string());
         known.started.insert(guild_id.to_string(), Instant::now());
@@ -119,7 +120,7 @@ pub async fn simulate(
     });
     let findings = climbs.await.map_err(|error| {
         tracing::error!(%error, "simulation de la Tour interrompue");
-        refused(
+        Failure::because(
             StatusCode::INTERNAL_SERVER_ERROR,
             "api.tower_simulation_failed",
         )

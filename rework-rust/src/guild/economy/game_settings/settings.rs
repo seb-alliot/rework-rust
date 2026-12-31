@@ -1,18 +1,18 @@
 //! `GET /economy/config`: the settings of the game, with the three modules
 //! the page needs to know about and that live elsewhere.
-use runique::prelude::Serialize;
 use runique::{
     aliases::ADb,
     prelude::{
+        Serialize,
         serde_json::{Map, Value},
         *,
     },
 };
 
 use super::rules;
-use crate::{answer_of, enter};
+use crate::enter;
 use base_database::db::read_column;
-use base_web::response::Failure;
+use base_web::response::{Failure, answer_of};
 use entities_games::economy_config::{Entity, Model};
 use entities_progression::level_config;
 use entities_servers::guild;

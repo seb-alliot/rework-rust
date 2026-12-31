@@ -1,9 +1,11 @@
 //! `/security/sanctions/admin-approval`: the permissions the bot held back,
 //! waiting for an administrator, as `AdminLockRequests.svelte`. `?view=history`
 //! shows those decided, `?request=` opens one.
-use runique::chrono::{DateTime, Utc};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use super::history::Asked;
 use dashboard_frame::visit::member_visit::Visit;

@@ -1,16 +1,16 @@
 //! Finding a card, and the cards of an element.
-use runique::sea_orm::Condition;
-use runique::{db::sql_dialect::like_pattern, prelude::*};
+use runique::{db::sql_dialect::like_pattern, prelude::*, sea_orm::Condition};
 
 use super::{
-    answer_of,
     new_list::is_key,
     references::{Reference, references},
-    refused,
     rights::{Doing, ListRights},
 };
 use crate::sent::{MODULES, TASKS};
-use base_web::{request::non_empty, response::Failure};
+use base_web::{
+    request::non_empty,
+    response::{Failure, answer_of},
+};
 use base_writing::sent_values::cut_text;
 use entities_team::{doing_list as list, doing_list_item as card};
 use guild_core::{access::InGuild, network::data_server};
@@ -120,7 +120,7 @@ pub async fn read_for_source(
     let source = source.as_str();
     let from_planning = source == TASKS;
     if !from_planning && !MODULES.contains(&source) {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.list_source_unknown"));
+        return Err(Failure::wrong("api.list_source_unknown"));
     }
     let data_id = data_server(db, &member.guild_id).await;
     let data_id = data_id.as_str();

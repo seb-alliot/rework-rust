@@ -1,10 +1,13 @@
 //! The advent calendar and the egg hunt: their opening, their ranking once over, and
 //! the eggs still to be found.
-use runique::chrono::{NaiveTime, TimeDelta};
-use runique::{prelude::*, translation::Lang};
+use runique::{
+    chrono::{NaiveTime, TimeDelta},
+    prelude::*,
+    translation::Lang,
+};
 
 use super::{OVER, embed, place, take_away};
-use crate::{bad_request, seasonal_settings};
+use crate::seasonal_settings;
 use base_database::db::now;
 use base_discord::requests::messages::{
     self, Message,
@@ -71,7 +74,7 @@ pub(crate) async fn open(
     let lang = spoken_on(db, guild_id).await;
     if event.kind == EventType::Advent {
         let channel_id = place(guild_id, event.channel_id.as_deref()).await?;
-        let channel_id = channel_id.ok_or_else(|| bad_request("api.event_calendar_place"))?;
+        let channel_id = channel_id.ok_or_else(|| Failure::wrong("api.event_calendar_place"))?;
         return Ok(Some(
             messages::post(&channel_id, &calendar(event, lang)).await?,
         ));
@@ -82,7 +85,7 @@ pub(crate) async fn open(
         .map(|id| format!("<#{id}>"))
         .collect();
     if hidden_in.is_empty() {
-        return Err(bad_request("api.event_eggs_place"));
+        return Err(Failure::wrong("api.event_eggs_place"));
     }
     // Without a channel to say it, the eggs come unannounced.
     let Some(channel_id) = place(guild_id, event.channel_id.as_deref()).await? else {

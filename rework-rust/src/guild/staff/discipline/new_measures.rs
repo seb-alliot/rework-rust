@@ -6,7 +6,7 @@ use runique::prelude::{
 };
 
 use crate::{
-    enter, record_write, refused,
+    enter, record_write,
     team::{member_sheet::ShownWarning, members::BlacklistEntry},
 };
 use base_web::{request::JsonBody, response::Failure};
@@ -30,7 +30,7 @@ impl<'a> Measure<'a> {
             (Some(member), Some(reason)) => Ok(Self { member, reason }),
             _ => {
                 let why = "api.staff_discipline_incomplete";
-                Err(refused(StatusCode::BAD_REQUEST, why))
+                Err(Failure::wrong(why))
             }
         }
     }
@@ -43,7 +43,7 @@ fn end_in(sent: &Value, name: &str) -> Result<Option<NaiveDateTime>, Failure> {
         Some(Value::String(text)) if text.is_empty() => Ok(None),
         Some(sent) => date(sent)
             .map(Some)
-            .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.staff_date_invalid")),
+            .ok_or_else(|| Failure::wrong("api.staff_date_invalid")),
     }
 }
 

@@ -1,11 +1,14 @@
 //! The team over a period: its activity, its meetings, its absences, the
 //! candidates, and how each one moderates.
-use runique::prelude::*;
-use runique::sea_orm::{ActiveEnum, DerivePartialModel};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveEnum, DerivePartialModel},
+};
 use std::borrow::Cow;
 
-use super::{super::rounded, name_or_unknown, period::Period, sanctions::Given};
+use super::{name_or_unknown, period::Period, sanctions::Given};
 use base_database::data_server::data_server_of;
+use base_writing::format::rounded;
 use entities_questionnaires::{
     recruitment_candidature as candidate, recruitment_candidature::CandidatureStatus,
 };

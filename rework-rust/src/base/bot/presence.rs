@@ -2,7 +2,7 @@
 //! Nothing is asked for a page: what isn't known any more is asked aside, once for
 //! everyone, and only while a page of the dashboard is open.
 use std::sync::{
-    Mutex, PoisonError,
+    Mutex,
     atomic::{AtomicBool, Ordering},
 };
 
@@ -18,6 +18,7 @@ use runique::{
 };
 
 use super::relay::BOT_API_PORT;
+use base_locks::LockAnyway;
 
 /// No route of the bot: it answers 404 from its memory alone, or that its instance is
 /// blocked, as to anything but a few routes. Whatever the answer, the bot isn't silent.
@@ -58,15 +59,12 @@ pub struct Block {
 
 /// Why the bot refuses everything, as last known; `None` when it doesn't.
 pub fn block() -> Option<Block> {
-    BLOCK.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    BLOCK.lock_anyway().clone()
 }
 
 /// Whether the bot refuses everything, as last known.
 pub fn is_blocked() -> bool {
-    BLOCK
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .is_some()
+    BLOCK.lock_anyway().is_some()
 }
 
 /// Whether the bot doesn't answer, as last known.
@@ -141,7 +139,7 @@ impl Waiting {
 impl Drop for Waiting {
     fn drop(&mut self) {
         if !self.is_over {
-            *KNOWN_SINCE.lock().unwrap_or_else(PoisonError::into_inner) = None;
+            *KNOWN_SINCE.lock_anyway() = None;
         }
     }
 }
@@ -167,11 +165,11 @@ async fn ask(tries: u32) {
 }
 
 fn known_since() -> Option<Instant> {
-    *KNOWN_SINCE.lock().unwrap_or_else(PoisonError::into_inner)
+    *KNOWN_SINCE.lock_anyway()
 }
 
 fn know_block(block: Option<Block>) {
-    let mut known = BLOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut known = BLOCK.lock_anyway();
     match (&*known, &block) {
         (None, Some(_)) => tracing::warn!("l'instance du bot est bloquée"),
         (Some(_), None) => tracing::info!("l'instance du bot n'est plus bloquée"),
@@ -181,7 +179,7 @@ fn know_block(block: Option<Block>) {
 }
 
 fn know(silent: bool) {
-    *KNOWN_SINCE.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
+    *KNOWN_SINCE.lock_anyway() = Some(Instant::now());
     if IS_SILENT.swap(silent, Ordering::Relaxed) != silent {
         if silent {
             tracing::warn!("le bot ne répond plus");

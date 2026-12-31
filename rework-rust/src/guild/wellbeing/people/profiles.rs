@@ -1,8 +1,9 @@
 //! `GET /wellbeing/profiles`: the people the cell keeps notes on, without the
 //! notes: each one has its own address, in `person_file`.
-use runique::prelude::Serialize;
-use runique::prelude::*;
-use runique::sea_orm::QueryTrait;
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::QueryTrait,
+};
 
 use crate::{Cell, check_session, listed, readable_text};
 use base_web::response::Failure;

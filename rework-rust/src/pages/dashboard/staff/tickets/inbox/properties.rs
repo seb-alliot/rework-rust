@@ -2,8 +2,10 @@
 //! tags and its deadlines.
 use std::{borrow::Cow, collections::BTreeSet};
 
-use runique::chrono_tz::Tz;
-use runique::prelude::{serde_json, *};
+use runique::{
+    chrono_tz::Tz,
+    prelude::{serde_json, *},
+};
 
 use super::{
     DEEDS, DISCORD_IMAGES, LONG, Reader,

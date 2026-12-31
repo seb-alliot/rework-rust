@@ -8,7 +8,7 @@ mod tower_floors;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Asked, PATH, show};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     economy::page_writes::{Said, answer_at_once},
     visit::{member_visit::Visit, opened_page::OpenedPage},
@@ -38,7 +38,7 @@ pub async fn save(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let what = request.get_path("what").unwrap_or_default();
+    let what = request.part("what");
     match what {
         "tower-preview" => return Ok(preview_floor(&visit, request).await),
         "tower-simulation" => return Ok(simulate_climbs(&visit, request).await),
@@ -56,7 +56,7 @@ pub async fn save(
 }
 
 fn named<'a>(request: &'a Page, name: &str) -> &'a str {
-    request.get_path(name).unwrap_or_default()
+    request.part(name)
 }
 
 /// The tab the change was sent from, which says what became of it.

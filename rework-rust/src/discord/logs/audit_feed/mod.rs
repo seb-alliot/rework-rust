@@ -4,7 +4,7 @@ mod deletions;
 
 use std::{
     collections::VecDeque,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
 };
 
 use runique::{
@@ -24,6 +24,7 @@ use base_discord::{
     rights::{bot_rights, permissions::VIEW_AUDIT_LOG},
     server_content::server,
 };
+use base_locks::LockAnyway;
 use base_writing::format::created_at_of_id;
 use discord_shared::module::Heard;
 
@@ -91,7 +92,7 @@ struct Feed {
 static FEED: LazyLock<Mutex<Feed>> = LazyLock::new(Mutex::default);
 
 fn feed() -> MutexGuard<'static, Feed> {
-    FEED.lock().unwrap_or_else(PoisonError::into_inner)
+    FEED.lock_anyway()
 }
 
 pub fn on_entry(heard: &Heard) {

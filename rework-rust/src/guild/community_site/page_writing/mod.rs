@@ -9,7 +9,7 @@ pub use publication::{preview, schedule, unpublish};
 pub use restoring::restore;
 
 use runique::{
-    prelude::{serde_json::json, *},
+    prelude::*,
     sea_orm::{ActiveValue::Unchanged, TransactionTrait},
 };
 
@@ -19,7 +19,7 @@ use super::{
     public_copy,
 };
 use base_database::db::now;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_websites::{community_site as site, site_page as page};
 
 /// `DELETE /pages/{page_id}`: the pages under it go up one level.
@@ -55,5 +55,5 @@ pub async fn delete(
     transaction.commit().await?;
 
     public_copy::forget(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

@@ -12,8 +12,10 @@ pub mod treasury;
 pub mod village;
 pub mod war;
 
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, DatabaseTransaction},
+};
 
 use entities_games::{
     rpg_guild::{Entity, Model as Guild},

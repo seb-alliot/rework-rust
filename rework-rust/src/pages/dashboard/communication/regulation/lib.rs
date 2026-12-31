@@ -14,7 +14,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use arrival::Arrival;
 use articles::{Published, Rules};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     layout::{page_frame, page_module::PageModule},
     people::role_rights::RoleRights,
@@ -90,7 +90,7 @@ pub async fn regulation(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let tab = request.get_path("tab").unwrap_or_default().to_string();
+    let tab = request.part("tab").to_string();
     Box::pin(show(&engine, &visit, request, &tab)).await
 }
 

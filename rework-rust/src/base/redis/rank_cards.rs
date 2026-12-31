@@ -26,13 +26,3 @@ pub async fn keep<T: Serialize + ?Sized>(engine: &AEngine, key: &str, value: &T)
         tracing::warn!(%error, key, "cache du bot impossible à écrire");
     }
 }
-
-pub async fn forget(engine: &AEngine, key: &str) {
-    let Some(mut redis) = shared_redis(engine) else {
-        return;
-    };
-    let forgotten: RedisResult<usize> = redis.del(key).await;
-    if let Err(error) = forgotten {
-        tracing::warn!(%error, key, "cache du bot impossible à vider");
-    }
-}

@@ -1,7 +1,6 @@
 //! `GET /marketplace/listings` and `/marketplace/history`: what is on sale and what was
 //! sold, a page at a time.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use super::{SoldItem, Trader, enter, items_of_lines, traders};
 use crate::{WithRow, rewards::reward_checks::items_of};

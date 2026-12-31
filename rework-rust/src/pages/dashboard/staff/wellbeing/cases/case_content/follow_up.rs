@@ -1,6 +1,5 @@
 //! Who follows a case, and when the cell looks at it again.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use crate::saved::TeamMember;
 use dashboard_frame::people::shown_members::ShownMember;

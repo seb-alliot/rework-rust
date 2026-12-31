@@ -8,10 +8,14 @@ mod todo;
 pub mod widget;
 
 pub use routes::routes;
-use runique::prelude::serde_json::{self, Value};
-use runique::prelude::*;
-use runique::sea_orm::{DerivePartialModel, TransactionTrait};
-use runique::translation::t;
+use runique::{
+    prelude::{
+        serde_json::{self, Value},
+        *,
+    },
+    sea_orm::{DerivePartialModel, TransactionTrait},
+    translation::t,
+};
 
 use crate::formulaires::DashboardLooks;
 use base_database::db::{now, set_if_present};

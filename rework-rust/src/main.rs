@@ -11,9 +11,11 @@ use base_bot::{
 use base_discord_people::identities;
 use base_redis::connection;
 use base_settings::{SETTINGS, repository};
-use runique::app::builder::RuniqueAppBuilder as builder;
-use runique::axum::middleware::{from_fn, map_response};
-use runique::tower_http::CompressionLevel;
+use runique::{
+    app::builder::RuniqueAppBuilder as builder,
+    axum::middleware::{from_fn, map_response},
+    tower_http::CompressionLevel,
+};
 use startup::{bot as typescript_bot, seed};
 
 #[tokio::main]

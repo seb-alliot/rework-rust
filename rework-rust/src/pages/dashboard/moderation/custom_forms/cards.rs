@@ -1,7 +1,8 @@
 //! A form, with what opens and closes it, and what recruiting with it means.
-use runique::chrono_tz::Tz;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::{
+    chrono_tz::Tz,
+    prelude::{serde_json::Value, *},
+};
 
 use super::{address_of, builder_of, responses_of};
 use base_web::custom_domain::dashboard_url;

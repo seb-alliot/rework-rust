@@ -1,4 +1,5 @@
 //! A member and their account, as Discord describes them.
+use base_writing::sent_values::Filled;
 use runique::prelude::{DateTime, Deserialize, Serialize, Utc};
 
 #[derive(Deserialize, Serialize)]
@@ -80,7 +81,7 @@ impl User {
     pub fn server_tag(&self) -> Option<(&str, &str, Option<&str>)> {
         let shown = self.primary_guild.as_ref()?;
         let guild_id = shown.identity_guild_id.as_deref()?;
-        let tag = shown.tag.as_deref().filter(|tag| !tag.is_empty())?;
+        let tag = shown.tag.filled()?;
         (shown.identity_enabled == Some(true)).then_some((guild_id, tag, shown.badge.as_deref()))
     }
 }

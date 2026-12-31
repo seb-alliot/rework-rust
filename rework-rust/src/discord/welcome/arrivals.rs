@@ -4,15 +4,11 @@ use runique::prelude::{AEngine, Arc, tokio, tracing};
 use twilight_model::gateway::event::Event;
 
 use super::{
-    admission::ask_again,
-    greeting::greet,
-    joined_roles, marks,
-    newcomer::{Newcomer, described},
-    thread,
+    admission::ask_again, greeting::greet, joined_roles, marks, newcomer::Newcomer, thread,
 };
 use base_bot::told::welcome::{self, Arrived};
 use base_discord::server_content::server::Member;
-use discord_shared::{failures::Failed, module::Heard, turns};
+use discord_shared::{described::AsDescribed, failures::Failed, module::Heard, turns};
 use guild_raid_protection::arrivals::admitted;
 use guild_welcome::messages;
 use guild_welcome_experiments::version_for;
@@ -27,7 +23,7 @@ pub async fn follow(heard: &Heard) -> Result<(), Failed> {
     let Event::MemberAdd(add) = &heard.event else {
         return Ok(());
     };
-    let Some(member) = described(&add.member) else {
+    let Some(member) = add.member.as_described() else {
         return Err(Failed::Undelivered("membre arrivé illisible"));
     };
     let arrival = Arrival {

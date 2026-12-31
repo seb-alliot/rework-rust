@@ -90,7 +90,7 @@ async fn count_request(
 ) -> Result<(), Failure> {
     let over = |key: &str, most: i64| {
         let why = lang.get(key).replace("{max}", &most.to_string());
-        Failure::refused(StatusCode::BAD_REQUEST, &why)
+        Failure::wrong_saying(&why)
     };
     let (counted_as, hourly) = match saved {
         Some(saved) => (saved.id.clone(), i64::from(saved.hourly_limit)),

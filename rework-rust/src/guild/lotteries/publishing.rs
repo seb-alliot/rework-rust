@@ -1,10 +1,5 @@
 //! `POST /lotteries/{lottery_id}/publish`: a draft is announced, and its tickets sold.
-use runique::chrono::TimeDelta;
-use runique::translation::t;
-use runique::{
-    aliases::ADb,
-    prelude::{serde_json::json, *},
-};
+use runique::{aliases::ADb, chrono::TimeDelta, prelude::*, translation::t};
 
 use super::{
     LotteryInPath, announcement, conflict,
@@ -15,7 +10,7 @@ use super::{
 };
 use base_database::db::now;
 use base_discord::{requests::messages, rights::reach::BotReach};
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_games::lottery::{ActiveModel, Column, Entity, Model};
 use guild_core::{access::Own, provisioning::to_the_end};
 
@@ -114,5 +109,5 @@ pub async fn publish(
         Ok(())
     })
     .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

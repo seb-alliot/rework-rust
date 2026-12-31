@@ -3,9 +3,9 @@
 //! others usable.
 use std::sync::Arc;
 
-use runique::chrono_tz::Tz;
 use runique::{
     axum::http::{Method, Uri, request::Parts},
+    chrono_tz::Tz,
     http::request::Request as Page,
     prelude::{serde_json::Value, *},
 };
@@ -13,7 +13,7 @@ use runique::{
 use super::PATH;
 use base_auth::{session::Session, signed_in::SignedIn};
 use base_bot::relay::{Refusal, send_to_bot};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::entrance::turned_away;
 use tools::{
     forms::htmx_forms::{is_from_htmx, refused, telling_in_page},
@@ -71,7 +71,7 @@ impl Member {
 
 /// `{name}` of the address, as an address of the page writes it.
 pub fn part_of_address(request: &Page, name: &str) -> String {
-    runique::urlencoding::encode(request.get_path(name).unwrap_or_default()).into_owned()
+    request.encoded_part(name)
 }
 
 /// What failed, in the words of the page whatever the route said.

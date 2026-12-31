@@ -12,6 +12,7 @@ use base_discord::{
     DiscordError, members::roles as member_roles, rights::permissions::ADMINISTRATOR,
     server_content::server,
 };
+use base_writing::sent_values::Filled;
 use entities_protection::auto_mod_config as admin_lock;
 use entities_servers::guild;
 use entities_team::{
@@ -226,7 +227,7 @@ async fn take_back_from(
     } else {
         member_roles::give_and_take(guild_id, user_id, &[], &taken, NO_REASON).await
     };
-    let former = roles.former.as_deref().filter(|id| !id.is_empty());
+    let former = roles.former.filled();
     if becomes_former
         && !roles.are_all_outside(&taken)
         && let Some(former) = former

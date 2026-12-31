@@ -1,9 +1,10 @@
 //! The webhook the messages of the threads are sent through, under the name of a persona.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::{HashMap, LazyLock, tracing};
 
 use base_discord::requests::webhooks::{self, WebhookKey};
+use base_locks::LockAnyway;
 
 const NAME: &str = "Kotbo Accueil";
 const REASON: &str = "Webhook du système d'accueil personnalisé";
@@ -12,7 +13,7 @@ const REASON: &str = "Webhook du système d'accueil personnalisé";
 static KNOWN: LazyLock<Mutex<HashMap<String, WebhookKey>>> = LazyLock::new(Mutex::default);
 
 fn known() -> MutexGuard<'static, HashMap<String, WebhookKey>> {
-    KNOWN.lock().unwrap_or_else(PoisonError::into_inner)
+    KNOWN.lock_anyway()
 }
 
 /// The webhook of the channel, made when there is none; `None` when the bot can't.

@@ -22,7 +22,12 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "dashboard_audit_logs", "dashboard_audit_logs_guildId_dateIso_hors_discord_idx").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "dashboard_audit_logs",
+            "dashboard_audit_logs_guildId_dateIso_hors_discord_idx",
+        )
+        .await?;
         Ok(())
     }
 }

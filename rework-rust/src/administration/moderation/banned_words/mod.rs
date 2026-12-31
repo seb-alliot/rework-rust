@@ -2,18 +2,20 @@
 //! server gets.
 mod added_words;
 
-use runique::sea_orm::ActiveValue;
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    translation::t,
+    sea_orm::ActiveValue,
 };
 
 use base_database::whole_row::whole_row;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::cut_text;
 use bot_administrators::{Admin, Decision};
 use entities_protection::banned_word::{ActiveModel, Entity, Model};
@@ -22,10 +24,6 @@ use forms_nicknames::{CATEGORIES, LONGEST_WORD, is_reserved};
 pub use added_words::{clean_up, save};
 
 const TARGET: &str = "banned_word";
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
-}
 
 /// A word as it is compared: without the spaces around it, nor capitals.
 fn normalised(word: &str) -> String {
@@ -60,7 +58,7 @@ async fn find_word(db: &ADb, id: &str) -> Result<Model, Failure> {
     search!(Entity => Id eq id, GuildId isnull)
         .first(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.global_word_not_found"))
+        .ok_or_else(|| Failure::unknown("api.global_word_not_found"))
 }
 
 /// `PATCH /api/admin/banned-words/{word_id}`: `{ word?, category?, enabled? }`
@@ -75,23 +73,26 @@ pub async fn edit(
     let sent_category = body.get("category").filter(|sent| sent.is_string());
     let sent_switch = body.get("enabled").and_then(Value::as_bool);
     if sent_word.is_none() && sent_category.is_none() && sent_switch.is_none() {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.global_word_nothing"));
+        return Err(Failure::wrong("api.global_word_nothing"));
     }
     let before = find_word(db, &word_id).await?;
 
     let word = sent_word.map_or_else(|| before.word.clone(), normalised);
     if word.is_empty() {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.global_word_empty"));
+        return Err(Failure::wrong("api.global_word_empty"));
     }
     if is_reserved(&word.trim().to_lowercase()) {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.banned_word_reserved"));
+        return Err(Failure::wrong("api.banned_word_reserved"));
     }
     let taken = search!(Entity =>
         GuildId isnull, Word eq word.as_str(), Id ne word_id.as_str())
     .count(db)
     .await?;
     if taken > 0 {
-        return Err(refused(StatusCode::CONFLICT, "api.global_word_exists"));
+        return Err(Failure::because(
+            StatusCode::CONFLICT,
+            "api.global_word_exists",
+        ));
     }
 
     let after = ActiveModel {
@@ -144,5 +145,5 @@ pub async fn remove(
         metadata: None,
     };
     admin.log(db, decision).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

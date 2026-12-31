@@ -1,9 +1,11 @@
 //! Paying with shards. The row of the climber is held from the checks to the payment.
-use runique::prelude::{
-    serde_json::{Map, Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+    sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait},
 };
-use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait};
 
 use super::{bought_in, has, payable::can_be_paid, period_of, price_of};
 use crate::{

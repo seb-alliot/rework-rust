@@ -1,8 +1,7 @@
 //! The messages of the server where the bot saw words of distress. It keeps a
 //! link to each, never its text; the cell opens a case from one or sets it
 //! aside.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use crate::saved::DistressSignal;
 use tools::writing::translated_texts::{date_and_time, text_with};

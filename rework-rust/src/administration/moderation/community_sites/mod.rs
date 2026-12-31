@@ -8,16 +8,21 @@ mod listed_sites;
 mod reports;
 mod shared_templates;
 
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
 };
-use runique::sea_orm::TransactionTrait;
 
 use base_auth::signed_in::SignedIn;
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::cut_text;
 use bot_administrators::{Decision, enter, log};
 use entities_websites::{
@@ -108,7 +113,7 @@ pub async fn suspend(
         metadata: Some(json!({ "siteId": site_id, "reason": reason })),
     };
     log(db.clone(), &session, decision);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `POST /api/admin/sites/{site_id}/unsuspend`: its server may publish the
@@ -144,5 +149,5 @@ pub async fn unsuspend(
         metadata: Some(json!({ "siteId": site_id })),
     };
     log(db.clone(), &session, decision);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

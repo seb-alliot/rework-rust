@@ -1,18 +1,17 @@
 //! What the dashboard keeps for itself: how it alerts, the text of its articles and who
 //! may use the bot's commands.
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
+    prelude::{serde_json::Value, *},
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
 };
 
 use super::state;
 use base_discord::server_content::channels;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{format::discord_id_in, sent_values::is_truthy};
 use entities_servers::guild;
 use entities_settings::dashboard_settings;
@@ -26,14 +25,6 @@ use guild_core::{
 /// The sections that open what is written here to more than the administrators.
 const COMMANDS: &str = "commands";
 const INBOX: &str = "inbox";
-
-fn refused(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(key))
-}
-
-fn done() -> Response {
-    Json(json!({ "ok": true })).into_response()
-}
 
 /// `PUT /template`: `{ messageTemplate }`, the text an article is announced with. An
 /// empty one leaves it as it is.
@@ -88,7 +79,7 @@ pub async fn import(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     if !is_truthy(&body) {
-        return Err(refused("api.import_invalid"));
+        return Err(Failure::wrong("api.import_invalid"));
     }
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
@@ -120,13 +111,13 @@ pub async fn save_alerts(
         }
     }
     if !is_truthy(&body) {
-        return Err(refused("api.alerts_invalid"));
+        return Err(Failure::wrong("api.alerts_invalid"));
     }
     let channel_id = body["discordChannel"].as_str().and_then(discord_id_in);
     if let Some(channel_id) = &channel_id
         && !channels::is_of_server(channel_id, guild_id).await?
     {
-        return Err(refused("api.choice_not_on_server"));
+        return Err(Failure::wrong("api.choice_not_on_server"));
     }
     state::runtime(db, guild_id).await?;
 
@@ -168,7 +159,7 @@ pub async fn save_command_access(
         return Err(sections::admins_only());
     }
     if !is_truthy(&body) {
-        return Err(refused("api.command_rules_invalid"));
+        return Err(Failure::wrong("api.command_rules_invalid"));
     }
     let restrictions = rules::rules_in(&body["commandRestrictions"]);
     rules::save(db, guild_id, &restrictions).await?;

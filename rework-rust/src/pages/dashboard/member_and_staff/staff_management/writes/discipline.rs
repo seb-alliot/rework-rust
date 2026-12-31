@@ -6,6 +6,7 @@ use runique::{
 
 use super::{Done, answer, answer_nothing, clock_of, instant, words};
 use base_web::{request::JsonBody, response::Failure};
+use base_writing::format::day_of;
 use dashboard_frame::{
     staff::answers::{answer_of_write, named, sent_form_and_values},
     visit::member_visit::Visit,
@@ -15,10 +16,10 @@ use guild_staff::{
     formulaires::{DisciplineSettings, NewBlacklisted, NewWarning, StaffPlaces},
     settings,
 };
-use tools::writing::clock::{read_day, read_field};
 use tools::{
-    answers::route_answers::path_with, forms::htmx_forms::check_action,
-    writing::translated_texts::text,
+    answers::route_answers::path_with,
+    forms::htmx_forms::check_action,
+    writing::{clock::read_field, translated_texts::text},
 };
 
 /// `POST /staff-management/new/warning`.
@@ -72,7 +73,7 @@ pub async fn add_blacklisted(
     let done: Result<Done, Failure> = async {
         let (_, mut body) = sent_form_and_values::<NewBlacklisted>(&request).await?;
         let clock = clock_of(&engine, &visit).await?;
-        let end = read_day(words(&body, "endDate"));
+        let end = day_of(words(&body, "endDate"));
         let end = end.map_or(Value::Null, |end| instant(clock.midnight(end)));
         body.insert("endDate".into(), end);
         let body = JsonBody(Value::Object(body));

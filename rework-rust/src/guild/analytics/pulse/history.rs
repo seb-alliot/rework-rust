@@ -1,9 +1,9 @@
 //! The scores of the past days, and the rank among the servers of the same size.
-use runique::chrono::NaiveDate;
-use runique::sea_orm::Condition;
 use runique::{
     aliases::ADb,
+    chrono::NaiveDate,
     prelude::{serde_json::Value, *},
+    sea_orm::Condition,
 };
 
 use super::score_of_day::{Metrics, Scored};
@@ -13,10 +13,9 @@ use crate::{
         scoring::{Factor, MODEL_VERSION, Scores},
     },
     reading::periods::key,
-    rounded,
 };
 use base_database::db::now;
-use base_writing::format::iso_date;
+use base_writing::format::{iso_date, rounded};
 use entities_measures::pulse_snapshot::{Column, Entity, Model};
 use entities_progression::bump_state;
 use sea_query::{Asterisk, Func};

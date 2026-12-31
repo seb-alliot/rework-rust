@@ -1,7 +1,9 @@
 //! What finishing a tier of the fish book gives, once (`rpgFishBookRewardService.ts`): paid
 //! by the catch that ends it, or as the book opens for a tier ended before it had a reward.
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TryInsertResult};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TryInsertResult},
+};
 
 use super::FishBook;
 use crate::fights::first_victory::{FirstVictory, Prize, Promise};

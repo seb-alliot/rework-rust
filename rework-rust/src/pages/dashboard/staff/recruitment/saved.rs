@@ -2,9 +2,9 @@
 //! from.
 use std::{borrow::Cow, collections::HashMap, mem};
 
-use runique::prelude::serde_json::Value as Json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value as Json, *};
 
+use base_writing::sent_values::Filled;
 use tools::writing::translated_texts::text;
 
 /// A path nobody wrote has this one step, as `recruitmentSteps` of the bot.
@@ -107,7 +107,7 @@ impl Candidature {
 }
 
 pub fn filled(id: &Option<String>) -> Option<&str> {
-    id.as_deref().filter(|id| !id.is_empty())
+    id.filled()
 }
 
 /// An answer as a text: the picked ones of a list side by side.

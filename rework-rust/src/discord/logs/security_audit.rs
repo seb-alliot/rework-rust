@@ -9,7 +9,7 @@ use base_database::db::now;
 use base_discord::requests::messages::{Embed, Message};
 use base_writing::{
     format::iso_date,
-    sent_values::{cut_text, length},
+    sent_values::{Filled, cut_text, length},
 };
 use discord_shared::{
     calls::CommandCall,
@@ -166,9 +166,7 @@ fn described(finding: &Finding) -> String {
         weight,
         ..
     } = finding;
-    let advice = recommendation
-        .as_deref()
-        .filter(|advice| !advice.is_empty());
+    let advice = recommendation.filled();
     let advice = advice.map_or_else(String::new, |advice| format!("\n> 💡 {advice}"));
     format!("{icon} **{title}** `-{weight}`\n{detail}{advice}")
 }

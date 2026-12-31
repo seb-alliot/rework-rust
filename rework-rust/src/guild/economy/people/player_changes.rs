@@ -1,18 +1,25 @@
 //! `PATCH /economy/players/{user_id}` and its `/inventory`: what the staff
 //! corrects on a player, statistics and items.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
+};
 
 use crate::{
-    answer_of, enter,
+    enter,
     formulaires::{GivenItem, PlayerStatistics},
     many_rows::unequipped,
-    record_write, refused, refused_by_bot, refused_by_form,
+    record_write, refused_by_bot, refused_by_form,
     rewards::reward_checks::items_of,
 };
 use base_database::{db::read_column, whole_row::whole_row};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::sent_values::number;
 use entities_games::{
     rpg_inventory_item as owned, rpg_item as item,
@@ -76,7 +83,7 @@ pub async fn change(
     let db = &engine.db;
     enter(db, &member).await?;
     if Value::is_null(&body) {
-        return Err(refused(WRONG, "api.body_missing"));
+        return Err(Failure::because(WRONG, "api.body_missing"));
     }
     let mut row = match PlayerStatistics::read(&body) {
         Ok(row) => row,

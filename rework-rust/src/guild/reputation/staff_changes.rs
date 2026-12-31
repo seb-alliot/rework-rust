@@ -7,7 +7,7 @@ use runique::{
         *,
     },
     sea_orm::TransactionTrait,
-    translation::{t, tf},
+    translation::tf,
 };
 
 use super::{PICTURE, REPUTATION, standings::points_of, thanks::lock_receiver, tier_roles};
@@ -30,10 +30,6 @@ const JOURNAL: &str = "Réputation";
 const MOST_POINTS: i64 = 1000;
 const LONGEST_REASON: usize = 200;
 
-fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
 /// Refuses a server where the module is off and anyone but an administrator. Gives the
 /// server whose data this one uses.
 async fn enter(db: &ADb, member: &InGuild) -> Result<String, Failure> {
@@ -47,7 +43,7 @@ async fn enter(db: &ADb, member: &InGuild) -> Result<String, Failure> {
 /// The member the page names.
 fn member_in(sent: &Value) -> Result<&str, Failure> {
     let user_id = sent["userId"].as_str().filter(|id| is_discord_id(id));
-    user_id.ok_or_else(|| bad_request(&t("api.member_identifier_invalid")))
+    user_id.ok_or_else(|| Failure::wrong("api.member_identifier_invalid"))
 }
 
 /// Each of `user_ids` as the journal names them: « name (identifier) », the identifier
@@ -86,16 +82,16 @@ pub async fn adjust(
                 "api.reputation_points_invalid",
                 &[-MOST_POINTS, MOST_POINTS],
             );
-            bad_request(&why)
+            Failure::wrong_saying(&why)
         })?;
     if !matches!(sent["reason"], Value::Null | Value::String(_)) {
-        return Err(bad_request(&t("api.reputation_reason_invalid")));
+        return Err(Failure::wrong("api.reputation_reason_invalid"));
     }
     let reason = Some(text(sent.get("reason"))).filter(|reason| !reason.is_empty());
     // As JavaScript counts.
     if reason.is_some_and(|reason| reason.encode_utf16().count() > LONGEST_REASON) {
         let why = tf("api.reputation_reason_too_long", &[LONGEST_REASON]);
-        return Err(bad_request(&why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     // Two withdrawals at once can't go below zero: the second counts the first.
@@ -149,7 +145,7 @@ pub async fn reset(
     match sent["scope"].as_str() {
         Some("member") => reset_member(&engine.db, &member, &data_id, member_in(&sent)?).await,
         Some("guild") => reset_server(&engine, &member, &data_id).await,
-        _ => Err(bad_request(&t("api.reputation_reset_scope_invalid"))),
+        _ => Err(Failure::wrong("api.reputation_reset_scope_invalid")),
     }
 }
 
@@ -232,7 +228,7 @@ pub async fn remove_vote(
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
     let data_id = enter(db, &member).await?;
-    let missing = || Failure::refused(StatusCode::NOT_FOUND, &t("api.reputation_vote_missing"));
+    let missing = || Failure::unknown("api.reputation_vote_missing");
     let vote = search!(Entity => Id eq vote_id.as_str(), GuildId eq data_id.as_str())
         .first(db)
         .await?

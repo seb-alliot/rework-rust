@@ -1,6 +1,5 @@
 //! Giving a role to a member, for good or for a time, and taking it back.
-use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::Value;
+use runique::{chrono::TimeDelta, prelude::serde_json::Value};
 
 use super::{amount, input, target};
 use crate::{

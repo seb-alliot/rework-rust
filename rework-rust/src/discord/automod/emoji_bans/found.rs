@@ -4,7 +4,6 @@
 use runique::prelude::{Deserialize, Duration, HashSet, LazyLock, Regex, tracing};
 use twilight_model::channel::message::sticker::MessageSticker;
 
-use crate::message_filters::short_memory::ShortMemory;
 use base_discord::{
     DiscordError,
     requests::{
@@ -13,6 +12,7 @@ use base_discord::{
     },
     server_content::expressions,
 };
+use base_memory::short_memory::ShortMemory;
 use entities_protection::emoji_ban_rule::Model as Ban;
 use guild_automod::formulaires::emoji_ban::{UNICODE, key_in};
 

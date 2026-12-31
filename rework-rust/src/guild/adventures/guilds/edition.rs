@@ -1,6 +1,8 @@
 //! The name, the emblem and the description of a guild, which only its leader changes.
-use runique::prelude::{serde_json::json, *};
-use runique::sea_orm::ActiveValue::Unchanged;
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::ActiveValue::Unchanged,
+};
 
 use super::{AmongGuilds, missing};
 use entities_games::rpg_guild::{ActiveModel, Entity, Model as Guild};

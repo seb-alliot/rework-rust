@@ -7,7 +7,7 @@ use crate::{
     site_html::{DateStyle, LOCK, STAR, counted, empty, time_tag},
 };
 use base_discord_people::identities::{of_members, once_each};
-use base_writing::html::escaped;
+use base_writing::{html::escaped, sent_values::Filled};
 
 const PICTURE: u16 = 64;
 
@@ -31,7 +31,7 @@ pub(in crate::forum) async fn drawn(
     }
 
     let ids = once_each(topics.iter().flat_map(|topic| {
-        let last = topic.last_post_by.as_deref().filter(|id| !id.is_empty());
+        let last = topic.last_post_by.filled();
         [Some(topic.author_id.as_str()), last].into_iter().flatten()
     }));
     let people = of_members(db, guild_id, &ids, PICTURE).await?;
@@ -75,7 +75,7 @@ fn line(
         classes.push_str(" is-solved");
         solved = format!("{} ", drawing.solved_pill());
     }
-    let last_by = topic.last_post_by.as_deref().filter(|id| !id.is_empty());
+    let last_by = topic.last_post_by.filled();
     let last_by = last_by.map_or_else(String::new, |id| format!("<br>{}", escaped(&name_of(id))));
     let answers = counted(i64::from(topic.reply_count), drawing.lang);
     format!(

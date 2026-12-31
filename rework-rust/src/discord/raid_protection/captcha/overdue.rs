@@ -4,7 +4,7 @@ use runique::{chrono::TimeDelta, prelude::*, sea_orm::Condition};
 
 use super::{Captcha, decision::is_in_force, journal, outcome, sessions};
 use crate::{
-    refused, settings,
+    settings,
     voice_captcha::{as_picture, line},
 };
 use base_database::db::now;
@@ -113,7 +113,7 @@ async fn end(captcha: &Captcha<'_>, session: &Session) -> Result<(), Failed> {
     let user_id = session.user_id.as_str();
     // Discord out of reach, the session waits: ended now, it would leave them behind the role.
     let member = server::ask_member(captcha.guild_id(), user_id).await;
-    let member = member.map_err(refused)?;
+    let member = member?;
     if !sessions::close(captcha.db(), session, sessions::EXPIRED).await? {
         return Ok(());
     }
@@ -157,7 +157,7 @@ async fn free_those_of(engine: &AEngine, guild_id: &str) -> Result<(), Failed> {
 async fn free(captcha: &Captcha<'_>, session: &Session) -> Result<(), Failed> {
     let (db, user_id) = (captcha.db(), session.user_id.as_str());
     let member = server::ask_member(captcha.guild_id(), user_id).await;
-    if member.map_err(refused)?.is_none() {
+    if member?.is_none() {
         sessions::close(db, session, sessions::EXPIRED).await?;
         return Ok(());
     }

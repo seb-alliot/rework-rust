@@ -14,8 +14,7 @@ use self::memory::Remembered;
 use crate::changes_kept;
 use base_discord::requests::attached_files::AttachedFile;
 use discord_shared::{failures::Failed, module::Heard};
-use guild_core::language::spoken_on;
-use guild_discord_logs::publication_settings;
+use guild_discord_logs::kept_publication::{Publication, spoken_lately};
 use runique::translation::Lang;
 
 pub use discord_shared::member_case::case_button;
@@ -106,19 +105,19 @@ pub async fn on_deletion(heard: &Heard) -> Result<(), Failed> {
 
 /// How long the server wants its messages remembered.
 pub async fn kept_hours(db: &ADb, guild: u64) -> Result<i32, DbErr> {
-    let saved = publication_settings::saved(db, &guild.to_string()).await?;
-    Ok(saved.message_cache_hours)
+    let known = Publication::lately(db, &guild.to_string()).await?;
+    Ok(known.settings.message_cache_hours)
 }
 
 /// In the language of the server.
 pub async fn lang_of(db: &ADb, guild: u64) -> Lang {
-    spoken_on(db, &guild.to_string()).await
+    spoken_lately(db, &guild.to_string()).await
 }
 
 /// A text too long for the journal, whole.
 fn text_file(name: &str, text: &str) -> AttachedFile {
     AttachedFile {
         name: name.to_string(),
-        content: format!("{UTF_8_MARK}{text}").into_bytes(),
+        content: format!("{UTF_8_MARK}{text}").into_bytes().into(),
     }
 }

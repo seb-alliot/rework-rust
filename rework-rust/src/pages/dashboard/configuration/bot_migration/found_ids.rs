@@ -50,7 +50,7 @@ pub async fn show_found_ids(visit: Visit, request: Page) -> Result<Response, Fai
         Err(form) => return Ok(refused(&request, why_refused(form.forms()), &back).await),
     };
     let Some(export) = form.content() else {
-        let failure = Failure::refused(StatusCode::BAD_REQUEST, &text("mig_invalid_json"));
+        let failure = Failure::wrong_saying(&text("mig_invalid_json"));
         return Ok(refused(&request, failure, &back).await);
     };
     let candidates = match candidates_in(&visit.member, &export).await {

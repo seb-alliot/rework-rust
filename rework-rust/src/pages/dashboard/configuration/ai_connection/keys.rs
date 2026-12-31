@@ -1,8 +1,10 @@
 //! The keys, what each may do and what it did.
-use runique::chrono_tz::Tz;
-use runique::prelude::{
-    serde_json::{self, Value},
-    *,
+use runique::{
+    chrono_tz::Tz,
+    prelude::{
+        serde_json::{self, Value},
+        *,
+    },
 };
 
 use super::{

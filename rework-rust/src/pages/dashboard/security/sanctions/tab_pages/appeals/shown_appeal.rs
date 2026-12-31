@@ -1,6 +1,5 @@
 //! An appeal in the list.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{bot_answers::Appeal, shown_detail::ShownDetail};
 use tools::writing::translated_texts::{date_and_time, text, text_with};

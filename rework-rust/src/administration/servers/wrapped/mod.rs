@@ -4,9 +4,14 @@ pub mod announcement;
 pub mod erasure;
 mod status;
 
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+    translation::t,
+};
 
 use base_database::{data_server::data_server, db::create_or_change};
 use base_web::{
@@ -25,14 +30,10 @@ pub use status::read_status;
 
 const TARGET: &str = "guild";
 
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
-}
-
 /// The server the path names.
 fn server_in(path: GuildInPath) -> Result<String, Failure> {
     path.guild_id
-        .ok_or_else(|| refused("api.server_id_invalid"))
+        .ok_or_else(|| Failure::wrong("api.server_id_invalid"))
 }
 
 /// A Wrapped as it was made: it weighs a lot, and isn't copied.
@@ -66,12 +67,12 @@ pub async fn read_snapshot(
         "member" => (true, true),
         "server" | "staff" => (true, false),
         "global" => (false, true),
-        _ => return Err(refused("api.wrapped_kind_invalid")),
+        _ => return Err(Failure::wrong("api.wrapped_kind_invalid")),
     };
     let of = |is_needed: bool, id: Option<String>, why: &str| match id {
         _ if !is_needed => Ok(String::new()),
         Some(id) => Ok(id),
-        None => Err(refused(why)),
+        None => Err(Failure::wrong(why)),
     };
     let guild_id = of(needs_server, asked.guild_id, "api.server_id_invalid")?;
     let user_id = of(needs_member, asked.user_id, "api.member_id_invalid")?;
@@ -118,7 +119,7 @@ pub async fn lock(
         Some(Value::Null) => (None, "retiré"),
         Some(Value::Bool(true)) => (Some(true), "ouvert"),
         Some(Value::Bool(false)) => (Some(false), "fermé"),
-        _ => return Err(refused("api.value_invalid")),
+        _ => return Err(Failure::wrong("api.value_invalid")),
     };
 
     let row = setting::ActiveModel {

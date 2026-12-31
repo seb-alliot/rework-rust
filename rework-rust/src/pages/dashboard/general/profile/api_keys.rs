@@ -1,6 +1,5 @@
 //! The keys the staff member made for their own tools.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{dates::day_or_dash, saved::ApiKey};
 use tools::writing::translated_texts::{text, text_with};

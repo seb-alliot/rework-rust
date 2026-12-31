@@ -2,13 +2,14 @@
 // Bot: raidProtectionService.ts, `trackJoinAndDetectRaid`.
 use std::{
     collections::HashMap,
-    sync::{LazyLock, Mutex, MutexGuard, PoisonError},
+    sync::{LazyLock, Mutex, MutexGuard},
     time::{Duration, Instant},
 };
 
 use runique::prelude::*;
 
 use crate::emergency::on_server::begin_raid_mode;
+use base_locks::LockAnyway;
 use entities_protection::raid_protection_config::Model;
 
 /// When the last ones joined, by server.
@@ -17,7 +18,7 @@ type Recent = HashMap<String, Vec<Instant>>;
 static RECENT: LazyLock<Mutex<Recent>> = LazyLock::new(Mutex::default);
 
 fn recent() -> MutexGuard<'static, Recent> {
-    RECENT.lock().unwrap_or_else(PoisonError::into_inner)
+    RECENT.lock_anyway()
 }
 
 /// Counts one more arrival, a bot too, and turns the raid mode on when they are too many.

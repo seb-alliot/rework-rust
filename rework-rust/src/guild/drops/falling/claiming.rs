@@ -1,6 +1,5 @@
 //! A member clicks on the button of a drop.
-use runique::prelude::*;
-use runique::translation::Lang;
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     is_given, items,

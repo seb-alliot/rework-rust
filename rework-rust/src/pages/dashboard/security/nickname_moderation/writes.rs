@@ -9,7 +9,7 @@ use runique::{
 };
 
 use super::{MODULE, Sent, TAB, show};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     security::{
         answers::{check_action, check_token, show_page_again},
@@ -69,7 +69,7 @@ pub async fn change_word(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let word_id = request.get_path("word_id").unwrap_or_default();
+    let word_id = request.part("word_id");
     let changed = match request.get_path("change") {
         Some("switch") => {
             banned_words::check_write(&engine.db, &visit.member).await?;
@@ -99,7 +99,7 @@ pub async fn change_settings(
 ) -> Result<Response, Failure> {
     nickname_moderation::check_write(&engine.db, &visit.member).await?;
     let is_own = shown.unwrap_or_default().0.from != "global";
-    let change = request.get_path("change").unwrap_or_default().to_string();
+    let change = request.part("change").to_string();
     let changed = match change.as_str() {
         "resume" => match check_action(&request).await {
             Ok(()) => resume(&engine, &visit).await,
@@ -149,7 +149,7 @@ async fn body_of(
                 .find_map(|name| sent(name).map(|value| (name, value == "true")));
             let Some((name, is_on)) = switched else {
                 let why = text("save_failed");
-                return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+                return Err(Failure::wrong_saying(&why));
             };
             json!({ name: is_on })
         }

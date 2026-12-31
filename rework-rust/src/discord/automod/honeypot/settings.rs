@@ -1,18 +1,13 @@
 //! What a server chose for its trap.
-use std::{
-    sync::{Mutex, PoisonError},
-    time::Instant,
-};
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
-
+use base_database::server_part::ServerPart;
+use base_memory::short_memory::ShortMemory;
 use base_redis::shared_with_bot::kept_as;
 use entities_servers::guild::{self, SanctionType};
 
 /// How long a trap is believed without reading it again: this is asked at every message.
 const FRESH_FOR: Duration = Duration::from_secs(5);
-const FORGOTTEN_AFTER: Duration = Duration::from_secs(600);
 
 #[derive(Deserialize, DerivePartialModel)]
 #[serde(rename_all = "camelCase")]
@@ -22,51 +17,25 @@ struct Trap {
     honeypot_channel_id: Option<String>,
 }
 
-struct Known {
-    /// `None` without a trap.
-    channel_id: Option<String>,
-    read_at: Instant,
-}
+/// The channel of the trap of each server, `None` without one.
+static TRAPS: LazyLock<ShortMemory<Option<String>>> =
+    LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
-/// By server.
-static TRAPS: LazyLock<Mutex<HashMap<String, Known>>> = LazyLock::new(Mutex::default);
-
-/// Whether the channel is the trap of the server, up to a minute late: who is caught has
+/// Whether the channel is the trap of the server, up to a few seconds late: who is caught has
 /// [`Settings`] read before anything happens to them.
 pub async fn is_trap(engine: &AEngine, guild_id: &str, channel_id: &str) -> Result<bool, DbErr> {
-    if let Some(is_trap) = remembered(guild_id, channel_id) {
-        return Ok(is_trap);
-    }
+    let trap = TRAPS.recent(guild_id, trap_of(engine, guild_id)).await?;
+    Ok(trap.as_deref() == Some(channel_id))
+}
+
+async fn trap_of(engine: &AEngine, guild_id: &str) -> Result<Option<String>, DbErr> {
     let kept = kept_as::<Trap>(engine, &format!("guild:{guild_id}:config")).await;
     let trap = match kept {
         Some(trap) => Some(trap),
-        None => {
-            guild::Entity::find_by_id(guild_id)
-                .into_partial_model::<Trap>()
-                .one(&engine.db)
-                .await?
-        }
+        None => Trap::of_server(&engine.db, guild_id).await?,
     };
-    let trap = trap
-        .filter(|trap| trap.honeypot_enabled)
-        .and_then(|trap| trap.honeypot_channel_id);
-    let is_trap = trap.as_deref() == Some(channel_id);
-    let known = Known {
-        channel_id: trap,
-        read_at: Instant::now(),
-    };
-    let mut traps = TRAPS.lock().unwrap_or_else(PoisonError::into_inner);
-    traps.retain(|_, known| known.read_at.elapsed() < FORGOTTEN_AFTER);
-    traps.insert(guild_id.to_string(), known);
-    Ok(is_trap)
-}
-
-/// `None` when it has to be read again.
-fn remembered(guild_id: &str, channel_id: &str) -> Option<bool> {
-    let traps = TRAPS.lock().unwrap_or_else(PoisonError::into_inner);
-    let known = traps.get(guild_id)?;
-    let is_fresh = known.read_at.elapsed() < FRESH_FOR;
-    is_fresh.then(|| known.channel_id.as_deref() == Some(channel_id))
+    let trap = trap.filter(|trap| trap.honeypot_enabled);
+    Ok(trap.and_then(|trap| trap.honeypot_channel_id))
 }
 
 #[derive(DerivePartialModel)]
@@ -92,10 +61,7 @@ impl Settings {
         guild_id: &str,
         channel_id: &str,
     ) -> Result<Option<Self>, DbErr> {
-        let settings = guild::Entity::find_by_id(guild_id)
-            .into_partial_model::<Self>()
-            .one(db)
-            .await?;
+        let settings = Self::of_server(db, guild_id).await?;
         Ok(settings.filter(|settings| {
             settings.honeypot_enabled && settings.honeypot_channel_id.as_deref() == Some(channel_id)
         }))

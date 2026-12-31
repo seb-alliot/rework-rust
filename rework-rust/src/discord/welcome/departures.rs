@@ -112,7 +112,7 @@ impl Leaving {
             match welcome::card(guild_id, user_id, name, Card::Leave).await {
                 Ok(content) => message.files.push(AttachedFile {
                     name: "leave-card.png".to_string(),
-                    content,
+                    content: content.into(),
                 }),
                 // The goodbye leaves without it.
                 Err(why) => tracing::warn!(guild_id, user_id, why, "carte de départ non dessinée"),

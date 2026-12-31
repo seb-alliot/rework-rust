@@ -1,7 +1,7 @@
 //! Which channel what happens in a thread counts for: the one it was opened in. Discord
 //! tells the channels when the bot connects and at each change; it is only asked for one
 //! never heard of.
-use std::sync::{PoisonError, RwLock};
+use std::sync::RwLock;
 
 use runique::prelude::*;
 use twilight_model::{
@@ -14,6 +14,7 @@ use base_discord::{
     requests::recent::{Recent, STALE_TTL},
     server_content::channels,
 };
+use base_locks::ReadAnyway;
 
 /// Past it, they are all forgotten, and learnt again.
 const MOST_KEPT: usize = 500_000;
@@ -23,7 +24,7 @@ static KNOWN: LazyLock<RwLock<HashMap<u64, u64>>> = LazyLock::new(RwLock::defaul
 static ASKED: LazyLock<Recent<u64>> = LazyLock::new(|| Recent::new(STALE_TTL, STALE_TTL));
 
 fn learn(places: impl Iterator<Item = (u64, u64)>) {
-    let mut known = KNOWN.write().unwrap_or_else(PoisonError::into_inner);
+    let mut known = KNOWN.write_anyway();
     if known.len() >= MOST_KEPT {
         known.clear();
     }
@@ -31,7 +32,7 @@ fn learn(places: impl Iterator<Item = (u64, u64)>) {
 }
 
 fn known(channel: u64) -> Option<u64> {
-    let known = KNOWN.read().unwrap_or_else(PoisonError::into_inner);
+    let known = KNOWN.read_anyway();
     known.get(&channel).copied()
 }
 

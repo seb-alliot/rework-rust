@@ -3,13 +3,12 @@
 //! `/dashboard/{guild_id}/giveaways/contests/launch`. The rules of a template are in
 //! `read`, which `guild::giveaways::templates` calls for the page and for
 //! `/api/dashboard/guilds/{guild_id}/giveaways/templates`; the bot launches a contest.
-use runique::chrono::NaiveDateTime;
 use runique::{
+    chrono::NaiveDateTime,
     prelude::{
         serde_json::{self, Map, Value, json},
         *,
     },
-    translation::t,
 };
 
 use super::announcement_look::{LOOK, as_written, look_written};
@@ -72,11 +71,6 @@ pub enum Ending {
     At(Option<NaiveDateTime>),
 }
 
-/// The bot answers 400 to whatever keeps a template from being written.
-fn refused(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(key))
-}
-
 /// A text of `longest` letters at most; a longer one counts as none.
 fn short(sent: Option<&Value>, longest: usize) -> Option<String> {
     let text = text(sent);
@@ -94,9 +88,9 @@ impl GiveawayTemplate {
         let of = |name: &str| sent.get(name);
         let is_on = |name: &str| of(name) == Some(&Value::Bool(true));
         let name = short(of("name"), 80);
-        let name = name.ok_or_else(|| refused("api.giveaway_template_name_invalid"))?;
+        let name = name.ok_or_else(|| Failure::wrong("api.giveaway_template_name_invalid"))?;
         let prize = short(of("prize"), 200);
-        let prize = prize.ok_or_else(|| refused("api.giveaway_template_prize_invalid"))?;
+        let prize = prize.ok_or_else(|| Failure::wrong("api.giveaway_template_prize_invalid"))?;
         let channel_id = of("channelId").and_then(Value::as_str);
         Ok(ActiveModel {
             name: Set(name),
@@ -131,7 +125,7 @@ impl GiveawayTemplate {
             let at = at.get(..16).unwrap_or(at);
             return Ending::At(NaiveDateTime::parse_from_str(at, FIELD_TIME).ok());
         }
-        let count = field_text(&self.form, "durationValue").parse::<i64>().ok();
+        let count = self.cleaned::<i64>("durationValue");
         let unit = match field_text(&self.form, "durationUnit") {
             "days" => 1_440,
             "hours" => 60,

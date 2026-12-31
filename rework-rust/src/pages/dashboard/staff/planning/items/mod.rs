@@ -4,8 +4,10 @@ mod layers;
 
 use std::{borrow::Cow, collections::HashSet};
 
-use runique::chrono::{NaiveDate, TimeDelta};
-use runique::prelude::*;
+use runique::{
+    chrono::{NaiveDate, TimeDelta},
+    prelude::*,
+};
 
 use super::{
     answer::{

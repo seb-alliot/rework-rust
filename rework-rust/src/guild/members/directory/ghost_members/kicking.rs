@@ -7,7 +7,7 @@ use runique::{
     translation::t,
 };
 
-use super::{JOURNAL, cleanup::refused, listed::Row, recount::Status, settings::Settings};
+use super::{JOURNAL, listed::Row, recount::Status, settings::Settings};
 use base_database::db::now;
 use base_discord::{
     members::sanctions::kick,
@@ -151,13 +151,13 @@ impl Cleanup {
     async fn kick_one(&self, user_id: &str) -> Result<(), Failure> {
         let guild_id = self.asking.guild_id.as_str();
         let Some(target) = server::ask_member(guild_id, user_id).await? else {
-            return Err(refused(&t("api.ghost_prune_gone")));
+            return Err(Failure::wrong("api.ghost_prune_gone"));
         };
         if !BotReach::on(guild_id).await?.may_kick(&target) {
-            return Err(refused(&t("api.ghost_prune_out_of_reach")));
+            return Err(Failure::wrong("api.ghost_prune_out_of_reach"));
         }
         if self.is_above_asking(&target).await? {
-            return Err(refused(&t("api.ghost_prune_above_you")));
+            return Err(Failure::wrong("api.ghost_prune_above_you"));
         }
         Ok(kick(guild_id, user_id, &self.reason).await?)
     }
@@ -172,7 +172,7 @@ impl Cleanup {
             server::member(guild_id, asking_id)
         )?;
         let Some(known) = (*known).as_ref() else {
-            return Err(refused(&t("api.ghost_prune_server_missing")));
+            return Err(Failure::wrong("api.ghost_prune_server_missing"));
         };
         Ok(match (*asking).as_ref() {
             Some(asking) => !outranks(known, asking, target),

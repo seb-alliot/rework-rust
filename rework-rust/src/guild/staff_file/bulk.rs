@@ -1,7 +1,6 @@
 //! Putting many people in a pole at once: the holders of a Discord role.
 // Bot: staffManagementService.ts, the writes of `importRoleMembers`.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 use sea_query::OnConflict;
 
 use super::{

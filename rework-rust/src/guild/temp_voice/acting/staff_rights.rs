@@ -1,9 +1,10 @@
 //! What the staff may do in the channels of others, as the server set it.
 use runique::translation::Lang;
 
-use crate::{
-    names::named,
-    texts::{capitalised, said, said_with},
+use crate::names::named;
+use base_writing::{
+    bot_texts::{said, said_with},
+    format::capitalized,
 };
 use entities_channels::temp_voice_mod_permissions_config::Model;
 
@@ -28,7 +29,7 @@ impl StaffRight {
 
     /// The same with a capital, as a menu lists it.
     pub fn title(self, lang: Lang) -> String {
-        capitalised(&self.subject(lang))
+        capitalized(&self.subject(lang))
     }
 
     /// The whole sentence is written in each language: how it agrees isn't the same.
@@ -82,7 +83,7 @@ impl StaffRights {
         } else {
             "panel_tempvoice_admins_only_plural"
         };
-        let subjects = capitalised(&subjects);
+        let subjects = capitalized(&subjects);
         Some(said_with(lang, sentence, &[("subjects", &subjects)]))
     }
 }

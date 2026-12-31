@@ -11,18 +11,20 @@ pub use answers::{
     PeriodComparisonRanges, PeriodComparisonRangesCurrent, PeriodComparisonRangesPrevious,
     ShownChanges, Totals,
 };
-use runique::chrono::{Datelike, Months, NaiveDate};
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    chrono::{Datelike, Months, NaiveDate},
+    prelude::*,
+    sea_orm::DerivePartialModel,
+};
 
 use crate::{
     Asked,
     activity::counters::active_members,
     enter_paid_analysis,
     reading::periods::{days_between, key, leading_whole_number, moved, today},
-    rounded,
 };
 use base_web::response::Failure;
+use base_writing::format::rounded;
 use entities_measures::guild_daily_stat as daily;
 use guild_core::access::InGuild;
 

@@ -34,7 +34,7 @@ pub async fn thank(heard: &Heard) -> Result<(), Failed> {
     };
     let engine = &heard.engine;
     // Most reactions thank nobody: nothing is asked of Discord for them.
-    let settings = KeptSettings::read(engine, guild_id).await?;
+    let settings = KeptSettings::lately(engine, guild_id).await?;
     if !settings.reaction_enabled || !settings.reaction_emojis.contains(&emoji) {
         return Ok(());
     }
@@ -55,8 +55,9 @@ pub async fn thank(heard: &Heard) -> Result<(), Failed> {
         return Ok(());
     }
 
-    let server = ServerSettings::read(engine, guild_id).await?;
-    if let Some(server) = &server {
+    let server = ServerSettings::lately(engine, guild_id).await?;
+    let server = (*server).as_ref();
+    if let Some(server) = server {
         let roles = giver.iter().flat_map(|member| &member.roles);
         let role_ids: Vec<String> = roles.map(ToString::to_string).collect();
         let place = Place {
@@ -71,7 +72,7 @@ pub async fn thank(heard: &Heard) -> Result<(), Failed> {
         }
     }
 
-    let chosen = server.as_ref().and_then(|row| row.language.as_deref());
+    let chosen = server.and_then(|row| row.language.as_deref());
     let lang = language::spoken(guild_id, chosen).await;
     let name = channel.as_ref().map(|found| found.name.as_str());
     let name = name.filter(|name| !name.is_empty()).unwrap_or(&channel_id);

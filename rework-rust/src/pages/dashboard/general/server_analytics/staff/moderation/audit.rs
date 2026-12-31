@@ -1,12 +1,12 @@
 //! The sanctions of the period, by kind and by member.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     FIRST_LINES,
     bot_answers::{Day, Legacy, Sanction, Totals},
     trends::TREND_COLOR,
 };
+use base_writing::sent_values::Filled;
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use server_analytics_frame::drawing::{chart_card::written_number, dates::instant};
 use tools::{
@@ -177,10 +177,7 @@ fn recent(sanction: &Sanction, members: &MemberFiles<'_>, zone: &Tz) -> Recent {
         sanction.target_tag.as_deref(),
         sanction.target_avatar_url.as_deref(),
     );
-    let reason = sanction
-        .reason
-        .as_deref()
-        .filter(|reason| !reason.is_empty());
+    let reason = sanction.reason.filled();
     Recent {
         name: format!(
             "{} {}",

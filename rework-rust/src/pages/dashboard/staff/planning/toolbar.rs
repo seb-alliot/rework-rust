@@ -1,8 +1,10 @@
 //! The bar above the week: the period, what is shown and whose.
 use std::{borrow::Cow, collections::HashSet};
 
-use runique::chrono::{Datelike, Months, TimeDelta};
-use runique::prelude::*;
+use runique::{
+    chrono::{Datelike, Months, TimeDelta},
+    prelude::*,
+};
 
 use super::{EVERYONE, REQUESTS, content::Planning};
 use crate::{
@@ -12,6 +14,7 @@ use crate::{
     items::{Item, Layer, coverage_threshold},
     views::{Week, person_color},
 };
+use base_writing::sent_values::Filled;
 use tools::{
     figures::measures::PageTab,
     forms::menu_items::MenuItem,
@@ -274,7 +277,7 @@ impl<'a> Planning<'a> {
                 },
                 is_shown: self.chosen.contains(&person.id.as_str()),
             };
-            let grade = person.grade.as_deref().filter(|grade| !grade.is_empty());
+            let grade = person.grade.filled();
             let name = grade.map_or_else(|| text("planning_no_grade").into(), Cow::Borrowed);
             if let Some((_, known)) = picks.iter_mut().find(|(_, known)| known.name == name) {
                 known.people.push(pick);

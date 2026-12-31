@@ -13,7 +13,6 @@ pub mod tasks;
 
 use runique::prelude::*;
 
-use crate::refused;
 use base_database::db::read_column;
 use base_scheduling::time_zones::zone_of;
 use base_web::response::Failure;
@@ -37,7 +36,7 @@ async fn staff_only(db: &ADb, member: &InGuild) -> Result<String, Failure> {
     .count(db)
     .await?;
     if lines == 0 {
-        return Err(refused(StatusCode::FORBIDDEN, "api.staff_only"));
+        return Err(Failure::because(StatusCode::FORBIDDEN, "api.staff_only"));
     }
     Ok(data_server(db, &member.guild_id).await)
 }

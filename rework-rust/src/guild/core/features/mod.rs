@@ -4,15 +4,17 @@ pub mod sections;
 
 use std::collections::BTreeMap;
 
-use runique::prelude::*;
-use runique::sea_orm::{TransactionTrait, TryInsertResult};
+use runique::{
+    prelude::*,
+    sea_orm::{TransactionTrait, TryInsertResult},
+};
 use sea_query::OnConflict;
 
 use super::modules::{
     self, MODULES, plan,
     states::{self, ServerModules, States},
 };
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 
 use entities_settings::{dashboard_feature_config as feature, dashboard_role_access as level_rule};
 
@@ -134,7 +136,7 @@ pub async fn of_server_named(
     db: &ADb,
     guild_id: &str,
 ) -> Result<Option<(ServerModules, Vec<Feature>, States)>, DbErr> {
-    of_row(db, guild_id, ServerModules::read(db, guild_id)).await
+    of_row(db, guild_id, ServerModules::of_server(db, guild_id)).await
 }
 
 /// The same for who needs more of the server's row: `row` reads it.

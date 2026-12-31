@@ -2,7 +2,7 @@
 //! few seconds, and never twice at the same time.
 use std::{
     collections::HashMap,
-    sync::{LazyLock, Mutex, MutexGuard, PoisonError},
+    sync::{LazyLock, Mutex, MutexGuard},
 };
 
 use runique::{
@@ -10,6 +10,7 @@ use runique::{
     tokio::sync::Semaphore,
 };
 
+use base_locks::LockAnyway;
 use guild_starboard::recount::recount;
 
 /// Between a vote and its count.
@@ -29,7 +30,7 @@ enum Step {
 static UNDER_WAY: LazyLock<Mutex<HashMap<String, Step>>> = LazyLock::new(Mutex::default);
 
 fn under_way() -> MutexGuard<'static, HashMap<String, Step>> {
-    UNDER_WAY.lock().unwrap_or_else(PoisonError::into_inner)
+    UNDER_WAY.lock_anyway()
 }
 
 /// Counts the votes of the message in a moment, without waiting for it.

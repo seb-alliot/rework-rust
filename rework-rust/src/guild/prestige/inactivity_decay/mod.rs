@@ -4,9 +4,11 @@
 //! anything; [`pass`] runs it.
 pub mod pass;
 
-use runique::chrono::{NaiveDate, TimeDelta, Utc};
-use runique::prelude::*;
-use runique::sea_orm::{Condition, DerivePartialModel};
+use runique::{
+    chrono::{NaiveDate, TimeDelta, Utc},
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel},
+};
 
 use super::{
     Doing, enter,
@@ -14,6 +16,7 @@ use super::{
 };
 use base_database::ranked_settings;
 use base_web::response::Failure;
+use base_writing::format::day_key;
 use entities_progression::{
     ranked_config,
     ranked_member::{Column, Entity},
@@ -71,11 +74,6 @@ impl Rules {
     fn take_points(&self) -> bool {
         self.points_a_day > 0 || self.share_a_day > 0.0
     }
-}
-
-/// The day as the rows write it: compared as texts, they are in order.
-fn day_key(day: NaiveDate) -> String {
-    day.format("%Y-%m-%d").to_string()
 }
 
 /// The members of the server a pass looks at: away longer than spared, with points to

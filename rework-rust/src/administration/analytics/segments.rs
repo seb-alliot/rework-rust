@@ -1,7 +1,6 @@
 //! `GET /api/admin/analytics/segments`: the servers grouped by size, plan,
 //! origin… and how many of each group pay.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 use std::collections::BTreeMap;
 
 use super::{Admin, Asked, average, percent, text_asked};

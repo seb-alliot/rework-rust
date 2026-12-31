@@ -1,8 +1,10 @@
 //! The polls that look for a date, as `components/planning/date_polls.html` shows them.
 use std::borrow::Cow;
 
-use runique::chrono::{SecondsFormat, TimeDelta};
-use runique::prelude::*;
+use runique::{
+    chrono::{SecondsFormat, TimeDelta},
+    prelude::*,
+};
 
 use super::picks;
 use crate::{

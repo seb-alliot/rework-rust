@@ -1,8 +1,7 @@
 //! The trial of a newcomer in the staff: its start, what their tutor reports, its end.
 // Bot: staffManagementService.ts, `createTestingPeriod`, `addMentorReport` and
 // `endTestingPeriod`.
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, sea_orm::TransactionTrait, translation::t};
 
 use super::{Team, change_grade, gone, line_named, stopped};
 use base_database::db::{now, set_if_present};

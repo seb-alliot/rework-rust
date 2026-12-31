@@ -3,9 +3,11 @@
 //! before, and who to go and talk to.
 mod segments;
 
-use runique::chrono::{NaiveTime, TimeDelta};
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    chrono::{NaiveTime, TimeDelta},
+    prelude::*,
+    sea_orm::DerivePartialModel,
+};
 
 use crate::{
     AVATAR_SIZE, Asked, enter_paid_analysis, kept_if, kept_or_read,

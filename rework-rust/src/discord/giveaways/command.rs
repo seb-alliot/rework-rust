@@ -1,7 +1,7 @@
 //! `/giveaway start`, `end` and `reroll`.
 use runique::prelude::ADb;
 
-use super::{failures::failed, starting::start};
+use super::starting::start;
 use base_discord::requests::messages::Message;
 use discord_shared::{
     calls::{Call, CommandCall},
@@ -37,7 +37,7 @@ pub async fn may_run_draws(call: &Call, guild_id: &str) -> Result<bool, Failed> 
     let db: &ADb = &call.engine.db;
     runs_draws(db, guild_id, &call.user_id)
         .await
-        .map_err(failed)
+        .map_err(Failed::from)
 }
 
 async fn end(call: &CommandCall, guild_id: &str) -> Result<String, Failed> {
@@ -49,9 +49,9 @@ async fn end(call: &CommandCall, guild_id: &str) -> Result<String, Failed> {
         return Ok(said(call.lang, "gvw_cmd_already_ended"));
     }
     let held_on = draws::held_on(&draw).await;
-    let held_on = held_on.map_err(|error| failed(error.into()))?;
+    let held_on = held_on?;
     let is_ended = draws::end_draw(&call.engine, &held_on, draw).await;
-    if !is_ended.map_err(failed)? {
+    if !is_ended? {
         return Ok(said(call.lang, "gvw_err_guild"));
     }
     Ok(with_id(call, "gvw_cmd_ended", id))
@@ -66,7 +66,7 @@ async fn draw_again(call: &CommandCall, guild_id: &str) -> Result<String, Failed
         return Ok(said(call.lang, "gvw_cmd_not_ended"));
     }
     let is_drawn = draws::draw_one_more(&call.engine, draw).await;
-    if !is_drawn.map_err(failed)? {
+    if !is_drawn? {
         return Ok(said(call.lang, "gvw_btn_reroll_none"));
     }
     Ok(with_id(call, "gvw_cmd_rerolled", id))

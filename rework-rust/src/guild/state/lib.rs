@@ -14,8 +14,10 @@ pub use self::{
     settings::runtime,
 };
 
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use base_discord::{DiscordError, server_content::server};
 

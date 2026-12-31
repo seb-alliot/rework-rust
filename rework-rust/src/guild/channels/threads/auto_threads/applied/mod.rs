@@ -15,13 +15,15 @@ use super::{
     configurations::ShownConfig,
     sent_configuration::{LONGEST_PATTERN, checked},
 };
-use crate::remembered::{Recalled, Remembered};
+use base_memory::short_memory::{Recalled, ShortMemory};
 use base_redis::shared_with_bot::{keep, kept_as};
 use base_writing::staff_patterns::Pattern;
 use entities_channels::auto_thread_config::{Entity, Model};
 
 /// How much of a message a pattern is tried on.
 const LONGEST_TEXT: usize = 4000;
+/// How long it is believed without asking Redis again, as in the TypeScript bot.
+const FRESH_FOR: Duration = Duration::from_secs(5);
 /// How long Redis keeps them, in seconds, when nobody says they changed.
 const KEPT_FOR: u64 = 300;
 
@@ -100,25 +102,25 @@ fn pattern(written: &str) -> Option<Pattern> {
     Pattern::read(written, LONGEST_PATTERN)
 }
 
-static KNOWN: LazyLock<Remembered<[AutoThread]>> = LazyLock::new(Remembered::new);
+static KNOWN: LazyLock<ShortMemory<[AutoThread]>> =
+    LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 /// Those of the server that are on, by channel then in the order they are tried, up to
 /// five seconds late. Each server of a network keeps its own.
 pub async fn on_server(engine: &AEngine, guild_id: &str) -> Result<Arc<[AutoThread]>, DbErr> {
-    let before = match KNOWN.recall(guild_id) {
+    let before = match KNOWN.recall_or_due(guild_id) {
         Recalled::Fresh(known) => return Ok(known),
         Recalled::Due(before) => before,
     };
     let read = read(engine, guild_id).await?;
     let is_same =
         |known: &Arc<[AutoThread]>| Iterator::eq(known.iter().map(|one| &one.kept), &read);
-    let known = match before {
+    let known: Arc<[AutoThread]> = match before {
         // Their patterns are ready already.
         Some(known) if is_same(&known) => known,
         _ => read.into_iter().map(AutoThread::new).collect(),
     };
-    KNOWN.keep(guild_id, &known);
-    Ok(known)
+    Ok(KNOWN.keep(guild_id, known))
 }
 
 /// As Redis keeps them, else as the database says.

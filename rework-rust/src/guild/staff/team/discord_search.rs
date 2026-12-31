@@ -2,7 +2,7 @@
 //! whether they are in the staff or not.
 use runique::prelude::*;
 
-use crate::{enter, refused};
+use crate::enter;
 use base_discord::server_content::server::{self, Member};
 use base_discord_people::identities::avatar_of;
 use base_web::response::Failure;
@@ -82,7 +82,7 @@ pub async fn read(
         .is_ok_and(|server| server.is_some());
     if !is_known {
         let why = "api.staff_discord_server_not_found";
-        return Err(refused(StatusCode::NOT_FOUND, why));
+        return Err(Failure::unknown(why));
     }
 
     let words = asked.q.or(asked.query).unwrap_or_default();

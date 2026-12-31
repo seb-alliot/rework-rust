@@ -1,8 +1,7 @@
 //! `GET /wellbeing/network/cases` and `…/{case_id}`: the cases other servers
 //! of the network entrust to the member. Both cells must share, and the member
 //! still be in theirs: it is checked each time.
-use runique::prelude::*;
-use runique::sea_orm::QueryTrait;
+use runique::{prelude::*, sea_orm::QueryTrait};
 use sea_query::SelectStatement;
 
 use super::{
@@ -11,7 +10,7 @@ use super::{
     openings::viewed,
     shown_case::{ShownNote, opened},
 };
-use crate::{Cell, JOURNAL, alerts, check_session, readable_text, refused};
+use crate::{Cell, JOURNAL, alerts, check_session, readable_text};
 use base_discord::server_content::server;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
@@ -180,7 +179,7 @@ pub(super) async fn entrusted_case(
     cell: &Cell,
     case_id: &str,
 ) -> Result<(case::Model, String), Failure> {
-    let not_shared = || refused(StatusCode::NOT_FOUND, "api.wellbeing_case_not_shared");
+    let not_shared = || Failure::unknown("api.wellbeing_case_not_shared");
     let others = sharing_with(db, cell).await?;
     if others.is_empty() {
         return Err(not_shared());

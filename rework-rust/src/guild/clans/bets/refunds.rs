@@ -2,8 +2,11 @@
 //! ends, for a bet judged later would pay in a ranking that is closed.
 use std::time::Duration;
 
-use runique::sea_orm::{Condition, DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, translation::Lang};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, DatabaseTransaction, TransactionTrait},
+    translation::Lang,
+};
 
 use super::{JOINED, OPEN, refunded_message};
 use base_bot::told::{

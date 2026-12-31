@@ -8,7 +8,7 @@ use runique::{
     },
 };
 
-use super::{channel_sent, enter, refused, refused_about, takes_journals};
+use super::{channel_sent, enter, refused_about, takes_journals};
 use crate::formulaires::EVENT_TYPES;
 use base_bot::told::after_write::{NATIVE_AUTOMOD, tell_bot};
 use base_database::db::now;
@@ -46,7 +46,7 @@ pub async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<us
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     enter(db, member).await?;
     let sent = sent.get("configs").and_then(Value::as_array);
-    let sent = sent.ok_or_else(|| refused("api.log_events_malformed"))?;
+    let sent = sent.ok_or_else(|| Failure::wrong("api.log_events_malformed"))?;
     let before = saved(db, guild_id).await?;
     let mut settings = read(sent)?;
     // Only a channel that changes is checked: one deleted from Discord must not hold

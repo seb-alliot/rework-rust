@@ -1,8 +1,12 @@
 //! `PATCH /leveling`: how members earn levels. Another curve moves every
 //! member at once.
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+};
 
 use super::{
     LEVELING, Right, enter_to_change,
@@ -64,7 +68,7 @@ pub async fn change(
     let db = &engine.db;
     enter_to_change(db, &member, LEVELING, Right::Configure).await?;
     let Value::Object(sent) = sent else {
-        return Err(bad_request("api.body_missing"));
+        return Err(Failure::wrong("api.body_missing"));
     };
     let guild_id = member.guild_id.as_str();
     let changes = changes_in(&sent)?;
@@ -78,7 +82,7 @@ pub async fn change(
         .one(&transaction)
         .await?
         .unwrap_or_else(|| usual_settings(guild_id));
-    let row = changed_row(&before, &changes).map_err(|_| bad_request("api.payload_invalid"))?;
+    let row = changed_row(&before, &changes).map_err(|_| Failure::wrong("api.payload_invalid"))?;
     let saved = create_or_change(&transaction, row, &[Column::GuildId]).await?;
     let barred = |name: &str| set_if_present(barred_ids(sent.get(name)).map(Some));
     let barred = guild::ActiveModel {
@@ -112,10 +116,6 @@ pub async fn change(
     .into_response())
 }
 
-fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
-}
-
 /// The settings to write, brought back within their limits. What isn't sent
 /// stays as it is.
 fn changes_in(sent: &Map<String, Value>) -> Result<Map<String, Value>, Failure> {
@@ -123,7 +123,7 @@ fn changes_in(sent: &Map<String, Value>) -> Result<Map<String, Value>, Failure> 
     for name in PLAIN {
         if let Some(value) = sent.get(name) {
             if value.is_null() && name != EMPTIED {
-                return Err(bad_request("api.payload_invalid"));
+                return Err(Failure::wrong("api.payload_invalid"));
             }
             changes.insert(name.to_string(), value.clone());
         }
@@ -132,7 +132,7 @@ fn changes_in(sent: &Map<String, Value>) -> Result<Map<String, Value>, Failure> 
         let value = sent.get(name);
         let number = number(value);
         if value.is_some() && number.is_none() {
-            return Err(bad_request("api.payload_invalid"));
+            return Err(Failure::wrong("api.payload_invalid"));
         }
         Ok(number)
     };

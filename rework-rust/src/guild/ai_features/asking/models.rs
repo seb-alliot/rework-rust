@@ -10,6 +10,7 @@ use runique::{
 
 use super::{Access, Question};
 use crate::providers::{ANTHROPIC, ANTHROPIC_VERSION, HTTP, LONGEST_DETAIL, base_of};
+use base_writing::sent_values::Filled;
 
 const ANTHROPIC_MESSAGES: &str = "https://api.anthropic.com/v1/messages?beta=true";
 const ANTHROPIC_MODEL: &str = "claude-opus-5-5";
@@ -273,7 +274,7 @@ async fn ask_like_openai(
 ) -> Result<Chat, Unanswered> {
     let provider = access.provider.as_str();
     let base = base_of(provider).ok_or_else(|| failed("fournisseur inconnu"))?;
-    let model = access.model.as_deref().filter(|model| !model.is_empty());
+    let model = access.model.filled();
     let model = model.ok_or_else(|| Unanswered::NotAccepted("aucun modèle choisi".to_string()))?;
     let mut body = json!({
         "model": model,

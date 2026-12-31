@@ -7,7 +7,7 @@ use runique::prelude::{
 
 use super::{super::standings, CLOSED, OPEN, Settings};
 use crate::tower::climbs::clan_settings_of;
-use base_database::{data_server::data_server, db::now};
+use base_database::{data_server::data_server, db::now, server_part::ServerPart};
 use entities_games::rpg_clan_tower_event::{Column, Entity, Model as Week};
 use guild_progression::clans::{
     ServerClans, WHOLE_CLAN,
@@ -62,7 +62,7 @@ pub async fn close(db: &ADb, week: &Week) -> Result<Option<Closed>, DbErr> {
     // clans never paid.
     let row = clan_settings_of(db, guild_id).await?;
     let settings = Settings::of(row.as_ref());
-    let server = ServerClans::read(db, guild_id).await?;
+    let server = ServerClans::of_server(db, guild_id).await?;
     let data_id = data_server(db, guild_id).await;
     let awards = awards_of(db, week, &data_id, &settings).await?;
     // Bot: the points went to the account that climbed. With two accounts, a member had two

@@ -1,6 +1,5 @@
 //! The answer written for good, with the link it leads to.
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::Lang};
+use runique::{prelude::*, sea_orm::TransactionTrait, translation::Lang};
 
 use super::{Proof, duplicates::Duplicate};
 use crate::double_accounts::{

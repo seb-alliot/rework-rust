@@ -54,5 +54,5 @@ impl Clans {
 pub fn unknown_adventurer(user_id: &str) -> String {
     let start = user_id.len().saturating_sub(DIGITS_SHOWN);
     let end = user_id.get(start..).unwrap_or(user_id);
-    tf("api.unnamed_adventurer", &[end]).to_string()
+    tf("api.unnamed_adventurer", &[end])
 }

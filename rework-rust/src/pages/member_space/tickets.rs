@@ -12,7 +12,10 @@ use super::{
     member::{Member, ZONE, answer, failed, part_of_address},
     texts::TEXTS,
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{communication::answers::written_by, visit::member_visit::render_page};
 use guild_core::user::tickets;
 use guild_tickets::formulaires::AskerReply;
@@ -147,10 +150,7 @@ pub async fn open(
 ) -> Response {
     let ticket_id = part_of_address(&request, "ticket_id");
     let opened = async {
-        let ticket = path_with(
-            "ticket_id",
-            request.get_path("ticket_id").unwrap_or_default(),
-        )?;
+        let ticket = path_with("ticket_id", request.part("ticket_id"))?;
         tickets::read_one(Extension(engine), member.signed_in(), ticket).await
     };
     let conversation = match read_answer_or_why::<Asked>(opened).await {
@@ -158,10 +158,7 @@ pub async fn open(
         Err(refusal) => return failed(refusal.status, "common_error").into_response(),
     };
     let ticket = Opened {
-        id: request
-            .get_path("ticket_id")
-            .unwrap_or_default()
-            .to_string(),
+        id: request.part("ticket_id").to_string(),
         replies: format!("/me/tickets/{ticket_id}/reply"),
         reason: conversation.reason.unwrap_or_default(),
         messages: conversation
@@ -197,10 +194,7 @@ async fn send_reply(
     let form = form.map_err(|failure: Failure| failure.into_response().status())?;
     let content = form.cleaned::<String>("content").unwrap_or_default();
     let sent = async {
-        let ticket = path_with(
-            "ticket_id",
-            request.get_path("ticket_id").unwrap_or_default(),
-        )?;
+        let ticket = path_with("ticket_id", request.part("ticket_id"))?;
         let body = JsonBody(json!({ "content": content }));
         tickets::reply(Extension(engine), member.signed_in(), ticket, body).await
     };

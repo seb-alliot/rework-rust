@@ -2,8 +2,10 @@
 // Bot: ticketAutoAssignService.ts.
 use std::collections::HashSet;
 
-use runique::prelude::*;
-use runique::sea_orm::{Condition, QueryTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, QueryTrait},
+};
 
 use super::{Actor, NotDone, claiming::claim, finding::home_of, quotas, roles::TicketRoles};
 use crate::{handling::agents, setup::settings::TicketSettings};

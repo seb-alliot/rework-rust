@@ -1,8 +1,10 @@
 //! What the bot is sent once the form is filled.
-use runique::chrono::{NaiveDateTime, SecondsFormat};
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    chrono::{NaiveDateTime, SecondsFormat},
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
 
 use super::{
@@ -11,7 +13,7 @@ use super::{
     Number, ON_DISCORD, PLACE, REMINDER, REWARD, SETS, SIGN_UP, START, THIRD, TITLE, TOURNAMENT,
     TRIGGER, ZONE,
 };
-use form_shared::once_each;
+use form_shared::{once_each, settings_parts::CheckedFields};
 
 impl EventSettings {
     /// What the bot is sent to change `event`. `messages`: those of the calendar as

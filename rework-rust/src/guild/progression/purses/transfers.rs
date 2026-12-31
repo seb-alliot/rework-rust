@@ -1,7 +1,9 @@
 //! The coins members give each other (`transferCoins`).
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, TransactionTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{Condition, TransactionTrait},
+};
 use sea_query::ExprTrait;
 
 use crate::{

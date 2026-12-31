@@ -5,7 +5,10 @@ use super::{
     member::{Member, answer, failed, nothing},
     texts::TEXTS,
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     economy::page_writes::{answer_of_write, sent_form_values},
     visit::member_visit::render_page,
@@ -94,7 +97,7 @@ pub async fn save(
 ) -> Response {
     let written = async {
         let sent = sent_form_values::<BirthdayDate>(&request).await?;
-        let server = path_with("guild_id", request.get_path("guild_id").unwrap_or_default())?;
+        let server = path_with("guild_id", request.part("guild_id"))?;
         answer_of_write(birthdays::save(
             Extension(engine.clone()),
             member.signed_in(),
@@ -115,7 +118,7 @@ pub async fn remove(
 ) -> Response {
     let written = async {
         check_token(&request)?;
-        let server = path_with("guild_id", request.get_path("guild_id").unwrap_or_default())?;
+        let server = path_with("guild_id", request.part("guild_id"))?;
         let removed = birthdays::remove(Extension(engine.clone()), member.signed_in(), server);
         let removed = answer_of_write(removed).await;
         removed.map_err(|_| failed(StatusCode::BAD_REQUEST, "me_save_error"))

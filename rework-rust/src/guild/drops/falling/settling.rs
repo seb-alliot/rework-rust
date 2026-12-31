@@ -1,7 +1,6 @@
 //! The places taken but not paid, after an error or a restart: the member was told their
 //! gain would follow.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 use sea_query::ExprTrait;
 
 use super::{

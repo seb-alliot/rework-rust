@@ -10,6 +10,7 @@ use crate::{
 };
 use administration_analytics::segments;
 use administration_frame::visit::Visit;
+use base_writing::sent_values::Filled;
 use tools::{
     answers::route_answers::read_long_answer_or_say,
     figures::measures::PageTab,
@@ -124,7 +125,7 @@ struct LargeRow {
 pub(crate) async fn show(visit: Visit, picked: &Picked, asked: &Asked) -> Response {
     let mut asks = picked.asks();
     asks.insert("dimension".to_string(), picked.by.to_string());
-    let opened = asked.open.as_deref().filter(|bucket| !bucket.is_empty());
+    let opened = asked.open.filled();
     let (segments, drawer) = tokio::join!(
         read_long_answer_or_say::<Segments>(segments::read(
             visit.engine(),

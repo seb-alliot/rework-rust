@@ -8,8 +8,7 @@ pub mod duel;
 pub mod ratings;
 pub mod standings;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use self::ratings::START;
 use base_database::db::now;

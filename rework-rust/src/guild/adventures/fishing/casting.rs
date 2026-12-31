@@ -1,6 +1,8 @@
 //! One cast of the line.
-use runique::prelude::*;
-use runique::sea_orm::{Condition, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, TransactionTrait},
+};
 use sea_query::ExprTrait;
 
 use super::{Angler, REST, Waters};

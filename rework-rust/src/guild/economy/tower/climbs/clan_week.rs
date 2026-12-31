@@ -1,8 +1,7 @@
 //! The climbs of the clan tower: who may enter this week, how strong their clan makes them,
 //! and what they conquer for it (`clanTowerEntry`, `getClanTowerStatus` and the writes of
 //! `rpgClanTowerService.ts`).
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::{Climbing, Mode, UnderWay, enter::has_played, refused, tower_played::clan_settings_of};
 use crate::tower::clan::{Settings, floors_climbed};

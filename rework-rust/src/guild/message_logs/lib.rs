@@ -6,15 +6,14 @@ mod routes;
 mod search;
 
 pub use routes::routes;
-use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t};
+use runique::prelude::{serde_json::json, *};
 
 pub use self::{
     recording::{record, remember_deleted, save_sent, save_settings as configure, state},
     search::{Search, channels, find_messages, found, found_channels},
 };
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use base_writing::sent_values::date_in;
 use entities_measures::message_log::{Column, Entity};
 use guild_core::{
@@ -93,7 +92,7 @@ pub async fn remove_many(
 }
 
 async fn remove_matching(db: &ADb, guild_id: &str, removed: &Removed) -> Result<u64, Failure> {
-    let invalid = |why| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    let invalid = Failure::wrong;
     let channel_id = removed.channel_id.trim();
     if channel_id.is_empty() && removed.before.is_empty() {
         return Err(invalid("api.messages_filter_missing"));
@@ -125,7 +124,7 @@ pub async fn remove(
     Path(MessageInPath { message_log_id }): Path<MessageInPath>,
 ) -> Result<Response, Failure> {
     delete(&engine, &member, &message_log_id).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Deletes the recorded message `id`.
@@ -138,10 +137,7 @@ pub async fn delete(engine: &AEngine, member: &InGuild, id: &str) -> Result<(), 
         .await;
     forget_server_at_once(engine, &member.guild_id).await;
     if removed?.rows_affected == 0 {
-        return Err(Failure::refused(
-            StatusCode::NOT_FOUND,
-            &t("api.message_not_found"),
-        ));
+        return Err(Failure::unknown("api.message_not_found"));
     }
     Ok(())
 }
@@ -158,6 +154,6 @@ async fn check_write(db: &ADb, member: &InGuild, why: &str) -> Result<(), Failur
     if member.access.can_manage_settings() {
         Ok(())
     } else {
-        Err(Failure::refused(StatusCode::FORBIDDEN, &t(why)))
+        Err(Failure::because(StatusCode::FORBIDDEN, why))
     }
 }

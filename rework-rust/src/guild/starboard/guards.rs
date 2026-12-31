@@ -57,9 +57,6 @@ async fn is_for_adults(guild_id: &str, channel: &ChannelDetails) -> Result<bool,
 
 /// The channel of a thread, `None` for what isn't one.
 pub(super) fn parent_of_thread(channel: &ChannelDetails) -> Option<&str> {
-    let is_thread = matches!(
-        channel.kind,
-        kind::ANNOUNCEMENT_THREAD | kind::PUBLIC_THREAD | kind::PRIVATE_THREAD
-    );
+    let is_thread = kind::is_thread(channel.kind);
     channel.parent_id.as_deref().filter(|_| is_thread)
 }

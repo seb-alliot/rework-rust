@@ -7,7 +7,7 @@ use runique::prelude::{
 };
 
 use super::{graph_of, runnable};
-use crate::{Doing, WORKFLOWS, engine::dry_run::Source, enter, refused, sent_workflow::graph_in};
+use crate::{Doing, WORKFLOWS, engine::dry_run::Source, enter, sent_workflow::graph_in};
 use base_redis::asked_of_bot::{Unanswered, ask};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::is_discord_id;
@@ -56,8 +56,7 @@ pub async fn test(
 
 async fn by_bot(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Value, Failure> {
     enter(&engine.db, member, Doing::Writing).await?;
-    let graph = graph_in(sent)
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.workflow_graph_invalid"))?;
+    let graph = graph_in(sent).ok_or_else(|| Failure::wrong("api.workflow_graph_invalid"))?;
     runnable(&graph_of(&graph)?)?;
 
     let text = |key: &str| sent.get(key).and_then(Value::as_str);
@@ -92,11 +91,11 @@ async fn by_bot(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Valu
     tracing::error!(?why, guild_id, "essai d'une automatisation sans réponse");
     Err(match why {
         Unanswered::Failed(_) => failed(),
-        Unanswered::TooSlow => refused(
+        Unanswered::TooSlow => Failure::because(
             StatusCode::GATEWAY_TIMEOUT,
             "api.workflow_check_unavailable",
         ),
-        _ => refused(
+        _ => Failure::because(
             StatusCode::SERVICE_UNAVAILABLE,
             "api.workflow_check_unavailable",
         ),
@@ -106,11 +105,8 @@ async fn by_bot(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Valu
 fn result_in(answer: Value, guild_id: &str) -> Result<Value, Failure> {
     match TrialAnswer::deserialize(answer) {
         Ok(TrialAnswer::Done(result)) => Ok(result),
-        Ok(TrialAnswer::ServerUnknown) => Err(refused(
-            StatusCode::NOT_FOUND,
-            "api.discord_server_not_found",
-        )),
-        Ok(TrialAnswer::MemberGone) => Err(refused(StatusCode::NOT_FOUND, "api.ghost_prune_gone")),
+        Ok(TrialAnswer::ServerUnknown) => Err(Failure::unknown("api.discord_server_not_found")),
+        Ok(TrialAnswer::MemberGone) => Err(Failure::unknown("api.ghost_prune_gone")),
         Err(error) => {
             tracing::error!(%error, guild_id, "essai d'une automatisation illisible");
             Err(failed())
@@ -119,7 +115,7 @@ fn result_in(answer: Value, guild_id: &str) -> Result<Value, Failure> {
 }
 
 fn failed() -> Failure {
-    refused(
+    Failure::because(
         StatusCode::INTERNAL_SERVER_ERROR,
         "api.workflow_test_failed",
     )

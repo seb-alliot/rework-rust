@@ -1,11 +1,13 @@
 //! What the warnings of a member add up to.
 // Bot: sanctionService.ts, `countWarns` and `getWarnScore`.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, DerivePartialModel};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel},
+};
 use sea_query::{Asterisk, Expr, Func};
 
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use entities_sanctions::sanction::{Column, Entity, SanctionType};
 use entities_servers::guild;
 
@@ -23,10 +25,7 @@ pub struct Rules {
 
 impl Rules {
     pub async fn of(db: &ADb, guild_id: &str) -> Result<Self, DbErr> {
-        let rules = guild::Entity::find_by_id(guild_id)
-            .into_partial_model()
-            .one(db)
-            .await?;
+        let rules = Self::of_server(db, guild_id).await?;
         Ok(rules.unwrap_or_default())
     }
 }

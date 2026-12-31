@@ -3,10 +3,7 @@
 use runique::prelude::tracing;
 
 use super::Asked;
-use crate::{
-    lockdown::{Closing, Opening, Place, can_be_closed, closed_ids},
-    refused,
-};
+use crate::lockdown::{Closing, Opening, Place, can_be_closed, closed_ids};
 use base_discord::{
     requests::messages::{Embed, Message, post},
     server_content::server::{Channel, kind},
@@ -85,7 +82,7 @@ impl Asked<'_> {
 
     pub async fn lock_down(&self) -> Result<Embed, Failed> {
         let db = &self.call.engine.db;
-        let place = Place::read(self.guild_id).await.map_err(refused)?;
+        let place = Place::read(self.guild_id).await?;
         let aim = match self.aim(&place) {
             Ok(aim) => aim,
             Err(why) => return Ok(self.not_done("lockdown_failed_title", why).await),
@@ -144,7 +141,7 @@ impl Asked<'_> {
 
     pub async fn open_again(&self) -> Result<Embed, Failed> {
         let db = &self.call.engine.db;
-        let place = Place::read(self.guild_id).await.map_err(refused)?;
+        let place = Place::read(self.guild_id).await?;
         let aim = match self.aim(&place) {
             Ok(aim) => aim,
             Err(why) => return Ok(self.not_done("lockdown_failed_title", why).await),

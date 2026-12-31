@@ -1,7 +1,5 @@
 //! The seasons of the server, as the bot answers them.
-use runique::chrono::TimeDelta;
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, chrono_tz::Tz, prelude::*};
 
 use super::{
     Asked,

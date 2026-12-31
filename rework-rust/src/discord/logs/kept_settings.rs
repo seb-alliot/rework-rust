@@ -1,18 +1,13 @@
 //! What each message asks of the settings of its server: they are kept in memory, up to ten
 //! seconds late.
-use std::{
-    sync::{Mutex, PoisonError},
-    time::Instant,
-};
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
-
+use base_database::server_part::ServerPart;
+use base_memory::short_memory::ShortMemory;
 use base_redis::shared_with_bot::kept_as;
 use entities_servers::guild;
 
 const FRESH_FOR: Duration = Duration::from_secs(10);
-const FORGOTTEN_AFTER: Duration = Duration::from_secs(600);
 
 /// As the TypeScript bot keeps them, with the whole row.
 #[derive(Deserialize, DerivePartialModel)]
@@ -64,35 +59,20 @@ impl From<Saved> for KeptSettings {
     }
 }
 
-struct Known {
-    settings: Option<Arc<KeptSettings>>,
-    read_at: Instant,
-}
-
-static KNOWN: LazyLock<Mutex<HashMap<String, Known>>> = LazyLock::new(Mutex::default);
+static KNOWN: LazyLock<ShortMemory<Option<Arc<KeptSettings>>>> =
+    LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 /// `None` for a server the database doesn't know, or can't tell of: what it may have left
 /// out isn't written.
 pub async fn of(engine: &AEngine, guild_id: &str) -> Option<Arc<KeptSettings>> {
-    if let Some(settings) = remembered(guild_id) {
-        return settings;
-    }
-    let settings = match read(engine, guild_id).await {
-        Ok(saved) => saved.map(|saved| Arc::new(KeptSettings::from(saved))),
-        Err(error) => {
+    let read = async {
+        let saved = read(engine, guild_id).await.unwrap_or_else(|error| {
             tracing::warn!(%error, guild_id, "réglages des journaux illisibles, rien n'est écrit");
             None
-        }
+        });
+        saved.map(|saved| Arc::new(KeptSettings::from(saved)))
     };
-    let read_at = Instant::now();
-    let known = Known {
-        settings: settings.clone(),
-        read_at,
-    };
-    let mut all = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
-    all.retain(|_, known| known.read_at.elapsed() < FORGOTTEN_AFTER);
-    all.insert(guild_id.to_string(), known);
-    settings
+    (*KNOWN.recent_anyway(guild_id, read).await).clone()
 }
 
 async fn read(engine: &AEngine, guild_id: &str) -> Result<Option<Saved>, DbErr> {
@@ -100,19 +80,5 @@ async fn read(engine: &AEngine, guild_id: &str) -> Result<Option<Saved>, DbErr> 
     if kept.is_some() {
         return Ok(kept);
     }
-    guild::Entity::find_by_id(guild_id)
-        .into_partial_model()
-        .one(&engine.db)
-        .await
-}
-
-/// `None` for who has to read them again; the others go on with what was known.
-fn remembered(guild_id: &str) -> Option<Option<Arc<KeptSettings>>> {
-    let mut all = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
-    let known = all.get_mut(guild_id)?;
-    if known.read_at.elapsed() > FRESH_FOR {
-        known.read_at = Instant::now();
-        return None;
-    }
-    Some(known.settings.clone())
+    Saved::of_server(&engine.db, guild_id).await
 }

@@ -4,7 +4,7 @@
 use std::{
     collections::hash_map::Entry,
     mem,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
 };
 
 use runique::prelude::*;
@@ -12,6 +12,7 @@ use twilight_model::guild::Guild;
 
 use super::states::{ChannelState, MemberState, RoleState};
 use base_discord::server_content::server;
+use base_locks::LockAnyway;
 
 /// Beyond, all are forgotten. The channels and the roles need no such limit: Discord has
 /// its own by server, and a server left is forgotten.
@@ -49,7 +50,7 @@ struct Memory {
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
 fn memory() -> MutexGuard<'static, Memory> {
-    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
+    MEMORY.lock_anyway()
 }
 
 fn replace<K: Eq + std::hash::Hash, T>(

@@ -1,6 +1,5 @@
 //! The newcomers who got a version.
-use runique::chrono::NaiveDate;
-use runique::prelude::*;
+use runique::{chrono::NaiveDate, prelude::*};
 
 use super::DAYS_FOLLOWED;
 use entities_channels::welcome_experiment_assignment as assignment;

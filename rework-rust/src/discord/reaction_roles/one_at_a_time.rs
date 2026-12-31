@@ -1,39 +1,17 @@
 //! The menus where a member has one role at a time: taking one takes the others back.
-use std::{
-    collections::HashMap,
-    sync::{Arc, LazyLock, Mutex, PoisonError, Weak},
-};
 
-use runique::prelude::{HashSet, tokio, tracing};
-use tokio::sync::OwnedMutexGuard;
+use runique::prelude::{HashSet, tokio::sync::OwnedMutexGuard, tracing};
 
 use super::bot_access::BotAccess;
 use base_discord::{members::roles, server_content::server};
+use base_locks::turns;
 use entities_community_life::reaction_role_menu::Model;
 use guild_reaction_roles::menu_buttons::role_ids;
-
-type Turn = tokio::sync::Mutex<()>;
-
-/// The clicks being answered, by member and menu. One is forgotten once nobody waits.
-static TURNS: LazyLock<Mutex<HashMap<String, Weak<Turn>>>> = LazyLock::new(Mutex::default);
 
 /// Waits until no other click of the member on the menu is being answered: each of two
 /// clicks at once would miss the role the other gives, and leave both.
 pub async fn wait_for_turn(user_id: &str, menu_id: &str) -> OwnedMutexGuard<()> {
-    let turn = {
-        let mut turns = TURNS.lock().unwrap_or_else(PoisonError::into_inner);
-        turns.retain(|_, turn| turn.strong_count() > 0);
-        let name = format!("{user_id}:{menu_id}");
-        match turns.get(&name).and_then(Weak::upgrade) {
-            Some(turn) => turn,
-            None => {
-                let turn = Arc::new(Turn::default());
-                turns.insert(name, Arc::downgrade(&turn));
-                turn
-            }
-        }
-    };
-    turn.lock_owned().await
+    turns::wait_for_turn(format!("menu:{user_id}:{menu_id}")).await
 }
 
 /// A member who was just given a role of a menu.

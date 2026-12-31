@@ -1,11 +1,11 @@
 //! `POST /social-follows/huggingface`: follows a repository or an author, or changes the
 //! settings of one already followed.
-use runique::sea_orm::{
-    Condition,
-    sea_query::{Asterisk, Func},
-};
 use runique::{
     prelude::*,
+    sea_orm::{
+        Condition,
+        sea_query::{Asterisk, Func},
+    },
     translation::{t, tf},
 };
 
@@ -45,11 +45,11 @@ pub async fn save(
         if follows >= MOST_FOLLOWS {
             let most = MOST_FOLLOWS.to_string();
             let why = tf("api.hugging_face_too_many_follows", &[&most]);
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+            return Err(Failure::wrong_saying(&why));
         }
         if !hugging_face_hub::is_public(kind, &target).await {
             let why = t("api.hugging_face_target_not_found");
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+            return Err(Failure::wrong_saying(&why));
         }
     }
 

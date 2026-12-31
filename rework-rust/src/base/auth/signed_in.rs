@@ -1,8 +1,7 @@
 //! The routes closed to visitors.
 use std::sync::Arc;
 
-use runique::translation::t;
-use runique::{axum::http, prelude::*};
+use runique::{axum::http, prelude::*, translation::t};
 
 use super::session::{Session, session_of};
 use base_web::response::json_error;

@@ -15,7 +15,6 @@ use super::{
     discord_reading::{AT_ONCE, deleted_of, latest_of, order_of},
     sanction_for,
     shown_message::{Names, deleted},
-    wrong,
 };
 use base_discord::{
     requests::a_few_at_once,
@@ -68,7 +67,7 @@ pub async fn search(
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     let sanction_id = sanction_id.trim();
     if sanction_id.is_empty() {
-        return Err(wrong("api.evidence_without_sanction"));
+        return Err(Failure::wrong("api.evidence_without_sanction"));
     }
     let most = most.clamp(1, MOST_MESSAGES);
     let sanction = sanction_for(db, member, sanction_id).await?;

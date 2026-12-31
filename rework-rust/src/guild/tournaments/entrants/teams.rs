@@ -1,15 +1,17 @@
 //! `POST …/entrants/{entrant_id}/members` and `DELETE …/members/{user_id}`: the players of
 //! a team, a replacement during the tournament too.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
-    EntrantInPath, already_in, bad_request, conflict, done, followed,
+    EntrantInPath, already_in, bad_request, conflict, followed,
     held::{NOT_CANCELLED, enter, hold},
     locked, member_in, not_an_entrant, shown_name,
 };
 use base_database::db::{now, short_id};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_community_life::{
     tournament_team as team,
     tournament_team_member::{ActiveModel, Column, Entity},

@@ -2,9 +2,7 @@
 //! deleted that can still be restored, the latest first. For administrators
 //! only: the bin is there against an abuse of power. `sanction_changes.rs` fills
 //! it and empties it.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{Serialize, serde_json::Value, *};
 
 use base_web::response::Failure;
 use base_writing::format::iso_date;

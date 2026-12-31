@@ -7,10 +7,13 @@ use runique::{
 };
 
 use super::{of_server, settings_changes::check_write, shown_settings};
-use crate::answer_of;
+
 use base_discord::server_content::invitations;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::sent_values::text;
 use entities_protection::raid_protection_config::{ActiveModel, Model};
 use guild_core::access::{InGuild, Own};
@@ -32,7 +35,7 @@ pub async fn add(engine: &AEngine, member: &InGuild, invitation: &str) -> Result
     check_write(db, member).await?;
     let invalid = || {
         let why = t("api.raid_server_invite_invalid");
-        Failure::refused(StatusCode::BAD_REQUEST, &why)
+        Failure::wrong_saying(&why)
     };
     let code = invitation.trim().rsplit('/').next().unwrap_or_default();
     let code = code.split(['?', '#']).next().unwrap_or_default();

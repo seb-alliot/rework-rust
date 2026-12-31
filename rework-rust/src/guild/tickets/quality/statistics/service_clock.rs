@@ -1,6 +1,5 @@
 //! How long a ticket waited, against the objectives.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use entities_support::ticket::TicketStatus;
 

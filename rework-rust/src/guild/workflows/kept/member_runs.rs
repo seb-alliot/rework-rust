@@ -1,6 +1,5 @@
 //! How many times an automation ran for a member today, and this hour.
-use runique::chrono_tz::Tz;
-use runique::{aliases::ADb, prelude::*};
+use runique::{aliases::ADb, chrono_tz::Tz, prelude::*};
 use sea_query::{CaseStatement, ExprTrait, OnConflict};
 
 use base_database::db::now;

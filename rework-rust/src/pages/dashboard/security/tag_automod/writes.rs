@@ -6,7 +6,7 @@ use super::{
     settings::{Known, template_settings, wave_preset_settings},
     show,
 };
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     security::{answers::show_page_again, filter_tabs::filter_page},
     visit::member_visit::{OwnVisit, Visit},
@@ -37,7 +37,7 @@ pub async fn save_settings(
     request: Page,
 ) -> Result<Response, Failure> {
     check_write(&engine.db, &visit.member).await?;
-    let part = request.get_path("part").unwrap_or_default();
+    let part = request.part("part");
     let mut form = request.form::<TagAutomodSettings>(TagAutomodSettings::NAME);
     if !form.keep_part(part, !sent_field(&request, "presetOn").is_empty()) {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -111,7 +111,7 @@ pub async fn add_rule(
         );
         let page = filter_page(visit.guild_id(), TAB);
         if !is_from_htmx(&request.headers) {
-            let why = Failure::refused(StatusCode::BAD_REQUEST, &said);
+            let why = Failure::wrong_saying(&said);
             return Ok(refused(&request, why, &page).await);
         }
         let parts = show(&engine, &visit, request, Asked::default()).await?;
@@ -132,13 +132,13 @@ pub async fn change_rule(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let change = request.get_path("change").unwrap_or_default().to_string();
+    let change = request.part("change").to_string();
     if change == "remove" {
         check_removal(&engine.db, &visit.member).await?;
     } else {
         check_write(&engine.db, &visit.member).await?;
     }
-    let id = request.get_path("rule_id").unwrap_or_default().to_string();
+    let id = request.part("rule_id").to_string();
     let member = &visit.member;
     // The form of the assistant is checked with what it holds.
     let checked = match change.as_str() {
@@ -213,7 +213,7 @@ pub fn rules_in(request: &Page) -> Result<Vec<TagRule>, Failure> {
     if !is_bulk(request) {
         return Ok(vec![rule_in(request)]);
     }
-    let refusal = |why: String| Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+    let refusal = |why: String| Err(Failure::wrong_saying(&why));
     let tags = tags_in(sent_field(request, "patterns"));
     let is_long = |tag: &&String| tag.chars().count() > LONGEST_TAG;
     let long: Vec<&str> = tags.iter().filter(is_long).map(String::as_str).collect();

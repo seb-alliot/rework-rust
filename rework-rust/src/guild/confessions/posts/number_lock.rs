@@ -1,7 +1,9 @@
 //! The lock under which the confessions and the replies of a server are written: two sent
 //! at once go one after the other, and the second sees the first.
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 use sea_query::{Func, Query};
 
 /// Opens a transaction that holds the lock until its end.

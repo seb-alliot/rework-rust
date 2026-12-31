@@ -1,7 +1,6 @@
 //! `GET /economy/dungeons`: the dungeons of the server, floor by floor, and
 //! the bosses they may be made of.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use crate::{
     WithRow,

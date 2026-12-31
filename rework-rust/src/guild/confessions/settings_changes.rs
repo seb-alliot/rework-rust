@@ -1,10 +1,13 @@
 //! `PATCH /confessions/config`: where the members confide, how long they wait, and
 //! what the staff sees of it.
-use runique::aliases::ADb;
-use runique::prelude::{serde_json::Value, *};
+use runique::{
+    aliases::ADb,
+    prelude::{serde_json::Value, *},
+};
 
 use super::{CONFESSIONS, SavedSettings, refused, settings::Settings, unknown_server};
 use crate::formulaires::ConfessionSettings;
+use base_database::server_part::ServerPart;
 use base_discord::{
     DiscordError,
     rights::permissions::ADMINISTRATOR,
@@ -50,7 +53,7 @@ fn sent_settings(sent: &Value) -> Option<Settings> {
 /// name of an author, or a text not published yet, be read by everyone.
 async fn check(db: &ADb, member: &InGuild, wanted: &Settings) -> Result<(), Failure> {
     let guild_id = member.guild_id.as_str();
-    let saved = Settings::read(db, guild_id).await?;
+    let saved = Settings::of_server(db, guild_id).await?;
     let saved = saved.ok_or_else(unknown_server)?;
     // Who may see a channel is read as it is now.
     let known = server::read_again(guild_id).await?;

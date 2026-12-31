@@ -1,17 +1,16 @@
 //! Saves the tables giving the sanction of each repetition: those sent take the
 //! place of the ones the server had.
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::{IntoActiveModel, TransactionTrait};
 use runique::{
-    prelude::*,
-    translation::{t, tf},
+    prelude::{serde_json::Value, *},
+    sea_orm::{IntoActiveModel, TransactionTrait},
+    translation::tf,
 };
 
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{
     request::JsonBody,
-    response::{Failure, refused_by_rule},
+    response::{Failure, done, refused_by_rule},
 };
 use base_writing::sent_values::{number, text};
 use entities_sanctions::{
@@ -49,25 +48,24 @@ struct Tier {
     custom_reason: Option<String>,
 }
 
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
 fn table_in(sent: &Value) -> Result<Table, Failure> {
     let name = text(sent.get("name"));
     if name.is_empty() {
-        return Err(refused(&t("api.sanction_table_name_missing")));
+        return Err(Failure::wrong("api.sanction_table_name_missing"));
     }
     let tiers = sent["tiers"]
         .as_array()
-        .ok_or_else(|| refused(&t("api.payload_invalid")))?;
+        .ok_or_else(|| Failure::wrong("api.payload_invalid"))?;
     let mut tiers = tiers
         .iter()
         .map(|tier| tier_in(tier, name))
         .collect::<Result<Vec<_>, _>>()?;
     tiers.sort_by_key(|tier| tier.level);
     if !(1..).zip(&tiers).all(|(level, tier)| level == tier.level) {
-        return Err(refused(&tf("api.sanction_table_levels_wrong", &[name])));
+        return Err(Failure::wrong_saying(&tf(
+            "api.sanction_table_levels_wrong",
+            &[name],
+        )));
     }
     let id = sent["id"].as_str().filter(|id| !id.is_empty());
     Ok(Table {
@@ -85,13 +83,15 @@ fn tier_in(sent: &Value, table: &str) -> Result<Tier, Failure> {
         .parse::<Action>()
         .ok()
         .filter(|action| !matches!(action, Action::Jail))
-        .ok_or_else(|| refused(&tf("api.sanction_table_action_wrong", &[named, table])))?;
+        .ok_or_else(|| {
+            Failure::wrong_saying(&tf("api.sanction_table_action_wrong", &[named, table]))
+        })?;
     let duration_seconds = if matches!(action, Action::Timeout | Action::TempBan) {
         let seconds = number(sent.get("durationSeconds")).filter(|seconds| *seconds > 0.0);
         let seconds = seconds.ok_or_else(|| {
             let level = level.to_string();
             let said = [level.as_str(), named, table];
-            refused(&tf("api.sanction_table_duration_missing", &said))
+            Failure::wrong_saying(&tf("api.sanction_table_duration_missing", &said))
         })?;
         Some(seconds as i32)
     } else {
@@ -123,7 +123,7 @@ pub async fn send(
         return Err(sections::admins_only());
     }
     replace(&engine, &member, &sent).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Keeps `sent`, the whole list of tables: one left out is deleted. Whoever calls
@@ -131,7 +131,7 @@ pub async fn send(
 pub async fn replace(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<(), Failure> {
     let tables = sent
         .as_array()
-        .ok_or_else(|| refused(&t("api.payload_invalid")))?;
+        .ok_or_else(|| Failure::wrong("api.payload_invalid"))?;
     let tables = tables.iter().map(table_in).collect::<Result<Vec<_>, _>>()?;
     let db = &engine.db;
     let data_id = data_server_of(db, &member.guild_id, sanction_table::Entity).await;
@@ -209,11 +209,10 @@ async fn save_tables<C: ConnectionTrait>(
             .exec(db)
             .await?;
     }
-    let tiers: Vec<(String, Tier)> = tiers_of
+    let mut tiers = tiers_of
         .into_iter()
         .flat_map(|(id, tiers)| tiers.into_iter().map(move |tier| (id.clone(), tier)))
-        .collect();
-    let mut tiers = tiers.into_iter().peekable();
+        .peekable();
     while tiers.peek().is_some() {
         let added = tiers.by_ref().take(TIERS_AT_ONCE);
         let added = added.map(|(table_id, tier)| sanction_tier::ActiveModel {

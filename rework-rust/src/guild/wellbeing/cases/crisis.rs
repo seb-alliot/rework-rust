@@ -1,9 +1,7 @@
 //! What a case takes the day it turns critical: the steps of the crisis in its plan, and
 //! a day to look at it again.
 // Bot: wellbeingCrisis.ts.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::DatabaseTransaction};
 
 use super::{
     case_plans::add_many,

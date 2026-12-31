@@ -1,7 +1,9 @@
 //! The doing lists something of another module is pinned in: a task, a
 //! suggestion.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{layout::page_frame::Overview, visit::member_visit::Visit};

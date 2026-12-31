@@ -1,13 +1,13 @@
 //! The element of another module a card pins.
-use runique::sea_orm::{JoinType, RelationDef};
 use runique::{
     aliases::ADb,
     prelude::{serde_json::Value, *},
+    sea_orm::{JoinType, RelationDef},
     translation::tf,
 };
 
 use crate::{
-    Board, refused,
+    Board,
     sent::{LONGEST_TITLE, MODULES, TASKS, known_value, non_empty_text},
 };
 use base_web::response::Failure;
@@ -61,9 +61,9 @@ pub(super) async fn pinned_in(
     let module = if sent.and_then(Value::as_str) == Some(TASKS) {
         TASKS
     } else {
-        linked.ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_source_not_linked"))?
+        linked.ok_or_else(|| Failure::wrong("api.list_source_not_linked"))?
     };
-    let missing = || refused(StatusCode::NOT_FOUND, "api.list_source_not_found");
+    let missing = || Failure::unknown("api.list_source_not_found");
     let id = non_empty_text(body.get("sourceId"), 64).ok_or_else(missing)?;
 
     let mut pinned = Pinned {

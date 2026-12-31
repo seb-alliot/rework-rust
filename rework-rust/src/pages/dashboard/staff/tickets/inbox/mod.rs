@@ -15,8 +15,7 @@ mod wording;
 
 use std::collections::BTreeSet;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::PATH;
 use bot_answers::{DetailAnswer, Row, list_at};

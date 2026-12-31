@@ -4,7 +4,7 @@ use runique::{http::request::Request as Page, prelude::*, translation::t};
 
 use super::{Tab, show};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use forms_channels_management::{AppliedPreset, JudgedChannel, ResolvedAlert};
 use guild_channels::health::{
@@ -101,7 +101,7 @@ pub async fn resolve_alert(
     let sent = request.form::<ResolvedAlert>(ResolvedAlert::NAME);
     let done = match ValidationForm::try_form(sent, &request).await {
         Ok(decision) => {
-            let alert_id = request.get_path("alert_id").unwrap_or_default();
+            let alert_id = request.part("alert_id");
             if decision.is_applied() {
                 alerts::apply(&engine, &visit.member, alert_id, None).await
             } else {

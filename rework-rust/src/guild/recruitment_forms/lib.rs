@@ -13,14 +13,9 @@ mod routes;
 mod templates;
 
 pub use guild_core::access::Doing;
-use runique::prelude::Serialize;
 use runique::{
     aliases::ADb,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
+    prelude::{Serialize, serde_json::Value, *},
 };
 
 use base_web::response::Failure;
@@ -290,14 +285,6 @@ impl<'a> From<&'a form::Model> for ShownForm<'a> {
     }
 }
 
-fn answer_ok() -> Response {
-    Json(json!({ "ok": true })).into_response()
-}
-
 fn not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.recruitment_form_not_found")
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
+    Failure::unknown("api.recruitment_form_not_found")
 }

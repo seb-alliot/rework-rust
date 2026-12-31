@@ -1,6 +1,5 @@
 //! The potions drunk in the middle of a fight.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use entities_games::{
     rpg_inventory_item::Entity,

@@ -1,16 +1,18 @@
 //! `GET /events/{event_id}/registrations` and
 //! `DELETE /events/{event_id}/registrations/{user_id}`: who signed up to an
 //! event, and taking one of them off.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    Serialize,
+    serde_json::{Value, json},
+    *,
+};
 
 use super::{EventInPath, kind_of};
 use base_bot::told::live_updates::{self, tell_pages};
 use base_database::whole_row::whole_row;
 use base_discord_people::identities::{name_and_picture, of_members, once_each};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_community_life::custom_event_registration::{Column, Entity};
 use guild_core::access::InGuild;
 
@@ -81,5 +83,5 @@ pub async fn remove(
 
     forget_server_at_once(&engine, &member.guild_id).await;
     tell_pages(&member.guild_id, live_updates::EVENTS);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

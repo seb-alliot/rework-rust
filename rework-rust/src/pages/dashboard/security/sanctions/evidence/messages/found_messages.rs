@@ -1,8 +1,7 @@
 //! The messages found, as `_messages.html` shows them.
 use std::cmp::Reverse;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     counted, counted_with,

@@ -1,7 +1,5 @@
 //! Coming into a dungeon: what it asks, and the energy it takes.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::TransactionTrait};
 use sea_query::ExprTrait;
 
 use super::{

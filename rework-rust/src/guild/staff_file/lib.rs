@@ -24,7 +24,7 @@ use guild_core::network::data_server_of;
 pub use bulk::{Arrival, bring_in};
 pub use discipline::{NewWarning, blacklist, warn};
 pub use discord_roles::follow_grade_aside;
-pub use membership::{NewMember, add, change_grade, reinstate, remove, suspend};
+pub use membership::{NewMember, add, change_grade, line_of, reinstate, remove, suspend};
 pub use people::{Known, on_server};
 pub use recruits::{Recruit, recruit};
 pub use rows::{line_named, write_pole_grade};

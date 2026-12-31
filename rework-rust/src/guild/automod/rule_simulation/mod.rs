@@ -9,11 +9,11 @@ mod rule;
 
 use std::time::Instant;
 
-use runique::chrono::TimeDelta;
-use runique::chrono_tz::Tz;
 use runique::{
     aliases::ADb,
     axum::{body::Body, http},
+    chrono::TimeDelta,
+    chrono_tz::Tz,
     prelude::{serde_json::Value, *},
     translation::{current_lang, t},
 };
@@ -143,7 +143,7 @@ pub async fn simulate(
     });
     let mut simulation = work.await.map_err(|error| {
         tracing::error!(%error, guild_id, "simulation de règle interrompue");
-        Failure::refused(StatusCode::INTERNAL_SERVER_ERROR, &t("api.sim_failed"))
+        Failure::because(StatusCode::INTERNAL_SERVER_ERROR, "api.sim_failed")
     })?;
     simulation.duration_ms = started_at.elapsed().as_millis() as u64;
     Ok(simulation)

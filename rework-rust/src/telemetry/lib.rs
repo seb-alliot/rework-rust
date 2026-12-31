@@ -4,9 +4,11 @@ mod counters;
 mod entry;
 mod visitors;
 
-use runique::prelude::serde_json::Value;
-use runique::translation::t;
-use runique::{prelude::*, tokio::task::JoinSet};
+use runique::{
+    prelude::{serde_json::Value, *},
+    tokio::task::JoinSet,
+    translation::t,
+};
 
 pub use self::counters::flush;
 use self::entry::Entry;

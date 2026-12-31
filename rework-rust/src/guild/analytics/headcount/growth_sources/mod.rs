@@ -2,8 +2,10 @@
 //! how many newcomers go at once, and where the newcomers come from.
 mod origins;
 
-use runique::prelude::*;
-use runique::sea_orm::{Condition, ExprTrait, QueryTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, ExprTrait, QueryTrait},
+};
 use sea_query::{Asterisk, Func, Query as Statement};
 
 use crate::{

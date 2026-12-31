@@ -1,9 +1,8 @@
 //! `GET /economy/guilds`: the guilds the players founded, with who is in them
 //! and what they built.
-use runique::prelude::Serialize;
-use runique::sea_orm::QueryTrait;
 use runique::{
-    prelude::*,
+    prelude::{Serialize, *},
+    sea_orm::QueryTrait,
     translation::{Lang, tf},
 };
 use std::borrow::Cow;

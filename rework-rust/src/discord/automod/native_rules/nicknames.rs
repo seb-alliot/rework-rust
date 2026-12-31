@@ -1,12 +1,12 @@
 //! The rule about nicknames: it keeps a member whose name holds a refused word from writing
 //! and speaking until they change it.
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use super::{
     filters::{allowed_words, refused_words},
     written::{Content, Named, OnDiscord},
 };
+use base_database::server_part::ServerPart;
 use base_discord::server_content::automod_rules::{Action, Trigger, Watched};
 use discord_shared::failures::Failed;
 use entities_protection::banned_word::{Column, Entity};
@@ -30,10 +30,7 @@ struct Settings {
 }
 
 pub async fn copy(db: &ADb, guild_id: &str, discord: &OnDiscord) -> Result<(), Failed> {
-    let settings = guild::Entity::find_by_id(guild_id)
-        .into_partial_model::<Settings>()
-        .one(db)
-        .await?;
+    let settings = Settings::of_server(db, guild_id).await?;
     let Some(settings) = settings else {
         return Ok(());
     };

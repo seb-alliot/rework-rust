@@ -5,14 +5,13 @@
 mod asked_proof;
 pub mod bulk_roles;
 
-use runique::chrono::TimeDelta;
 use runique::{
     aliases::ADb,
+    chrono::TimeDelta,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    translation::t,
 };
 
 use base_bot::told::live_updates::{self, tell_pages};
@@ -40,10 +39,6 @@ const MEMBERS: &str = "members";
 const JOURNAL: &str = "Sanctions";
 const USUAL_REASON: &str = "Action lancée depuis le profil membre.";
 
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
-}
-
 /// Refuses who doesn't moderate the members of the server.
 async fn check(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     let access = &member.access;
@@ -55,7 +50,7 @@ async fn check(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     if is_allowed {
         return Ok(());
     }
-    Err(refused(
+    Err(Failure::because(
         StatusCode::FORBIDDEN,
         "api.member_action_forbidden",
     ))
@@ -84,13 +79,9 @@ pub async fn act(
     // The page of the members marks some identifiers.
     let user_id = user_id.strip_prefix('!').unwrap_or(user_id);
     if !is_discord_id(user_id) {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.member_identifier_invalid",
-        ));
+        return Err(Failure::wrong("api.member_identifier_invalid"));
     }
-    let asked = Asked::in_body(sent)
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.member_action_unknown"))?;
+    let asked = Asked::in_body(sent).ok_or_else(|| Failure::wrong("api.member_action_unknown"))?;
     let reason = match text(sent.get("reason")) {
         "" => USUAL_REASON,
         reason => reason,
@@ -177,10 +168,7 @@ impl Acting<'_> {
     async fn kick(&self) -> Result<Value, Failure> {
         let target = self.present("api.member_action_kick_absent")?;
         if !self.reach().await?.may_kick(target) {
-            return Err(refused(
-                StatusCode::BAD_REQUEST,
-                "api.member_action_kick_refused",
-            ));
+            return Err(Failure::wrong("api.member_action_kick_refused"));
         }
         let kept = Kept {
             action: "Kick depuis le profil membre",
@@ -194,17 +182,10 @@ impl Acting<'_> {
     async fn time_out(&self, lasts: &Value) -> Result<Value, Failure> {
         let target = self.present("api.member_action_timeout_absent")?;
         if !self.reach().await?.may_time_out(target) {
-            return Err(refused(
-                StatusCode::BAD_REQUEST,
-                "api.member_action_timeout_refused",
-            ));
+            return Err(Failure::wrong("api.member_action_timeout_refused"));
         }
-        let lasts = duration(lasts).ok_or_else(|| {
-            refused(
-                StatusCode::BAD_REQUEST,
-                "api.member_action_duration_invalid",
-            )
-        })?;
+        let lasts =
+            duration(lasts).ok_or_else(|| Failure::wrong("api.member_action_duration_invalid"))?;
         let kept = Kept {
             action: "Timeout depuis le profil membre",
             said: format!(
@@ -221,10 +202,7 @@ impl Acting<'_> {
         let reach = self.reach().await?;
         let is_refused = |target| !reach.may_ban(target);
         if self.checked.target.as_ref().is_some_and(is_refused) {
-            return Err(refused(
-                StatusCode::BAD_REQUEST,
-                "api.member_action_ban_refused",
-            ));
+            return Err(Failure::wrong("api.member_action_ban_refused"));
         }
         let (db, guild_id) = (&self.engine.db, &self.member.guild_id);
         if let Err(error) = tell_before_ban(db, guild_id, &self.target.id).await {
@@ -246,7 +224,7 @@ impl Acting<'_> {
     /// The member, who has to be on the server.
     fn present(&self, why: &str) -> Result<&Member, Failure> {
         let target = self.checked.target.as_ref();
-        target.ok_or_else(|| refused(StatusCode::NOT_FOUND, why))
+        target.ok_or_else(|| Failure::unknown(why))
     }
 
     async fn reach(&self) -> Result<BotReach, Failure> {

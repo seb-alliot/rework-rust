@@ -11,16 +11,17 @@ pub mod sending;
 
 pub use answers::{NotificationsAnswer, ShownNotification, UpdatedAnswer};
 pub use routes::routes;
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::Condition;
-use runique::translation::t;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::Condition,
+    translation::t,
+};
 
 use base_auth::signed_in::SignedIn;
 use base_database::db::now;
 use base_web::{
     request::{JsonBody, non_empty, valid_discord_id},
-    response::{Failure, json_error},
+    response::{Failure, done, json_error},
 };
 use base_writing::format::{is_discord_id, iso_date};
 use entities_settings::notification::{ActiveModel, Column, Entity, Model};
@@ -264,5 +265,5 @@ fn answer_if_changed(rows: u64) -> Response {
     if rows == 0 {
         return json_error(StatusCode::NOT_FOUND, &t("api.notification_not_found"));
     }
-    Json(json!({ "ok": true })).into_response()
+    done()
 }

@@ -3,17 +3,13 @@
 //! them when one is given to its command.
 use std::fmt::Write;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::Serialize;
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::Value, *},
+    chrono::TimeDelta,
+    prelude::{Serialize, serde_json::Value, *},
 };
 
-use super::channel_links::{
-    bridge::{Bridge, bad_request},
-    server_invitations,
-};
+use super::channel_links::{bridge::Bridge, server_invitations};
 use base_database::db::now;
 use base_discord::server_content::channels;
 
@@ -165,10 +161,10 @@ pub async fn make(
     let guild_id = member.guild_id.as_str();
     let channel_id = text(sent.get("channelId"));
     if channel_id.is_empty() {
-        return Err(bad_request("api.channel_health_channel_required"));
+        return Err(Failure::wrong("api.channel_health_channel_required"));
     }
     if !channels::is_of_server(channel_id, guild_id).await? {
-        return Err(bad_request("api.choice_not_on_server"));
+        return Err(Failure::wrong("api.choice_not_on_server"));
     }
     let group_id = text(sent.get("groupId"));
     if !group_id.is_empty() {

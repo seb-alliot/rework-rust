@@ -1,15 +1,13 @@
 //! `POST /dashboard/{guild_id}/schedules` and `…/schedules/{task_id}`: a task,
 //! new or changed.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
 };
 
 use super::task_kinds::{ChannelUse, GIVEAWAY, KINDS, LOCK, MESSAGE, UNLOCK, XP_BOOST};
 use base_writing::format::discord_id_in;
+use form_shared::{dashboard_text, settings_parts::CheckedFields};
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -55,17 +53,13 @@ const SWITCHES: [(&str, &str, &str); 2] = [
     ("run_once", "runOnce", "schx_run_once"),
 ];
 
-fn text(name: &str) -> String {
-    t(&format!("dashboard.{name}")).into_owned()
-}
-
 fn why_boost_refused() -> String {
     let (least, greatest) = (
         LEAST_MULTIPLIER.to_string(),
         GREATEST_MULTIPLIER.to_string(),
     );
     let hours = LONGEST_BOOST.to_string();
-    text("schedules_err_xp_boost")
+    dashboard_text("schedules_err_xp_boost")
         .replace("{min}", &least)
         .replace("{max}", &greatest)
         .replace("{hours}", &hours)
@@ -176,14 +170,6 @@ impl TaskDetails {
     fn channel(&self) -> Option<String> {
         discord_id_in(&self.text_of(CHANNEL))
     }
-
-    fn is_on(&self, name: &str) -> bool {
-        self.cleaned(name).unwrap_or_default()
-    }
-
-    fn text_of(&self, name: &str) -> String {
-        self.cleaned(name).unwrap_or_default()
-    }
 }
 
 impl FormAccess for TaskDetails {
@@ -191,16 +177,18 @@ impl FormAccess for TaskDetails {
 
     fn register_fields(form: &mut Forms) {
         form.field(&TextField::text(NAME));
-        form.field_required(NAME, true)
-            .field_placeholder(NAME, &text("schedules_form_task_name_placeholder"));
+        form.field_required(NAME, true).field_placeholder(
+            NAME,
+            &dashboard_text("schedules_form_task_name_placeholder"),
+        );
         let mut kinds = ChoiceField::new(KIND);
         for (kind, _, label) in KINDS {
-            kinds = kinds.add_choice(kind, &text(label));
+            kinds = kinds.add_choice(kind, &dashboard_text(label));
         }
         form.field(&kinds);
         form.field_required(KIND, true);
 
-        let channel = text("schedules_form_target_channel_placeholder");
+        let channel = dashboard_text("schedules_form_target_channel_placeholder");
         form.field(&ChoiceField::new(CHANNEL));
         form.field_placeholder(CHANNEL, &channel)
             .field_attr(CHANNEL, "data-searchable-select", "")
@@ -213,17 +201,17 @@ impl FormAccess for TaskDetails {
                 .rows(4)
                 .max_length(LONGEST_MESSAGE, ""),
         );
-        form.field_placeholder(TEXT, &text("schx_message_ph"));
+        form.field_placeholder(TEXT, &dashboard_text("schx_message_ph"));
         for (_, notice, example) in NOTICES {
             form.field(
                 &TextField::plaintext(notice)
                     .rows(3)
                     .max_length(LONGEST_MESSAGE, ""),
             );
-            form.field_placeholder(notice, &text(example));
+            form.field_placeholder(notice, &dashboard_text(example));
         }
 
-        let template = text("schedules_form_giveaway_template_placeholder");
+        let template = dashboard_text("schedules_form_giveaway_template_placeholder");
         form.field(&ChoiceField::new(TEMPLATE));
         form.field_placeholder(TEMPLATE, &template)
             .field_attr(TEMPLATE, "data-searchable-select", "")
@@ -256,12 +244,12 @@ impl FormAccess for TaskDetails {
             .field_attr("embed_image", "pattern", "https://.+");
         for (name, _, label) in SWITCHES {
             form.field(&BooleanField::new(name));
-            form.field_attr(name, "aria-label", &text(label));
+            form.field_attr(name, "aria-label", &dashboard_text(label));
         }
 
         form.field(&TextField::text(CRON));
         form.field_required(CRON, true)
-            .field_placeholder(CRON, &text("schedules_form_cron_placeholder"))
+            .field_placeholder(CRON, &dashboard_text("schedules_form_cron_placeholder"))
             .field_attr(CRON, "class", "schedule-cron")
             .field_attr(CRON, "aria-describedby", "cron-help");
     }
@@ -273,12 +261,15 @@ impl RuniqueForm for TaskDetails {
         let kind = self.kind();
         let mut refused = StrMap::new();
         if ChannelUse::of(&kind) == ChannelUse::Required && self.channel().is_none() {
-            refused.insert(CHANNEL.to_string(), text("schedules_err_target_required"));
+            refused.insert(
+                CHANNEL.to_string(),
+                dashboard_text("schedules_err_target_required"),
+            );
         }
         if kind == GIVEAWAY && self.text_of(TEMPLATE).is_empty() {
             refused.insert(
                 TEMPLATE.to_string(),
-                text("schedules_err_template_required"),
+                dashboard_text("schedules_err_template_required"),
             );
         }
         if kind == XP_BOOST && (self.multiplier().is_none() || self.hours().is_none()) {
@@ -289,7 +280,7 @@ impl RuniqueForm for TaskDetails {
             .iter()
             .any(|name| !self.text_of(name).is_empty());
         if kind == MESSAGE && !has_content {
-            refused.insert(TEXT.to_string(), text("schx_need_content"));
+            refused.insert(TEXT.to_string(), dashboard_text("schx_need_content"));
         }
         if refused.is_empty() {
             Ok(())

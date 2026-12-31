@@ -1,15 +1,16 @@
 //! Hiding the channels from those who haven't accepted the rules yet.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
-use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::Lang};
+use runique::{prelude::*, sea_orm::DerivePartialModel, translation::Lang};
 
+use base_database::server_part::ServerPart;
 use base_discord::{
     DiscordError,
     requests::changes::{Target, create_role, show_channel},
     rights::permissions::VIEW_CHANNEL,
     server_content::server::{self, Channel},
 };
+use base_locks::LockAnyway;
 use base_scheduling::background::run_in_background;
 use entities_servers::guild;
 use guild_core::{language, save};
@@ -42,16 +43,6 @@ pub struct Rules {
     regulation_channel_id: Option<String>,
 }
 
-impl Rules {
-    /// `None` for a server the database doesn't know.
-    pub async fn read(db: &ADb, guild_id: &str) -> Result<Option<Self>, DbErr> {
-        guild::Entity::find_by_id(guild_id)
-            .into_partial_model()
-            .one(db)
-            .await
-    }
-}
-
 /// The settings of the lock, with what the channels were before it.
 #[derive(DerivePartialModel)]
 #[sea_orm(entity = "guild::Entity")]
@@ -65,10 +56,7 @@ struct LockedServer {
 
 impl LockedServer {
     async fn read(db: &ADb, guild_id: &str) -> Result<Option<Self>, DbErr> {
-        guild::Entity::find_by_id(guild_id)
-            .into_partial_model()
-            .one(db)
-            .await
+        Self::of_server(db, guild_id).await
     }
 }
 
@@ -80,7 +68,7 @@ static TURNS: LazyLock<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>> =
 /// of `before`. Discord limits its pace: the answer doesn't wait for it.
 pub async fn follow(db: &ADb, before: &Rules) -> Result<(), DbErr> {
     let guild_id = before.id.as_str();
-    let Some(mut after) = Rules::read(db, guild_id).await? else {
+    let Some(mut after) = Rules::of_server(db, guild_id).await? else {
         return Ok(());
     };
     if after.regulation_verification_enabled && after.regulation_role_id.is_none() {
@@ -139,13 +127,7 @@ async fn verified_role(db: &ADb, guild_id: &str) -> Result<String, DiscordError>
 /// Puts the channels back as they were, then hides them again if the settings
 /// still ask for it: they are read once the turn has come.
 async fn apply(db: &ADb, guild_id: &str) -> Result<()> {
-    let turn = Arc::clone(
-        TURNS
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .entry(guild_id.to_string())
-            .or_default(),
-    );
+    let turn = Arc::clone(TURNS.lock_anyway().entry(guild_id.to_string()).or_default());
     let _turn = turn.lock().await;
 
     let Some(rules) = LockedServer::read(db, guild_id).await? else {

@@ -10,7 +10,10 @@ use runique::{
 
 use super::{Asked, MODULE, PART, catalogue, kind_form::Picked, load, rules};
 use base_bot::relay::Refusal;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_core::{access::Own, modules::switch};
 use guild_drops::{
@@ -94,7 +97,7 @@ pub async fn new_item(
     request: Page,
 ) -> Result<Response, Failure> {
     let items = catalogue(&visit).await;
-    let id = request.get_path("item_id").unwrap_or_default();
+    let id = request.part("item_id");
     let Some(item) = items.iter().find(|item| item.id == id) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };

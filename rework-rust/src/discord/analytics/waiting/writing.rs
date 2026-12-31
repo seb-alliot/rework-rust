@@ -4,7 +4,7 @@ use std::mem;
 
 use runique::{
     prelude::*,
-    sea_orm::{DatabaseTransaction, EntityName, SqlErr},
+    sea_orm::{DatabaseTransaction, EntityName},
     tokio::sync::{Mutex, MutexGuard},
 };
 
@@ -23,6 +23,7 @@ use super::{
     },
     waiting,
 };
+use base_database::db::is_of_a_server_gone;
 
 /// The most lines in one query.
 const LINES: usize = 500;
@@ -140,13 +141,6 @@ async fn insert<T: Counts>(db: &impl ConnectionTrait, rows: Vec<T::Row>) -> Resu
         .exec_without_returning(db)
         .await?;
     Ok(())
-}
-
-fn is_of_a_server_gone(error: &DbErr) -> bool {
-    matches!(
-        error.sql_err(),
-        Some(SqlErr::ForeignKeyConstraintViolation(_))
-    )
 }
 
 /// Adds the lines to what was counted since.

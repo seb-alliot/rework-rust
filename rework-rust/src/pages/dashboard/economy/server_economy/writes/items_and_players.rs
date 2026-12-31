@@ -9,7 +9,10 @@ use runique::{
 
 use super::{Then, answer};
 use crate::items;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     economy::{
         game_items::Items,
@@ -37,7 +40,7 @@ pub async fn save_item(
 ) -> Result<Response, Failure> {
     let saved = match sent_form_values::<Item>(&request).await {
         Ok(sent) => {
-            let id = request.get_path("item_id").unwrap_or_default();
+            let id = request.part("item_id");
             let item = with_missing_fields(&visit, id, sent).await;
             let change =
                 item_changes::save_item(visit.engine(), visit.member.clone(), JsonBody(item));
@@ -76,7 +79,7 @@ pub async fn delete_item(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("item_id").unwrap_or_default();
+    let id = request.part("item_id");
     let item = path_with("item_id", id)?;
     let removal = item_changes::remove(visit.engine(), visit.member.clone(), item);
     let said = Said::of("api_ok_delete_rpg_item").on_page("eco_toast_item_deleted");
@@ -107,7 +110,7 @@ pub async fn save_player(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let player = path_with("user_id", request.get_path("user_id").unwrap_or_default())?;
+    let player = path_with("user_id", request.part("user_id"))?;
     let saved = match sent_form_values::<PlayerStatistics>(&request).await {
         Ok(sent) => {
             let engine = visit.engine();
@@ -128,7 +131,7 @@ pub async fn give_item(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let player = path_with("user_id", request.get_path("user_id").unwrap_or_default())?;
+    let player = path_with("user_id", request.part("user_id"))?;
     let done = match sent_form_values::<GivenItem>(&request).await {
         Ok(sent) => {
             let engine = visit.engine();
@@ -148,7 +151,7 @@ pub async fn take_item(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let named = |name: &str| request.get_path(name).unwrap_or_default();
+    let named = |name: &str| request.part(name);
     let item = path_of(json!({ "user_id": named("user_id"), "item_id": named("item_id") }))?;
     let quantity = runique::urlencoding::encode(named("quantity")).into_owned();
     let quantity = query_in(&format!("/?quantity={quantity}"))?;

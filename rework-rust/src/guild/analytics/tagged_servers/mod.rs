@@ -20,7 +20,7 @@ use entities_servers::member_profile as profile;
 async fn check_is_worn(db: &ADb, data_id: &str, server_id: &str) -> Result<(), Failure> {
     if !is_discord_id(server_id) {
         let why = t("api.server_id_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let worn = search!(profile::Entity => GuildId eq data_id, PrimaryGuildId eq server_id)
         .into_select()

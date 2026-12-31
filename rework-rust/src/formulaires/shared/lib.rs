@@ -59,7 +59,7 @@ pub fn dashboard_text(name: &str) -> String {
 /// Why `form` is refused, for a button: nothing shows the errors of its fields.
 pub fn why_refused(form: &Forms) -> Failure {
     let why = form.errors().into_values().next().unwrap_or_default();
-    Failure::refused(StatusCode::BAD_REQUEST, &why)
+    Failure::wrong_saying(&why)
 }
 
 /// Why `form` is refused, by the first of its fields that is.

@@ -1,6 +1,5 @@
 //! The channel opened: the page, its side and its curve.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     ACTIVITY, CONTENT, MODERATION, PEOPLE, PERIODS, PICTURES, SETTINGS, SUMMARY, USUAL_PERIOD,

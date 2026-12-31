@@ -1,8 +1,7 @@
 //! The gate of `/api/dashboard/guilds/{guild_id}/*`.
 use std::sync::Arc;
 
-use runique::translation::t;
-use runique::{axum::http, prelude::*};
+use runique::{axum::http, prelude::*, translation::t};
 
 use super::{Access, activity, resolve_with_setup};
 use crate::features::sections::admins_only;
@@ -118,7 +117,7 @@ async fn admitted(
 }
 
 fn closed() -> Failure {
-    Failure::refused(StatusCode::FORBIDDEN, &t("api.forbidden_server"))
+    Failure::because(StatusCode::FORBIDDEN, "api.forbidden_server")
 }
 
 impl InGuild {
@@ -217,7 +216,7 @@ impl InGuild {
         if !may_write(self.access) {
             return Some(admins_only());
         }
-        let why = || Failure::refused(StatusCode::TOO_MANY_REQUESTS, &t("api.too_many_changes"));
+        let why = || Failure::because(StatusCode::TOO_MANY_REQUESTS, "api.too_many_changes");
         (!WRITES.is_allowed(key)).then(why)
     }
 }

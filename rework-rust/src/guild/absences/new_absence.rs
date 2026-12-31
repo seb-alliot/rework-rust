@@ -1,8 +1,10 @@
 //! `POST /absences`: a member of the staff declares when they are away, to whom they
 //! chose. An administrator declares it for anyone.
 // Bot: routes/dashboard/leadership/absences.ts and staffLeadershipService.ts, `createAbsence`.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use super::{
     ABSENCES,
@@ -36,14 +38,10 @@ struct Sent<'a> {
     notifies_on_mention: bool,
 }
 
-fn refused(status: StatusCode, key: &str) -> Failure {
-    Failure::refused(status, &t(key))
-}
-
 impl<'a> Sent<'a> {
     /// `my_id`: who is away when nobody is named.
     fn read(body: &'a Value, my_id: &'a str, is_admin: bool) -> Result<Self, Failure> {
-        let wrong = |key: &str| refused(StatusCode::BAD_REQUEST, key);
+        let wrong = |key: &str| Failure::wrong(key);
         let named = |key: &str| Some(text(body.get(key)).trim()).filter(|said| !said.is_empty());
         let user_id = named("staffUserId").unwrap_or(my_id);
         let (Some(kind), Some(start), Some(reason), Some(superior_id)) = (
@@ -55,7 +53,10 @@ impl<'a> Sent<'a> {
             return Err(wrong("api.absence_incomplete"));
         };
         if !is_admin && user_id != my_id {
-            return Err(refused(StatusCode::FORBIDDEN, "api.absence_only_yours"));
+            return Err(Failure::because(
+                StatusCode::FORBIDDEN,
+                "api.absence_only_yours",
+            ));
         }
         if user_id == superior_id {
             return Err(wrong("api.absence_superior_is_away"));
@@ -102,10 +103,7 @@ pub async fn add(
         line_of(db, &staff_data_id, sent.superior_id)
     )?;
     let Some(away) = away else {
-        return Err(refused(
-            StatusCode::NOT_FOUND,
-            "api.absence_staff_not_found",
-        ));
+        return Err(Failure::unknown("api.absence_staff_not_found"));
     };
     let offered = superiors::candidates(db, guild_id, &away.user_id).await?;
     if !offered.iter().any(|one| one.user_id == sent.superior_id) {

@@ -2,9 +2,10 @@
 //! first.
 use std::borrow::Cow;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::serde_json::Value as Json;
-use runique::prelude::*;
+use runique::{
+    chrono_tz::Tz,
+    prelude::{serde_json::Value as Json, *},
+};
 
 use super::{Rights, kinds::link_label, saved::Event};
 use tools::writing::translated_texts::{day_and_time, text, text_with};

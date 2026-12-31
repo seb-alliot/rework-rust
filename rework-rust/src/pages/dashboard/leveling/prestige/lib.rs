@@ -30,14 +30,11 @@ use dashboard_frame::{
 };
 use guild_core::access::Own;
 use guild_prestige::{formulaires::RankingSettings, overview};
-use tab_pages::announcements::Announcements;
-use tab_pages::events::Events;
-use tab_pages::gains::GainsTab;
-use tab_pages::ladder::LadderTab;
-use tab_pages::leaderboard::Board;
-use tab_pages::population::show_population;
-use tab_pages::presets::Home;
-use tab_pages::{announcements, events, gains, ladder, leaderboard, presets};
+use tab_pages::{
+    announcements, announcements::Announcements, events, events::Events, gains, gains::GainsTab,
+    ladder, ladder::LadderTab, leaderboard, leaderboard::Board, population::show_population,
+    presets, presets::Home,
+};
 use tools::{
     answers::route_answers::read_answer,
     figures::measures::CountedTab,

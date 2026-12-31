@@ -1,6 +1,7 @@
 //! What each member was before the change Discord tells of: it only says what they are now.
-use std::sync::{PoisonError, RwLock, RwLockWriteGuard};
+use std::sync::{RwLock, RwLockWriteGuard};
 
+use base_locks::ReadAnyway;
 use runique::prelude::{HashMap, LazyLock};
 use twilight_model::id::{Id, marker::RoleMarker};
 
@@ -28,7 +29,7 @@ type Members = HashMap<(u64, u64), Known>;
 static MEMBERS: LazyLock<RwLock<Members>> = LazyLock::new(RwLock::default);
 
 fn to_change() -> RwLockWriteGuard<'static, Members> {
-    let mut members = MEMBERS.write().unwrap_or_else(PoisonError::into_inner);
+    let mut members = MEMBERS.write_anyway();
     if members.len() >= MOST_KEPT {
         members.clear();
     }
@@ -40,7 +41,7 @@ fn to_change() -> RwLockWriteGuard<'static, Members> {
 pub fn meet(guild: u64, member: u64, roles: &[Id<RoleMarker>]) {
     let key = (guild, member);
     let is_known = {
-        let members = MEMBERS.read().unwrap_or_else(PoisonError::into_inner);
+        let members = MEMBERS.read_anyway();
         members.contains_key(&key)
     };
     if !is_known {
@@ -59,6 +60,6 @@ pub fn change(
 }
 
 pub fn forget(guild: u64, member: u64) {
-    let mut members = MEMBERS.write().unwrap_or_else(PoisonError::into_inner);
+    let mut members = MEMBERS.write_anyway();
     members.remove(&(guild, member));
 }

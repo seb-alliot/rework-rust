@@ -16,6 +16,7 @@ use crate::{
     records::journal,
     setup::settings::TicketSettings,
 };
+use base_database::server_part::ServerPart;
 use base_discord::{
     requests::messages::{
         self, Author, Embed, Message, Page, Posted,
@@ -30,7 +31,7 @@ use base_discord::{
         server,
     },
 };
-use base_writing::sent_values::{cut_text, length};
+use base_writing::sent_values::{Filled, cut_text, length};
 
 const OPENS: &str = "ticket:open_modal:";
 const CHOOSES: &str = "ticket:select_type";
@@ -53,7 +54,7 @@ const IN_A_ROW: usize = 5;
 pub async fn send(engine: &AEngine, guild_id: &str, type_id: Option<&str>) -> Result<(), NotDone> {
     let refused = |key: &str| NotDone::Refused(t(key).into_owned());
     let no_channel = || refused("api.ticket_panel_no_channel");
-    let settings = TicketSettings::of(&engine.db, guild_id).await?;
+    let settings = TicketSettings::of_server(&engine.db, guild_id).await?;
     let settings = settings.ok_or_else(no_channel)?;
     let lang = journal::spoken(engine, guild_id).await;
     let own = match type_id {
@@ -117,7 +118,7 @@ fn types_shown(settings: &TicketSettings, lang: &Lang) -> Vec<PanelType> {
 }
 
 fn filled(text: &Option<String>) -> Option<&str> {
-    text.as_deref().filter(|text| !text.is_empty())
+    text.filled()
 }
 
 /// The panel of the server, or the one of the type `own`.

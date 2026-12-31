@@ -1,9 +1,8 @@
 //! `/api/admin/achievements`: the achievements of the rank card given by
 //! hand. Listing and giving them shows Discord's profiles: the bot's.
-use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t};
+use runique::prelude::{serde_json::json, *};
 
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use base_writing::format::is_discord_id;
 use bot_administrators::{Admin, Decision};
 use entities_progression::user_achievement::{Column, Entity};
@@ -24,7 +23,7 @@ pub async fn take_back(
     admin: Admin,
     Path(grant): Path<GrantInPath>,
 ) -> Result<Response, Failure> {
-    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let refused = |status, why: &str| Failure::because(status, why);
     let db = &engine.db;
     let user_id = grant.user_id.as_str();
     if !is_discord_id(user_id) {
@@ -53,5 +52,5 @@ pub async fn take_back(
         metadata: Some(json!({ "achievementId": achievement.id })),
     };
     admin.log_named(db, decision).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

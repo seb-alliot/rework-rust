@@ -23,7 +23,7 @@ pub fn why_refused(form: &BirthdaySettings) -> Failure {
     if why.starts_with("api.bday_") {
         bad_request(&why)
     } else {
-        Failure::refused(StatusCode::BAD_REQUEST, &why)
+        Failure::wrong_saying(&why)
     }
 }
 

@@ -17,17 +17,12 @@ use runique::{
 
 use super::EventInPath;
 use base_bot::told::live_updates::{self, tell_pages};
-use base_redis::server_language;
-use base_redis::shared_with_bot::forget_server_at_once;
+use base_redis::{server_language, shared_with_bot::forget_server_at_once};
 use base_web::response::Failure;
 use computed_board::{own_tournament, shown_board, tournament_board};
 use guild_core::access::InGuild;
 
 pub use seeds_and_scores::{clear, generate, report, reset, swap};
-
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
 
 /// The language the bot speaks on the server: its own choice, else English.
 async fn language(engine: &AEngine, guild_id: &str) -> Lang {

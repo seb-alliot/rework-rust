@@ -1,8 +1,10 @@
 //! What the bot answers at `/invitations` and `/invitations/{code}`.
 use std::collections::HashMap;
 
-use runique::chrono::{DateTime, Utc};
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    prelude::*,
+};
 
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]

@@ -1,7 +1,6 @@
 //! The days a member writes: in a row, and over the week. Counted at their first message
 //! of the day, from the daily statistics.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::{Doer, wanted::Wanted};
 use base_redis::shared_with_bot::{keep, kept_as};

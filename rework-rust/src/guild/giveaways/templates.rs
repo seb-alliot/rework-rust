@@ -1,12 +1,13 @@
 //! `/giveaways/templates`: the draws kept ready to run again.
 mod checking;
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Map;
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
 use runique::{
-    prelude::*,
+    prelude::{
+        Serialize,
+        serde_json::{Map, Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
     translation::{t, tf},
 };
 
@@ -17,7 +18,10 @@ use super::{
 };
 use crate::formulaires::GiveawayTemplate;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use checking::{Before, check};
 use entities_community_life::giveaway_template::{ActiveModel, Column, Entity, Model};
 use entities_games::rpg_item as item;
@@ -80,20 +84,15 @@ pub fn template_as_json(row: &Model) -> ShownTemplate<'_> {
     }
 }
 
-/// The bot answers 400 to whatever keeps a template from being written.
-fn refused(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(key))
-}
-
 fn not_written(cause: DbErr) -> Failure {
     tracing::error!(error = %cause, "modèle de giveaway non enregistré");
-    refused("api.giveaway_template_not_written")
+    Failure::wrong("api.giveaway_template_not_written")
 }
 
 /// What the page sends of a template, checked.
 fn sent_template(sent: &Value) -> Result<ActiveModel, Failure> {
     if !sent.is_object() && !sent.is_array() {
-        return Err(refused("api.request_body_invalid"));
+        return Err(Failure::wrong("api.request_body_invalid"));
     }
     let template = GiveawayTemplate::read(sent)?;
     // None: the template follows the conditions of the server.
@@ -104,7 +103,7 @@ fn sent_template(sent: &Value) -> Result<ActiveModel, Failure> {
             (_, refused) => {
                 let refused = refused.to_string();
                 let why = tf("api.giveaway_conditions_invalid", &[&refused]);
-                return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+                return Err(Failure::wrong_saying(&why));
             }
         },
     };
@@ -176,7 +175,7 @@ pub async fn change(
         .one(&transaction)
         .await
         .map_err(not_written)?
-        .ok_or_else(|| refused("api.giveaway_template_not_found"))?;
+        .ok_or_else(|| Failure::wrong("api.giveaway_template_not_found"))?;
     check(
         &transaction,
         &data_id,
@@ -216,7 +215,7 @@ pub async fn remove(
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 #[derive(Serialize)]

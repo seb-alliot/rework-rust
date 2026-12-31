@@ -147,3 +147,35 @@ pub fn date_in(text: &str) -> Option<NaiveDateTime> {
             .and_hms_opt(0, 0, 0)
     })
 }
+
+/// `text` in `longest` UTF-16 units at most, three dots saying it was cut.
+pub fn shortened(text: &str, longest: usize) -> String {
+    if length(text) <= longest {
+        text.to_string()
+    } else {
+        format!("{}...", cut_text(text, longest - 3))
+    }
+}
+
+/// What may be kept empty as well as absent.
+pub trait Filled {
+    /// `None` when nothing is written.
+    fn filled(&self) -> Option<&str>;
+}
+
+impl Filled for Option<String> {
+    fn filled(&self) -> Option<&str> {
+        self.as_deref().filled()
+    }
+}
+
+impl<'a> FilledText<'a> for Option<&'a str> {
+    fn filled(self) -> Option<&'a str> {
+        self.filter(|text| !text.is_empty())
+    }
+}
+
+/// [`Filled`], for a text already borrowed.
+pub trait FilledText<'a> {
+    fn filled(self) -> Option<&'a str>;
+}

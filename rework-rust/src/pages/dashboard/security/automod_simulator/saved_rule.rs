@@ -20,10 +20,7 @@ use tools::{answers::route_answers::read_answer, writing::translated_texts::text
 /// Saves the rule, which the bot copies to Discord's AutoMod.
 pub(super) async fn save_rule(visit: &Visit, request: &Page, kind: &str) -> Result<Value, Failure> {
     let Some((switch, names)) = saved_under(kind) else {
-        return Err(Failure::refused(
-            StatusCode::BAD_REQUEST,
-            &text("save_failed"),
-        ));
+        return Err(Failure::wrong_saying(&text("save_failed")));
     };
     let (fields, _) = fields_of(visit, kind).await?;
     let settings = fields.iter().map(SimField::setting).collect();

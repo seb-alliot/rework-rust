@@ -8,6 +8,7 @@ use crate::{
     outside::{begin, tell_why},
     ticket_here::TicketHere,
 };
+use base_database::server_part::ServerPart;
 use base_writing::sent_values::cut_text;
 use discord_shared::{
     calls::{CommandCall, Suggestion},
@@ -77,5 +78,5 @@ async fn settings_here(
         None => None,
     };
     let home = ticket.as_ref().map_or(guild_id, home_of);
-    TicketSettings::of(db, home).await
+    TicketSettings::of_server(db, home).await
 }

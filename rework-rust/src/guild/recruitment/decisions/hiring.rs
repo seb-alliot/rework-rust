@@ -2,7 +2,7 @@
 // Bot: recruitmentService.ts, `hireCandidate`.
 use runique::{prelude::*, translation::t};
 
-use super::{Decision, steps::Steps, wrong};
+use super::{Decision, steps::Steps};
 use base_bot::told::business_events::{BusinessEvent, announce};
 use base_web::response::Failure;
 use entities_questionnaires::recruitment_candidature::{
@@ -128,7 +128,7 @@ impl Decision<'_> {
         (pole_id, wanted): (Option<&str>, Option<&str>),
     ) -> Result<(), Failure> {
         let account = self.candidature.discord_id.as_deref();
-        let account = account.ok_or_else(|| wrong("api.candidature_no_account"))?;
+        let account = account.ok_or_else(|| Failure::wrong("api.candidature_no_account"))?;
         let (form, places) = tokio::try_join!(self.form(), self.places())?;
         let form = form.as_ref();
         let steps = Steps::read(form.and_then(|form| form.recruitment_flow.as_ref()));
@@ -141,7 +141,7 @@ impl Decision<'_> {
         if let (Some(pole), None) = (outside, target) {
             // Their line would pass for one of the staff.
             let why = t("api.candidature_pole_without_grade").replace("{}", &pole.name);
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+            return Err(Failure::wrong_saying(&why));
         }
         let grade = target.map_or(FIRST_GRADE, |grade| grade.name.as_str());
         let kept = match outside {

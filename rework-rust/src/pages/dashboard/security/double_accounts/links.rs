@@ -1,7 +1,9 @@
 //! The accounts already linked: those to validate, those settled.
-use runique::chrono::{DateTime, Utc};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use dashboard_frame::{
     people::shown_members::{MemberFiles, ShownMember},

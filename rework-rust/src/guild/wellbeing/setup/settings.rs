@@ -1,10 +1,12 @@
 //! `GET /wellbeing/config`: how the cell is made up and set, for those who
 //! direct it. The writes are in `cell_settings`.
 //! `POST /wellbeing/access-review`: the owner confirms who is in it.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
-use crate::{Cell, closed, refused};
+use crate::{Cell, closed};
 use base_database::db::now;
 use base_web::response::Failure;
 use base_writing::format::{IsoDate, iso_date};
@@ -61,7 +63,7 @@ pub async fn confirm_accesses(
         return Err(closed("api.wellbeing_owner_confirms"));
     }
     if cell.config.is_none() {
-        return Err(refused(StatusCode::NOT_FOUND, "api.wellbeing_not_set_up"));
+        return Err(Failure::unknown("api.wellbeing_not_set_up"));
     }
     let reviewed_at = now();
     let changes = config::ActiveModel {

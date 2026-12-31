@@ -1,7 +1,9 @@
 //! What waits for the reader alone: their sanctions without a report, their
 //! tasks, and the polls they haven't voted in.
-use runique::prelude::*;
-use runique::sea_orm::{PaginatorTrait, QueryTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{PaginatorTrait, QueryTrait},
+};
 use sea_query::{ExprTrait, NullOrdering, Order};
 
 use super::{

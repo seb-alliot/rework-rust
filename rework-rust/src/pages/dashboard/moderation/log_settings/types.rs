@@ -8,6 +8,7 @@ use super::{
     saved::Saved,
     server_channels::ChannelGroup,
 };
+use base_writing::sent_values::Filled;
 use dashboard_frame::visit::member_visit::Visit;
 use guild_discord_logs::{self as discord_logs, formulaires::is_usually_published};
 use tools::{
@@ -94,7 +95,7 @@ impl Types {
 
 impl Config {
     fn channel(&self) -> Option<&str> {
-        self.channel_id.as_deref().filter(|id| !id.is_empty())
+        self.channel_id.filled()
     }
 }
 

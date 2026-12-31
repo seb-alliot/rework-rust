@@ -3,7 +3,7 @@
 // Bot: tagRoleService.ts.
 use runique::{prelude::*, translation::Lang};
 
-use crate::{refused, settings};
+use crate::settings;
 use base_discord::{
     DiscordError,
     members::roles,
@@ -60,13 +60,13 @@ pub async fn follow(db: &ADb, settings: &Model, member: &Member) -> Result<(), F
     let Some(is_given) = change_needed(guild_id, member, role_id) else {
         return Ok(());
     };
-    let reach = BotReach::on(guild_id).await.map_err(refused)?;
+    let reach = BotReach::on(guild_id).await?;
     if !reach.has(MANAGE_ROLES) {
         return Ok(());
     }
     let lang = language::spoken_on(db, guild_id).await;
     let put = put_right(guild_id, member.id(), role_id, is_given, lang).await;
-    put.map_err(refused)
+    put.map_err(Failed::from)
 }
 
 /// Goes through all the members; `None` where the role isn't used.
@@ -76,12 +76,12 @@ pub async fn rescan(db: &ADb, guild_id: &str) -> Result<Option<Rescanned>, Faile
         return Ok(None);
     };
     let mut done = Rescanned::default();
-    let reach = BotReach::on(guild_id).await.map_err(refused)?;
+    let reach = BotReach::on(guild_id).await?;
     if !reach.has(MANAGE_ROLES) {
         return Ok(Some(done));
     }
     let lang = language::spoken_on(db, guild_id).await;
-    let members = server::ask_members(guild_id).await.map_err(refused)?;
+    let members = server::ask_members(guild_id).await?;
     for member in &members {
         let Some(is_given) = change_needed(guild_id, member, role_id) else {
             continue;

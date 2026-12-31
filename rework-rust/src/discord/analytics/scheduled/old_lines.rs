@@ -3,9 +3,9 @@
 //!
 //! Not those of the servers, the channels and the members by day: some pages add up all
 //! they hold.
-use runique::prelude::*;
 use runique::{
     chrono::TimeDelta,
+    prelude::*,
     sea_orm::{ConnectionTrait, EntityName},
 };
 use sea_query::{

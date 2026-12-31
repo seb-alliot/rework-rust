@@ -1,8 +1,7 @@
 //! What a quest gives besides coins, experience and points: XP, a role, an
 //! item, an entry in a giveaway, a message. One that fails doesn't keep the
 //! others back, nor undoes a quest already paid.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{Counted, Quest};
 use crate::{

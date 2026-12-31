@@ -20,19 +20,13 @@ mod sent;
 mod shown;
 pub mod steps;
 
-use std::collections::BTreeMap;
-
 use runique::{
     aliases::ADb,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
+    prelude::{serde_json::Value, *},
 };
 
 use self::sent::MODULES;
-use base_web::response::Failure;
+use base_web::response::{Failure, answer_of};
 use card_thread::{Links, ShownLink};
 use entities_team::{
     doing_list as list, doing_list_column as step, doing_list_event as event,
@@ -216,19 +210,6 @@ async fn tell_thread(
     if let Err(error) = line.insert(db).await {
         tracing::warn!(%error, kind, "fil de la carte non mis à jour");
     }
-}
-
-/// `{ name: value }`, for the routes that answer with a single thing.
-fn answer_of(name: &str, value: impl Serialize) -> Response {
-    Json(BTreeMap::from([(name, value)])).into_response()
-}
-
-fn answer_ok() -> Response {
-    Json(json!({ "ok": true })).into_response()
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
 }
 
 /// Writes in the server's journal. What was done stays done without it.

@@ -1,8 +1,8 @@
 //! A report written and sent: when its day comes, by `discord_analytics`, or at once by
 //! `POST /analytics/reports/{id}/test`.
-use runique::chrono::{Datelike, TimeZone, Utc};
 use runique::{
-    prelude::{serde_json::json, *},
+    chrono::{Datelike, TimeZone, Utc},
+    prelude::*,
     translation::{Lang, t},
 };
 
@@ -15,15 +15,14 @@ use crate::{
     Asked, enter_to_configure,
     formulaires::ReportSchedule,
     reading::periods::{Range, key, moved},
-    rounded,
 };
 use base_discord::{
     requests::messages::{self, Embed, Mentions, Message},
     server_content::server::{self, Server},
 };
 use base_settings::SETTINGS;
-use base_web::response::Failure;
-use base_writing::format::{grouped_number, iso_date};
+use base_web::response::{Failure, done};
+use base_writing::format::{grouped_number, iso_date, rounded};
 use entities_measures::analytics_report_schedule::Model;
 use guild_core::{access::Own, language::spoken_on};
 use guild_members::member_file::member_profile::reading_zone;
@@ -369,5 +368,5 @@ pub async fn send(
         let why = t("api.analytics_report_not_sent");
         return Err(Failure::refused(StatusCode::UNPROCESSABLE_ENTITY, &why));
     }
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

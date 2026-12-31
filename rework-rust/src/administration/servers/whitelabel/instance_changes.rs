@@ -1,18 +1,21 @@
 //! Adding a bot, changing it and removing it.
-use runique::sea_orm::ActiveValue;
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::ActiveValue,
     translation::{t, tf},
 };
 
-use super::{InstanceInPath, TARGET, bad_request, named, not_found};
+use super::{InstanceInPath, TARGET, named, not_found};
 use base_database::db::read_column;
 use base_settings::origin_of;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::{is_truthy, number};
 use bot_administrators::{Admin, Decision};
 use entities_servers::{
@@ -49,7 +52,7 @@ fn whole_number(sent: &Value) -> Result<i32, Failure> {
     number(Some(sent))
         .filter(|number| number.fract() == 0.0 && limits.contains(number))
         .map(|number| number as i32)
-        .ok_or_else(|| bad_request("api.payload_invalid"))
+        .ok_or_else(|| Failure::wrong("api.payload_invalid"))
 }
 
 /// The slug of an instance that exists; its secrets stay in the database.
@@ -66,14 +69,14 @@ pub async fn add(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     if body.is_null() {
-        return Err(bad_request("api.json_body_required"));
+        return Err(Failure::wrong("api.json_body_required"));
     }
     let sent = |name: &str| {
         let sent = body.get(name).and_then(Value::as_str);
         sent.filter(|text| !text.is_empty()).map(str::to_string)
     };
     let needed =
-        |name: &str| sent(name).ok_or_else(|| bad_request("api.whitelabel_missing_fields"));
+        |name: &str| sent(name).ok_or_else(|| Failure::wrong("api.whitelabel_missing_fields"));
     let size = |name: &str| {
         let sent = body.get(name).filter(|sent| is_truthy(sent));
         sent.map(whole_number).transpose()
@@ -127,7 +130,7 @@ impl Sent<'_> {
         match self.0.get(name) {
             None => Ok(NotSet),
             Some(Value::String(text)) => Ok(Set(text.clone())),
-            Some(_) => Err(bad_request("api.payload_invalid")),
+            Some(_) => Err(Failure::wrong("api.payload_invalid")),
         }
     }
 
@@ -137,7 +140,7 @@ impl Sent<'_> {
             None => Ok(NotSet),
             Some(Value::Null) => Ok(Set(None)),
             Some(Value::String(text)) => Ok(Set(Some(text.clone()))),
-            Some(_) => Err(bad_request("api.payload_invalid")),
+            Some(_) => Err(Failure::wrong("api.payload_invalid")),
         }
     }
 }
@@ -172,7 +175,7 @@ fn changes_in(body: &Value) -> Result<ActiveModel, Failure> {
         owner_id: sent.text("ownerId")?,
         max_guilds: match body.get("maxGuilds") {
             None => NotSet,
-            Some(Value::Null) => return Err(bad_request("api.payload_invalid")),
+            Some(Value::Null) => return Err(Failure::wrong("api.payload_invalid")),
             Some(most) => Set(whole_number(most)?),
         },
         ..Default::default()
@@ -188,7 +191,7 @@ pub async fn edit(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     if body.is_null() {
-        return Err(bad_request("api.json_body_required"));
+        return Err(Failure::wrong("api.json_body_required"));
     }
     slug_of(db, &instance_id).await?;
     let changes = changes_in(&body)?;
@@ -254,5 +257,5 @@ pub async fn remove(
         metadata: None,
     };
     admin.log(db, decision).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

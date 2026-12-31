@@ -2,18 +2,21 @@
 //! whose emojis can all be refused, and what one of them has.
 //!
 //! A private server Kotbo is in isn't told to another one, as on Discord.
-use runique::sea_orm::{Condition, DerivePartialModel};
 use runique::{
     aliases::ADb,
     db::sql_dialect::like_pattern,
     prelude::{serde_json::json, *},
+    sea_orm::{Condition, DerivePartialModel},
 };
 use sea_query::{NullOrdering, Order};
 
 use super::{AUTOMOD, sections};
 use base_discord::server_content::expressions;
 use base_web::response::Failure;
-use base_writing::{format::is_discord_id, sent_values::cut_text};
+use base_writing::{
+    format::is_discord_id,
+    sent_values::{Filled, cut_text},
+};
 use entities_measures::discord_external_guild::{self as external, Column, Entity};
 use guild_core::{
     access::{InGuild, Own},
@@ -199,7 +202,7 @@ fn is_in(of_bot: &Guilds, guild_id: &str) -> bool {
 
 /// Where Discord serves the icon. Some are kept as a whole address already.
 fn icon_address(server: &KnownServer) -> Option<String> {
-    let icon = server.icon.as_deref().filter(|icon| !icon.is_empty())?;
+    let icon = server.icon.filled()?;
     if icon.starts_with("http://") || icon.starts_with("https://") {
         return Some(icon.to_string());
     }

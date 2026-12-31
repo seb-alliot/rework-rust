@@ -4,11 +4,16 @@ use runique::prelude::*;
 
 use super::tier_roles::{self, Tiers};
 use base_database::data_server::data_server;
+use base_memory::short_memory::ShortMemory;
 use base_redis::shared_with_bot::{keep, kept_as};
 use entities_progression::reputation_config::Entity;
 
 /// A save of the dashboard forgets them at once: this only covers what it missed.
 const KEPT_SECONDS: u64 = 300;
+const FRESH_FOR: Duration = Duration::from_secs(5);
+
+static KNOWN: LazyLock<ShortMemory<KeptSettings>> =
+    LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -65,6 +70,11 @@ impl KeptSettings {
         let settings = Self::saved(&engine.db, guild_id).await?;
         keep(engine, &key, &settings, KEPT_SECONDS).await;
         Ok(settings)
+    }
+
+    /// [`Self::read`], for what every reaction asks.
+    pub async fn lately(engine: &AEngine, guild_id: &str) -> Result<Arc<Self>, DbErr> {
+        KNOWN.recent(guild_id, Self::read(engine, guild_id)).await
     }
 
     async fn saved(db: &ADb, guild_id: &str) -> Result<Self, DbErr> {

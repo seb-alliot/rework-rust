@@ -22,41 +22,16 @@ pub mod statistics;
 pub mod tournament;
 
 pub use routes::routes;
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use base_bot::told::live_updates::{self, tell_pages};
-use base_discord_people::identities;
+
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_community_life::event::{Column, Entity, EventType, Model};
 use guild_core::{access::InGuild, features::sections::Sections, network::data_server_of};
 
 const EVENTS: &str = "events";
-const ICON_SIZE: u16 = 128;
-const USUAL_SERVER_NAME: &str = "Kotbo Server";
-
-/// The name and the icon of a server, as its public pages show them.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ShownServer {
-    guild_name: String,
-    guild_icon: Option<String>,
-}
-
-async fn shown_server(guild_id: &str) -> ShownServer {
-    let (name, guild_icon) = identities::of_server(guild_id, ICON_SIZE)
-        .await
-        .unwrap_or_default();
-    let guild_name = if name.is_empty() {
-        USUAL_SERVER_NAME.to_string()
-    } else {
-        name
-    };
-    ShownServer {
-        guild_name,
-        guild_icon,
-    }
-}
 
 #[derive(Deserialize)]
 pub struct EventInPath {
@@ -97,10 +72,6 @@ async fn tell_change(engine: &AEngine, guild_id: &str) {
     tell_pages(guild_id, live_updates::EVENTS);
 }
 
-fn bad_request(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(key))
-}
-
 fn event_not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.event_not_found"))
+    Failure::unknown("api.event_not_found")
 }

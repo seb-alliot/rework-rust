@@ -4,8 +4,7 @@
 //! What can't be read lets the member through: a failure must not close a draw. So does
 //! what the click alone checks: the banner, which Discord gives one account at a time, and
 //! the vote on Top.gg, which runs out in twelve hours.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::counted::counted;
 use crate::entry_conditions::{EntryCondition, usable};

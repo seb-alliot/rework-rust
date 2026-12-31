@@ -3,7 +3,7 @@
 use runique::{chrono::TimeDelta, prelude::*};
 
 use super::{Captcha, challenge, chance, journal, keypad, sessions};
-use crate::{refused, voice_captcha};
+use crate::voice_captcha;
 use base_database::db::now;
 use base_discord::{
     members::roles,
@@ -51,9 +51,7 @@ pub async fn start(
     if let Some(sent_back) = &sent_back {
         let taken: Vec<&str> = sent_back.role_ids.iter().map(String::as_str).collect();
         let given = [unverified_role_id];
-        roles::give_and_take(guild_id, user_id, &given, &taken, sent_back.reason)
-            .await
-            .map_err(refused)?;
+        roles::give_and_take(guild_id, user_id, &given, &taken, sent_back.reason).await?;
     }
     if is_held {
         return Ok(());
@@ -79,7 +77,7 @@ async fn usable_role<'a>(captcha: &Captcha<'a>) -> Result<Option<&'a str>, Faile
         journal::report(captcha, problem).await;
         return Ok(None);
     }
-    let reach = BotReach::on(captcha.guild_id()).await.map_err(refused)?;
+    let reach = BotReach::on(captcha.guild_id()).await?;
     if !reach.has(MANAGE_ROLES) {
         let problem = said(lang, "x7_captcha_unusable_permission", &[]);
         journal::report(captcha, problem).await;

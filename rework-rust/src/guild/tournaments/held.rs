@@ -1,7 +1,6 @@
 //! Who changes a tournament, and a tournament held while it is changed: a member doesn't
 //! sign up once it has started, two clicks don't start it twice.
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 
 use super::{
     TOURNAMENTS,

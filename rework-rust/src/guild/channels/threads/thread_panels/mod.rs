@@ -19,11 +19,13 @@ pub mod overview;
 pub mod published;
 mod sent_panel;
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
 use runique::{
-    prelude::*,
+    prelude::{
+        Serialize,
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
     translation::{t, tf},
 };
 
@@ -44,10 +46,6 @@ const JOURNAL: &str = "Auto-Thread";
 /// The colour of a panel that lost its own.
 const USUAL_COLOUR: u32 = 0x58_65_F2;
 
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
 fn refusal_message(wrong: Wrong) -> Failure {
     let why = match wrong {
         Wrong::NameMissing => t("api.thread_panel_name_required"),
@@ -60,19 +58,19 @@ fn refusal_message(wrong: Wrong) -> Failure {
         Wrong::ForumChannelMissing => t("api.thread_panel_forum_channel_required"),
         Wrong::ImageAddress => t("api.thread_panel_image_url_invalid"),
     };
-    refused(&why)
+    Failure::wrong_saying(&why)
 }
 
 /// Whether the channels aimed at exist on the server and take that kind of
 /// thread: private threads only exist in text channels.
 fn check_channels(server: Option<&Server>, channel_id: &str, panel: &Panel) -> Result<(), Failure> {
     if !takes_text(kind_in(server, channel_id)) {
-        return Err(refused(&t("api.thread_panel_channel_invalid")));
+        return Err(Failure::wrong("api.thread_panel_channel_invalid"));
     }
     if let Some(log_channel) = &panel.log_channel_id
         && !takes_text(kind_in(server, log_channel))
     {
-        return Err(refused(&t("api.thread_panel_log_channel_invalid")));
+        return Err(Failure::wrong("api.thread_panel_log_channel_invalid"));
     }
     check_aims(server, Some(channel_id), &panel.aims)
 }
@@ -112,7 +110,7 @@ fn check_aims(
             "private" if aimed != Some(kind::TEXT) => "api.thread_panel_button_private_text_only",
             _ => continue,
         };
-        return Err(refused(&tf(key, &[label])));
+        return Err(Failure::wrong_saying(&tf(key, &[label])));
     }
     Ok(())
 }
@@ -185,7 +183,10 @@ pub async fn add(
         .count(&transaction)
         .await?;
     if kept >= MOST_PER_SERVER {
-        return Err(refused(&tf("api.thread_panel_limit", &[MOST_PER_SERVER])));
+        return Err(Failure::wrong_saying(&tf(
+            "api.thread_panel_limit",
+            &[MOST_PER_SERVER],
+        )));
     }
     let panel = ActiveModel {
         guild_id: Set(guild_id.to_string()),

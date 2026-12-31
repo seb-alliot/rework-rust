@@ -5,7 +5,8 @@ use runique::{
 };
 
 use super::{Actor, Event, MEMBERSHIP, Page};
-use crate::member_file::member_profile::rounded;
+
+use base_writing::{format::rounded, sent_values::Filled};
 use entities_measures::member_invite as arrival;
 use entities_servers::member_profile as profile;
 
@@ -26,11 +27,8 @@ pub async fn arrivals(db: &ADb, page: Page<'_>) -> Result<Vec<Event>, DbErr> {
     let mut events = Vec::new();
     for arrival in arrivals {
         // Discord doesn't always tell which invitation was used.
-        let code = arrival
-            .invite_code
-            .as_deref()
-            .filter(|code| !code.is_empty());
-        let inviter = arrival.inviter_tag.as_deref().filter(|tag| !tag.is_empty());
+        let code = arrival.invite_code.filled();
+        let inviter = arrival.inviter_tag.filled();
         let invitation = code.map(|code| match inviter {
             Some(inviter) => tf("api.member_event_invite_from", &[code, inviter]),
             None => tf("api.member_event_invite", &[code]),

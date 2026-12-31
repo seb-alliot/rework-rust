@@ -5,43 +5,22 @@
 //! Until then Redis keeps the rows as they were when the parent was last saved: it has
 //! changes when the table holds others. They never expire, for nothing else would tell
 //! that the message is late. The key is out of `guild:<id>:`, which writes empty.
-use std::{
-    collections::HashMap,
-    sync::{Arc, LazyLock, Mutex, PoisonError, Weak},
-};
 
 use redis::{AsyncCommands, RedisResult};
 use runique::prelude::{
     serde_json::{self, Value},
+    tokio::sync::OwnedMutexGuard,
     *,
 };
-use tokio::sync::OwnedMutexGuard;
 
 use super::thread_drafts::{connection, unavailable};
+use base_locks::turns;
 use base_web::response::Failure;
-
-type Turn = tokio::sync::Mutex<()>;
-
-/// The parents being written, by server and id. One is forgotten once nobody waits.
-static TURNS: LazyLock<Mutex<HashMap<String, Weak<Turn>>>> = LazyLock::new(Mutex::default);
 
 /// Waits until nobody writes the parent `id`. The bot saves it whole, rows included: a
 /// row written meanwhile would be lost, and a row held in the table would stop the bot.
 pub async fn wait_for_turn(guild_id: &str, id: &str) -> OwnedMutexGuard<()> {
-    let turn = {
-        let mut turns = TURNS.lock().unwrap_or_else(PoisonError::into_inner);
-        turns.retain(|_, turn| turn.strong_count() > 0);
-        let name = format!("{guild_id}:{id}");
-        match turns.get(&name).and_then(Weak::upgrade) {
-            Some(turn) => turn,
-            None => {
-                let turn = Arc::new(Turn::default());
-                turns.insert(name, Arc::downgrade(&turn));
-                turn
-            }
-        }
-    };
-    turn.lock_owned().await
+    turns::wait_for_turn(format!("thread-rows:{guild_id}:{id}")).await
 }
 
 fn key(guild_id: &str) -> String {

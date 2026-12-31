@@ -9,7 +9,7 @@ use runique::{
 };
 
 use super::{PATH, show_page_again, synced_groups::group_named};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use base_writing::format::is_discord_id;
 use dashboard_frame::{moderation::answers::from_bot, visit::member_visit::Visit};
 use forms_network::{AttachedServer, NetworkName};
@@ -105,7 +105,7 @@ pub async fn remove(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("target_guild_id").unwrap_or_default();
+    let id = request.part("target_guild_id");
     let removed = read_answer_or_why::<Value>(async {
         let own = Own(visit.member.clone());
         leaving::remove(visit.engine(), own, path_with("target_guild_id", id)?).await
@@ -136,7 +136,7 @@ pub async fn sync_group(
     request: Page,
 ) -> Result<Response, Failure> {
     check_token(&request)?;
-    let id = request.get_path("target_guild_id").unwrap_or_default();
+    let id = request.part("target_guild_id");
     let group = group_named(sent_field(&request, "group"));
     let (true, Some(group)) = (is_discord_id(id), group) else {
         return Ok(StatusCode::NOT_FOUND.into_response());

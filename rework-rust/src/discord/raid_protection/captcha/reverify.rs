@@ -7,7 +7,7 @@ use super::{
     Captcha,
     start::{SentBack, start},
 };
-use crate::{refused, settings};
+use crate::settings;
 use base_discord::{
     requests::messages::Message,
     rights::{
@@ -68,7 +68,7 @@ async fn send_back(
 ) -> Result<Option<&'static str>, Failed> {
     let engine = &call.engine;
     let member = server::ask_member(guild_id, user_id).await;
-    let Some(member) = member.map_err(refused)? else {
+    let Some(member) = member? else {
         return Ok(Some("rv_error"));
     };
     if member.user.bot {
@@ -77,7 +77,7 @@ async fn send_back(
     if user_id == call.user_id {
         return Ok(Some("rv_self"));
     }
-    let server = server::server(guild_id).await.map_err(refused)?;
+    let server = server::server(guild_id).await?;
     let (Some(server), Some(moderator)) = ((*server).as_ref(), call.described_member()) else {
         return Ok(Some("rv_error"));
     };
@@ -94,7 +94,7 @@ async fn send_back(
     else {
         return Ok(Some("rv_not_configured"));
     };
-    let reach = BotReach::on(guild_id).await.map_err(refused)?;
+    let reach = BotReach::on(guild_id).await?;
     let is_reached =
         reach.has(MANAGE_ROLES) && reach.may_change(unverified_role_id) && reach.is_over(&member);
     if !is_reached {

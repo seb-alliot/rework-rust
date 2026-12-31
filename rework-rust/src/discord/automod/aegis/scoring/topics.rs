@@ -3,7 +3,7 @@
 // Bot: aegisProcessor.ts, `classifyTopics`, `collectTopic`; aegisSignals.ts, `TopicWindows`.
 use std::{
     mem,
-    sync::{LazyLock, Mutex, MutexGuard, PoisonError},
+    sync::{LazyLock, Mutex, MutexGuard},
     time::Instant,
 };
 
@@ -19,6 +19,7 @@ use crate::aegis::{
     statistics,
     text::{fingerprint, parts},
 };
+use base_locks::LockAnyway;
 use base_writing::sent_values::{cut_text, length};
 
 const MOST_MESSAGES: usize = 8;
@@ -55,11 +56,11 @@ static KNOWN: LazyLock<Mutex<Remembered<Vec<String>>>> =
 static PAUSED_AT: Mutex<Option<Instant>> = Mutex::new(None);
 
 fn open() -> MutexGuard<'static, HashMap<Place, Vec<Said>>> {
-    OPEN.lock().unwrap_or_else(PoisonError::into_inner)
+    OPEN.lock_anyway()
 }
 
 fn is_paused() -> bool {
-    let paused = PAUSED_AT.lock().unwrap_or_else(PoisonError::into_inner);
+    let paused = PAUSED_AT.lock_anyway();
     paused.is_some_and(|since| since.elapsed() < PAUSE)
 }
 
@@ -67,7 +68,7 @@ fn is_paused() -> bool {
 async fn topics_of(text: &str) -> Option<Vec<String>> {
     let name = fingerprint(text);
     let known = {
-        let known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+        let known = KNOWN.lock_anyway();
         known.recall(&name)
     };
     if known.is_some() {
@@ -79,12 +80,12 @@ async fn topics_of(text: &str) -> Option<Vec<String>> {
     let first = parts(text).first().copied().unwrap_or(text);
     match api::topics_of(first).await {
         Ok(topics) => {
-            let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut known = KNOWN.lock_anyway();
             known.keep(name, topics.clone());
             Some(topics)
         }
         Err(why) => {
-            let mut paused = PAUSED_AT.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut paused = PAUSED_AT.lock_anyway();
             *paused = Some(Instant::now());
             if matches!(why, Unscored::Failed(_)) {
                 tracing::warn!(%why, "sujets AegisAI indisponibles");

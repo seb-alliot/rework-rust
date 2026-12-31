@@ -1,7 +1,10 @@
 //! The reputation of a member, for the page of their file.
-use runique::chrono::TimeDelta;
-use runique::sea_orm::{Condition, DerivePartialModel, QueryTrait};
-use runique::{prelude::*, translation::t};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel, QueryTrait},
+    translation::t,
+};
 use sea_query::{Asterisk, ExprTrait, Func};
 
 use super::{PICTURE, REPUTATION};
@@ -108,7 +111,7 @@ pub async fn read(
     Sections::to_see(db, &member, REPUTATION).await?;
     if !is_discord_id(&user_id) {
         let why = t("api.member_identifier_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;

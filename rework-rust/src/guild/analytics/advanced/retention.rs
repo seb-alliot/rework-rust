@@ -1,8 +1,10 @@
 //! Who stays: the arrivals of each week, those who come back after a long
 //! silence, and what each invitation leaves.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, ExprTrait, QueryTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{Condition, ExprTrait, QueryTrait},
+};
 use sea_query::{
     Asterisk, Func, Order, PgDateTruncUnit, Query as Statement, extension::postgres::PgFunc,
 };

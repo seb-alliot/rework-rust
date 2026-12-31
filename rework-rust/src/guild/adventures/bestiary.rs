@@ -1,7 +1,6 @@
 //! The monsters of a server, and how a player fared against each (`rpgBestiaryStatsService.ts`).
 //! All of it comes from the journal of the fights.
-use runique::prelude::*;
-use runique::sea_orm::FromQueryResult;
+use runique::{prelude::*, sea_orm::FromQueryResult};
 
 use crate::fights::creatures::{Prey, Wilds};
 use base_writing::format::name_sort_key;

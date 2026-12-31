@@ -1,13 +1,10 @@
 //! `POST /dashboard/{guild_id}/message-search/settings`: how long the messages are
 //! kept, and the channels left out
 //! (`pages::dashboard::moderation::message_search`).
-use runique::{
-    prelude::{serde_json::json, *},
-    translation::t,
-};
+use runique::prelude::{serde_json::json, *};
 
 use entities_servers::guild;
-use form_shared::once_each;
+use form_shared::{dashboard_text, once_each};
 
 const DAYS: &str = "message_logging_retention_days";
 /// How long the messages may be kept, in days.
@@ -16,10 +13,6 @@ const LONGEST_KEPT: i64 = 3_650;
 // Turning the recording on or off is the business of its own button.
 #[form(schema = guild, fields = [message_logging_retention_days])]
 pub struct RecordingSettings;
-
-fn text(name: &str) -> String {
-    t(&format!("dashboard.{name}")).into_owned()
-}
 
 impl RecordingSettings {
     /// The server is the one of the address, `{guild_id}`: `save` finds it there.
@@ -30,7 +23,7 @@ impl RecordingSettings {
 
     /// Gives the list its choices, `channels` as `(id, name)`.
     pub fn offer(&mut self, channels: Vec<(String, String)>) {
-        let label = text("ms_ignored_channels_label");
+        let label = dashboard_text("ms_ignored_channels_label");
         self.forms_mut()
             .field_choices(Self::IGNORED, &label, channels);
     }
@@ -46,11 +39,11 @@ impl RuniqueForm for RecordingSettings {
         );
         // Asked by the browser, without the star of `field_required`. Sent empty
         // anyway, the column keeps its value.
-        form.field_label(DAYS, &text("ms_retention_days"))
+        form.field_label(DAYS, &dashboard_text("ms_retention_days"))
             .field_required(DAYS, false)
             .field_attr(DAYS, "required", "");
         form.field(&ChoiceField::new(Self::IGNORED).multiple());
-        form.field_label(Self::IGNORED, &text("ms_ignored_channels_label"))
+        form.field_label(Self::IGNORED, &dashboard_text("ms_ignored_channels_label"))
             .field_attr(Self::IGNORED, "aria-describedby", "ignored-help");
     }
 

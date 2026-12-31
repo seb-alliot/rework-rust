@@ -4,16 +4,24 @@
 mod answers;
 
 pub use answers::{CreatedPreset, PresetAnswer, PresetsAnswer, ShareTokenAnswer, ShownPreset};
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+    translation::t,
+};
 
 use super::{ActiveModel as SettingsChange, Column as SettingsColumn, Entity as Settings};
 use base_auth::signed_in::SignedIn;
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_security::crypto::random_text;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_settings::dashboard_layout_preset::{ActiveModel, Column, Entity, Model};
 use guild_core::access::Own;
 
@@ -103,7 +111,7 @@ pub async fn remove(
         return Err(not_found());
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `POST /layout-presets/{preset_id}/share`: opens the preset to whoever has
@@ -219,7 +227,7 @@ impl<'a> Sent<'a> {
         let layout = body.get("layout").filter(|layout| !is_empty(layout));
         let (Some(name), Some(layout)) = (name.filter(|name| !name.is_empty()), layout) else {
             let why = t("api.preset_incomplete");
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+            return Err(Failure::wrong_saying(&why));
         };
         let description = body.get("description").and_then(Value::as_str);
         Ok(Self {
@@ -259,5 +267,5 @@ fn created(preset: Model) -> Result<Response, Failure> {
 }
 
 fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.preset_not_found"))
+    Failure::unknown("api.preset_not_found")
 }

@@ -1,8 +1,10 @@
 //! The nodes that exist, with their ports and settings. `nodes.json` is written from
 //! `packages/shared/src/workflow/catalog.ts` by `scripts/workflow_from_shared.mjs`: run it
 //! again whenever that file changes, never edit the result.
-use runique::prelude::serde_json::{self, Value};
-use runique::prelude::{HashMap, LazyLock};
+use runique::prelude::{
+    HashMap, LazyLock,
+    serde_json::{self, Value},
+};
 use serde::Deserialize;
 
 use base_writing::sent_values::cut_text;

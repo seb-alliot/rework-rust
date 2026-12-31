@@ -7,9 +7,11 @@ mod runs;
 
 use std::collections::HashMap;
 
-use runique::chrono::{DateTime, Duration, Utc};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Duration, Utc},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use catalog::catalog_text;
 use dashboard_frame::visit::member_visit::Visit;

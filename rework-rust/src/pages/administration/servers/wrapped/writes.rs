@@ -14,7 +14,10 @@ use administration_frame::{
     writes::{Written, answer_of_route, done_by, drawn_again, same_in_address, why_of},
 };
 use administration_servers::wrapped as rules;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::economy::page_writes::sent_form_values;
 use form_shared::settings_parts::field_text;
 use forms_administration::{WrappedAnnouncement, WrappedLock};
@@ -65,7 +68,7 @@ struct Outcome {
 
 /// `POST /admin/wrapped/announce/{step}`: `test`, `send`, `run` or `clear`.
 pub async fn announce(visit: Visit, request: Page) -> Response {
-    let step = request.get_path("step").unwrap_or_default();
+    let step = request.part("step");
     let name = match step {
         "test" => "cns_wrp_did_test",
         "send" => "cns_wrp_did_send",

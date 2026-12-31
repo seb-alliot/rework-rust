@@ -2,7 +2,6 @@
 use runique::{
     aliases::ADb,
     prelude::{serde_json::Value, *},
-    translation::t,
 };
 
 use super::{Doing, enter};
@@ -26,7 +25,7 @@ pub(super) async fn enter_as_moderator(
     if member.access.can_moderate() {
         Ok(())
     } else {
-        Err(Failure::refused(StatusCode::FORBIDDEN, &t("api.forbidden")))
+        Err(Failure::because(StatusCode::FORBIDDEN, "api.forbidden"))
     }
 }
 

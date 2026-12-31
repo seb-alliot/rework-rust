@@ -1,12 +1,15 @@
 //! `POST /events`: a new event, a draft until it is published. One can be shown among
 //! the Discord events from its creation.
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::prelude::*;
-use runique::sea_orm::ActiveValue;
+use runique::{
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+    sea_orm::ActiveValue,
+};
 
 use super::{
-    EVENTS, bad_request, dates, event_not_found, on_discord::planned_event, seasonal_settings,
-    tell_change,
+    EVENTS, dates, event_not_found, on_discord::planned_event, seasonal_settings, tell_change,
 };
 use base_database::{db::short_id, whole_row::whole_row};
 use base_discord::server_content::channels;
@@ -36,7 +39,7 @@ pub async fn create(
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     Sections::of(db, &member, EVENTS).await?;
     if text(sent.get("title")).is_empty() {
-        return Err(bad_request("api.event_title_missing"));
+        return Err(Failure::wrong("api.event_title_missing"));
     }
     check_channels(guild_id, &sent).await?;
     let kind = kind_in(&sent)?;
@@ -95,7 +98,7 @@ pub(crate) async fn check_channels(guild_id: &str, sent: &Value) -> Result<(), F
         if let Some(id) = id.filter(|id| !id.is_empty())
             && !channels::is_of_server(id, guild_id).await?
         {
-            return Err(bad_request("api.event_channel_not_found"));
+            return Err(Failure::wrong("api.event_channel_not_found"));
         }
     }
     Ok(())
@@ -110,7 +113,7 @@ pub(crate) async fn check_form(db: &ADb, data_id: &str, row: &ActiveModel) -> Re
         .count(db)
         .await?;
     if found == 0 {
-        return Err(bad_request("api.custom_form_not_found"));
+        return Err(Failure::wrong("api.custom_form_not_found"));
     }
     Ok(())
 }
@@ -121,7 +124,7 @@ fn kind_in(sent: &Value) -> Result<EventType, Failure> {
         .ok()
         // It also reads the names the kinds have in Rust.
         .filter(|kind| kind.db_value() == name)
-        .ok_or_else(|| bad_request("api.event_type_invalid"))
+        .ok_or_else(|| Failure::wrong("api.event_type_invalid"))
 }
 
 /// A text left out or `null` is none.
@@ -129,7 +132,7 @@ fn optional(sent: &Value, name: &str) -> Result<Option<String>, Failure> {
     match sent.get(name) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(text)) => Ok(Some(text.clone())),
-        Some(_) => Err(bad_request("api.payload_invalid")),
+        Some(_) => Err(Failure::wrong("api.payload_invalid")),
     }
 }
 
@@ -162,7 +165,7 @@ fn announced(sent: &Value, row: ActiveModel) -> Result<ActiveModel, Failure> {
         None => None,
         Some(start) => {
             let start = start.as_str().filter(|start| date_in(start).is_some());
-            let start = start.ok_or_else(|| bad_request("api.event_start_unreadable"))?;
+            let start = start.ok_or_else(|| Failure::wrong("api.event_start_unreadable"))?;
             Some(start.to_string())
         }
     };

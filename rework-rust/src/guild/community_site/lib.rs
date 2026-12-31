@@ -42,8 +42,7 @@ pub mod visits;
 pub mod votes;
 
 pub use routes::routes;
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::json, *};
 
 pub use self::rights::SiteMember;
 use base_web::response::Failure;

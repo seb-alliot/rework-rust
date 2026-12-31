@@ -9,7 +9,7 @@ use runique::{
 };
 
 use crate::{SiteMember, forbidden, public_copy, refused};
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_websites::{community_site as site, site_page as page, site_template as template};
 
 const HIDDEN_AFTER_REPORTS: usize = 5;
@@ -156,8 +156,4 @@ pub async fn remove(
 
 fn template_missing() -> Failure {
     refused(StatusCode::NOT_FOUND, "template_missing")
-}
-
-fn done() -> Response {
-    Json(json!({ "ok": true })).into_response()
 }

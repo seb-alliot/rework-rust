@@ -1,7 +1,12 @@
 //! `PATCH /tickets/{ticket_id}/properties`: how urgent a ticket is, and the tags
 //! the staff sorts it by.
-use runique::prelude::serde_json::{Value, json};
-use runique::{http::request::Request as Page, prelude::*, translation::t};
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+};
 
 use super::one_ticket::{TicketInPath, find_ticket};
 use crate::{
@@ -76,7 +81,7 @@ pub async fn change_priority_sent(
 
 /// `priority`, or why it is refused when it isn't one.
 fn known(priority: Option<&'static KnownPriority>) -> Result<&'static KnownPriority, Failure> {
-    priority.ok_or_else(|| Failure::refused(StatusCode::BAD_REQUEST, &t(Priority::UNKNOWN)))
+    priority.ok_or_else(|| Failure::wrong(Priority::UNKNOWN))
 }
 
 /// Writes what is given of `before`.

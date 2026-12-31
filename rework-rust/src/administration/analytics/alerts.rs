@@ -1,14 +1,13 @@
 //! `/api/admin/analytics/alerts`: when the bot warns Kotbo's administrators,
 //! and what it last warned them of.
-use runique::prelude::Serialize;
-use runique::{prelude::*, translation::t};
+use runique::prelude::{Serialize, *};
 use sea_query::OnConflict;
 use std::collections::BTreeMap;
 
 use super::Admin;
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::format::iso_date;
+use base_writing::format::{iso_date, rounded};
 use entities_measures::acquisition_alert_state::{ActiveModel, Column, Entity};
 
 /// The thresholds share a table with the alerts sent, under their own keys.
@@ -98,7 +97,7 @@ fn in_force(kept: &[Kept]) -> Thresholds {
             let value = set.and_then(|(.., value)| *value);
             let value = value.unwrap_or(threshold.usual);
             let value = if threshold.is_whole {
-                super::rounded(value)
+                rounded(value)
             } else {
                 value
             };
@@ -168,7 +167,7 @@ pub async fn save(
     _: Admin,
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    let refused = |why: &str| Failure::wrong(why);
     let db = &engine.db;
     if !body.is_object() {
         return Err(refused("api.json_invalid"));

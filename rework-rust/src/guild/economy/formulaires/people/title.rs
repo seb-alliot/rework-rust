@@ -6,7 +6,7 @@ use runique::{
     translation::tf,
 };
 
-use crate::formulaires::{bad_request, general::role_playing::KEPT, wrong_saying};
+use crate::formulaires::{bad_request, general::role_playing::KEPT};
 use base_web::response::Failure;
 use base_writing::sent_values::{clamped, cut_text, length, text};
 use entities_games::rpg_title::{self, ActiveModel};
@@ -70,7 +70,7 @@ impl Title {
         }
         if length(name) > LONGEST_NAME {
             let why = tf("api.game_title_name_too_long", &[LONGEST_NAME]);
-            return Err(wrong_saying(&why));
+            return Err(Failure::wrong_saying(&why));
         }
         let color = Some(text(field("color"))).filter(|color| is_color(color));
         Ok(ActiveModel {

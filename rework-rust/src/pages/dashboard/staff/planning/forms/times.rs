@@ -1,7 +1,9 @@
 //! When a new item is, in its whole form: a day of the week, a start and a length.
 //! `times.js` changes them.
-use runique::chrono::{Datelike, NaiveDate, TimeDelta};
-use runique::prelude::*;
+use runique::{
+    chrono::{Datelike, NaiveDate, TimeDelta},
+    prelude::*,
+};
 
 use crate::clock::{Clock, length, monday_of, short_day, short_weekday};
 

@@ -9,7 +9,10 @@ use runique::{
 };
 
 use super::{PATH, show, tiers};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     community::bot_deeds::{done_by, refused_by},
     visit::{
@@ -150,7 +153,7 @@ pub async fn remove_vote(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let vote = path_with("vote_id", request.get_path("vote_id").unwrap_or_default())?;
+    let vote = path_with("vote_id", request.part("vote_id"))?;
     let removed = staff_changes::remove_vote(visit.engine(), visit.member.clone(), vote);
     let written = done_by(removed).await.map(drop);
     answer(

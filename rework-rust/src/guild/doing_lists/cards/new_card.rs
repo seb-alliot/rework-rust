@@ -1,20 +1,19 @@
 //! Adding a card, free or pinned to an element.
-use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::TransactionTrait,
     translation::tf,
 };
 
 use super::pinned_element::{Pinned, pinned_in};
 use crate::{
-    Board, Doing, ListInPath, answer_of,
+    Board, Doing, ListInPath,
     finished_tasks::tell_finished,
     planning_tasks::{self, progress_in, steps_of},
-    refused,
     sent::{CARD_KINDS, LONGEST_TITLE, TASKS, known_value, non_empty_text},
     shown::Around,
     steps::{check_room, end_of, hold_list},
@@ -22,7 +21,10 @@ use crate::{
 };
 use base_bot::told::live_updates;
 use base_database::db::now;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use entities_team::{doing_list as list, doing_list_item as card};
 use guild_core::access::{InGuild, Own};
 
@@ -71,7 +73,7 @@ async fn add_sent(
     let title = non_empty_text(body.get("title"), LONGEST_TITLE)
         .or_else(|| pinned.as_ref().map(|pinned| pinned.title.clone()))
         .filter(|title| !title.is_empty())
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_card_title_missing"))?;
+        .ok_or_else(|| Failure::wrong("api.list_card_title_missing"))?;
 
     // A task of the planning comes in the step of how far it is.
     let wanted = match body.get("columnId").and_then(Value::as_str) {
@@ -85,7 +87,7 @@ async fn add_sent(
         .iter()
         .find(|step| Some(step.id.as_str()) == wanted)
         .or(steps.first())
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_no_step"))?;
+        .ok_or_else(|| Failure::wrong("api.list_no_step"))?;
     let transaction = db.begin().await?;
     let number = hold_list(&transaction, &list.id).await?;
     // The cards are counted again now that the list is held: nothing can be added meanwhile.
@@ -148,7 +150,7 @@ async fn check_cards_left<C: ConnectionTrait>(db: &C, list_id: &str) -> Result<(
         return Ok(());
     }
     let why = tf("api.list_card_limit", &[MOST_CARDS]);
-    Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
+    Err(Failure::wrong_saying(&why))
 }
 
 /// The card `id` of the list, as the parent of another.
@@ -160,5 +162,5 @@ pub(super) async fn parent_in(db: &ADb, list: &list::Model, id: &str) -> Result<
         .into_tuple::<String>()
         .one(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_parent_not_found"))
+        .ok_or_else(|| Failure::wrong("api.list_parent_not_found"))
 }

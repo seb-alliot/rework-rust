@@ -7,7 +7,7 @@
 use std::{
     collections::HashMap,
     sync::{
-        Arc, LazyLock, Mutex as StdMutex, PoisonError,
+        Arc, LazyLock, Mutex as StdMutex,
         atomic::{AtomicBool, Ordering},
     },
     time::{Duration, Instant},
@@ -22,6 +22,7 @@ use serde::de::DeserializeOwned;
 
 use crate::shared_with_bot::{keep, kept_as};
 use base_discord::{DiscordError, requests::pace::patiently};
+use base_locks::LockAnyway;
 
 /// How long Discord isn't asked again after a failure: too many refusals close it to the
 /// whole bot.
@@ -62,7 +63,7 @@ struct Slot {
 static SLOTS: LazyLock<StdMutex<HashMap<String, Arc<Slot>>>> = LazyLock::new(StdMutex::default);
 
 fn slot(key: &str) -> Arc<Slot> {
-    let mut slots = SLOTS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut slots = SLOTS.lock_anyway();
     if let Some(slot) = slots.get(key) {
         return Arc::clone(slot);
     }

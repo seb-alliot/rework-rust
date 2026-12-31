@@ -20,9 +20,10 @@ pub mod votes;
 
 pub use message_search::PublicMessage;
 pub use routes::routes;
-use runique::prelude::Serialize;
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::DerivePartialModel,
+};
 use sea_query::Func;
 pub use status::WAITING_COLOR;
 

@@ -1,11 +1,12 @@
 //! The language each member has Discord in, on their profile. It comes with all they ask of
 //! the bot: only a change is written.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::{prelude::*, sea_orm::Condition};
 
 use crate::consent;
 use base_database::db::now;
+use base_locks::LockAnyway;
 use entities_servers::member_profile::{ActiveModel, Column, Entity};
 use guild_core::network::data_server;
 
@@ -17,7 +18,7 @@ type Languages = HashMap<(u64, u64), String>;
 static KNOWN: LazyLock<Mutex<Languages>> = LazyLock::new(Mutex::default);
 
 fn known() -> MutexGuard<'static, Languages> {
-    KNOWN.lock().unwrap_or_else(PoisonError::into_inner)
+    KNOWN.lock_anyway()
 }
 
 pub async fn note(

@@ -4,8 +4,7 @@
 mod comments;
 mod page_list;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::Serialize;
+use runique::{chrono_tz::Tz, prelude::Serialize};
 
 use crate::saved::{Rights, SiteState};
 use comments::Comments;

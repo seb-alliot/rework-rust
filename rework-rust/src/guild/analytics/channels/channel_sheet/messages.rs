@@ -1,9 +1,11 @@
 //! What the recorded messages tell: who writes, at what hours, and what was
 //! deleted. Nothing of it for a server that doesn't record its messages.
-use runique::chrono::{DateTime, Datelike, Timelike};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
-use runique::sea_orm::ExprTrait;
+use runique::{
+    chrono::{DateTime, Datelike, Timelike},
+    chrono_tz::Tz,
+    prelude::*,
+    sea_orm::ExprTrait,
+};
 use sea_query::{Asterisk, Func};
 
 use super::{Reading, activity::percent};

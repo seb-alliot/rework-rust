@@ -5,17 +5,14 @@ pub(super) mod sent_grade;
 
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
 };
 
 use super::roles::RoleAnswer;
-use crate::{enter, formulaires::StaffGrade, record_write, refused};
+use crate::{enter, formulaires::StaffGrade, record_write};
 use base_web::{
     request::JsonBody,
-    response::{Failure, refused_by_rule},
+    response::{Failure, done, refused_by_rule},
 };
 use entities_team::staff_role::{ActiveModel, Column, Entity};
 use form_shared::sent_columns::checked;
@@ -30,12 +27,8 @@ pub struct GradeInPath {
     role_id: String,
 }
 
-fn bad_request(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
-}
-
 fn not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.staff_grade_not_found")
+    Failure::unknown("api.staff_grade_not_found")
 }
 
 /// `POST /staff/roles`: `{ name, level, discordRoleId?, color?, hierarchyId?,
@@ -52,7 +45,7 @@ pub async fn add(
     let name = sent.get("name").and_then(Value::as_str);
     let name = name.filter(|name| !name.is_empty());
     let (Some(name), Some(level)) = (name, sent.get("level").and_then(whole_number)) else {
-        return Err(bad_request(StaffGrade::INCOMPLETE));
+        return Err(Failure::wrong(StaffGrade::INCOMPLETE));
     };
     let sent = Sent(&sent);
     let grade = ActiveModel {
@@ -181,5 +174,5 @@ pub async fn remove(
 
     let details = format!("Rôle staff supprimé: {name} ({role_id})");
     record_write(&engine, &member, "Suppression rôle staff", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

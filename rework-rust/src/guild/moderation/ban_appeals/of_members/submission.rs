@@ -1,12 +1,12 @@
 //! The appeal a member sends: written, then told to the staff and to the moderators
 //! whose sanctions it contests.
-use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::TransactionTrait,
     translation::t,
 };
 
@@ -45,9 +45,7 @@ pub struct Sent<'a> {
 impl<'a> Sent<'a> {
     pub fn read(body: &'a Value) -> Result<Self, Failure> {
         let answers = body.get("data").filter(|data| data.is_object());
-        let answers = answers.ok_or_else(|| {
-            Failure::refused(StatusCode::BAD_REQUEST, &t("api.appeal_answers_missing"))
-        })?;
+        let answers = answers.ok_or_else(|| Failure::wrong("api.appeal_answers_missing"))?;
         let picked = body.get("sanctionIds").and_then(Value::as_array);
         let mut picked: Vec<&str> = picked
             .into_iter()

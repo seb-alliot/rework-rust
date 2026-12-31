@@ -5,7 +5,7 @@
 //! opened it to them.
 use std::sync::Arc;
 
-use runique::{axum::http, prelude::*, translation::t};
+use runique::{axum::http, prelude::*};
 
 use base_auth::{session::Session, signed_in::SignedIn};
 use base_discord::{
@@ -31,10 +31,6 @@ pub struct BillingMember {
 /// One who may change it: the others are refused before the route runs.
 pub struct Manager(pub BillingMember);
 
-fn refused(status: StatusCode, key: &str) -> Failure {
-    Failure::refused(status, &t(key))
-}
-
 impl BillingMember {
     async fn of(
         engine: &AEngine,
@@ -48,10 +44,10 @@ impl BillingMember {
         )?;
         let server = (*server)
             .as_ref()
-            .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.server_not_found"))?;
+            .ok_or_else(|| Failure::unknown("api.server_not_found"))?;
         let member = (*member)
             .as_ref()
-            .ok_or_else(|| refused(StatusCode::FORBIDDEN, "api.bday_not_member"))?;
+            .ok_or_else(|| Failure::because(StatusCode::FORBIDDEN, "api.bday_not_member"))?;
 
         let rules: Option<(Option<String>, bool, Option<String>)> =
             guild::Entity::find_by_id(guild_id.as_str())
@@ -78,7 +74,10 @@ impl BillingMember {
                     .any(|right| server.grants(member, right))
         };
         if !can_manage && !(is_open_to_staff && is_staff()) {
-            return Err(refused(StatusCode::FORBIDDEN, "api.billing_admins_only"));
+            return Err(Failure::because(
+                StatusCode::FORBIDDEN,
+                "api.billing_admins_only",
+            ));
         }
         Ok(Self {
             session,
@@ -105,7 +104,7 @@ impl BillingMember {
             return Ok(Manager(self));
         }
         let status = StatusCode::FORBIDDEN;
-        Err(refused(status, "api.billing_change_admins_only"))
+        Err(Failure::because(status, "api.billing_change_admins_only"))
     }
 }
 
@@ -119,7 +118,7 @@ impl<S: Send + Sync> FromRequestParts<S> for BillingMember {
         let SignedIn(session) = SignedIn::from_request_parts(parts, state).await?;
         let path = Path::<GuildInPath>::from_request_parts(parts, state).await;
         let Some(guild_id) = path.ok().and_then(|Path(path)| path.guild_id) else {
-            let unknown = refused(StatusCode::NOT_FOUND, "api.server_not_found");
+            let unknown = Failure::unknown("api.server_not_found");
             return Err(unknown.into_response());
         };
         let Some(engine) = parts.extensions.get::<AEngine>().cloned() else {
@@ -139,7 +138,7 @@ impl<S: Send + Sync> FromRequestParts<S> for Manager {
         state: &S,
     ) -> std::result::Result<Self, Response> {
         if !is_from_dashboard(&parts.headers) {
-            let foreign = refused(StatusCode::FORBIDDEN, "api.forbidden_origin");
+            let foreign = Failure::because(StatusCode::FORBIDDEN, "api.forbidden_origin");
             return Err(foreign.into_response());
         }
         BillingMember::from_request_parts(parts, state)

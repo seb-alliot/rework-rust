@@ -4,13 +4,14 @@ use runique::prelude::*;
 use super::{
     JOINED, PAID, STEPS,
     bot_answers::{Funnel, Setups, Step},
-    capitalized, installs_and_customers,
+    installs_and_customers,
 };
 use crate::{
     Picked,
     wording::{Line, drawn, exact_percent, largest_first, moved},
 };
 use administration_frame::figures::{NOTHING, StillFigure};
+use base_writing::format::capitalized;
 use tools::writing::translated_texts::{duration, number, text, text_with};
 
 /// What `pages/administration/analytics/acquisition.html` shows.

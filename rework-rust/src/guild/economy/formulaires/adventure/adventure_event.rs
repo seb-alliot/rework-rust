@@ -11,7 +11,7 @@ use runique::{
     translation::tf,
 };
 
-use crate::formulaires::{bad_request, general::role_playing::KEPT, wrong_saying};
+use crate::formulaires::{bad_request, general::role_playing::KEPT};
 use base_web::response::Failure;
 use base_writing::sent_values::{cut_text, length, number, text};
 use entities_games::rpg_adventure_event::{self, ActiveModel};
@@ -84,12 +84,12 @@ impl AdventureEvent {
         let title = text(sent.get("title"));
         if title.is_empty() || length(title) > LONGEST_EVENT_TITLE {
             let why = tf("api.adventure_title_length", &[LONGEST_EVENT_TITLE]);
-            return Err(wrong_saying(&why));
+            return Err(Failure::wrong_saying(&why));
         }
         let description = text(sent.get("description"));
         if description.is_empty() || length(description) > LONGEST_EVENT {
             let why = tf("api.adventure_description_length", &[LONGEST_EVENT]);
-            return Err(wrong_saying(&why));
+            return Err(Failure::wrong_saying(&why));
         }
         let emoji = match text(sent.get("emoji")) {
             "" => USUAL_EMOJI,
@@ -101,7 +101,7 @@ impl AdventureEvent {
             .ok_or_else(|| bad_request("api.adventure_choice_missing"))?;
         if lines.len() > MOST_CHOICES {
             let why = tf("api.adventure_too_many_choices", &[MOST_CHOICES]);
-            return Err(wrong_saying(&why));
+            return Err(Failure::wrong_saying(&why));
         }
 
         let mut choices = Vec::with_capacity(lines.len());
@@ -110,7 +110,7 @@ impl AdventureEvent {
             let label = text(choice.get("text"));
             if label.is_empty() || length(label) > LONGEST_CHOICE {
                 let why = tf("api.adventure_choice_text_length", &[place, LONGEST_CHOICE]);
-                return Err(wrong_saying(&why));
+                return Err(Failure::wrong_saying(&why));
             }
             let read = |field, limits, named| effect(choice, field, limits, place, named);
             let title_id = Some(text(choice.get("titleId"))).filter(|id| !id.is_empty());
@@ -160,7 +160,7 @@ fn effect(
     };
     let label = tf(named, &[place]);
     let Some(number) = number(Some(sent)) else {
-        return Err(wrong_saying(&tf(
+        return Err(Failure::wrong_saying(&tf(
             "api.adventure_number_expected",
             &[&label],
         )));
@@ -172,7 +172,7 @@ fn effect(
             "api.adventure_number_out_of_range",
             &[label, least.to_string(), most.to_string()],
         );
-        return Err(wrong_saying(&why));
+        return Err(Failure::wrong_saying(&why));
     }
     Ok(whole as i32)
 }

@@ -5,7 +5,7 @@
 //! forgotten after an hour or when the server restarts: the roles then follow
 //! the next gain of experience.
 use std::{
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{Arc, Mutex, MutexGuard},
     time::Instant,
 };
 
@@ -13,6 +13,7 @@ use runique::prelude::*;
 
 use crate::{LEVELING, Right, enter_to_change, enter_to_read};
 use base_discord::server_content::server;
+use base_locks::LockAnyway;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::is_truthy;
 use guild_core::{access::Own, journal};
@@ -52,7 +53,7 @@ struct Job {
 static JOBS: LazyLock<Mutex<HashMap<String, Job>>> = LazyLock::new(Mutex::default);
 
 fn jobs() -> MutexGuard<'static, HashMap<String, Job>> {
-    let mut jobs = JOBS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut jobs = JOBS.lock_anyway();
     jobs.retain(|_, job| job.is_running || job.prepared_at.elapsed() <= KEPT);
     jobs
 }

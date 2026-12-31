@@ -3,16 +3,23 @@
 //!
 //! Nobody writes a shipped event: changing one, or taking it out of the draw,
 //! writes a copy of the server's own under the same title.
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::ActiveValue::Unchanged;
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::ActiveValue::Unchanged,
+    translation::tf,
+};
 
 use super::adventure_events::{choices, of_server, shown, title_key};
 use crate::{
-    answer_of, enter, formulaires::AdventureEvent, record_write, refused,
-    rewards::reward_checks::check_titles,
+    enter, formulaires::AdventureEvent, record_write, rewards::reward_checks::check_titles,
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::sent_values::text;
 use entities_games::rpg_adventure_event::{ActiveModel, Entity, Model};
 use guild_core::{access::InGuild, network::data_server_of};
@@ -23,7 +30,7 @@ pub struct EventInPath {
 }
 
 fn unknown() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.adventure_not_found")
+    Failure::unknown("api.adventure_not_found")
 }
 
 fn titled<'a>(events: &'a [Model], title: &str, is_shipped: bool) -> Option<&'a Model> {
@@ -36,7 +43,10 @@ fn titled<'a>(events: &'a [Model], title: &str, is_shipped: bool) -> Option<&'a 
 /// Refuses the title of a shipped event, and one the server already uses.
 fn check_free(events: &[Model], title: &str, except: Option<&str>) -> Result<(), Failure> {
     if titled(events, title, true).is_some() {
-        return Err(refused(StatusCode::CONFLICT, "api.adventure_shipped_title"));
+        return Err(Failure::because(
+            StatusCode::CONFLICT,
+            "api.adventure_shipped_title",
+        ));
     }
     let key = title_key(title);
     let is_taken = events.iter().any(|event| {
@@ -60,7 +70,7 @@ pub async fn save_adventure_event(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.body_missing"));
+        return Err(Failure::wrong("api.body_missing"));
     }
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let sent = AdventureEvent::read(&body)?;
@@ -131,14 +141,14 @@ pub async fn switch(
     let db = &engine.db;
     enter(db, &member).await?;
     let Some(is_on) = body.get("enabled").and_then(Value::as_bool) else {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.game_switch_missing"));
+        return Err(Failure::wrong("api.game_switch_missing"));
     };
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let events = of_server(db, &data_id).await?;
     let event = events.iter().find(|event| event.id == event_id);
     let event = event.ok_or_else(unknown)?;
     let original = titled(&events, &event.title, true)
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.adventure_only_shipped_switch"))?;
+        .ok_or_else(|| Failure::wrong("api.adventure_only_shipped_switch"))?;
     let copy = titled(&events, &original.title, false);
     let is_customized = copy.is_some_and(|copy| !choices(&copy.choices).is_empty());
 
@@ -147,7 +157,10 @@ pub async fn switch(
             Entity::delete_by_id(copy.id.as_str()).exec(db).await?;
         }
     } else if is_customized {
-        return Err(refused(StatusCode::CONFLICT, "api.adventure_customized"));
+        return Err(Failure::because(
+            StatusCode::CONFLICT,
+            "api.adventure_customized",
+        ));
     } else if copy.is_none() {
         let hidden = ActiveModel {
             guild_id: Set(Some(data_id)),
@@ -183,10 +196,7 @@ pub async fn remove(
     let event = events.iter().find(|event| event.id == event_id);
     let event = event.ok_or_else(unknown)?;
     if event.guild_id.is_none() {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.adventure_shipped_kept",
-        ));
+        return Err(Failure::wrong("api.adventure_shipped_kept"));
     }
     let is_restored = titled(&events, &event.title, true).is_some();
     Entity::delete_by_id(event.id.as_str()).exec(db).await?;

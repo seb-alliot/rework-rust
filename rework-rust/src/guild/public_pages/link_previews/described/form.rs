@@ -1,5 +1,5 @@
 //! A form: what it asks, and how long it takes to fill in.
-use runique::{prelude::serde_json::Value, prelude::*};
+use runique::prelude::{serde_json::Value, *};
 
 use super::{
     super::page::{ACCENT, Description, picture_of, said},

@@ -1,16 +1,13 @@
 //! Which invitation each newcomer used: Discord only tells how many times each was, so the
 //! counts are compared with those known before.
-use std::{
-    collections::VecDeque,
-    sync::{Mutex, PoisonError},
-    time::Instant,
-};
+use std::{collections::VecDeque, sync::Mutex, time::Instant};
 
 use runique::{chrono::TimeDelta, prelude::*, tokio::sync::Mutex as Turn};
 
 use super::invite::Invite;
 use base_database::db::now;
 use base_discord::{DiscordError, server_content::invitations};
+use base_locks::LockAnyway;
 
 /// How long a use waits for its newcomer, and an invitation that is gone for its last one.
 const WAITS_FOR: TimeDelta = TimeDelta::seconds(15);
@@ -39,13 +36,13 @@ struct Server {
 static SERVERS: LazyLock<Mutex<HashMap<u64, Arc<Turn<Server>>>>> = LazyLock::new(Mutex::default);
 
 fn server(guild: u64) -> Arc<Turn<Server>> {
-    let mut servers = SERVERS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut servers = SERVERS.lock_anyway();
     servers.entry(guild).or_default().clone()
 }
 
 /// The module is off there: what is known is soon out of date.
 pub fn forget(guild: u64) {
-    let mut servers = SERVERS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut servers = SERVERS.lock_anyway();
     servers.remove(&guild);
 }
 

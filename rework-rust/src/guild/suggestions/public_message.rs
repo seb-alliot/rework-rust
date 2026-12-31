@@ -1,7 +1,6 @@
 //! The message of a suggestion on Discord, which every vote and every decision draws
 //! again from the database.
-use runique::sea_orm::DerivePartialModel;
-use runique::{aliases::ADb, prelude::*, translation::Lang};
+use runique::{aliases::ADb, prelude::*, sea_orm::DerivePartialModel, translation::Lang};
 
 use super::{
     how_many,

@@ -1,6 +1,8 @@
 //! The places of a drop: taken before anything is paid, and given back when nothing is.
-use runique::prelude::*;
-use runique::sea_orm::{SqlErr, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{SqlErr, TransactionTrait},
+};
 use sea_query::ExprTrait;
 
 use base_database::db::now;

@@ -1,7 +1,9 @@
 //! The settings of the channels, as the bot answers them. The templates take
 //! them by their Rust names.
-use runique::prelude::serde_json::{Map, Value};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Map, Value},
+    *,
+};
 
 use dashboard_frame::visit::member_visit::Visit;
 use guild_channels::management::management_settings;

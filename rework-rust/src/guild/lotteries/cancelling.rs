@@ -1,10 +1,12 @@
 //! `POST /lotteries/{lottery_id}/cancel`: an open lottery is called off, and what was
 //! paid on Discord given back.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{DatabaseTransaction, TransactionTrait},
 };
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use super::{
     LotteryInPath, announcement, conflict,

@@ -2,7 +2,7 @@
 //! not in the member's.
 use runique::translation::Lang;
 
-use base_writing::format::filled;
+pub use base_writing::bot_texts::{said, said_with};
 
 /// The language `chosen` on the server, else the one it declares on Discord, else
 /// English.
@@ -22,15 +22,4 @@ pub fn closest(locale: Option<&str>) -> Lang {
     } else {
         Lang::En
     }
-}
-
-pub fn said(lang: Lang, name: &str) -> String {
-    lang.get(&format!("bot.{name}")).into_owned()
-}
-
-/// [`said`], each `{key}` replaced by its value.
-pub fn said_with(lang: Lang, name: &str, values: &[(&str, &str)]) -> String {
-    values.iter().fold(said(lang, name), |said, (key, value)| {
-        filled(said, key, value)
-    })
 }

@@ -1,8 +1,7 @@
 //! The messages of a copy, posted again by the bot.
 use std::collections::HashSet;
 
-use runique::prelude::serde_json::json;
-use runique::prelude::tracing;
+use runique::prelude::{serde_json::json, tracing};
 
 use base_discord::{
     requests::messages::post_written,

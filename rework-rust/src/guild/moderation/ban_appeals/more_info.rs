@@ -1,12 +1,11 @@
 //! What the staff asks the author of an appeal, and what they answer.
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    translation::t,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
 };
 
 use super::{
@@ -75,7 +74,7 @@ pub async fn ask(
 
 /// Gives the staff the answer of the member, which isn't empty.
 pub async fn answer(db: &ADb, guild_id: &str, user_id: &str, answer: &str) -> Result<(), Failure> {
-    let nothing_asked = || Failure::refused(StatusCode::NOT_FOUND, &t("api.appeal_nothing_asked"));
+    let nothing_asked = || Failure::unknown("api.appeal_nothing_asked");
     let data_id = data_server_of(db, guild_id, Entity).await;
     let waiting = search!(Entity =>
         GuildId eq data_id, UserId eq user_id, Status eq BanAppealStatus::NeedsInfo,

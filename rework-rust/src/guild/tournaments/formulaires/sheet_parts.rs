@@ -1,8 +1,10 @@
 //! The forms of the sheet of a tournament, under the names the API reads.
-use runique::chrono::NaiveDateTime;
-use runique::prelude::{
-    serde_json::{Map, Value, json},
-    *,
+use runique::{
+    chrono::NaiveDateTime,
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
 };
 
 use form_shared::settings_parts::{field_text, ids_sent, several_ids};

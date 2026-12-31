@@ -1,11 +1,9 @@
 //! The opening of a week, deduced from the settings: nothing is planned ahead.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::TryInsertResult;
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::TryInsertResult};
 
 use super::{ClanTower, OPEN};
 use crate::tower::{climbs::PlayedTower, simulation::new_seed};
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_scheduling::calendar::Rhythm;
 use entities_games::{
     economy_config as game,
@@ -68,7 +66,7 @@ impl ClanTower {
     /// The clans enter by `/tower`: without the Tower, the week would be announced and
     /// closed to all.
     async fn may_be_entered(&self, db: &ADb) -> Result<bool, DbErr> {
-        let clans = ServerClans::read(db, &self.guild_id).await?;
+        let clans = ServerClans::of_server(db, &self.guild_id).await?;
         if !clans.is_some_and(|clans| clans.clans_enabled) {
             return Ok(false);
         }

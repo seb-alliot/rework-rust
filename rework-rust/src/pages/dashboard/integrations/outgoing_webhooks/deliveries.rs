@@ -1,8 +1,10 @@
 //! The messages sent, one by one.
-use runique::chrono_tz::Tz;
-use runique::prelude::{
-    serde_json::{self, Value},
-    *,
+use runique::{
+    chrono_tz::Tz,
+    prelude::{
+        serde_json::{self, Value},
+        *,
+    },
 };
 
 use super::{

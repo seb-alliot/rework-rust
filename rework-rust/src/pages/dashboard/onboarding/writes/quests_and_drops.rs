@@ -38,7 +38,7 @@ pub async fn add_quest(visit: Visit, request: Page) -> Result<Response, Failure>
 /// `POST …/drops`: the drops are turned on, which the bot does itself, then the one that
 /// gives experience gets its pace.
 pub async fn set_up_drops(visit: Visit, request: Page) -> Result<Response, Failure> {
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &text(why));
+    let refused = |why: &str| Failure::wrong_saying(&text(why));
     let form = accepted::<FirstDrops>(&request, FirstDrops::NAME).await?;
     let minutes =
         minutes_between_drops(form.rhythm()).ok_or_else(|| refused("onb_drops_save_failed"))?;

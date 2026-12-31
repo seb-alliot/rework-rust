@@ -1,17 +1,22 @@
 //! A place renamed, handed to someone else, given up or taken back, and the order of the
 //! seeds.
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::TransactionTrait;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::TransactionTrait,
+};
 
 use super::{
-    EntrantInPath, already_in, bad_request, conflict, done, followed,
+    EntrantInPath, already_in, bad_request, conflict, followed,
     held::{NOT_CANCELLED, OPEN, STARTED, enter, hold},
     loading::load,
     locked, member_in, name_in, not_an_entrant, note, on_discord, seeds_locked, shown_name,
 };
 use crate::{TournamentInPath, results::settle, waiting_list};
 use base_database::{db::now, places::numbered};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::format::strings_in;
 use entities_community_life::{
     tournament_entrant::{ActiveModel, Column, Entity},

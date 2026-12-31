@@ -1,10 +1,11 @@
 //! How many times in an hour a key may be used, counted with the bot: in Redis, one counter
 //! by hour under the bot's own names. Without Redis, this server counts alone.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use redis::{AsyncCommands, RedisResult, aio::ConnectionManager};
 use runique::prelude::*;
 
+use base_locks::LockAnyway;
 use base_redis::connection::shared_redis;
 
 const HOUR: i64 = 3_600_000;
@@ -37,7 +38,7 @@ async fn count(redis: &mut ConnectionManager, key: &str, now: i64) -> RedisResul
 }
 
 fn is_allowed_here(key: &str, most: i64, now: i64) -> bool {
-    let mut used = USED_HERE.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut used = USED_HERE.lock_anyway();
     let uses = used.entry(key.to_string()).or_default();
     uses.retain(|at| now - at < HOUR);
     let is_allowed = i64::try_from(uses.len()).is_ok_and(|count| count < most);

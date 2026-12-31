@@ -1,9 +1,9 @@
 //! `/api/dashboard/guilds/{guild_id}/meetings`: the meetings of the staff, as they are
 //! read.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    prelude::{Serialize, serde_json::json, *},
+    sea_orm::DerivePartialModel,
+};
 
 use base_web::response::Failure;
 use entities_team::{staff_meeting as meeting, staff_meeting_presence as presence, staff_member};

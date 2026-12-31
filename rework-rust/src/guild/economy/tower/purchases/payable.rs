@@ -2,6 +2,7 @@
 use runique::prelude::*;
 
 use base_discord::{DiscordError, rights::reach::BotReach, server_content::server};
+use base_writing::sent_values::Filled;
 use entities_games::{rpg_title as title, rpg_tower_reward::Model as Reward};
 use guild_progression::{
     levels::reward_roles::is_given_by_itself,
@@ -13,7 +14,7 @@ use guild_progression::{
 /// room for, and for points that would reach no team when they are all there is.
 pub(super) async fn can_be_paid(player: &impl Playing, reward: &Reward) -> Result<bool, DbErr> {
     let (db, guild_id, data_id) = (player.db(), player.guild_id(), player.data_id());
-    let item_name = reward.item_name.as_deref().filter(|name| !name.is_empty());
+    let item_name = reward.item_name.filled();
     if let Some(name) = item_name
         && player.item_named(name).await?.is_none()
     {

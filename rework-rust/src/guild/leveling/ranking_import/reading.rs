@@ -1,7 +1,7 @@
 //! Reading the ranking of another bot, page after page. A large one takes a minute or
 //! two: it goes on aside, and who asks comes back until it is done.
 use std::{
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{Arc, Mutex, MutexGuard},
     time::Instant,
 };
 
@@ -10,10 +10,13 @@ use reqwest::{
     header::{ACCEPT, AUTHORIZATION, RETRY_AFTER},
     redirect::Policy,
 };
-use runique::prelude::serde_json::{self, Value};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{self, Value},
+    *,
+};
 
 use super::sources::{ExternalMember, Source, Unreadable};
+use base_locks::LockAnyway;
 use base_writing::sent_values::number_in;
 
 const PATIENCE: Duration = Duration::from_secs(15);
@@ -56,7 +59,7 @@ type Key = (&'static str, String);
 static JOBS: LazyLock<Mutex<HashMap<Key, Job>>> = LazyLock::new(Mutex::default);
 
 fn jobs() -> MutexGuard<'static, HashMap<Key, Job>> {
-    let mut jobs = JOBS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut jobs = JOBS.lock_anyway();
     jobs.retain(|_, job| job.started_at.elapsed() <= KEPT);
     jobs
 }

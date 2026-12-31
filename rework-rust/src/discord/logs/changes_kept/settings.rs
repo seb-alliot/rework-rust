@@ -1,15 +1,10 @@
 //! What each server wants kept of its changes: remembered, up to ten seconds late.
-use std::{
-    sync::{Mutex, PoisonError},
-    time::Instant,
-};
-
 use runique::prelude::*;
 
+use base_memory::short_memory::ShortMemory;
 use entities_measures::audit_logger_config::{Entity, Model};
 
 const FRESH_FOR: Duration = Duration::from_secs(10);
-const FORGOTTEN_AFTER: Duration = Duration::from_secs(600);
 
 pub(super) enum Family {
     Messages,
@@ -18,13 +13,9 @@ pub(super) enum Family {
     Channels,
 }
 
-struct Known {
-    /// `None` for a server that never asked for it.
-    settings: Option<Arc<Model>>,
-    read_at: Instant,
-}
-
-static KNOWN: LazyLock<Mutex<HashMap<u64, Known>>> = LazyLock::new(Mutex::default);
+/// `None` for a server that never asked for it.
+static KNOWN: LazyLock<ShortMemory<Option<Model>>> =
+    LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 /// Whether the change is kept, for a server that may leave out some channels and some
 /// members.
@@ -35,7 +26,8 @@ pub(super) async fn keeps(
     channel: Option<u64>,
     user: Option<u64>,
 ) -> bool {
-    let Some(settings) = of(db, guild).await else {
+    let settings = of(db, guild).await;
+    let Some(settings) = settings.as_ref() else {
         return false;
     };
     let is_wanted = match family {
@@ -54,37 +46,14 @@ pub(super) async fn keeps(
         && !is_left_out(&settings.ignored_user_ids, user)
 }
 
-async fn of(db: &ADb, guild: u64) -> Option<Arc<Model>> {
-    if let Some(settings) = remembered(guild) {
-        return settings;
-    }
+async fn of(db: &ADb, guild: u64) -> Arc<Option<Model>> {
     let guild_id = guild.to_string();
-    let guild_id = guild_id.as_str();
-    let read = search!(Entity => GuildId eq guild_id).first(db).await;
-    let settings = match read {
-        Ok(settings) => settings.map(Arc::new),
-        Err(error) => {
+    let read = async {
+        let read = search!(Entity => GuildId eq guild_id.as_str()).first(db);
+        read.await.unwrap_or_else(|error| {
             tracing::warn!(%error, guild, "réglages des changements illisibles, rien n'est gardé");
             None
-        }
+        })
     };
-    let known = Known {
-        settings: settings.clone(),
-        read_at: Instant::now(),
-    };
-    let mut all = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
-    all.retain(|_, known| known.read_at.elapsed() < FORGOTTEN_AFTER);
-    all.insert(guild, known);
-    settings
-}
-
-/// `None` for who has to read them again; the others go on with what was known.
-fn remembered(guild: u64) -> Option<Option<Arc<Model>>> {
-    let mut all = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
-    let known = all.get_mut(&guild)?;
-    if known.read_at.elapsed() > FRESH_FOR {
-        known.read_at = Instant::now();
-        return None;
-    }
-    Some(known.settings.clone())
+    KNOWN.recent_anyway(&guild_id, read).await
 }

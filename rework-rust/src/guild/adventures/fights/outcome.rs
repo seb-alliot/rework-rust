@@ -1,7 +1,9 @@
 //! How a fight is written once it is over: the health, the wait, the gains and the journal,
 //! all of them or none.
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait, UpdateMany};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait, UpdateMany},
+};
 use sea_query::{ExprTrait, Func};
 
 use super::tolls::Toll;

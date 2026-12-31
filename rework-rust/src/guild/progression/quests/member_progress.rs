@@ -2,9 +2,11 @@
 //!
 //! Their line is held while it moves and is paid in the same transaction: two
 //! actions at once both count, and a quest reached by both pays once.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use super::{Action, Counted, Objective, PAID, Quest, free_rewards, teams, track, window_of};
 use crate::{

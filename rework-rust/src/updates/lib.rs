@@ -7,7 +7,7 @@ mod routes;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
-    translation::{current_lang, t},
+    translation::current_lang,
 };
 
 use announcement::{English, Poll, Sent, count_votes};
@@ -107,8 +107,4 @@ pub async fn latest(db: &ADb, user_id: &str) -> Result<Vec<Update>, DbErr> {
 #[derive(Deserialize)]
 pub struct UpdateInPath {
     update_id: String,
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
 }

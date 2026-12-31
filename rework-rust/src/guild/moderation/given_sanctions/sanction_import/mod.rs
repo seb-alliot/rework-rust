@@ -2,10 +2,10 @@
 //! history: no one is told, and nothing happens on Discord.
 mod imported_row;
 
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{serde_json::Value, *},
+    sea_orm::{DatabaseTransaction, TransactionTrait},
     translation::t,
 };
 
@@ -44,7 +44,7 @@ pub async fn add(
     rows: &Value,
     source: &str,
 ) -> Result<Imported, Failure> {
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    let refused = |why: &str| Failure::wrong(why);
     let rows = rows.as_array().filter(|rows| !rows.is_empty());
     let rows = rows.ok_or_else(|| refused("api.sanction_import_empty"))?;
     if rows.len() > MOST_ROWS {

@@ -39,12 +39,8 @@ impl LinkInPath {
         let pending = pending::of_token(&engine.db, &self.token).await?;
         pending
             .filter(|pending| pending.guild_id == self.guild_id)
-            .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.verify_session_ended"))
+            .ok_or_else(|| Failure::unknown("api.verify_session_ended"))
     }
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
 }
 
 pub async fn read(
@@ -95,31 +91,25 @@ pub async fn send_captcha(
 
     let Some(secret) = captcha::secret() else {
         let why = "api.verify_captcha_not_set";
-        return Err(refused(StatusCode::SERVICE_UNAVAILABLE, why));
+        return Err(Failure::because(StatusCode::SERVICE_UNAVAILABLE, why));
     };
     let answer = sent["cfToken"].as_str().unwrap_or_default().to_string();
     if answer.is_empty() || length(&answer) > LONGEST_ANSWER {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.verify_captcha_missing",
-        ));
+        return Err(Failure::wrong("api.verify_captcha_missing"));
     }
     let asked = link.verification(&engine).await?;
     if asked.level != VerificationLevel::Link {
-        return Err(refused(StatusCode::NOT_FOUND, "api.verify_session_ended"));
+        return Err(Failure::unknown("api.verify_session_ended"));
     }
     let ip = ip.0.map(|ip| ip.to_string());
     let is_solved = captcha::is_solved(&secret, &answer, ip.as_deref())
         .await
         .map_err(|error| {
             tracing::error!(%error, "captcha non vérifié");
-            refused(StatusCode::INTERNAL_SERVER_ERROR, "api.verify_broken")
+            Failure::because(StatusCode::INTERNAL_SERVER_ERROR, "api.verify_broken")
         })?;
     if !is_solved {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.verify_captcha_refused",
-        ));
+        return Err(Failure::wrong("api.verify_captcha_refused"));
     }
     let proof = Proof {
         discord_id: asked.user_id.clone(),
@@ -144,13 +134,13 @@ pub async fn send_token(
     let access_token = sent["discordToken"].as_str().unwrap_or_default();
     if access_token.is_empty() {
         let why = "api.verify_discord_token_missing";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     }
     let asked = link.verification(&engine).await?;
     let ip = ip.0.map(|ip| ip.to_string());
     let Some(proof) = discord_proof::read(access_token, &asked.level, ip).await? else {
         let why = "api.verify_discord_token_invalid";
-        return Err(refused(StatusCode::UNAUTHORIZED, why));
+        return Err(Failure::because(StatusCode::UNAUTHORIZED, why));
     };
     let completed = complete(&engine, asked, proof).await?;
     Ok(answered(completed))

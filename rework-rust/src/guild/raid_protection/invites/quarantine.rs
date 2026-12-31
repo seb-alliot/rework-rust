@@ -2,15 +2,15 @@
 //! a role that isolates them or silenced for a day. Never banned: who invited somebody
 //! proves little, and a person decides for good.
 // Bot: inviteLineageService.ts, `quarantineLineage`.
-use runique::chrono::TimeDelta;
 use runique::{
     aliases::ADb,
+    chrono::TimeDelta,
     prelude::{serde_json::Value, *},
     translation::{current_lang, t, with_lang},
 };
 
 use super::invite_lineage::{DEEPEST, Tree};
-use crate::{Doing, answer_of, enter};
+use crate::{Doing, enter};
 use base_database::db::now;
 use base_discord::{
     DiscordError,
@@ -22,7 +22,10 @@ use base_discord::{
     },
     server_content::server::{self, Member, Server},
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use entities_measures::member_invite::{Column, Entity};
 use guild_core::{
     access::{InGuild, Own},
@@ -221,7 +224,7 @@ impl Order {
         let (Some(role_id), Some(server)) = (&self.role_id, (*self.server).as_ref()) else {
             return Ok(());
         };
-        let refused = |status, why: &str| Err(Failure::refused(status, &t(why)));
+        let refused = |status, why: &str| Err(Failure::because(status, why));
         let role = server.roles.iter().find(|role| role.id == *role_id);
         let Some(role) = role else {
             return refused(StatusCode::NOT_FOUND, "api.bulk_role_unknown");

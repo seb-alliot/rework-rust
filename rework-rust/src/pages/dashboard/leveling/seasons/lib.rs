@@ -15,9 +15,9 @@ mod routes;
 mod standings;
 mod writes;
 
-use runique::chrono_tz::Tz;
 use runique::{
-    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+    axum::extract::rejection::QueryRejection, chrono_tz::Tz, http::request::Request as Page,
+    prelude::*,
 };
 
 use answer::{Answer, Season, Stats};

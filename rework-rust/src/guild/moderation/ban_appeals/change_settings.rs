@@ -1,9 +1,11 @@
 //! Saves how the server takes appeals, and turns their module on or off.
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::sea_orm::{ActiveValue, TransactionTrait};
 use runique::{
-    prelude::*,
-    translation::{Lang, t},
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+    sea_orm::{ActiveValue, TransactionTrait},
+    translation::Lang,
 };
 
 use super::{
@@ -18,10 +20,6 @@ use base_writing::sent_values::is_truthy;
 use entities_questionnaires::custom_form as form;
 use entities_sanctions::ban_appeal_config::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, language, modules::switch, network::data_server_of};
-
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
-}
 
 /// Saves the settings `sent`, and gives them as the page reads them. Whoever calls
 /// it may change the settings of the server.
@@ -96,10 +94,10 @@ async fn check_forms(db: &ADb, data_id: &str, changes: &ActiveModel) -> Result<(
         .await?;
     let is_unknown = |id: &&str| !known.iter().any(|known| known == id);
     if usual.is_some_and(|id| is_unknown(&id)) {
-        return Err(refused("api.appeal_form_not_found"));
+        return Err(Failure::wrong("api.appeal_form_not_found"));
     }
     if by_type.iter().any(is_unknown) {
-        return Err(refused("api.appeal_type_form_not_found"));
+        return Err(Failure::wrong("api.appeal_type_form_not_found"));
     }
     Ok(())
 }

@@ -4,21 +4,24 @@
 mod next_raid;
 mod shipped_bosses;
 
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
     translation::tf,
 };
 
 use crate::{
-    answer_of, enter,
+    enter,
     formulaires::{RaidBoss, adventure::raid_boss::spells_named},
     game_settings::settings,
-    record_write, refused,
+    record_write,
 };
 use base_database::{db::now, whole_row::whole_row};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::sent_values::text;
 use entities_games::rpg_raid_boss::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server_of};
@@ -42,9 +45,12 @@ async fn find(db: &ADb, data_id: &str, boss_id: &str) -> Result<String, Failure>
         .into_tuple::<(String, String)>()
         .one(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.raid_boss_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.raid_boss_not_found"))?;
     if owner != data_id {
-        return Err(refused(StatusCode::FORBIDDEN, "api.raid_boss_elsewhere"));
+        return Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.raid_boss_elsewhere",
+        ));
     }
     Ok(name)
 }
@@ -59,7 +65,7 @@ pub async fn save_boss(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(WRONG, "api.body_missing"));
+        return Err(Failure::because(WRONG, "api.body_missing"));
     }
     let columns = RaidBoss::read(&body)?;
     let name = text(body.get("name"));

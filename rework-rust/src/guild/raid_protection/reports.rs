@@ -1,7 +1,6 @@
 //! `/raid-protection/reports`: the members reported by others, and what the
 //! staff made of each report. They are decided in `incidents`.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use super::{Doing, MOST_LISTED, enter};
 use base_web::{request::non_empty, response::Failure};

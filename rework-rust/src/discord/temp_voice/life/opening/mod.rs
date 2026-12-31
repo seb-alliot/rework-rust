@@ -20,11 +20,12 @@ use guild_temp_voice::{
     writing::WriteMode,
 };
 
-use super::{closing, is_in, of_discord};
+use super::{closing, of_discord};
 use crate::{
     around::Around,
     channel::{OnDiscord, bot::let_bot_write, staff::keep_staff_in, visibility},
     own_settings::{self, admitted::admitted},
+    ownership::is_there,
     panel::{posting, refresh},
     turns, writing,
 };
@@ -67,7 +68,7 @@ pub async fn enter(
     // Coming and going quickly would open as many channels.
     let opening = UnderWay::start(&format!("temp-voice:{guild_id}:{}", newcomer.id));
     // Heard late, they may be in their channel already.
-    if opening.is_none() || !is_in(guild_id, &generator.channel_id, &newcomer.id) {
+    if opening.is_none() || !is_there(guild_id, &generator.channel_id, &newcomer.id) {
         return Ok(());
     }
     let around = Around::read(engine, guild_id).await.map_err(of_discord)?;
@@ -196,7 +197,7 @@ async fn set_writing(
     }
     let mut present = voice::present_in(&around.guild_id, &channel.id);
     // Discord may not have said yet that they changed channel.
-    if is_in(&around.guild_id, &generator.channel_id, &owner.id) {
+    if is_there(&around.guild_id, &generator.channel_id, &owner.id) {
         present.insert(owner.id.clone());
     }
     if let Err(error) = writing::change_mode(around, channel, mode, &present).await {

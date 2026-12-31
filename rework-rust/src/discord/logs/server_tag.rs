@@ -19,11 +19,12 @@ use crate::{
     known_names,
     members::profiles,
     messages::{case_button, lang_of},
+    texts::text,
 };
 use base_database::db::now;
 use base_discord::requests::messages::Embed;
 use base_writing::format::iso_date;
-use discord_shared::{failures::Failed, language::said, module::Request, servers};
+use discord_shared::{failures::Failed, module::Request, servers};
 
 const OWN: u32 = 0x2a_9d8f;
 const OTHER: u32 = 0x58_65f2;
@@ -139,8 +140,4 @@ fn named(lang: Lang, shown: Option<&Shown>) -> String {
         Some(Shown { tag, server }) => format!("**{tag}** ({server})"),
         None => text(lang, "none_m"),
     }
-}
-
-fn text(lang: Lang, name: &str) -> String {
-    said(lang, &format!("y5_advancedLogs_{name}"))
 }

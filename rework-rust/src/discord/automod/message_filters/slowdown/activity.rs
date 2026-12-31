@@ -1,13 +1,14 @@
 //! Who writes in a channel lately, and which channels were slowed down.
 use std::{
     collections::VecDeque,
-    sync::{LazyLock, Mutex, MutexGuard, PoisonError},
+    sync::{LazyLock, Mutex, MutexGuard},
     time::Instant,
 };
 
 use runique::prelude::{Duration, HashMap};
 
 use super::Why;
+use base_locks::LockAnyway;
 
 /// Past this many channels, those gone quiet are forgotten.
 const MOST_CHANNELS: usize = 1000;
@@ -39,7 +40,7 @@ struct Known {
 static KNOWN: LazyLock<Mutex<Known>> = LazyLock::new(Mutex::default);
 
 fn known() -> MutexGuard<'static, Known> {
-    KNOWN.lock().unwrap_or_else(PoisonError::into_inner)
+    KNOWN.lock_anyway()
 }
 
 pub struct Activity {

@@ -7,6 +7,7 @@ use super::{
     kinds::{Choice, MODULES, source_name},
     saved::List,
 };
+use base_writing::sent_values::Filled;
 use tools::{
     forms::menu_items::MenuItem,
     page::page_links::query_of,
@@ -95,7 +96,7 @@ impl<'a> ListCard<'a> {
             id: &list.id,
             key: &list.key,
             name: &list.name,
-            description: list.description.as_deref().filter(|text| !text.is_empty()),
+            description: list.description.filled(),
             href: format!("{lists}/{}", list.id),
             progress: text_with(
                 "dl_list_progress",

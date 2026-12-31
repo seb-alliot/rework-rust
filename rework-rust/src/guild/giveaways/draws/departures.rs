@@ -1,6 +1,8 @@
 //! Who leaves the server leaves its open draws: they could win a prize they can't receive.
-use runique::prelude::*;
-use runique::sea_orm::{Select, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Select, TransactionTrait},
+};
 
 use super::{
     blocked_members::holds,

@@ -2,8 +2,10 @@
 //! (`rpgFirstKillService.ts`). A dungeon has the same.
 //!
 //! The record is written whether there is a prize or not: it tells who opened the way.
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait, TryInsertResult};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait, TryInsertResult},
+};
 
 use super::outcome::USUAL_ITEM;
 use entities_games::{

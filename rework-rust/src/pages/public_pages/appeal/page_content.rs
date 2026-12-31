@@ -1,7 +1,9 @@
 //! What the page shows of the appeals of a server: one state at a time, told apart in the
 //! order of the Svelte page.
-use runique::chrono_tz::Tz;
-use runique::prelude::{serde_json::Value, *};
+use runique::{
+    chrono_tz::Tz,
+    prelude::{serde_json::Value, *},
+};
 
 use super::{
     Visitor,

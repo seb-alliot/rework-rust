@@ -1,9 +1,11 @@
 //! Founding a guild.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::DatabaseTransaction,
 };
-use runique::sea_orm::DatabaseTransaction;
 
 use super::{AmongGuilds, Fellow};
 use entities_games::{rpg_guild::ActiveModel, rpg_profile::Model as Player};

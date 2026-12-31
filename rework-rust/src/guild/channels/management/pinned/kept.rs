@@ -6,13 +6,15 @@ use super::{
     posting::{Posting, Standing, post_again},
     settings::channel_name,
 };
-use crate::remembered::{Recalled, Remembered};
 use base_database::whole_row::whole_row;
 use base_discord::server_content::server;
+use base_memory::short_memory::ShortMemory;
 use base_redis::shared_with_bot::{forget_key, keep, kept_as};
 use base_web::response::Failure;
 use entities_channels::sticky_message::{Entity, Model};
 
+/// How long it is believed without asking Redis again, as in the TypeScript bot.
+const FRESH_FOR: Duration = Duration::from_secs(5);
 /// How long Redis keeps them, in seconds, when nobody says they changed.
 const KEPT_FOR: u64 = 300;
 
@@ -87,16 +89,12 @@ impl KeptSticky {
     }
 }
 
-static KNOWN: LazyLock<Remembered<[KeptSticky]>> = LazyLock::new(Remembered::new);
+static KNOWN: LazyLock<ShortMemory<[KeptSticky]>> =
+    LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 /// Those of the server, up to five seconds late. Each server of a network keeps its own.
 pub async fn on_server(engine: &AEngine, guild_id: &str) -> Result<Arc<[KeptSticky]>, DbErr> {
-    if let Recalled::Fresh(known) = KNOWN.recall(guild_id) {
-        return Ok(known);
-    }
-    let known: Arc<[KeptSticky]> = read(engine, guild_id).await?.into();
-    KNOWN.keep(guild_id, &known);
-    Ok(known)
+    KNOWN.recent(guild_id, read(engine, guild_id)).await
 }
 
 /// As Redis keeps them, else as the database says.

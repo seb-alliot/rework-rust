@@ -3,9 +3,13 @@
 // Bot: datePollService.ts, `createPoll` and `closePoll`.
 use std::ops::RangeInclusive;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::{
+    chrono::TimeDelta,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+};
 
 use super::{
     clock_of_server,
@@ -14,7 +18,7 @@ use super::{
     planned_meetings::{self, NewMeeting},
     staff_only,
 };
-use crate::refused;
+
 use base_bot::told::live_updates::{self, tell_pages};
 use base_database::db::now;
 use base_scheduling::written_dates;
@@ -41,10 +45,6 @@ const USUAL_LENGTH: i32 = 60;
 const LONGEST_TITLE: usize = 100;
 const LONGEST_DESCRIPTION: usize = 500;
 
-fn wrong(key: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, key)
-}
-
 /// `{ title, description?, kind, durationMin?, slots, inviteeIds? }`, by anyone in the
 /// staff.
 pub async fn open(
@@ -56,21 +56,21 @@ pub async fn open(
     let data_id = staff_only(db, &member).await?;
     let title = text(sent.get("title")).trim();
     if title.is_empty() {
-        return Err(wrong("api.date_poll_title_missing"));
+        return Err(Failure::wrong("api.date_poll_title_missing"));
     }
     let kind = text(sent.get("kind"));
     if ![MEETING, CALL].contains(&kind) {
-        return Err(wrong("api.date_poll_kind_invalid"));
+        return Err(Failure::wrong("api.date_poll_kind_invalid"));
     }
     let slots = sent.get("slots").and_then(Value::as_array);
     let mut slots: Vec<NaiveDateTime> = slots.into_iter().flatten().filter_map(date).collect();
     slots.sort_unstable();
     slots.dedup();
     if !SLOTS.contains(&slots.len()) {
-        return Err(wrong("api.date_poll_slots_count"));
+        return Err(Failure::wrong("api.date_poll_slots_count"));
     }
     if slots.first().is_some_and(|first| *first <= now()) {
-        return Err(wrong("api.date_poll_slots_past"));
+        return Err(Failure::wrong("api.date_poll_slots_past"));
     }
 
     let creator_id = member.session.user_id.as_str();
@@ -153,19 +153,19 @@ pub async fn close(
     let asked = search!(poll::Entity => Id eq poll_id.as_str(), GuildId eq data_id)
         .first(db)
         .await?
-        .ok_or_else(|| wrong("api.date_poll_not_found"))?;
+        .ok_or_else(|| Failure::wrong("api.date_poll_not_found"))?;
     if asked.creator_id != member.session.user_id && !member.access.can_manage_settings() {
-        return Err(wrong("api.date_poll_not_yours"));
+        return Err(Failure::wrong("api.date_poll_not_yours"));
     }
     let slot = sent
         .get("slot")
         .and_then(date)
         .filter(|slot| asked.slots.iter().flatten().any(|known| known == slot))
-        .ok_or_else(|| wrong("api.date_poll_slot_invalid"))?;
+        .ok_or_else(|| Failure::wrong("api.date_poll_slot_invalid"))?;
 
     // Taken at once: two clicks don't plan two meetings.
     if !move_to(db, &poll_id, (OPEN, CLOSED), Some(slot)).await? {
-        return Err(wrong("api.date_poll_already_closed"));
+        return Err(Failure::wrong("api.date_poll_already_closed"));
     }
     if let Err(failure) = plan_at(&engine, guild_id, &asked, slot).await {
         // Nothing was planned: another time can be tried.

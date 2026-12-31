@@ -1,10 +1,15 @@
 //! `/comments`: what visitors wrote under the pages, for those who moderate
 //! them.
-use runique::prelude::{Serialize, serde_json::json, *};
-use runique::sea_orm::{JoinType, RelationDef};
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::{JoinType, RelationDef},
+};
 
 use super::{SiteMember, forbidden};
-use base_web::{request::non_empty, response::Failure};
+use base_web::{
+    request::non_empty,
+    response::{Failure, done},
+};
 use base_writing::format::iso_date;
 use entities_websites::{
     site_comment::{Column, Entity, SiteCommentStatus},
@@ -151,5 +156,5 @@ pub async fn remove(
         .filter(Column::GuildId.eq(data_id))
         .exec(db)
         .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

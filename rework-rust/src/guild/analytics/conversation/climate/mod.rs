@@ -4,8 +4,7 @@ mod mood;
 mod topics;
 mod toxicity;
 
-use runique::chrono::Datelike;
-use runique::prelude::*;
+use runique::{chrono::Datelike, prelude::*};
 
 use crate::{
     Asked, discord_server, enter_paid_analysis, identities_still_there, kept_if, kept_or_read,

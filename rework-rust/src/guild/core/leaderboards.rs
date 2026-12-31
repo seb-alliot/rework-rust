@@ -1,8 +1,13 @@
 //! What the leaderboards of a server share: their pages, the members a search
 //! is about, where a score stands, and who the lines are.
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::{Condition, QueryTrait};
-use runique::{db::sql_dialect::like_pattern, prelude::*};
+use runique::{
+    db::sql_dialect::like_pattern,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{Condition, QueryTrait},
+};
 use sea_query::{Asterisk, Func};
 
 use base_discord_people::identities::Identity;

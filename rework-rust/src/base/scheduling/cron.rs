@@ -5,9 +5,11 @@
 //! rather than misread.
 use std::collections::BTreeSet;
 
-use runique::chrono::{Datelike, Local, TimeDelta, TimeZone, Timelike};
-use runique::chrono_tz::Tz;
-use runique::prelude::NaiveDateTime;
+use runique::{
+    chrono::{Datelike, Local, TimeDelta, TimeZone, Timelike},
+    chrono_tz::Tz,
+    prelude::NaiveDateTime,
+};
 
 /// The least and the most of each field. Sunday is 0 and 7.
 const LIMITS: [(u32, u32); 5] = [(0, 59), (0, 23), (1, 31), (1, 12), (0, 7)];

@@ -1,8 +1,6 @@
 //! `GET /api/admin/analytics/funnel/onboarding`: on which screen of the setup
 //! servers stop.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{Serialize, serde_json::Value, *};
 use sea_query::{Expr, extension::postgres::PgExpr};
 
 use super::{Admin, Asked, Period, Unmeasured, median, percent, text_asked};

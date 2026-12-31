@@ -1,8 +1,8 @@
 //! What the page changes. The routes of the seasons plan them, open them and close them.
-use runique::chrono::{NaiveDateTime, NaiveTime, TimeDelta, TimeZone};
-use runique::chrono_tz::Tz;
 use runique::{
     axum::extract::rejection::QueryRejection,
+    chrono::{NaiveDateTime, NaiveTime, TimeDelta, TimeZone},
+    chrono_tz::Tz,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
@@ -12,7 +12,10 @@ use runique::{
 
 use super::{ALL, Asked, PATH, form, load, show};
 use base_bot::relay::Refusal;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_core::access::Own;
 use guild_leveling::{
@@ -123,10 +126,7 @@ pub async fn change_season(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let Query(mut asked) = asked.unwrap_or_default();
-    let season = request
-        .get_path("season_id")
-        .unwrap_or_default()
-        .to_string();
+    let season = request.part("season_id").to_string();
     let member = Own(visit.member.clone());
     let named = path_with("season_id", &season)?;
     let changed: Result<Value, Refusal> = match request.get_path("change") {

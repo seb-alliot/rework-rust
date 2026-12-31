@@ -7,8 +7,7 @@ pub mod filters;
 mod nicknames;
 mod written;
 
-use runique::prelude::AEngine;
-use runique::prelude::serde_json::Value;
+use runique::prelude::{AEngine, serde_json::Value};
 
 use base_redis::native_rules::{COPY_FILTERS, COPY_NICKNAMES};
 use discord_shared::{

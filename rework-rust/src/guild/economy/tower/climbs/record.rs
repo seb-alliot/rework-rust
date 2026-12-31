@@ -63,7 +63,7 @@ impl NewRecord {
         };
         let files = picture.into_iter().map(|content| AttachedFile {
             name: PICTURE_NAME.to_string(),
-            content,
+            content: content.into(),
         });
         let message = Message {
             files: files.collect(),

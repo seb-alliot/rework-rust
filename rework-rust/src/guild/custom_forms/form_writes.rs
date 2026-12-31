@@ -1,13 +1,15 @@
 //! Creating a form, and copying one.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
 };
-use runique::sea_orm::TransactionTrait;
 
 use super::{
     Doing, FormInPath, MOST_ON_FREE_PLAN, NAMED_ON_FREE_PLAN, appearance, enter, form_as_json,
-    form_of, refused,
+    form_of,
 };
 use base_database::db::short_id;
 use base_redis::shared_with_bot::forget_server_at_once;
@@ -32,12 +34,12 @@ pub async fn create(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Writing).await?;
-    let invalid = || refused(StatusCode::BAD_REQUEST, "api.custom_form_invalid");
+    let invalid = || Failure::wrong("api.custom_form_invalid");
     let name = body
         .get("name")
         .and_then(Value::as_str)
         .filter(|name| !name.is_empty())
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.custom_form_name_missing"))?;
+        .ok_or_else(|| Failure::wrong("api.custom_form_name_missing"))?;
     let description = match body.get("description") {
         None | Some(Value::Null) => None,
         Some(description) => Some(description.as_str().ok_or_else(invalid)?.to_string()),
@@ -59,10 +61,7 @@ pub async fn create(
             .await?
             > 0;
         if !is_of_server {
-            return Err(refused(
-                StatusCode::BAD_REQUEST,
-                "api.custom_form_pole_not_found",
-            ));
+            return Err(Failure::wrong("api.custom_form_pole_not_found"));
         }
     }
     let structure = match body.get("structure").filter(|sent| is_truthy(sent)) {
@@ -110,7 +109,7 @@ pub async fn duplicate(
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|name| !name.is_empty())
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.custom_form_name_missing"))?;
+        .ok_or_else(|| Failure::wrong("api.custom_form_name_missing"))?;
     let copied = form_of(db, &data_id, &form_id).await?;
     let is_recruitment = copied.is_recruitment;
 

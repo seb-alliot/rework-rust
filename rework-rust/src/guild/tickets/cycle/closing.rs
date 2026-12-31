@@ -11,7 +11,7 @@ use crate::{
     setup::settings::TicketSettings,
 };
 use base_bot::told::business_events::{BusinessEvent, announce};
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use entities_support::ticket::{ActiveModel, Column, Entity, Model, TicketStatus};
 
 /// Closes the ticket: its member no longer sees the channel, the staff may open it
@@ -31,7 +31,7 @@ pub async fn close(
     if before.status == TicketStatus::Closed {
         return Ok(Some(before));
     }
-    let Some(settings) = TicketSettings::of(db, home_of(&before)).await? else {
+    let Some(settings) = TicketSettings::of_server(db, home_of(&before)).await? else {
         return Ok(None);
     };
 

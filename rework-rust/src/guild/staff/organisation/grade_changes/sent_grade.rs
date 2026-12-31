@@ -1,14 +1,13 @@
 //! A grade as it is sent.
-use runique::sea_orm::ActiveValue;
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::ActiveValue,
 };
 
-use super::bad_request;
 use crate::{formulaires::StaffGrade, team::clearance_levels};
 use base_web::response::Failure;
 use entities_team::{staff_hierarchy as pole, staff_role::ActiveModel};
@@ -26,7 +25,7 @@ impl Sent<'_> {
         match self.0.get("name") {
             None => Ok(NotSet),
             Some(Value::String(name)) if !name.is_empty() => Ok(Set(name.clone())),
-            Some(_) => Err(bad_request(StaffGrade::INVALID)),
+            Some(_) => Err(Failure::wrong(StaffGrade::INVALID)),
         }
     }
 
@@ -41,14 +40,14 @@ impl Sent<'_> {
             Some(Value::String(text)) => {
                 Ok(Set(Some(text.clone()).filter(|text| !text.is_empty())))
             }
-            Some(_) => Err(bad_request(StaffGrade::INVALID)),
+            Some(_) => Err(Failure::wrong(StaffGrade::INVALID)),
         }
     }
 
     pub(in crate::organisation) fn number(&self, name: &str) -> Result<ActiveValue<i32>, Failure> {
         let sent = self.0.get(name);
         sent.map_or(Ok(NotSet), |sent| {
-            let number = whole_number(sent).ok_or_else(|| bad_request(StaffGrade::INVALID))?;
+            let number = whole_number(sent).ok_or_else(|| Failure::wrong(StaffGrade::INVALID))?;
             Ok(Set(number))
         })
     }
@@ -57,7 +56,7 @@ impl Sent<'_> {
         match self.0.get(name) {
             None => Ok(NotSet),
             Some(Value::Bool(on)) => Ok(Set(*on)),
-            Some(_) => Err(bad_request(StaffGrade::INVALID)),
+            Some(_) => Err(Failure::wrong(StaffGrade::INVALID)),
         }
     }
 
@@ -99,7 +98,7 @@ async fn check_pole(
         .count(db)
         .await?;
     if known == 0 {
-        return Err(bad_request("api.custom_form_pole_not_found"));
+        return Err(Failure::wrong("api.custom_form_pole_not_found"));
     }
     Ok(())
 }

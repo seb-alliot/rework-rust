@@ -1,12 +1,12 @@
 //! The views of the inbox and the tickets they list.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     DISCORD_IMAGES,
     bot_answers::Row,
-    wording::{age, initial, status_label, tone_of},
+    wording::{age, status_label, tone_of},
 };
+use base_writing::format::initial;
 use dashboard_frame::visit::network_origins::NetworkOrigins;
 use tools::writing::translated_texts::{date_and_time, text};
 

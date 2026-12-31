@@ -2,7 +2,6 @@
 //! the form that says why it is decided so.
 use runique::{aliases::ADb, prelude::*};
 
-use crate::{failed, refused};
 use base_discord::{
     requests::messages::Message,
     server_content::server::{self, Server},
@@ -54,11 +53,11 @@ async fn opened(
     let Some(request) = request else {
         return Ok(Err(is_missing));
     };
-    let found = server::server(&request.guild_id).await.map_err(refused)?;
+    let found = server::server(&request.guild_id).await?;
     let Some(server) = (*found).as_ref() else {
         return Ok(Err("y1_adminlock_guild_not_found"));
     };
-    if !is_trusted(db, server, user_id).await.map_err(failed)? {
+    if !is_trusted(db, server, user_id).await? {
         return Ok(Err(is_denied));
     }
     Ok(Ok((request, found)))
@@ -115,7 +114,7 @@ pub async fn decide(call: &FormCall) -> Result<(), Failed> {
     let by = Person::new(call.user_id.as_str(), call.user_tag());
     let reason = call.text(TEXT).unwrap_or_default();
     let settled = settle(db, server, &request.id, &by, is_approved, reason).await;
-    let answer = match settled.map_err(failed)? {
+    let answer = match settled? {
         None => {
             let why = said(call.lang, "y1_adminlock_already_handled");
             Message::text(format!("❌ {why}"))

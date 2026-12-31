@@ -2,11 +2,7 @@
 //! `POST /channel-links/{group_id}/invite`, which makes one.
 use runique::{prelude::*, translation::Lang};
 
-use super::{
-    super::channel_link_invites::enter_to_change,
-    bridge::{Bridge, bad_request},
-    linked, topics,
-};
+use super::{super::channel_link_invites::enter_to_change, bridge::Bridge, linked, topics};
 use base_discord::{
     DiscordError,
     server_content::{
@@ -139,7 +135,7 @@ pub async fn invite(
     let bridge = Bridge::of_server(db, &group_id, guild_id).await?;
     let mut members = bridge.members.iter();
     let own = members.find(|member| member.guild_id == guild_id);
-    let refused = || bad_request("api.bridge_invite_impossible");
+    let refused = || Failure::wrong("api.bridge_invite_impossible");
     let own = own.ok_or_else(refused)?;
     if !is_reachable(guild_id, &own.channel_id).await? {
         return Err(refused());

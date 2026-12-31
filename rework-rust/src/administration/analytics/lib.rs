@@ -14,17 +14,19 @@ pub mod segments;
 pub mod servers;
 pub mod setup_funnel;
 
-use runique::chrono::{Days, TimeDelta};
-use runique::chrono_tz::Europe::Paris;
 use runique::{
+    chrono::{Days, TimeDelta},
+    chrono_tz::Europe::Paris,
     prelude::*,
     translation::{t, tf},
 };
 
 use base_redis::shared_with_bot::{keep_text, kept_text};
-use base_web::request::text_asked;
-use base_web::response::{Failure, json_text, written};
-use base_writing::sent_values::date_in;
+use base_web::{
+    request::text_asked,
+    response::{Failure, json_text, written},
+};
+use base_writing::{format::rounded, sent_values::date_in};
 use bot_administrators::{Admin, server_names};
 
 pub use routes::routes;
@@ -59,7 +61,7 @@ impl Period {
             None => Ok(None),
             Some(date) => date_in(date).map(Some).ok_or_else(|| {
                 let why = t("api.value_invalid");
-                Failure::refused(StatusCode::BAD_REQUEST, &why)
+                Failure::wrong_saying(&why)
             }),
         };
         let to = date("to")?.unwrap_or_else(|| Utc::now().naive_utc());
@@ -146,11 +148,6 @@ async fn kept_or_read<Read: Serialize>(
 /// `{}`, for what the dashboard expects and nobody measures yet.
 #[derive(Serialize)]
 struct Unmeasured {}
-
-/// To the nearest whole number, a half going up as in JavaScript.
-fn rounded(number: f64) -> f64 {
-    (number + 0.5).floor()
-}
 
 /// `part` of `whole` in percent, with one decimal; 0 of nothing.
 fn percent(part: i64, whole: i64) -> f64 {

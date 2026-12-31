@@ -4,9 +4,9 @@
 //!
 //! The rules of a draft are kept with it: their patterns are checked once all of it is
 //! saved.
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     prelude::{serde_json::Value, *},
+    sea_orm::{DatabaseTransaction, TransactionTrait},
     translation::t,
 };
 use tokio::sync::OwnedMutexGuard;

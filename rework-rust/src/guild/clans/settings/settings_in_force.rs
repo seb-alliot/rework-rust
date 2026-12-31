@@ -1,6 +1,8 @@
 //! The settings in force, as the database holds them and as the page reads them.
-use runique::prelude::{Serialize, *};
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::DerivePartialModel,
+};
 
 use super::sent_settings::number_within;
 use crate::formulaires::ClansSettings;

@@ -24,7 +24,10 @@ use base_security::{
     crypto::{hex, random_bytes},
     secret_box,
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::cut_text;
 use entities_websites::site_vote_site::{ActiveModel, Column, Entity, Model};
 
@@ -179,10 +182,6 @@ pub async fn reorder(
     }
     transaction.commit().await?;
     Ok(done())
-}
-
-fn done() -> Response {
-    Json(json!({ "ok": true })).into_response()
 }
 
 fn invalid_provider() -> Failure {

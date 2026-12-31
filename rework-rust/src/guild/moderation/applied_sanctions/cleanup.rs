@@ -1,8 +1,7 @@
 //! What a sanctioned member leaves behind: the invitations they made, and what they wrote
 //! in the last day. The server chooses the sanctions that take them away.
 // Bot: sanctionCleanupService.ts.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use base_database::db::now;
 use base_discord::{

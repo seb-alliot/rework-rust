@@ -3,10 +3,7 @@
 //! them to anyone.
 mod shown_lotteries;
 
-use runique::{
-    prelude::*,
-    translation::{current_lang, t},
-};
+use runique::{prelude::*, translation::t};
 
 use base_redis::shared_with_bot;
 use base_web::{
@@ -16,7 +13,7 @@ use base_web::{
 };
 use base_writing::format::{is_discord_id, is_public_id};
 use entities_games::lottery;
-use guild_core::network::data_server;
+use guild_core::{network::data_server, public_page::key_in_language};
 use shown_lotteries::{Labels, NamedServer, PublicLottery, ShownLotteries, named, runs};
 
 /// A visitor reads the lotteries 90 times a minute at most.
@@ -73,15 +70,6 @@ fn admitted(guild_id: &str, visitor: &VisitorIp) -> Result<(), Response> {
     Ok(())
 }
 
-/// Where an answer is kept for the visitor's language, in which a winner nobody
-/// knows is named. The bot's own `key` holds its French.
-fn in_language(key: String) -> String {
-    match current_lang().code() {
-        "fr" => key,
-        language => format!("{key}:{language}"),
-    }
-}
-
 fn answered(payload: impl Serialize) -> Response {
     (KEPT, Json(payload)).into_response()
 }
@@ -96,7 +84,7 @@ pub async fn read(
     if let Err(refusal) = admitted(&guild_id, &visitor) {
         return Ok(refusal);
     }
-    let key = in_language(format!("guild:{guild_id}:public-lotteries"));
+    let key = key_in_language(format!("guild:{guild_id}:public-lotteries"));
     if let Some(kept) = shared_with_bot::kept(&engine, &key).await {
         return Ok(answered(kept));
     }
@@ -156,7 +144,7 @@ pub async fn read_one(
     if let Err(refusal) = admitted(&guild_id, &visitor) {
         return Ok(refusal);
     }
-    let key = in_language(format!("guild:{guild_id}:public-lottery:{lottery_id}"));
+    let key = key_in_language(format!("guild:{guild_id}:public-lottery:{lottery_id}"));
     if let Some(kept) = shared_with_bot::kept(&engine, &key).await {
         return Ok(answered(kept));
     }

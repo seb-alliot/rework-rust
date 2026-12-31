@@ -1,6 +1,5 @@
 //! What the bot answers about the follow-up of a member.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{Followed, ShownNote};
 use tools::writing::{

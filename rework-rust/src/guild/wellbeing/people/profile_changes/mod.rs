@@ -2,7 +2,6 @@
 //! writes on a person. Never on oneself, and each note has its last day.
 mod person_notes;
 
-use runique::sea_orm::{ActiveValue::Unchanged, DerivePartialModel};
 use runique::{
     aliases::ADb,
     http::request::Request as Page,
@@ -10,9 +9,10 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{ActiveValue::Unchanged, DerivePartialModel},
 };
 
-use crate::{Cell, formulaires::ProfileTags, refused, setup::customization::tags_of};
+use crate::{Cell, formulaires::ProfileTags, setup::customization::tags_of};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::{is_discord_id, strings_in};
 use entities_support::wellbeing_profile as profile;
@@ -28,7 +28,7 @@ pub struct PersonInPath {
 }
 
 fn no_profile() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.wellbeing_profile_not_found")
+    Failure::unknown("api.wellbeing_profile_not_found")
 }
 
 /// The cell, for someone of the team writing about someone else.
@@ -38,7 +38,10 @@ pub(super) async fn enter(db: &ADb, member: InGuild, subject_id: &str) -> Result
         return Err(no_profile());
     }
     if subject_id == cell.user_id() {
-        return Err(refused(StatusCode::FORBIDDEN, "api.wellbeing_profile_own"));
+        return Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.wellbeing_profile_own",
+        ));
     }
     Ok(cell)
 }

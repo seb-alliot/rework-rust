@@ -1,7 +1,6 @@
 //! The forge: a piece of gear made stronger, one level at a time. A failure only costs the
 //! coins (`rpgProgressionService.ts`).
-use runique::prelude::DbErr;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::DbErr, sea_orm::DatabaseTransaction};
 
 use super::worn::{WornPiece, WornPieces};
 use crate::shops::village_perks;

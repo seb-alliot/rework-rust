@@ -1,13 +1,21 @@
 //! `/api/dashboard/guilds/{guild_id}/absences/config`: where the absences are
 //! announced, and which levels of the staff manage them. `…/absences/approval`:
 //! whether they have to be approved.
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+    translation::t,
+};
 
 use super::{Doing, enter, note, told};
 use base_database::db::{create_or_change, now, set_if_present};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_settings::{
     dashboard_feature_config as settings, dashboard_feature_role_access as role_rule,
     dashboard_role_access as level_rule, notification_target as target,
@@ -120,7 +128,7 @@ pub async fn save_settings(
     enter(&engine.db, &member, Doing::Writing).await?;
     let Some(sent) = Sent::read(&body) else {
         let why = t("api.absence_settings_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let guild_id = member.guild_id.as_str();
 
@@ -169,7 +177,7 @@ pub async fn save_settings(
     }
     transaction.commit().await?;
     told(&engine, guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// What the section's line keeps besides its columns.
@@ -195,7 +203,7 @@ pub async fn write_approval(
     enter(db, &member, Doing::Writing).await?;
     let Some(is_required) = body.get("requireApproval").and_then(Value::as_bool) else {
         let why = t("api.absence_approval_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let guild_id = member.guild_id.as_str();
 

@@ -1,15 +1,15 @@
 //! `PATCH /aegis`: changes the settings sent, and leaves the others.
 // Bot: aegisConfig.ts, `sanitizeAegisPatch`.
-use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{
         serde_json::{Map, Value, json},
         *,
     },
+    sea_orm::TransactionTrait,
     translation::{t, tf},
 };
 
-use super::{check_write, finish, held, refused};
+use super::{check_write, finish, held};
 use crate::formulaires::{
     AegisSettings,
     aegis_settings::{AUTO_ACTIONS, HARASSMENT_ACTIONS, MOST_EXEMPTED, NUMBERS},
@@ -107,12 +107,12 @@ pub async fn send(
         review.unwrap_or(saved.review_threshold),
         auto.unwrap_or(saved.auto_threshold),
     )
-    .map_err(|why| refused(&why))?;
+    .map_err(|why| Failure::wrong_saying(&why))?;
 
     let consent = match sent.get(CONSENT) {
         None => None,
         Some(Value::Bool(is_shared)) => Some(*is_shared),
-        Some(_) => return Err(refused(&t("api.aegis_consent_invalid"))),
+        Some(_) => return Err(Failure::wrong("api.aegis_consent_invalid")),
     };
     if let Some(is_shared) = consent {
         changes.keep(CONSENT, is_shared.into());
@@ -146,7 +146,7 @@ pub async fn send(
 
 /// The settings of `sent`; one wrong value refuses the whole.
 fn checked(sent: &Value) -> Result<Changes, Failure> {
-    let wrong = |why: &str, label: &str| refused(&tf(why, &[label]));
+    let wrong = |why: &str, label: &str| Failure::wrong_saying(&tf(why, &[label]));
     let mut changes = Changes::default();
     for name in SWITCHES {
         match sent.get(name) {
@@ -167,7 +167,7 @@ fn checked(sent: &Value) -> Result<Changes, Failure> {
         let Some(number) = number else {
             let limits = [least.to_string(), most.to_string()];
             let why = [&*t(label), limits[0].as_str(), limits[1].as_str()];
-            return Err(refused(&tf("api.aegis_number_invalid", &why)));
+            return Err(Failure::wrong_saying(&tf("api.aegis_number_invalid", &why)));
         };
         changes.keep(&name, json!(number as i32));
     }

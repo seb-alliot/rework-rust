@@ -13,7 +13,7 @@ use base_discord::{
     },
     server_content::emojis::Emojis,
 };
-use base_writing::sent_values::cut_text;
+use base_writing::sent_values::{Filled, cut_text};
 use discord_shared::failures::Failed;
 use entities_servers::{
     welcome_menu_page::Model as Page, welcome_thread_config::Model as Settings,
@@ -115,7 +115,7 @@ impl Walk {
         let (db, guild_id) = (&newcomer.engine.db, newcomer.guild_id.as_str());
         let text = self.filled(&step.content).await;
         let text = cut_text(&text, LONGEST_TEXT);
-        let menu_id = step.role_menu_id.as_deref().filter(|id| !id.is_empty());
+        let menu_id = step.role_menu_id.filled();
         let menu = match menu_id {
             Some(id) => menu_named(db, guild_id, id).await?,
             None => None,

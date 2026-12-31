@@ -38,7 +38,7 @@ pub async fn save_own(
     session: &Session,
     sent: &Value,
 ) -> Result<Response, Failure> {
-    let invalid = || Failure::refused(StatusCode::BAD_REQUEST, &t("api.public_profile_invalid"));
+    let invalid = || Failure::wrong("api.public_profile_invalid");
     let bio = match sent.get("bio") {
         None => None,
         Some(Value::Null) => Some(None),

@@ -1,7 +1,8 @@
 //! Who waits for the voice, a line by server: only in memory, a member the bot forgets
 //! when it stops has the picture later.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
+use base_locks::LockAnyway;
 use runique::prelude::{HashMap, LazyLock};
 
 #[derive(Default)]
@@ -22,7 +23,7 @@ struct Turn {
 static LINES: LazyLock<Mutex<HashMap<String, Line>>> = LazyLock::new(Mutex::default);
 
 fn lines() -> MutexGuard<'static, HashMap<String, Line>> {
-    LINES.lock().unwrap_or_else(PoisonError::into_inner)
+    LINES.lock_anyway()
 }
 
 pub enum Refused {

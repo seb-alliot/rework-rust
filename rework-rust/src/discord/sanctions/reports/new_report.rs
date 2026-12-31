@@ -2,7 +2,7 @@
 // Bot: reportService.ts, `createMemberReport`.
 use std::{
     collections::HashMap,
-    sync::{LazyLock, Mutex, PoisonError},
+    sync::{LazyLock, Mutex},
     time::{Duration, Instant},
 };
 
@@ -16,6 +16,7 @@ use super::{
     incident::{self, Written},
     is_trusted, published, settings,
 };
+use base_locks::LockAnyway;
 
 /// What a member reports.
 pub struct NewReport<'a> {
@@ -122,7 +123,7 @@ fn begin_wait(name: &str, seconds: u64) -> Result<(), u64> {
         LazyLock::new(Mutex::default);
 
     let wait = Duration::from_secs(seconds);
-    let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut last = LAST.lock_anyway();
     let left = last
         .get(name)
         .and_then(|(at, _)| wait.checked_sub(at.elapsed()))

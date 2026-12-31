@@ -1,7 +1,9 @@
 //! The averages and the shares.
-use runique::chrono::{NaiveDate, NaiveTime, Offset, TimeDelta, TimeZone};
-use runique::chrono_tz::Tz;
-use runique::prelude::{Serialize, *};
+use runique::{
+    chrono::{NaiveDate, NaiveTime, Offset, TimeDelta, TimeZone},
+    chrono_tz::Tz,
+    prelude::{Serialize, *},
+};
 
 /// The day of an instant in the reader's time zone.
 pub(super) fn day_of(zone: Tz, at: NaiveDateTime) -> NaiveDate {

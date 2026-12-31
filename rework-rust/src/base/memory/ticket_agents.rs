@@ -6,7 +6,7 @@
 //! would otherwise show without its agents.
 use std::{
     collections::{BTreeSet, HashSet},
-    sync::{Arc, LazyLock, Mutex, PoisonError},
+    sync::{Arc, LazyLock, Mutex},
     time::{Duration, Instant},
 };
 
@@ -18,6 +18,7 @@ use base_discord::{
     server_content::server,
 };
 use base_discord_people::{identities::avatar_of, present_members::usual_picture};
+use base_locks::LockAnyway;
 
 const KEPT: Duration = Duration::from_secs(60);
 const PICTURE: u16 = 64;
@@ -40,7 +41,7 @@ struct Turn(String);
 impl Turn {
     /// `None` when the server's list is already being read again.
     fn take(guild_id: &str) -> Option<Self> {
-        let mut reading = READING.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut reading = READING.lock_anyway();
         reading
             .insert(guild_id.to_owned())
             .then(|| Self(guild_id.to_owned()))
@@ -49,7 +50,7 @@ impl Turn {
 
 impl Drop for Turn {
     fn drop(&mut self) {
-        let mut reading = READING.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut reading = READING.lock_anyway();
         reading.remove(&self.0);
     }
 }

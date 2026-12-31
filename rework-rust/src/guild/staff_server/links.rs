@@ -1,8 +1,12 @@
 //! `…/staff-server/{link_id}`: changing the link between a community's server
 //! and its staff's, and undoing it. Either end may do both.
-use runique::prelude::serde_json::{Map, Value, json, to_value};
-use runique::sea_orm::{ActiveValue, TransactionTrait};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Map, Value, to_value},
+        *,
+    },
+    sea_orm::{ActiveValue, TransactionTrait},
+};
 
 use super::{
     enter_to_configure, enter_to_remove,
@@ -11,7 +15,10 @@ use super::{
     shown_link::{ShownHierarchy, ShownLink, ShownMapping},
 };
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_games::economy_config;
 use entities_team::{
     staff_hierarchy as hierarchy, staff_server_link as link,
@@ -59,7 +66,7 @@ impl Sent<'_> {
 }
 
 fn invalid() -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t("api.payload_invalid"))
+    Failure::wrong("api.payload_invalid")
 }
 
 /// `PATCH /staff-server/{link_id}`. Turned on or off, the staff's server takes
@@ -130,7 +137,7 @@ pub async fn remove(
 
     forget_ends(&engine, &main_id, &staff_id).await;
     tell_followed(&engine, &staff_id, followed).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// The bot keeps the links of a server for a while.

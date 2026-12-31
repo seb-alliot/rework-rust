@@ -1,14 +1,22 @@
 //! `/ranked/events`: the windows of time during which prestige points count
 //! more, such as a rush of messages.
-use runique::chrono::TimeDelta;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{
+        Serialize,
+        serde_json::{Map, Value},
+        *,
+    },
+    translation::t,
+};
 
 use super::{Doing, enter};
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{
     format::iso_date,
     sent_values::{cut_text, date, is_truthy, number},
@@ -88,7 +96,7 @@ pub async fn add(
     let kind = sent.get("type").and_then(Value::as_str);
     let Some(kind) = kind.filter(|kind| KINDS.contains(kind)) else {
         let why = t("api.ranked_event_type_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let minutes = number_or(sent.get("durationMinutes"), USUAL_MINUTES)
         .clamp(SHORTEST_MINUTES, LONGEST_MINUTES);
@@ -101,7 +109,7 @@ pub async fn add(
     });
     let (Some(starts_at), Some(ends_at)) = (starts_at, ends_at) else {
         let why = t("api.ranked_event_start_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let name = sent.get("name").and_then(Value::as_str).unwrap_or(kind);
     let name = Some(cut_text(name.trim(), LONGEST_NAME))
@@ -168,7 +176,7 @@ pub async fn cancel(
     }
 
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 #[derive(Serialize)]

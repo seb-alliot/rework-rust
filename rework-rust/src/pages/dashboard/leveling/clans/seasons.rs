@@ -1,6 +1,5 @@
 //! The season under way, and when the next ones start by themselves.
-use runique::chrono_tz::Tz;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{chrono_tz::Tz, http::request::Request as Page, prelude::*};
 
 use super::{Asked, answer::Overview, next_season, season_badge};
 use guild_clans::formulaires::SeasonPlan;

@@ -1,13 +1,7 @@
 //! `POST /giveaways`: a draw starts from the dashboard.
-use runique::{
-    prelude::{serde_json::json, *},
-    translation::t,
-};
+use runique::prelude::{serde_json::json, *};
 
-use super::{
-    asked::{Asked, bad_request},
-    starting::start,
-};
+use super::{asked::Asked, starting::start};
 use crate::{
     Doing, enter,
     listing::{self, ListedDraw, PICTURE},
@@ -28,7 +22,7 @@ pub async fn launch(
     let user_id = member.session.user_id.as_str();
     enter(db, &member, Doing::RunningDraws).await?;
     if !(sent.is_object() || sent.is_array()) {
-        return Err(bad_request(&t("api.request_body_invalid")));
+        return Err(Failure::wrong("api.request_body_invalid"));
     }
     let draw = start(&engine, guild_id, user_id, Asked::read(&sent)?).await?;
 

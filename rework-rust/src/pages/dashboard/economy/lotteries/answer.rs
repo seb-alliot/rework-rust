@@ -1,6 +1,5 @@
 //! The lotteries of the server, as our routes answer them.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use dashboard_frame::people::assignable_roles::BotRights;
 

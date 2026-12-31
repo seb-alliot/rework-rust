@@ -4,6 +4,7 @@ use runique::prelude::{ADb, DbErr};
 use twilight_model::guild::Permissions;
 
 use super::answers;
+use base_database::server_part::ServerPart;
 use discord_shared::{calls::Call, failures::Failed};
 use entities_support::ticket::Model;
 use guild_tickets::{
@@ -63,7 +64,7 @@ impl TicketHere {
     /// The ticket already found, acted on from the server `guild_id`: for what no member
     /// asked, such as a message. `None` when its server has no settings.
     pub async fn seen_from(db: &ADb, guild_id: &str, ticket: Model) -> Result<Option<Self>, DbErr> {
-        let Some(settings) = TicketSettings::of(db, finding::home_of(&ticket)).await? else {
+        let Some(settings) = TicketSettings::of_server(db, finding::home_of(&ticket)).await? else {
             return Ok(None);
         };
         let staff_roles = handling_roles(db, &settings, &ticket, guild_id).await?;

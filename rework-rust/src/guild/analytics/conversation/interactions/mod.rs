@@ -6,8 +6,7 @@ mod in_journal;
 
 use std::{cmp::Reverse, collections::BTreeMap};
 
-use runique::chrono::Utc;
-use runique::prelude::*;
+use runique::{chrono::Utc, prelude::*};
 
 use crate::{
     Asked, enter_paid_analysis, kept_or_read,

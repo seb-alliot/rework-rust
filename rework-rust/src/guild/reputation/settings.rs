@@ -1,7 +1,9 @@
 //! `PATCH /reputation/config`: how many thanks a day, what they earn, who may
 //! give them and the roles the points bring.
-use runique::sea_orm::{ActiveValue, TransactionTrait};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveValue, TransactionTrait},
+};
 
 use super::{
     REPUTATION,
@@ -21,10 +23,6 @@ use guild_core::{
     network::data_server,
 };
 
-fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
 /// Refuses a tier whose role isn't on the server. `@everyone` has the
 /// identifier of the server: giving it would change nothing. When Discord
 /// doesn't answer, the roles are taken as they are.
@@ -36,7 +34,7 @@ async fn check_roles(guild_id: &str, tiers: &[(i32, String)]) -> Result<(), Fail
             || known.is_some_and(|server| server.roles.iter().all(|role| role.id != role_id))
     };
     if tiers.iter().any(|(_, role_id)| is_missing(role_id)) {
-        return Err(bad_request(&t("api.reputation_tier_role_missing")));
+        return Err(Failure::wrong("api.reputation_tier_role_missing"));
     }
     Ok(())
 }
@@ -93,12 +91,12 @@ pub async fn change(
         return Err(sections::admins_only());
     }
     if !body.is_object() {
-        return Err(bad_request(&t("api.payload_invalid")));
+        return Err(Failure::wrong("api.payload_invalid"));
     }
     let mut row = ReputationSettings::read(&body)?;
     let tiers = TierEditor::read(&body, &mut row)?;
     if !row.is_changed() && tiers.is_none() {
-        return Err(bad_request(&t("api.nothing_to_update")));
+        return Err(Failure::wrong("api.nothing_to_update"));
     }
     if let Some(tiers) = &tiers {
         check_roles(guild_id, tiers).await?;
@@ -128,7 +126,7 @@ pub async fn change(
         let (was_on, current) = current.unwrap_or_default();
         let has_emoji = emojis.or(current).is_some_and(|emojis| !emojis.is_empty());
         if is_reaction_on.unwrap_or(was_on) && !has_emoji {
-            return Err(bad_request(&t("api.reputation_reaction_without_emoji")));
+            return Err(Failure::wrong("api.reputation_reaction_without_emoji"));
         }
     }
 

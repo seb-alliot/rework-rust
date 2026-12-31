@@ -1,6 +1,8 @@
 //! The planning of the staff: its meetings, its calls, its tasks.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::{
+    Serialize,
+    serde_json::{Value, json},
+};
 
 use base_writing::format::IsoDate;
 use entities_team::{

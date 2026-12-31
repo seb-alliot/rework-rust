@@ -1,8 +1,6 @@
 //! What starting a fight costs: energy, and a wait before the next one
 //! (`rpgCombatCooldownPolicy.ts`).
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::Condition};
 use sea_query::ExprTrait;
 
 use base_database::db::now;

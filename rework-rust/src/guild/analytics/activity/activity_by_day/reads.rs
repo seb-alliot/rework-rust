@@ -1,6 +1,8 @@
 //! What the database keeps of each day, for the channels and the members asked.
-use runique::prelude::*;
-use runique::sea_orm::{Condition, ExprTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, ExprTrait},
+};
 use sea_query::{Func, Order, Query as Statement, SelectStatement};
 
 use crate::{

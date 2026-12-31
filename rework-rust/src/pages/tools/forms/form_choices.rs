@@ -1,6 +1,5 @@
 //! What the member picks from in the forms.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use crate::writing::translated_texts::text;
 

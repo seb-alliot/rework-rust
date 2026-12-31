@@ -1,9 +1,15 @@
 //! `/api/admin/admins` and `/api/admin/blacklist`: who administers Kotbo, and
 //! who can't use it. The bot keeps the blacklist in memory: adding to it and
 //! removing from it stay there.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, tokio::task::JoinSet, translation::t};
+use runique::{
+    prelude::{
+        Serialize,
+        serde_json::{Value, json},
+        *,
+    },
+    tokio::task::JoinSet,
+    translation::t,
+};
 
 use base_database::whole_row::whole_row;
 use base_discord::{
@@ -11,7 +17,10 @@ use base_discord::{
     server_content::server::{User, ask_user},
 };
 use base_settings::SETTINGS;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::format::is_discord_id;
 use bot_administrators::{Admin, Decision};
 use entities_kotbo_admin::{global_admin, global_blacklist};
@@ -140,7 +149,7 @@ pub async fn add_admin(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    let refused = |why: &str| Failure::wrong(why);
     let user_id = body.get("userId").and_then(Value::as_str);
     let Some(user_id) = user_id.filter(|id| !id.is_empty()) else {
         return Err(refused("api.discord_id_required"));
@@ -204,5 +213,5 @@ pub async fn remove_admin(
         metadata: None,
     };
     admin.log(db, decision).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }

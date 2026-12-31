@@ -34,5 +34,11 @@ pub async fn drawn(
         image: Some(format!("attachment://{name}")),
         ..card::outline(state, icons, around.lang)
     };
-    Ok((embed, AttachedFile { name, content }))
+    Ok((
+        embed,
+        AttachedFile {
+            name,
+            content: content.into(),
+        },
+    ))
 }

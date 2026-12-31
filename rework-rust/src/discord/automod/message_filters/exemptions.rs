@@ -1,8 +1,8 @@
 //! Whose messages the filters leave alone, and where.
 use runique::prelude::{Arc, Duration, LazyLock};
 
-use super::short_memory::ShortMemory;
-use crate::refused;
+use base_memory::short_memory::ShortMemory;
+
 use base_discord::{
     rights::permissions::ADMINISTRATOR,
     server_content::server::{self, Member, Server},
@@ -18,7 +18,7 @@ static LOOKED_FOR: LazyLock<ShortMemory<()>> =
 /// The server, with the channel `channel_id` even when it was just opened: without it,
 /// nothing says what it is under nor who may do what there.
 pub async fn server_with(guild_id: &str, channel_id: &str) -> Result<Arc<Option<Server>>, Failed> {
-    let kept = server::server(guild_id).await.map_err(refused)?;
+    let kept = server::server(guild_id).await?;
     let is_missing = (*kept)
         .as_ref()
         .is_some_and(|server| server.channel(channel_id).is_none());
@@ -26,7 +26,7 @@ pub async fn server_with(guild_id: &str, channel_id: &str) -> Result<Arc<Option<
         return Ok(kept);
     }
     LOOKED_FOR.keep(channel_id, ());
-    server::read_again(guild_id).await.map_err(refused)
+    server::read_again(guild_id).await.map_err(Failed::from)
 }
 
 pub fn is_exempt(server: &Server, channel_id: &str, author: &Member, filters: &Filters) -> bool {

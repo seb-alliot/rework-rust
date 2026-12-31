@@ -1,9 +1,9 @@
 //! `GET /lotteries/overview`: what the last lotteries drawn sold and gave
 //! back, and who plays the most.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
-use runique::sea_orm::ExprTrait;
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::ExprTrait,
+};
 
 use super::{
     LOTTERY, PICTURE, WithIdentity, admins_only,

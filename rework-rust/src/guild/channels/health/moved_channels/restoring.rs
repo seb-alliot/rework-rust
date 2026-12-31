@@ -1,10 +1,7 @@
 //! An archived channel, back where it was.
-use runique::{
-    prelude::{
-        serde_json::{Value, from_value},
-        *,
-    },
-    translation::t,
+use runique::prelude::{
+    serde_json::{Value, from_value},
+    *,
 };
 
 use super::{changed, failed};
@@ -28,7 +25,7 @@ const BACK: &str = "Ce salon a été sorti des archives par le staff.";
 /// Puts an archived channel back under its category, at its place and with what it
 /// allowed; out of any category when its own is gone.
 pub async fn restore(engine: &AEngine, member: &InGuild, channel_id: &str) -> Result<(), Failure> {
-    let not_found = |why: &str| Failure::refused(StatusCode::NOT_FOUND, &t(why));
+    let not_found = |why: &str| Failure::unknown(why);
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;

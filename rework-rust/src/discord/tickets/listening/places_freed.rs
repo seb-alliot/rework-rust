@@ -1,14 +1,12 @@
 //! A channel or a thread is gone, or a thread is archived: a ticket that waits may have its
 //! place.
 // Bot: ticketQueueService.ts, `onTicketCapacityFreed`.
-use std::{
-    sync::{Mutex, PoisonError},
-    time::Instant,
-};
+use std::{sync::Mutex, time::Instant};
 
 use runique::prelude::*;
 use twilight_model::gateway::event::Event;
 
+use base_locks::LockAnyway;
 use discord_shared::{failures::Failed, module::Heard, servers::is_served_here};
 use guild_tickets::cycle::opening::waiting::{self, Held};
 
@@ -69,7 +67,7 @@ pub async fn try_all_again(engine: &AEngine) -> Result<(), Failed> {
 }
 
 async fn held_lately(db: &ADb) -> Result<Arc<HashSet<Held>>, DbErr> {
-    let known = || HELD.lock().unwrap_or_else(PoisonError::into_inner);
+    let known = || HELD.lock_anyway();
     if let Some((read_at, held)) = known().as_ref()
         && read_at.elapsed() < KEPT_FOR
     {

@@ -96,7 +96,7 @@ pub async fn clear(
     let clans = of_server(&engine.db, &data_id).await?;
     if clans.is_empty() {
         let why = t("api.clan_none_on_server");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let server = read_again(&guild_id).await.ok();
     let Some(server) = server.filter(|server| server.is_some()) else {

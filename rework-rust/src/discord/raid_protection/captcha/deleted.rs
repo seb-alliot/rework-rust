@@ -1,14 +1,15 @@
 //! A challenge deleted while its session lasts is posted again: without it the member would
 //! wait to be kicked, with nothing to answer.
 // Bot: captchaService.ts, `republishDeletedCaptchas`.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use runique::prelude::*;
 use twilight_model::gateway::event::Event;
 
 use super::{Captcha, challenge, journal, sessions};
-use crate::{refused, settings};
+use crate::settings;
 use base_discord::server_content::server;
+use base_locks::LockAnyway;
 use discord_shared::{failures::Failed, module::Heard};
 use entities_protection::{
     captcha_session::{Entity, Model as Session},
@@ -61,7 +62,7 @@ async fn post_again(captcha: &Captcha<'_>, session: &Session) -> Result<(), Fail
     }
     let (guild_id, user_id) = (session.guild_id.as_str(), session.user_id.as_str());
     let member = server::ask_member(guild_id, user_id).await;
-    if member.map_err(refused)?.is_none() {
+    if member?.is_none() {
         return Ok(());
     }
     sessions::set_message(captcha.db(), &session.id, None).await?;
@@ -74,7 +75,7 @@ async fn post_again(captcha: &Captcha<'_>, session: &Session) -> Result<(), Fail
 fn count(session_id: &str) -> u32 {
     static DELETED: LazyLock<Mutex<HashMap<String, u32>>> = LazyLock::new(Mutex::default);
 
-    let mut deleted = DELETED.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut deleted = DELETED.lock_anyway();
     if deleted.len() > MOST_COUNTED {
         deleted.clear();
     }

@@ -16,7 +16,7 @@ use crate::{
     records::journal::{self, Event},
     setup::settings::TicketSettings,
 };
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_discord::{
     requests::{changes::Target, messages::Message},
     rights::permissions::{READ_MESSAGE_HISTORY, SEND_MESSAGES, VIEW_CHANNEL},
@@ -114,7 +114,7 @@ async fn give_back(
     }
     if !ticket.lock_until_claim {
         ticket_channel::close_thread(ticket, place, lang, false).await;
-    } else if let Some(settings) = TicketSettings::of(&engine.db, home_of(ticket)).await? {
+    } else if let Some(settings) = TicketSettings::of_server(&engine.db, home_of(ticket)).await? {
         ticket_channel::set_writing(ticket, &settings, lang, true).await;
     }
     Ok(())

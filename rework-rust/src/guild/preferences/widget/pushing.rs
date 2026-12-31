@@ -2,8 +2,10 @@
 //! holds one card only, whatever the number of servers.
 use std::collections::HashSet;
 
-use runique::prelude::Serialize;
-use runique::{prelude::*, translation::Lang, translation::t};
+use runique::{
+    prelude::{Serialize, *},
+    translation::{Lang, t},
+};
 
 use super::{card, new_token};
 use base_database::{

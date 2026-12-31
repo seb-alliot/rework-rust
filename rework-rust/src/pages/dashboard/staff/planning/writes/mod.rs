@@ -16,11 +16,16 @@ use runique::{
 };
 
 use super::{CONTENT, NAME, PATH, Shown, read_browser_address, show};
-use base_web::{request::JsonBody, response::Failure};
-use dashboard_frame::visit::server_clock::clock_of;
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     staff::answers::{answer_of_write, sent_form_and_values},
-    visit::member_visit::{OwnVisit, Visit, render_page},
+    visit::{
+        member_visit::{OwnVisit, Visit, render_page},
+        server_clock::clock_of,
+    },
 };
 use forms_planning::{ItemFields, ItemMove, NewServerEvent};
 use guild_events::creation;
@@ -77,7 +82,7 @@ fn planning_of(visit: &Visit) -> String {
 
 /// What the address calls `name`.
 fn named(request: &Page, name: &str) -> String {
-    request.get_path(name).unwrap_or_default().to_owned()
+    request.part(name).to_owned()
 }
 
 /// The planning as it is after what was `done`, at the address the browser is at.

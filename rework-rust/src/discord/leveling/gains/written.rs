@@ -43,8 +43,8 @@ pub async fn on_message(heard: &Heard) -> Result<(), Failed> {
         return Ok(());
     }
 
-    let server = ServerSettings::read(&heard.engine, guild_id).await?;
-    let server = server.as_ref();
+    let server = ServerSettings::lately(&heard.engine, guild_id).await?;
+    let server = (*server).as_ref();
     if places::is_kept_out(server, guild_id, &user_id, &role_ids, &channel_id).await {
         return Ok(());
     }
@@ -73,7 +73,8 @@ impl Writer<'_> {
             user_id,
             role_ids,
         } = *self;
-        let Some(settings) = GainSettings::read(engine, guild_id).await? else {
+        let settings = GainSettings::lately(engine, guild_id).await?;
+        let Some(settings) = &*settings else {
             return Ok(());
         };
         if settings.ignores_channel(channel_id) || settings.ignores_one_of(role_ids) {

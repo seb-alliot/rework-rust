@@ -1,8 +1,8 @@
 //! `/members/comparison?userIds=`: two members of the list side by side, a line for each
 //! measure. The one who wins it stands out when the question makes sense (more messages,
 //! fewer sanctions); what isn't known names nobody.
-use runique::chrono_tz::Tz;
 use runique::{
+    chrono_tz::Tz,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},

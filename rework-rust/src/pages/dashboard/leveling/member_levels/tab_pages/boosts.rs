@@ -1,7 +1,12 @@
 //! The boosts of XP the server plans: the bot applies them and announces them.
-use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    chrono::TimeDelta,
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+};
 
 use base_web::response::Failure;
 use dashboard_frame::visit::{member_visit::Visit, server_choices, server_clock::clock_of};

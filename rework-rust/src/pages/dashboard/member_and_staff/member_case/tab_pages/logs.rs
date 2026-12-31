@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use crate::member_case::{Case, said};
-use base_writing::{format::name_sort_key, journal_texts::translated};
+use base_writing::{format::name_sort_key, journal_texts::translated, sent_values::Filled};
 use dashboard_frame::visit::server_choices;
 use page_journal_table::details::{Details, Names};
 use tools::{
@@ -65,7 +65,7 @@ impl LogsTab {
             logs: logs
                 .iter()
                 .map(|log| {
-                    let written = log.details.as_deref().filter(|details| !details.is_empty());
+                    let written = log.details.filled();
                     let details = written
                         .map(|details| Details::of(details, log.channel_id.as_deref(), &names));
                     let channel = details.as_ref().and_then(Details::channel_id);

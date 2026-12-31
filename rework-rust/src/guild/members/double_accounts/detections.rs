@@ -1,20 +1,21 @@
 //! What the staff decides about a member suspected of being another one's second
 //! account, from the page of the double accounts; `/detections/{user_id}/restore`
 //! takes a dismissal back.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::{ConnectionTrait, TransactionTrait};
+
+use runique::{
+    prelude::*,
+    sea_orm::{ConnectionTrait, TransactionTrait},
+};
 
 use super::{
     Doing, MemberInPath,
     decisions::{self, Decision, Server},
     enter,
     pairing::{self, Linking, Pair},
-    refused,
 };
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_web::response::{Failure, succeeded};
 use base_writing::format::is_discord_id;
 use entities_sanctions::linked_account::LinkedAccountType;
 use entities_servers::member_profile as profile;
@@ -42,10 +43,10 @@ pub async fn link(
     let db = &engine.db;
     let data_id = data_server(db, &member.guild_id).await;
     if other.is_empty() {
-        return Err(refused("api.detection_alt_missing"));
+        return Err(Failure::wrong("api.detection_alt_missing"));
     }
     if !is_discord_id(user_id) || !is_discord_id(other) {
-        return Err(refused("api.member_id_invalid"));
+        return Err(Failure::wrong("api.member_id_invalid"));
     }
 
     let pair = Pair::of(user_id, other);
@@ -110,7 +111,7 @@ pub async fn restore(
     suspect(db, &data_id, &[user_id.as_str()], true).await?;
     decisions::dismissal_undone(db, server, &user_id).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// Marks `accounts` as suspected of being second accounts, or clears them.

@@ -3,6 +3,7 @@ use runique::prelude::*;
 
 use super::page_content::{Reward, Shown};
 use crate::server::{Face, moment};
+use base_writing::sent_values::Filled;
 use tools::writing::{
     local_dates::DatedText,
     translated_texts::{text, text_with},
@@ -114,7 +115,7 @@ impl Rewards {
                 });
             }
         }
-        if let Some(item) = self.item_name.as_deref().filter(|name| !name.is_empty()) {
+        if let Some(item) = self.item_name.filled() {
             shown.push(Reward {
                 icon: "package",
                 text: text_with("giveaway_public_reward_item", &[("name", item)]),

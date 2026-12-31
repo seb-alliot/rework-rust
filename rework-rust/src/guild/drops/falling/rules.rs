@@ -1,7 +1,5 @@
 //! What a server asks of the members who pick up its drops.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::translation::Lang;
+use runique::{chrono::TimeDelta, prelude::*, translation::Lang};
 
 use super::{
     super::settings::{ClaimRules, of_server},

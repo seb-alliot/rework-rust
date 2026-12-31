@@ -2,7 +2,10 @@
 use runique::{http::request::Request as Page, prelude::*, success};
 
 use super::{Asked, CHANNELS_TAB, PATH, show};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     communication::answers::written_by,
     visit::member_visit::{OwnVisit, Visit},
@@ -44,10 +47,7 @@ pub async fn change_article(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request
-        .get_path("article_id")
-        .unwrap_or_default()
-        .to_string();
+    let id = request.part("article_id").to_string();
     let (written, said) = match request.get_path("deed") {
         Some("save") => {
             let written = save_article(&visit, &request, &id).await;
@@ -97,7 +97,7 @@ pub async fn unlink_category(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request.get_path("link_id").unwrap_or_default().to_string();
+    let id = request.part("link_id").to_string();
     let written = match check_action(&request).await {
         Ok(()) => changes::unlink_category(&engine, &visit.member, &id).await,
         Err(failure) => Err(failure),

@@ -18,7 +18,7 @@ use base_discord::{
     requests::messages::{self, Embed, Message},
     server_content::channels::to_write_in,
 };
-use base_writing::format::iso_date;
+use base_writing::{format::iso_date, sent_values::Filled};
 use entities_questionnaires::{
     custom_form as form, custom_form_submission as answer,
     recruitment_candidature::{self as candidature, CandidatureStatus},
@@ -91,7 +91,7 @@ impl Answered {
     /// The answer of a form that recruits is an application too.
     async fn apply(&self, db: &ADb) -> Result<(), DbErr> {
         let (form, saved) = (&self.form, &self.saved);
-        let member_id = saved.user_id.as_deref().filter(|id| !id.is_empty());
+        let member_id = saved.user_id.filled();
         let new = candidature::ActiveModel {
             id: Set(short_id()),
             guild_id: Set(form.guild_id.clone()),

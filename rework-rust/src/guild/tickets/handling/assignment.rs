@@ -1,10 +1,9 @@
 //! `POST /tickets/{ticket_id}/assign`: gives a ticket to one of the staff, or puts it
 //! back in the queue.
 // Bot: modules/ticketHelpdesk.ts.
-use runique::prelude::serde_json::json;
 use runique::{
-    prelude::*,
-    translation::{Lang, t},
+    prelude::{serde_json::json, *},
+    translation::Lang,
 };
 
 use super::{
@@ -20,6 +19,7 @@ use base_bot::told::{
     business_events::{BusinessEvent, announce},
     live_updates::{self, tell_pages},
 };
+use base_database::server_part::ServerPart;
 use base_discord::{
     requests::messages::Message,
     server_content::{channels::Found, server},
@@ -44,7 +44,7 @@ pub async fn assign(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let ticket = ticket_to_change(&engine, &member, ticket_id).await?;
-    let refused = |key: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(key));
+    let refused = |key: &str| Failure::wrong(key);
     if !matches!(ticket.status, TicketStatus::Open | TicketStatus::Claimed) {
         return Err(refused("api.ticket_assign_needs_open"));
     }
@@ -111,7 +111,7 @@ async fn give(
     announce(&ticket.guild_id, &claimed);
 
     let lang = journal::spoken(engine, home_of(&ticket)).await;
-    if was_locked && let Some(settings) = TicketSettings::of(db, home_of(&ticket)).await? {
+    if was_locked && let Some(settings) = TicketSettings::of_server(db, home_of(&ticket)).await? {
         ticket_channel::set_writing(&ticket, &settings, &lang, false).await;
     }
     if let Some(channel) = channel_of(&ticket).await {

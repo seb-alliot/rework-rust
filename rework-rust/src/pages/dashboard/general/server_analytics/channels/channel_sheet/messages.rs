@@ -1,7 +1,6 @@
 //! What is in the channel, and what was taken out of it: the tabs « Contenu » and
 //! « Modération ».
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use super::{Opened, answer::Message};
 use named_members::{

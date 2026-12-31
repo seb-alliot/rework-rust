@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use runique::prelude::*;
 
-use base_database::db::now;
+use base_database::{db::now, in_lots::InLots};
 use entities_settings::{
     dashboard_feature_role_access as role_rule, mcp_api_key, mcp_key_feature_access as key_rule,
 };
@@ -117,8 +117,8 @@ pub async fn replace_roles_in<C: ConnectionTrait>(
             },
         )
         .collect();
-    for rows in rows.chunks(WRITTEN_AT_ONCE) {
-        role_rule::Entity::insert_many(rows.to_vec())
+    for rows in rows.in_lots(WRITTEN_AT_ONCE) {
+        role_rule::Entity::insert_many(rows)
             .exec_without_returning(db)
             .await?;
     }

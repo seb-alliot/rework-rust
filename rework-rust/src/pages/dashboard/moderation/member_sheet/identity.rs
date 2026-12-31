@@ -1,7 +1,6 @@
 //! Who the sheet is about: the card of its column, their roles and the latest
 //! changes of their identity.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     case_file::{CaseFile, PastValue, Profile, Role},

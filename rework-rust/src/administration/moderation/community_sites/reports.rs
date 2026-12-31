@@ -1,17 +1,16 @@
 //! The sites reported, and what is decided of them.
-use runique::prelude::Serialize;
 use runique::{
     aliases::ADb,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{Serialize, serde_json::Value, *},
 };
 
 use super::refused;
 use base_auth::signed_in::SignedIn;
 use base_database::db::now;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::format::iso_date;
 use bot_administrators::{Decision, enter, log};
 use entities_websites::{
@@ -192,5 +191,5 @@ pub async fn decide_report(
         metadata: None,
     };
     log(db.clone(), &session, decision);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

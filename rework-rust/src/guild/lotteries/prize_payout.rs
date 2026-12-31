@@ -1,10 +1,10 @@
 //! The prizes of a lottery drawn, given to their winners, and
 //! `POST /lotteries/{lottery_id}/retry-prizes`, which tries again those that wait.
-use runique::chrono::TimeDelta;
-use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
+    chrono::TimeDelta,
     prelude::{serde_json::json, *},
+    sea_orm::TransactionTrait,
 };
 
 use super::{

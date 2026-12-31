@@ -287,9 +287,9 @@ pub(crate) fn unavailable(error: RedisError) -> Failure {
 }
 
 fn storage_failure() -> Failure {
-    Failure::refused(StatusCode::SERVICE_UNAVAILABLE, &t("api.internal"))
+    Failure::because(StatusCode::SERVICE_UNAVAILABLE, "api.internal")
 }
 
 fn draft_not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.thread_draft_gone"))
+    Failure::unknown("api.thread_draft_gone")
 }

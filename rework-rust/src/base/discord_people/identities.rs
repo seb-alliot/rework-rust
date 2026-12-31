@@ -299,3 +299,9 @@ pub async fn account_names(
     }
     Ok(names)
 }
+
+pub async fn server_name(guild_id: &str) -> String {
+    let server = server::server(guild_id).await.ok();
+    let server = server.as_deref().and_then(Option::as_ref);
+    server.map_or_else(String::new, |server| server.name.clone())
+}

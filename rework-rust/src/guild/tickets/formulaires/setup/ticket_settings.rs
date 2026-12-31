@@ -17,7 +17,7 @@ use form_shared::{
     leave_labels_to_page, name_field_as, refuse,
     sent_columns::{as_list, as_typed, make_whole, words_or_none},
     sent_in_camel_case,
-    settings_parts::{field_text, several_ids, toggle},
+    settings_parts::{CheckedFields, field_text, several_ids, toggle},
 };
 
 /// The address of the form members open a ticket with, outside Discord.

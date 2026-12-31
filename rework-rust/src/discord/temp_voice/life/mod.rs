@@ -19,7 +19,7 @@ use guild_temp_voice::{generators, open, settings::ServerSettings};
 
 use crate::{
     around::{Around, now_in_ms},
-    ownership,
+    ownership::{self, is_there},
     panel::refresh,
     sub_panels::kept,
     turns,
@@ -97,12 +97,8 @@ pub async fn on_voice(heard: &Heard) -> Result<(), Failed> {
     Ok(())
 }
 
-fn is_in(guild_id: &str, channel_id: &str, member_id: &str) -> bool {
-    voice::place_of(guild_id, member_id).as_deref() == Some(channel_id)
-}
-
 async fn on_entrance(engine: &AEngine, guild_id: &str, channel_id: &str, member_id: &str) {
-    if is_in(guild_id, channel_id, member_id) {
+    if is_there(guild_id, channel_id, member_id) {
         let is_owner = open::change(channel_id, |open| {
             let is_owner = open.owner_id == member_id;
             if is_owner {
@@ -120,7 +116,7 @@ async fn on_entrance(engine: &AEngine, guild_id: &str, channel_id: &str, member_
 
 async fn on_exit(engine: &AEngine, guild_id: &str, channel_id: &str, member_id: &str) {
     let mut has_owner_left = false;
-    if !is_in(guild_id, channel_id, member_id) {
+    if !is_there(guild_id, channel_id, member_id) {
         let is_owner = open::change(channel_id, |open| {
             let is_owner = open.owner_id == member_id;
             if is_owner {

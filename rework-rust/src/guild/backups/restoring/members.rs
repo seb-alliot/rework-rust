@@ -10,6 +10,7 @@ use base_discord::{
 
 use super::new_ids::NewIds;
 use crate::saved_server::SavedMember;
+use base_writing::sent_values::Filled;
 
 const REASON: &str = "Restauration depuis backup";
 
@@ -54,7 +55,7 @@ pub(super) async fn put_back(
                 continue;
             }
         }
-        let nick = member.nick.as_deref().filter(|nick| !nick.is_empty());
+        let nick = member.nick.filled();
         if nick.is_some()
             && here.nick.as_deref() != nick
             && let Err(error) = rename(guild_id, &member.id, nick, REASON).await

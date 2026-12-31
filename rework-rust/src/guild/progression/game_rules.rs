@@ -1,11 +1,13 @@
 //! The rules of the game a server sets: the arena, the prices of the services, the
 //! progression, the daily rewards, the dungeons, the raids, the fishing, the campaign and
 //! the village of the guilds. The limits are those the bot plays with (`rpgRules.ts`).
-use runique::prelude::{
-    serde_json::{Map, Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+    sea_orm::Value as Stored,
 };
-use runique::sea_orm::Value as Stored;
 
 use base_writing::sent_values::clamped;
 use entities_games::economy_config::{ActiveModel, Column, Model};

@@ -6,7 +6,7 @@ use runique::{
 };
 
 use super::resignation_changes::{ResignationInPath, asked_on};
-use crate::{enter, refused};
+use crate::enter;
 use base_database::db::now;
 use base_discord::{
     requests::{
@@ -22,7 +22,7 @@ use base_discord::{
 };
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
-use base_writing::sent_values::cut_text;
+use base_writing::sent_values::{Filled, cut_text};
 use entities_servers::guild;
 use entities_team::staff_resignation::{ActiveModel, Column, Entity, ResignationStatus};
 use guild_core::{access::InGuild, language, network::data_server_of};
@@ -44,11 +44,11 @@ pub async fn open(
     let found = asked_on(db, &data_id, &resignation_id).await?;
     let Some((asked, asking)) = found else {
         let why = "api.resignation_not_found";
-        return Err(refused(StatusCode::NOT_FOUND, why));
+        return Err(Failure::unknown(why));
     };
     if asked.status != ResignationStatus::Pending {
         let why = "api.resignation_ticket_too_late";
-        return Err(refused(StatusCode::CONFLICT, why));
+        return Err(Failure::because(StatusCode::CONFLICT, why));
     }
     if let Some(channel_id) = &asked.ticket_channel_id {
         return Err(already_open(channel_id));
@@ -56,7 +56,7 @@ pub async fn open(
     let on_discord = server(guild_id).await.ok();
     if on_discord.is_none_or(|server| server.is_none()) {
         let why = "api.resignation_server_unavailable";
-        return Err(refused(StatusCode::SERVICE_UNAVAILABLE, why));
+        return Err(Failure::because(StatusCode::SERVICE_UNAVAILABLE, why));
     }
 
     let (category_id, staff_role_id) = guild::Entity::find_by_id(guild_id)
@@ -76,7 +76,7 @@ pub async fn open(
     let name = name.unwrap_or(&asking.user_id);
 
     let mut rules = vec![NewRule::new(Target::Role(guild_id), 0, VIEW_CHANNEL)];
-    if let Some(role_id) = staff_role_id.as_deref().filter(|id| !id.is_empty()) {
+    if let Some(role_id) = staff_role_id.filled() {
         rules.push(NewRule::new(Target::Role(role_id), TALKS, 0));
     }
     if let Some(user_id) = user_id {
@@ -96,7 +96,7 @@ pub async fn open(
     let channel = channel.map_err(|error| {
         tracing::warn!(%error, "salon de démission non créé");
         let why = "api.resignation_channel_not_created";
-        refused(StatusCode::INTERNAL_SERVER_ERROR, why)
+        Failure::because(StatusCode::INTERNAL_SERVER_ERROR, why)
     })?;
 
     // Someone may have opened one meanwhile: theirs is kept.

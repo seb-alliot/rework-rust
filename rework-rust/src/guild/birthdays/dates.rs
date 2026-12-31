@@ -1,8 +1,10 @@
 //! The date a member gave for their birthday: only the day and the month, theirs to
 //! change and to erase.
-use runique::chrono::Datelike;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, TransactionTrait};
+use runique::{
+    chrono::Datelike,
+    prelude::*,
+    sea_orm::{Condition, TransactionTrait},
+};
 
 use crate::sharing::servers_of;
 use base_database::db::{create_or_change, now, set_if_present};

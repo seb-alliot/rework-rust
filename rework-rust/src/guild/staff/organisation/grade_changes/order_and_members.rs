@@ -1,13 +1,15 @@
 //! The order of the grades, and the members that follow.
-use runique::prelude::{serde_json::json, *};
-use runique::sea_orm::{Condition, DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, DatabaseTransaction, TransactionTrait},
+};
 
-use super::{bad_request, not_found};
+use super::not_found;
 use crate::{enter, organisation::roles::RoleAnswer, record_write};
 use base_database::{db::now, places::numbered};
 use base_web::{
     request::JsonBody,
-    response::{Failure, refused_by_rule},
+    response::{Failure, refused_by_rule, succeeded},
 };
 use base_writing::format::strings_in;
 use entities_team::{
@@ -29,7 +31,7 @@ pub async fn reorder(
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
     let Some(asked) = sent.get("orderedRoleIds").filter(|sent| sent.is_array()) else {
-        return Err(bad_request("api.staff_grades_order_invalid"));
+        return Err(Failure::wrong("api.staff_grades_order_invalid"));
     };
     let grades: Vec<(String, i32)> = search!(Entity => GuildId eq data_id, Enabled eq true)
         .into_select()
@@ -69,7 +71,7 @@ pub async fn reorder(
     let count = asked.as_array().map_or(0, Vec::len);
     let details = format!("Ordre mis à jour pour {count} rôle(s)");
     record_write(&engine, &member, "Réorganisation rôles staff", &details).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 pub(super) async fn update(

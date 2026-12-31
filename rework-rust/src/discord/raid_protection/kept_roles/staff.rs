@@ -2,12 +2,11 @@
 //! the staff.
 use runique::{prelude::*, sea_orm::ExprTrait};
 
-use crate::failed;
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
 use discord_shared::failures::Failed;
-use entities_team::{staff_blacklist as blacklist, staff_member, staff_role as grade};
-use guild_staff_file::{Known, NewMember, Team, add};
+use entities_team::{staff_blacklist as blacklist, staff_role as grade};
+use guild_staff_file::{Known, NewMember, Team, add, line_of};
 
 /// Whether they are suspended, or kept out of the staff.
 pub async fn is_barred(engine: &AEngine, guild_id: &str, user_id: &str) -> Result<bool, DbErr> {
@@ -26,12 +25,6 @@ pub async fn is_barred(engine: &AEngine, guild_id: &str, user_id: &str) -> Resul
     .count(team.db())
     .await?;
     Ok(kept_out > 0)
-}
-
-async fn line_of(team: &Team, user_id: &str) -> Result<Option<staff_member::Model>, DbErr> {
-    search!(staff_member::Entity => GuildId eq team.data_id.as_str(), UserId eq user_id)
-        .first(team.db())
-        .await
 }
 
 /// Puts in the staff again who was just given back the role of a grade, the highest of them.
@@ -68,6 +61,6 @@ async fn enter(team: &Team, user_id: &str, given: &[&str]) -> Result<bool, Faile
         known: Known::default(),
         place: None,
     };
-    add(team, new).await.map_err(failed)?;
+    add(team, new).await?;
     Ok(true)
 }

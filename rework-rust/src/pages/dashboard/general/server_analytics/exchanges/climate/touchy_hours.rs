@@ -1,6 +1,8 @@
 //! The day × hour grid, brought from UTC to the server's time.
-use runique::chrono::{Offset, Utc};
-use runique::chrono_tz::Tz;
+use runique::{
+    chrono::{Offset, Utc},
+    chrono_tz::Tz,
+};
 
 use super::{
     DAYS,

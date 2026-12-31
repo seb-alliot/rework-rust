@@ -68,7 +68,7 @@ pub(super) async fn save_thread(
             &channel_link(visit),
             visit.guild_id(),
         )
-        .map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &why))?;
+        .map_err(|why| Failure::wrong_saying(&why))?;
     let transaction = request.db_atomic().await?;
     thread_saving::save(engine, visit, transaction, sent).await?;
     Ok(Value::Null)

@@ -4,7 +4,6 @@ use runique::prelude::*;
 use super::{
     Place,
     reply_thread::{is_thread, unarchive},
-    said_with,
     shown::staff_line,
     targets::{Found, Target, find},
 };
@@ -15,6 +14,7 @@ use base_discord::{
     requests::messages,
     server_content::{channel_changes, channels},
 };
+use base_writing::bot_texts::said_with;
 use entities_community_life::{confession, confession_reply as reply};
 
 pub enum Removal {

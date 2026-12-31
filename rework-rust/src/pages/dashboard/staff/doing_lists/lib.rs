@@ -16,9 +16,9 @@ mod writes;
 
 use std::borrow::Cow;
 
-use runique::chrono_tz::Tz;
 use runique::{
-    axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
+    axum::extract::rejection::QueryRejection, chrono_tz::Tz, http::request::Request as Page,
+    prelude::*,
 };
 
 use self::{
@@ -26,7 +26,7 @@ use self::{
     index::{ListCard, ListForm, ListOptions, NEW},
     saved::{BoardAnswer, List, ListsAnswer},
 };
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     layout::{
         page_frame::{self, Overview},
@@ -139,7 +139,7 @@ pub async fn doing_lists(
     request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
-    let list_id = request.get_path("list_id").unwrap_or_default().to_string();
+    let list_id = request.part("list_id").to_string();
     match (&asked.card, &asked.part) {
         (Some(card_id), Some(_)) => show_card(&engine, &visit, request, &list_id, card_id).await,
         _ => show(&engine, &visit, request, &list_id, &asked).await,

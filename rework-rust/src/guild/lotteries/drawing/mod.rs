@@ -3,10 +3,10 @@
 pub mod another_winner;
 mod chance;
 
-use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::json, *},
+    prelude::*,
+    sea_orm::{Condition, TransactionTrait},
 };
 
 use super::{
@@ -15,7 +15,7 @@ use super::{
     prize_payout, requests, stored,
 };
 use base_database::db::now;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_games::{
     lottery::{ActiveModel, Column, Entity, Model},
     lottery_winner as winner,
@@ -154,5 +154,5 @@ pub async fn draw(
         Ok(())
     })
     .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

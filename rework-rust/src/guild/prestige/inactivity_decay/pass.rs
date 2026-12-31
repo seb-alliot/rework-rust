@@ -1,18 +1,20 @@
 //! `POST /ranked/decay/run`: today's pass, without waiting for the bot's. Only the
 //! prestige points go down: the experience, and the levels with it, never do.
-use runique::chrono::{NaiveDate, Utc};
-use runique::prelude::*;
-use runique::sea_orm::{Condition, TransactionTrait};
+use runique::{
+    chrono::{NaiveDate, Utc},
+    prelude::*,
+    sea_orm::{Condition, TransactionTrait},
+};
 use sea_query::OnConflict;
 
-use super::{Bill, Doing, Rules, after_pass, away, day_key, enter, ladder};
+use super::{Bill, Doing, Rules, after_pass, away, enter, ladder};
 use crate::{
     ladder::Tier,
     tier_roles::{catch_up::pause_after, on_member::TierRoles},
 };
-use base_database::db::now;
-use base_database::ranked_settings;
+use base_database::{db::now, ranked_settings};
 use base_web::response::Failure;
+use base_writing::format::day_key;
 use entities_progression::{
     ranked_config,
     ranked_member::{ActiveModel, Column, Entity, Model},

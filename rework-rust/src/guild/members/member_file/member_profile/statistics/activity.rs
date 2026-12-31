@@ -2,13 +2,16 @@
 //! regular they are.
 use std::collections::BTreeMap;
 
-use runique::chrono::{Datelike, NaiveDate, TimeDelta, TimeZone, Timelike};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{Datelike, NaiveDate, TimeDelta, TimeZone, Timelike},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use super::MOST_MESSAGES;
-use crate::member_file::member_profile::day_key;
+
 use base_database::db::now;
+use base_writing::format::day_key;
 use entities_measures::{member_daily_stat as daily, message_log as message};
 
 const WEEKDAYS: usize = 7;

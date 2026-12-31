@@ -1,10 +1,12 @@
 //! How a climb ended, as it is told to its player. Kept in the database until they come
 //! back, in the words of the TypeScript bot: either one reads what the other wrote.
-use runique::prelude::{
-    serde_json::{Map, Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+    serde::de::Error,
 };
-use runique::serde::de::Error;
 
 use super::record::NewRecord;
 use base_database::whole_row::whole_row;

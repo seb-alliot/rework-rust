@@ -3,10 +3,11 @@
 //!
 //! What is written here is copied in Redis, where the bot reads it before it
 //! starts the same from a command.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use runique::prelude::{serde_json::json, *};
 
+use base_locks::LockAnyway;
 use base_redis::shared_with_bot::{forget_key, keep, kept_as};
 
 /// How often a task that can't count what it does tells that it goes on.
@@ -19,7 +20,7 @@ const SECONDS_KEPT: u64 = 5 * 60;
 static UNDER_WAY: LazyLock<Mutex<HashMap<String, Progress>>> = LazyLock::new(Mutex::default);
 
 fn under_way() -> std::sync::MutexGuard<'static, HashMap<String, Progress>> {
-    UNDER_WAY.lock().unwrap_or_else(PoisonError::into_inner)
+    UNDER_WAY.lock_anyway()
 }
 
 #[derive(Clone, Deserialize, Serialize)]

@@ -11,7 +11,6 @@ use runique::prelude::{serde_json::json, *};
 use crate::{
     check_admin, discord_server_not_found,
     findings::{Finding, Payload, Work},
-    refused,
     scan::{plan_for, scan},
 };
 use base_discord::server_content::server;
@@ -55,7 +54,7 @@ pub async fn take_over(
     check_admin(member)?;
     if keys.is_empty() {
         let why = "api.migration_nothing_picked";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     }
     let (engine, member) = (AEngine::clone(engine), member.clone());
     to_the_end(async move { run(&engine, &member, &keys).await }).await
@@ -67,7 +66,7 @@ async fn run(engine: &AEngine, member: &InGuild, keys: &[String]) -> Result<Done
     let under_way = UnderWay::start(&format!("bot-migration:{guild_id}"));
     let _under_way = under_way.ok_or_else(|| {
         let why = "api.migration_under_way";
-        refused(StatusCode::CONFLICT, why)
+        Failure::because(StatusCode::CONFLICT, why)
     })?;
     let kept = server::read_again(guild_id).await?;
     let server = (*kept).as_ref().ok_or_else(discord_server_not_found)?;

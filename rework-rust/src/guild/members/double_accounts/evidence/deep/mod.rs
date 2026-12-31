@@ -6,8 +6,7 @@ mod habits;
 mod technical;
 mod voice;
 
-use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::Lang};
+use runique::{chrono::TimeDelta, prelude::*, translation::Lang};
 
 use self::alike::correlation;
 use super::{Place, signals::Signal};

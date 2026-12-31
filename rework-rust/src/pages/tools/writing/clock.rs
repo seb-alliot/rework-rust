@@ -1,9 +1,8 @@
 //! Days and hours on the server's clock, as the planning and other pages write them.
-use runique::chrono::{
-    Datelike, NaiveDate, NaiveDateTime, NaiveTime, TimeDelta, TimeZone, Timelike,
-};
-use runique::chrono_tz::Tz;
+use base_writing::format::capitalized;
 use runique::{
+    chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, TimeDelta, TimeZone, Timelike},
+    chrono_tz::Tz,
     prelude::{DateTime, Utc},
     translation::current_lang,
 };
@@ -125,10 +124,6 @@ impl Clock {
     }
 }
 
-pub fn read_day(written: &str) -> Option<NaiveDate> {
-    NaiveDate::parse_from_str(written, "%Y-%m-%d").ok()
-}
-
 pub fn read_field(written: &str) -> Option<NaiveDateTime> {
     NaiveDateTime::parse_from_str(written, FIELD_FORM).ok()
 }
@@ -153,13 +148,6 @@ pub(super) fn short_month(month0: u32) -> &'static str {
 /// `janvier`, or `January`, then the others.
 pub fn month_names() -> &'static [&'static str; 12] {
     &MONTHS[language()]
-}
-
-pub fn capitalized(text: &str) -> String {
-    let mut letters = text.chars();
-    letters.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(letters).collect()
-    })
 }
 
 /// `Lun.`, or `Mon`

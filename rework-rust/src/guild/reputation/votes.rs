@@ -1,7 +1,9 @@
 //! `GET /reputation/votes`: every thanks, and the points the staff gave or
 //! took.
-use runique::sea_orm::{Condition, DerivePartialModel};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel},
+};
 
 use super::{PICTURE, REPUTATION, start_of};
 use base_discord_people::identities;
@@ -72,7 +74,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     Sections::to_see(db, &member, REPUTATION).await?;
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    let refused = |why: &str| Failure::wrong(why);
     if asked
         .user_id
         .as_deref()

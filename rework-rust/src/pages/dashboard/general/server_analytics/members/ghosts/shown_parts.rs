@@ -9,6 +9,7 @@ use super::{
     statuses::{PRUNABLE, STATUSES},
     written_voice,
 };
+use base_writing::sent_values::Filled;
 use dashboard_frame::people::shown_members::MemberFiles;
 use server_analytics_frame::drawing::dates::{instant, written_day};
 use tools::{
@@ -127,13 +128,7 @@ pub(super) fn rows(list: &[MemberAnswer], members: &MemberFiles<'_>, zone: &Tz) 
             Row {
                 member: members.show(
                     &member.user_id,
-                    Some(
-                        member
-                            .display_name
-                            .as_deref()
-                            .filter(|name| !name.is_empty())
-                            .unwrap_or(&member.username),
-                    ),
+                    Some(member.display_name.filled().unwrap_or(&member.username)),
                     member.avatar_url.as_deref(),
                 ),
                 status: status.map_or_else(|| member.status.clone(), |status| text(status.label)),

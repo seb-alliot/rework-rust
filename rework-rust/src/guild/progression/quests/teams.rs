@@ -11,7 +11,10 @@ use crate::{
         of_server,
     },
 };
-use base_database::data_server::{data_server, data_server_of};
+use base_database::{
+    data_server::{data_server, data_server_of},
+    server_part::ServerPart,
+};
 use base_discord::server_content::server;
 use entities_games::{rpg_guild, rpg_profile as player};
 
@@ -84,7 +87,7 @@ pub async fn may_receive(db: &ADb, guild_id: &str, user_id: &str) -> Result<bool
         let guild = of_member(db, guild_id, user_id, GUILDS).await?;
         return Ok(teams.guilds_opened && guild.is_some());
     }
-    let settings = ServerClans::read(db, guild_id).await?;
+    let settings = ServerClans::of_server(db, guild_id).await?;
     if !settings.is_some_and(|settings| settings.clans_enabled && settings.clan_points_from_rpg) {
         return Ok(false);
     }
@@ -146,7 +149,7 @@ async fn try_to_award(
             is_to_guild: true,
         }));
     }
-    let settings = ServerClans::read(db, guild_id).await?;
+    let settings = ServerClans::of_server(db, guild_id).await?;
     if !settings.is_some_and(|settings| settings.clans_enabled && settings.clan_points_from_rpg) {
         return Ok(Brought::default());
     }
@@ -188,7 +191,7 @@ pub trait PaidTogether: Sync {
                 let brought = awards.into_iter().filter(|_| given.is_some());
                 return Ok(brought.map(|award| (award.user_id, award.amount)).collect());
             }
-            let settings = ServerClans::read(db, guild_id).await?;
+            let settings = ServerClans::of_server(db, guild_id).await?;
             let is_open = settings
                 .is_some_and(|settings| settings.clans_enabled && settings.clan_points_from_rpg);
             if !is_open {

@@ -1,6 +1,5 @@
 //! How the logs look on Discord, and how long the messages are remembered.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{address_of, preview, saved::Saved};
 use guild_discord_logs::publication_settings::{FORMATS, MEMORY_HOURS};

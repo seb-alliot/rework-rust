@@ -1,13 +1,12 @@
 //! `DELETE /api/site/{site_id}/forum/posts/{post_id}`: an author takes their
 //! message back, the staff any. The first message goes with its topic.
-use runique::prelude::{serde_json::json, *};
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{topic, webhook, writing::touch};
 use crate::visitors::Visit;
 use base_database::db::now;
 use base_discord::requests::webhooks;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use base_writing::format::is_row_id;
 use entities_websites::site_forum_post as post;
 
@@ -72,5 +71,5 @@ pub async fn remove(
         tracing::warn!(%error, post = post.id, "message du forum resté sur Discord");
     }
     visit.tell_readers(&[&topic.id, &category.id]);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

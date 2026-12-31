@@ -1,7 +1,7 @@
 //! The tickets the member opened and how they rated the support.
-use runique::sea_orm::DerivePartialModel;
 use runique::{
     prelude::*,
+    sea_orm::DerivePartialModel,
     translation::{t, tf},
 };
 

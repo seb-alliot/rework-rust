@@ -3,7 +3,7 @@
 use runique::{prelude::*, translation::t};
 
 use super::computed_board::{ShownBoard, event_board};
-use crate::{ShownServer, public_quiz::runs, shown_server};
+use crate::public_quiz::runs;
 use base_web::{
     limits::rate_limiter,
     request::VisitorIp,
@@ -11,7 +11,10 @@ use base_web::{
 };
 use base_writing::format::{is_discord_id, is_public_id};
 use entities_community_life::event::{self, EventType};
-use guild_core::network::data_server_of;
+use guild_core::{
+    network::data_server_of,
+    public_page::{ShownServer, shown_server},
+};
 
 /// A visitor reads a board 60 times a minute at most.
 static READS: LazyLock<RateLimiter> = LazyLock::new(|| rate_limiter(60, 60));

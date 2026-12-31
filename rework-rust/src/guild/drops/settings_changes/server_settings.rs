@@ -76,7 +76,7 @@ pub async fn save_settings(
         let known = known.as_deref().and_then(Option::as_ref);
         if known.is_some_and(|known| known.roles.iter().all(|role| role.id != role_id)) {
             let why = t("api.drop_role_missing");
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+            return Err(Failure::wrong_saying(&why));
         }
     }
 

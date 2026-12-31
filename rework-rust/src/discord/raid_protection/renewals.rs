@@ -3,7 +3,6 @@
 // Bot: raidProtectionService.ts, `renewActiveLocks`.
 use runique::{chrono::TimeDelta, prelude::*, sea_orm::Condition};
 
-use crate::refused;
 use base_database::db::now;
 use base_discord::server_content::server::{self, Server};
 use base_redis::shared_with_bot::forget_server_at_once;
@@ -37,14 +36,14 @@ async fn renew_one(engine: &AEngine, settings: &Model) -> Result<(), Failed> {
     let guild_id = settings.guild_id.as_str();
     if let Some(saved) = open_overdue(&engine.db, settings).await? {
         forget_server_at_once(engine, guild_id).await;
-        return close_as_set(&saved).await.map_err(refused);
+        return close_as_set(&saved).await.map_err(Failed::from);
     }
-    let server = server::server(guild_id).await.map_err(refused)?;
+    let server = server::server(guild_id).await?;
     let is_due = (*server)
         .as_ref()
         .is_some_and(|server| ends_soon(server, settings));
     if is_due {
-        close_as_set(settings).await.map_err(refused)?;
+        close_as_set(settings).await?;
     }
     Ok(())
 }

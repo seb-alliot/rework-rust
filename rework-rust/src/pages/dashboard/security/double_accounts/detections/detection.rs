@@ -1,6 +1,8 @@
 //! A member suspected.
-use runique::chrono::{DateTime, Utc};
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    prelude::*,
+};
 
 /// A suspect, as `/detections` lists it.
 #[derive(Deserialize, Clone)]

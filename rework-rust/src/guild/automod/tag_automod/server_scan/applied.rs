@@ -1,8 +1,7 @@
 //! Doing to a member what was decided about their tag, and keeping it in the journal of
 //! the tags.
 // Bot: tagAutomodService.ts, `applyTagHit`.
-use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::Lang};
+use runique::{chrono::TimeDelta, prelude::*, translation::Lang};
 
 use super::decision::{Hit, Settings, known_action};
 use base_database::db::{now, read_column};

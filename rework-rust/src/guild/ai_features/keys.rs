@@ -8,9 +8,8 @@ use runique::{
 };
 
 use super::{
-    answer, bad_request, choices, enter, note,
+    answer, choices, enter, note,
     providers::{self, ANTHROPIC, PROVIDERS, Unread},
-    refused,
 };
 use crate::formulaires::{KeyLimits, KeyModel, NewKey};
 use base_redis::shared_with_bot::forget_server_at_once;
@@ -40,14 +39,14 @@ fn check_pace(guild_id: &str) -> Result<(), Failure> {
     if ASKED.is_allowed(guild_id) {
         return Ok(());
     }
-    Err(refused(
+    Err(Failure::because(
         StatusCode::TOO_MANY_REQUESTS,
         "api.ai_too_many_tries",
     ))
 }
 
 fn unknown_key() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.api_key_not_found")
+    Failure::unknown("api.api_key_not_found")
 }
 
 /// The key `id`, when it is one of this server.
@@ -71,24 +70,24 @@ fn may_be_of_anthropic(key: &str) -> bool {
 
 fn check_shape(provider: &str, key: &str) -> Result<(), Failure> {
     if provider == ANTHROPIC && !may_be_of_anthropic(key) {
-        return Err(bad_request("api.ai_key_shape_anthropic"));
+        return Err(Failure::wrong("api.ai_key_shape_anthropic"));
     }
     if !(20..=300).contains(&key.len()) || !key.bytes().all(|letter| letter.is_ascii_graphic()) {
-        return Err(bad_request("api.ai_key_shape"));
+        return Err(Failure::wrong("api.ai_key_shape"));
     }
     Ok(())
 }
 
 fn unverified(why: &str) -> Failure {
     tracing::warn!(why, "clé d'IA impossible à vérifier");
-    refused(StatusCode::BAD_GATEWAY, "api.ai_key_unverified")
+    Failure::because(StatusCode::BAD_GATEWAY, "api.ai_key_unverified")
 }
 
 async fn enter_to_add(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     enter(member)?;
     if free_plan::is_on(db, &member.guild_id).await? {
         let status = StatusCode::PAYMENT_REQUIRED;
-        return Err(refused(status, "api.ai_plan_needed"));
+        return Err(Failure::because(status, "api.ai_plan_needed"));
     }
     check_pace(&member.guild_id)
 }
@@ -98,17 +97,17 @@ async fn check_key(db: &ADb, guild_id: &str, provider: &str, key: &str) -> Resul
     check_shape(provider, key)?;
     let saved = search!(Entity => GuildId eq guild_id).count(db).await?;
     if saved >= MOST_KEYS {
-        return Err(bad_request("api.ai_too_many_keys"));
+        return Err(Failure::wrong("api.ai_too_many_keys"));
     }
     match providers::models(provider, key).await {
         Ok(_) => Ok(()),
-        Err(Unread::KeyRefused) => Err(bad_request("api.ai_key_refused")),
+        Err(Unread::KeyRefused) => Err(Failure::wrong("api.ai_key_refused")),
         Err(Unread::Unavailable(why)) => Err(unverified(&why)),
     }
 }
 
 fn no_encryption() -> Failure {
-    refused(
+    Failure::because(
         StatusCode::SERVICE_UNAVAILABLE,
         "api.encryption_unavailable",
     )
@@ -151,13 +150,13 @@ pub async fn add(
     let guild_id = member.guild_id.as_str();
     enter_to_add(db, &member).await?;
     let label = NewKey::kept_label(text(sent.get("label")));
-    let label = label.ok_or_else(|| bad_request(NewKey::LABEL_NEEDED))?;
+    let label = label.ok_or_else(|| Failure::wrong(NewKey::LABEL_NEEDED))?;
     let provider = match sent.get("provider") {
         None => ANTHROPIC,
         provider => text(provider),
     };
     if !PROVIDERS.contains(&provider) {
-        return Err(bad_request(NewKey::PROVIDER_UNKNOWN));
+        return Err(Failure::wrong(NewKey::PROVIDER_UNKNOWN));
     }
     let key = text(sent.get("apiKey"));
     check_key(db, guild_id, provider, key).await?;
@@ -180,7 +179,7 @@ pub async fn models_of(db: &ADb, member: &InGuild, id: &str) -> Result<Vec<Strin
     check_pace(guild_id)?;
     let saved = key_of(db, guild_id, id).await?;
     let key = secret_box::open(&saved.key_enc).filter(|key| !key.is_empty());
-    let key = key.ok_or_else(|| bad_request("api.ai_key_unreadable"))?;
+    let key = key.ok_or_else(|| Failure::wrong("api.ai_key_unreadable"))?;
     let read = providers::models(&saved.provider, &key).await;
     read.map_err(|why| match why {
         Unread::KeyRefused => unverified("clé refusée"),
@@ -264,7 +263,7 @@ pub async fn change_model(
     enter(&member)?;
     let model = text(sent.get("model"));
     if !KeyModel::is_valid(model) {
-        return Err(bad_request(KeyModel::INVALID));
+        return Err(Failure::wrong(KeyModel::INVALID));
     }
     let key = key_with_model(db, &member.guild_id, &key_id).await?;
     let changes = ActiveModel {
@@ -288,7 +287,7 @@ pub async fn change_limits(
     enter(&member)?;
     let limit = |name: &str, limits| {
         let limit = whole_in(&sent[name], &limits);
-        limit.ok_or_else(|| bad_request(KeyLimits::INVALID))
+        limit.ok_or_else(|| Failure::wrong(KeyLimits::INVALID))
     };
     let hourly = limit("hourlyLimit", KeyLimits::HOURLY)?;
     let monthly = limit("monthlyLimit", KeyLimits::MONTHLY)?;

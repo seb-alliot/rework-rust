@@ -1,8 +1,8 @@
 //! What became of those a link brought: what they write, their level, their sanctions,
 //! next to the average of the server.
-use runique::chrono::TimeDelta;
 use runique::{
     aliases::ADb,
+    chrono::TimeDelta,
     prelude::{
         serde_json::{Value, json},
         *,

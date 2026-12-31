@@ -1,9 +1,8 @@
 //! An administrator who reads the name of an author: each time is kept.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
-    Place, said_with,
+    Place,
     shown::staff_line,
     targets::{Target, find},
 };
@@ -12,6 +11,7 @@ use base_database::{
     data_server::data_server,
     db::{now, short_id},
 };
+use base_writing::bot_texts::said_with;
 use entities_community_life::{
     confession::{ActiveModel, Column, Entity},
     confession_reveal as reveal,

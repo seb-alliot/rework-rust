@@ -3,8 +3,7 @@
 //! A level is put right when its member earns experience, never for one who
 //! doesn't: what reads the column as it is, the end of a season first, would
 //! stay on the curve before.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     bands::Bands,

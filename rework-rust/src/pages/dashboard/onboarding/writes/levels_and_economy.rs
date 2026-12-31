@@ -38,7 +38,7 @@ use tools::{
 };
 
 fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &text(why))
+    Failure::wrong_saying(&text(why))
 }
 
 /// `POST …/levels`: the levels are turned on, then the roles they give are made and

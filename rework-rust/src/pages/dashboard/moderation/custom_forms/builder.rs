@@ -1,12 +1,16 @@
 //! `/dashboard/{guild_id}/forms/builder/{form}`: the questions of a form, its
 //! sections and its look, under edit.
-use runique::prelude::serde_json::{Map, Value};
 use runique::{
-    axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
+    axum::extract::rejection::PathRejection,
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Map, Value},
+        *,
+    },
 };
 
 use super::{MODULE, PATH, builder_of, is_form_id, saved_form, texts};
-use base_web::{custom_domain::dashboard_url, response::Failure};
+use base_web::{custom_domain::dashboard_url, request::InAddress, response::Failure};
 use dashboard_frame::{
     layout::{page_frame, page_module::PageModule},
     moderation::answers::from_bot,
@@ -196,7 +200,7 @@ pub async fn builder(
 /// `POST /forms/builder/{form}`: the form as it is under edit. The page keeps what
 /// it holds: it is only told that it is saved.
 pub async fn save_content(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
-    let id = request.get_path("form").unwrap_or_default().to_string();
+    let id = request.part("form").to_string();
     if id.is_empty() || !is_form_id(&id) {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }

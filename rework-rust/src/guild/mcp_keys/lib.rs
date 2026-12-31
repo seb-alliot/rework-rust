@@ -9,10 +9,16 @@ mod routes;
 mod tone;
 
 pub use routes::routes;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::DerivePartialModel;
-use runique::{axum::http::HeaderMap, prelude::*, translation::t};
+use runique::{
+    axum::http::HeaderMap,
+    prelude::{
+        Serialize,
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::DerivePartialModel,
+    translation::t,
+};
 pub use tone::tone;
 
 use base_database::db::now;
@@ -22,7 +28,10 @@ use base_security::{
     json_web_token,
 };
 use base_settings::SETTINGS;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::format::iso_date;
 use entities_settings::{mcp_api_key as key, mcp_api_key::McpKeyPermission};
 use guild_core::{
@@ -143,13 +152,15 @@ pub async fn create(
     enter(db, &member, Doing::Writing).await?;
     let name = body.get("name").and_then(Value::as_str).map(str::trim);
     let Some(name) = name.filter(|name| !name.is_empty()) else {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.mcp_key_name_missing"));
+        return Err(Failure::wrong("api.mcp_key_name_missing"));
     };
     let permissions = permissions_in(body.get("permissions"))
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.mcp_key_permissions_invalid"))?;
+        .ok_or_else(|| Failure::wrong("api.mcp_key_permissions_invalid"))?;
     let secret = random_bytes::<32>()
         .map(|bytes| format!("mcp_{}", hex(&bytes)))
-        .ok_or_else(|| refused(StatusCode::INTERNAL_SERVER_ERROR, "api.mcp_key_unavailable"))?;
+        .ok_or_else(|| {
+            Failure::because(StatusCode::INTERNAL_SERVER_ERROR, "api.mcp_key_unavailable")
+        })?;
 
     let created = key::ActiveModel {
         guild_id: Set(member.guild_id.clone()),
@@ -205,7 +216,7 @@ pub async fn turn_off(
         .exec(db)
         .await?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 #[derive(Serialize)]
@@ -234,12 +245,12 @@ pub async fn read_direct_link(
     .one(db)
     .await?;
     let Some(key_id) = found else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.mcp_key_not_found"));
+        return Err(Failure::unknown("api.mcp_key_not_found"));
     };
     let Some(secret) = SETTINGS.mcp_signing_secret.as_deref() else {
         tracing::warn!("lien MCP direct impossible : aucun secret de signature");
         let why = "api.mcp_direct_link_failed";
-        return Err(refused(StatusCode::INTERNAL_SERVER_ERROR, why));
+        return Err(Failure::because(StatusCode::INTERNAL_SERVER_ERROR, why));
     };
 
     let now = Utc::now();
@@ -285,8 +296,4 @@ fn permissions_of(permissions: Option<&[McpKeyPermission]>) -> Vec<&'static str>
         .iter()
         .map(McpKeyPermission::db_value)
         .collect()
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
 }

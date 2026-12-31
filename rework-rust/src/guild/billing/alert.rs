@@ -1,10 +1,10 @@
 //! `GET /api/dashboard/guilds/{guild_id}/billing/alert`: a payment that was refused, or
 //! a card about to expire. Nothing of the card goes to the database.
-use runique::chrono::{Months, NaiveTime, TimeDelta};
-use runique::sea_orm::DerivePartialModel;
 use runique::{
     aliases::ADb,
+    chrono::{Months, NaiveTime, TimeDelta},
     prelude::{tokio::time::timeout, *},
+    sea_orm::DerivePartialModel,
 };
 
 use super::{
@@ -15,7 +15,7 @@ use super::{
         objects::{ChargedSubscription, InvoicedSubscription, PaymentError, PaymentIntent},
     },
 };
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_redis::shared_with_bot::{keep, kept_as};
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
@@ -139,10 +139,7 @@ async fn threat_to(engine: &AEngine, guild_id: &str) -> Result<Option<Threat>, D
 }
 
 async fn paying(db: &ADb, guild_id: &str) -> Result<Option<Paying>, DbErr> {
-    guild::Entity::find_by_id(guild_id)
-        .into_partial_model()
-        .one(db)
-        .await
+    Paying::of_server(db, guild_id).await
 }
 
 async fn in_time<T>(asked: impl Future<Output = Result<T, StripeError>>) -> Result<T, StripeError> {

@@ -65,7 +65,7 @@ pub(super) async fn translate(
     if length(&source) > LONGEST {
         let most = LONGEST.to_string();
         let why = said_with(call.lang, "tkai_err_long", &[("max", most.as_str())]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     let question = Question {

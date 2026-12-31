@@ -2,13 +2,13 @@
 //!
 //! An accepted suggestion can be told made, a refused one looked at again. Put back to
 //! wait, it loses its answer and takes votes again.
-use runique::sea_orm::PartialModelTrait;
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::PartialModelTrait,
     translation::{t, tf},
 };
 
@@ -37,10 +37,6 @@ use guild_progression::member_gains::{self, Gains};
 
 const LONGEST_RESPONSE: usize = 1000;
 
-fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
 /// The pages of the dashboard and the community site show the suggestions.
 pub(crate) fn tell_changed(guild_id: &str) {
     tell_pages(guild_id, live_updates::SUGGESTIONS);
@@ -58,16 +54,16 @@ pub(crate) fn reward_of(suggestion: &Model) -> Gains {
 /// The status and the answer sent.
 fn decision_in(sent: &Value) -> Result<(Status, Option<String>), Failure> {
     let status = sent["status"].as_str().and_then(Status::sent);
-    let status = status.ok_or_else(|| bad_request(&t("api.suggestion_status_invalid")))?;
+    let status = status.ok_or_else(|| Failure::wrong("api.suggestion_status_invalid"))?;
     let response = match &sent["responseText"] {
         Value::Null => "",
         Value::String(response) => response.trim(),
-        _ => return Err(bad_request(&t("api.suggestion_comment_invalid"))),
+        _ => return Err(Failure::wrong("api.suggestion_comment_invalid")),
     };
     if length(response) > LONGEST_RESPONSE {
         let longest = LONGEST_RESPONSE.to_string();
         let why = tf("api.suggestion_comment_too_long", &[&longest]);
-        return Err(bad_request(&why));
+        return Err(Failure::wrong_saying(&why));
     }
     Ok((
         status,
@@ -211,7 +207,7 @@ pub async fn resolve(
         .await?;
     let settings = overview::settings(saved.as_ref(), None);
     if settings.require_comment && status != Status::Pending && response.is_none() {
-        return Err(bad_request(&t("api.suggestion_comment_required")));
+        return Err(Failure::wrong("api.suggestion_comment_required"));
     }
 
     // One of another server isn't found.

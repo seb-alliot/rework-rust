@@ -12,13 +12,14 @@ use super::{
     read::Case,
     summary::voice_time,
 };
-use crate::ink::{Ink, cut, relative};
+use crate::ink::{Ink, relative};
 use base_bot::told::analytics::{MemberDay, MemberFigures, MemberStats, member_stats_picture};
 use base_database::data_server::data_server;
 use base_discord::{
     requests::{attached_files::AttachedFile, messages::components::Component},
     rights::reach::by_height,
 };
+use base_writing::sent_values::shortened;
 use entities_measures::member_daily_stat as day;
 use entities_servers::member_profile as profile;
 
@@ -55,7 +56,7 @@ pub async fn drawn(db: &ADb, case: &Case) -> (Component, Option<AttachedFile>) {
     });
     let picture = picture.ok().map(|content| AttachedFile {
         name: PICTURE.to_string(),
-        content,
+        content: content.into(),
     });
     let section = section(case, Some((active_days, compared)), picture.is_some());
     (section, picture)
@@ -145,7 +146,7 @@ fn section(case: &Case, lately: Option<(usize, String)>, has_picture: bool) -> C
     let list = if shown.is_empty() {
         ink.say("y4_memberCase_none", &[])
     } else {
-        cut(&shown.join(" "), LONGEST_ROLES)
+        shortened(&shown.join(" "), LONGEST_ROLES)
     };
     let (crown, count) = (ink.icon("crown"), roles.len().to_string());
     let values = [

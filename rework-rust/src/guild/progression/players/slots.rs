@@ -1,4 +1,5 @@
 //! Where a player wears what they own (`rpgEquipment.ts`).
+use base_writing::sent_values::Filled;
 use entities_games::{
     economy_config::Model as Settings,
     rpg_profile::{Column, Model as Player},
@@ -126,7 +127,7 @@ impl Wears for Player {
             Slot::Accessory2 => &self.accessory2_id,
             Slot::Accessory3 => &self.accessory3_id,
         };
-        worn.as_deref().filter(|item_id| !item_id.is_empty())
+        worn.filled()
     }
 
     fn level(&self) -> i32 {

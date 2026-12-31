@@ -6,8 +6,7 @@ mod fonts_and_preview;
 mod look;
 mod menu;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::Serialize;
+use runique::{chrono_tz::Tz, prelude::Serialize};
 
 use crate::saved::{Asset, Site, SiteState};
 use look::{Image, Look, current_look, image};

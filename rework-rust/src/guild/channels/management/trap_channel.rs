@@ -1,9 +1,8 @@
 //! The channel that traps spam bots, with the message that warns the members off.
 // Bot: moderation/honeypotProvisioning.ts.
-use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::Lang};
+use runique::{prelude::*, sea_orm::DerivePartialModel, translation::Lang};
 
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_discord::{
     DiscordError,
     requests::{
@@ -89,9 +88,7 @@ async fn warn_members(
     channel_id: &str,
     lang: Lang,
 ) -> Result<(), String> {
-    let notice: Option<Notice> = guild::Entity::find_by_id(guild_id)
-        .into_partial_model()
-        .one(db)
+    let notice = Notice::of_server(db, guild_id)
         .await
         .map_err(|error| error.to_string())?;
     let notice = notice.ok_or("serveur sans réglages")?;
@@ -121,10 +118,7 @@ pub async fn count_catch(db: &ADb, guild_id: &str) -> Result<(), Failure> {
         .filter(guild::Column::Id.eq(guild_id))
         .exec(db)
         .await?;
-    let notice: Option<Notice> = guild::Entity::find_by_id(guild_id)
-        .into_partial_model()
-        .one(db)
-        .await?;
+    let notice = Notice::of_server(db, guild_id).await?;
     match notice {
         Some(notice) if notice.honeypot_show_count => refresh(db, guild_id, &notice).await,
         _ => Ok(()),
@@ -135,10 +129,7 @@ pub async fn count_catch(db: &ADb, guild_id: &str) -> Result<(), Failure> {
 /// channel the staff chose may have a text of its own.
 // Bot: honeypotProvisioning.ts, `refreshHoneypotNotice`.
 async fn refresh(db: &ADb, guild_id: &str, notice: &Notice) -> Result<(), Failure> {
-    let posted: Option<Posted> = guild::Entity::find_by_id(guild_id)
-        .into_partial_model()
-        .one(db)
-        .await?;
+    let posted = Posted::of_server(db, guild_id).await?;
     let Some(posted) = posted.filter(|posted| posted.honeypot_enabled) else {
         return Ok(());
     };

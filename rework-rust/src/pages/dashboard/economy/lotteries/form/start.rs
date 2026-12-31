@@ -1,6 +1,5 @@
 //! What the form starts from: nothing, a copy or a saved lottery.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 use std::borrow::Cow;
 
 use super::limits::LIMITS;

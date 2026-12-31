@@ -2,7 +2,7 @@
 //! the audit log a little after, and judged one by one they would take each other's.
 use std::{
     collections::hash_map::Entry,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
 };
 
 use runique::{
@@ -15,6 +15,7 @@ use runique::{
 
 use super::attribution;
 use base_bot::told::voice_intents::VoiceAct;
+use base_locks::LockAnyway;
 
 const CALM: Duration = Duration::from_secs(3);
 const LONGEST: Duration = Duration::from_secs(10);
@@ -32,7 +33,7 @@ struct Batch {
 static BATCHES: LazyLock<Mutex<HashMap<Key, Batch>>> = LazyLock::new(Mutex::default);
 
 fn batches() -> MutexGuard<'static, HashMap<Key, Batch>> {
-    BATCHES.lock().unwrap_or_else(PoisonError::into_inner)
+    BATCHES.lock_anyway()
 }
 
 /// Who moved a member to the channel `to`, or disconnected them: `None` when nothing says

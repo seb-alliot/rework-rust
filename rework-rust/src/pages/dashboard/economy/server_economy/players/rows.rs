@@ -5,6 +5,7 @@ use runique::prelude::*;
 
 use super::bot_answers::{Held, Player, Worn};
 use crate::Known;
+use base_writing::sent_values::Filled;
 use tools::{
     discord::discord_text::{Piece, pieces},
     forms::form_choices::Choice,
@@ -213,7 +214,7 @@ impl<'a> Gear<'a> {
     ) -> Self {
         match worn {
             Some(worn) => {
-                let emoji = worn.emoji.as_deref().filter(|emoji| !emoji.is_empty());
+                let emoji = worn.emoji.filled();
                 Self {
                     emoji: pieces(emoji.unwrap_or(usual)),
                     label: label(worn),

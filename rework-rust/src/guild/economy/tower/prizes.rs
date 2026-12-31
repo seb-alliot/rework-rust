@@ -1,7 +1,10 @@
 //! What the Tower gives to a character: a milestone, or something bought there.
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
+};
 
+use base_writing::sent_values::Filled;
 use entities_games::{
     rpg_profile::{ActiveModel, Model as Player},
     rpg_tower_reward::Model as Reward,
@@ -118,7 +121,7 @@ async fn pay_character(
 ) -> Result<(), DbErr> {
     let has_numbers = reward.coins > 0 || reward.xp > 0 || gain.is_some();
     let has_more = reward.max_energy > 0 || reward.reclass_vouchers > 0;
-    let item_name = reward.item_name.as_deref().filter(|name| !name.is_empty());
+    let item_name = reward.item_name.filled();
     if !has_numbers && !has_more && item_name.is_none() {
         return Ok(());
     }

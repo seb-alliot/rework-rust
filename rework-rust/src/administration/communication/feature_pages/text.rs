@@ -1,8 +1,9 @@
 //! The text of a page of the website: a name, a title, sections and questions,
 //! in French and in English.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
-use runique::translation::{t, tf};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::{t, tf},
+};
 
 use base_writing::sent_values::{cut_text, text};
 

@@ -1,8 +1,6 @@
 //! `GET /staff-server/channels`: the channels of the server the staff works
 //! on, for the pages that choose one of them.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{Serialize, serde_json::json, *};
 
 use super::STAFF_SERVER;
 use base_discord::server_content::server::{self, Channel, Server, kind};

@@ -3,11 +3,10 @@
 //! who took part in the ticket. The dashboard may be closed to them.
 use std::sync::Arc;
 
-use runique::sea_orm::Condition;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
-    translation::t,
+    sea_orm::Condition,
 };
 
 use super::transcripts::{TranscriptInPath, is_transcript_id};
@@ -29,7 +28,7 @@ pub async fn read(
     signed_in: Result<SignedIn, Response>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let refused = |status, key| Failure::refused(status, &t(key));
+    let refused = |status, key| Failure::because(status, key);
     if !is_transcript_id(&transcript_id) {
         let key = "api.transcript_id_invalid";
         return Err(refused(StatusCode::BAD_REQUEST, key));

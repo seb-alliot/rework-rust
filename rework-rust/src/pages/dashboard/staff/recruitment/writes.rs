@@ -12,7 +12,10 @@ use super::{
     google_forms::{MadeKey, first_questions},
     show,
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     staff::answers::answer_of_write,
     visit::{
@@ -61,7 +64,7 @@ async fn refuse(visit: &Visit, request: &Page, failure: Failure) -> Response {
 
 /// What the address calls `name`.
 fn named(request: &Page, name: &str) -> String {
-    request.get_path(name).unwrap_or_default().to_owned()
+    request.part(name).to_owned()
 }
 
 /// Decides of the candidature of the address.

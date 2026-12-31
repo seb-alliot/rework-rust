@@ -1,6 +1,5 @@
 //! The tournaments of the server, the running ones first.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     answer::{Answer, Listed, Status},

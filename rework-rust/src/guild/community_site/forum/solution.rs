@@ -1,12 +1,12 @@
 //! `POST /api/site/{site_id}/forum/topics/{topic_id}/accept`: who opened a
 //! topic, or the staff, says which answer solved it. `{ postId: null }` takes
 //! it back.
-use runique::prelude::{serde_json::json, *};
+use runique::prelude::*;
 
 use super::{topic, writing::TopicInPath};
 use crate::visitors::{SentBody, Visit, a_minute};
 use base_discord::requests::messages;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use base_writing::format::is_row_id;
 use entities_websites::site_forum_post as post;
 
@@ -45,7 +45,7 @@ pub async fn accept(
     {
         tracing::debug!(error = %why.error, topic = topic.id, "solution non marquée sur Discord");
     }
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// The message `id` of the topic; the one that opens it isn't an answer.

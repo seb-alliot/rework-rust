@@ -5,8 +5,10 @@ use std::ops::RangeInclusive;
 
 use runique::prelude::{Serialize, serde_json::Value};
 
-use crate::formulaires::{MOST_OFFERS, MOST_PRIZES};
-use crate::look::{Button, button};
+use crate::{
+    formulaires::{MOST_OFFERS, MOST_PRIZES},
+    look::{Button, button},
+};
 use base_writing::sent_values::length;
 
 /// The kind of a prize the staff hands over itself, and of an offer paid outside Discord.

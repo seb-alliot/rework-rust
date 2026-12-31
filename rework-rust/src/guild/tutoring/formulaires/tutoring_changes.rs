@@ -1,15 +1,17 @@
 //! `POST /dashboard/{guild_id}/tutoring/{view}/details`: the tutor and the aims of a
 //! trial (`guild::tutoring::tutoring_changes::change`, which looks for the tutor and
 //! the pole).
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use base_writing::sent_values::cut_text;
 use entities_team::testing_period;
-use form_shared::{
-    leave_labels_to_page, sent_in_camel_case,
-    settings_parts::{field_text, id_sent},
-};
+use form_shared::{leave_labels_to_page, sent_in_camel_case, settings_parts::id_sent};
 
 const LONGEST_GRADE: usize = 80;
 
@@ -26,7 +28,7 @@ impl TutoringChanges {
     pub fn body(&self) -> Value {
         json!({
             "mentorId": id_sent(&self.form, "mentor_id"),
-            "plannedDurationDays": field_text(&self.form, "planned_duration_days").parse::<i64>().ok(),
+            "plannedDurationDays": self.cleaned::<i32>("planned_duration_days"),
             "targetGrade": id_sent(&self.form, "target_grade"),
             "hierarchyId": id_sent(&self.form, "hierarchy_id"),
         })

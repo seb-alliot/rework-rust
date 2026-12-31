@@ -1,10 +1,9 @@
 //! `PUT …/schedule/{phase}/{stage}/{round}/{position}`: when and where a match is played,
 //! even before its players are known. Without either, it has none.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::TransactionTrait,
 };
-use runique::sea_orm::TransactionTrait;
 
 use super::{
     MatchInPath,
@@ -14,7 +13,10 @@ use super::{
 };
 use crate::on_discord::changed;
 use base_database::db::create_or_change;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::{cut_text, date_in, text};
 use entities_community_life::tournament_match_slot::{ActiveModel, Column, Entity};
 use guild_core::access::Own;
@@ -80,5 +82,5 @@ pub async fn set(
     }
     transaction.commit().await?;
     changed(&engine, &member.guild_id, &tournament).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

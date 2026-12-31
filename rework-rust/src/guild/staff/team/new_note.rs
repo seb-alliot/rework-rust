@@ -9,7 +9,7 @@ use runique::{
 };
 
 use super::manager_notes::{ManagerNote, NotesInPath};
-use crate::{account_in, enter, record_write, refused};
+use crate::{account_in, enter, record_write};
 use base_discord::requests::messages::Embed;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, text};
@@ -45,7 +45,7 @@ pub async fn add(
     let sent_text = |name: &str| sent.get(name).and_then(Value::as_str);
     let content = cut_text(sent_text("content").unwrap_or_default(), LONGEST_NOTE);
     if content.is_empty() {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.staff_note_empty"));
+        return Err(Failure::wrong("api.staff_note_empty"));
     }
     let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let author_id = member.session.user_id.as_str();

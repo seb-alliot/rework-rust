@@ -9,7 +9,7 @@ mod score_of_day;
 mod scoring;
 
 use std::{
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
     time::{Duration, Instant},
 };
 
@@ -22,6 +22,7 @@ use runique::{
 pub use self::scoring::MODEL_VERSION;
 use super::ANALYTICS;
 use crate::reading::periods::{moved, today};
+use base_locks::LockAnyway;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_measures::pulse_snapshot::Entity;
@@ -141,7 +142,7 @@ async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
 }
 
 fn scored_again() -> MutexGuard<'static, HashMap<String, Instant>> {
-    SCORED_AGAIN.lock().unwrap_or_else(PoisonError::into_inner)
+    SCORED_AGAIN.lock_anyway()
 }
 
 /// What is left of the pause of the server; without any, a new one starts.

@@ -2,8 +2,10 @@
 //! server.
 // Bot: modules/sanctions.ts, `POST /sanctions/reports`; sanctionService.ts,
 // `announceSanctionReportToStaff`.
-use runique::sea_orm::{PaginatorTrait, TransactionTrait};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::*,
+    sea_orm::{PaginatorTrait, TransactionTrait},
+};
 
 use super::report_changes::copy_to_linked_accounts;
 use crate::{applied_sanctions::duration_label, bot_texts::said};
@@ -49,7 +51,7 @@ pub async fn write(
 ) -> Result<String, Failure> {
     let db = &engine.db;
     let (guild_id, session) = (member.guild_id.as_str(), &member.session);
-    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let refused = |status, why: &str| Failure::because(status, why);
     let wrong = |why: &str| refused(StatusCode::BAD_REQUEST, why);
     if sanction_id.is_empty() {
         return Err(wrong("api.sanction_report_without_sanction"));

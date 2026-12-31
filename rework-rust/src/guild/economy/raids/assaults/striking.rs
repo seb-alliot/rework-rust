@@ -1,7 +1,9 @@
 //! An assault, fought and written at once: the energy, the health of the team and the blow,
 //! all of them or none (`attackRaid`).
-use runique::prelude::{serde_json::json, *};
-use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait},
+};
 use sea_query::ExprTrait;
 
 use super::{

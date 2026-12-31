@@ -4,7 +4,7 @@ use runique::{chrono::TimeDelta, prelude::*, sea_orm::SqlErr, translation::Lang}
 
 use super::{Survey, comments, done, expiry, published, rated};
 use base_bot::told::business_events::{BusinessEvent, announce};
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_discord::requests::messages::{
     Message,
     components::{Button, Component, Style},
@@ -139,7 +139,7 @@ pub(super) struct Question {
 
 impl Question {
     pub(super) async fn of(db: &ADb, home: &str, lang: Lang) -> Result<Self, DbErr> {
-        let settings = TicketSettings::of(db, home).await?;
+        let settings = TicketSettings::of_server(db, home).await?;
         let (is_asked, text, seconds) = match settings {
             Some(settings) => (
                 settings.ticket_satisfaction_comment_enabled,

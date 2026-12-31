@@ -5,12 +5,13 @@ pub mod changes;
 mod invited;
 mod own_channel;
 
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::TransactionTrait,
+};
 
 use super::{call_rights::enter_to_plan, calls::CallInFull, clock_of_server};
-use crate::{record_write, refused};
+use crate::record_write;
 use base_bot::told::live_updates::{self, tell_pages};
 use base_discord::server_content::{channel_changes, channels::is_of_server};
 use base_scheduling::written_dates;
@@ -85,7 +86,7 @@ pub async fn add(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let wrong = |key: &str| refused(StatusCode::BAD_REQUEST, key);
+    let wrong = |key: &str| Failure::wrong(key);
     let named = |key: &str| Some(text(sent.get(key))).filter(|said| !said.is_empty());
     let (Some(title), Some(start), Some(channel_mode)) =
         (named("title"), named("scheduledAt"), named("channelMode"))
@@ -131,7 +132,7 @@ pub(super) async fn plan(
     if let Some(channel_id) = new.channel_id
         && !is_of_server(channel_id, guild_id).await?
     {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.choice_not_on_server"));
+        return Err(Failure::wrong("api.choice_not_on_server"));
     }
     let invited = invited::lines_of(db, guild_id, &new.invited).await?;
 

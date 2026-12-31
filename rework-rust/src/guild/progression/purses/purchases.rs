@@ -1,6 +1,8 @@
 //! What is paid in coins: an item, a craft, a forge, a class, a guild.
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use crate::{
     coins,

@@ -1,6 +1,5 @@
 //! The queues of work, and the search.
-use runique::sea_orm::Condition;
-use runique::{db::sql_dialect::like_pattern, prelude::*};
+use runique::{db::sql_dialect::like_pattern, prelude::*, sea_orm::Condition};
 
 use super::listed_ticket::{member_wrote_last, tagged};
 use crate::quality::statistics::Objectives;

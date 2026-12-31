@@ -5,18 +5,12 @@ mod auto_threads;
 mod sticky_messages;
 mod thread_panels;
 
-use runique::prelude::DbErr;
 use twilight_model::{
     channel::Message,
     gateway::{Intents, event::EventType},
 };
 
-use base_discord::Refusal;
-use base_web::response::Failure;
-use discord_shared::{
-    failures::Failed,
-    module::{Command, Component, CustomId, Listener, Module, SentForm, Task},
-};
+use discord_shared::module::{Command, Component, CustomId, Listener, Module, SentForm, Task};
 
 /// As in the registry of the modules.
 const AUTO_THREAD: &str = "auto_thread";
@@ -92,13 +86,4 @@ pub static MODULE: Module = Module {
 /// Whether the message answers a command or a button.
 fn answers_interaction(message: &Message) -> bool {
     message.interaction_metadata.is_some()
-}
-
-/// What `guild_channels` couldn't do, for the logs: nobody asked for anything.
-fn failed(failure: Failure) -> Failed {
-    match failure {
-        Failure::Db(error) => error.into(),
-        Failure::Discord(error) => Refusal::from(error).into(),
-        Failure::Refused(status, why) => DbErr::Custom(format!("{status} : {why}")).into(),
-    }
 }

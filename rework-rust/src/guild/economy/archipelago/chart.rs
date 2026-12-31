@@ -1,8 +1,10 @@
 //! `GET /archipelago/chart`: what moves or is written on the map, and only what the crew
 //! discovered. The bot paints the ground under it (`archipelagoChart.ts`): the places are
 //! those of its drawings.
-use runique::chrono::Datelike;
-use runique::prelude::{serde_json::Value, *};
+use runique::{
+    chrono::Datelike,
+    prelude::{serde_json::Value, *},
+};
 
 use super::{
     boats::{self, Boat},

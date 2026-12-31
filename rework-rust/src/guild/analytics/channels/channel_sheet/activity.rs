@@ -2,10 +2,8 @@
 use runique::prelude::*;
 
 use super::Reading;
-use crate::{
-    reading::periods::{each_day, key, moved, today},
-    rounded,
-};
+use crate::reading::periods::{each_day, key, moved, today};
+use base_writing::format::rounded;
 use entities_measures::channel_daily_stat::{Column, Entity, Model};
 
 #[derive(Serialize)]

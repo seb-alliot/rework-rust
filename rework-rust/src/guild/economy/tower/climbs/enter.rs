@@ -1,6 +1,8 @@
 //! Entering the Tower (`startTowerRun`).
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
+};
 
 use super::{
     ACTIVE, Climbing, Entry, Found, Mode, PlayedTower, UnderWay,

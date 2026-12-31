@@ -1,14 +1,18 @@
 //! `POST /economy/recipes` and `DELETE /economy/recipes/{recipe_id}`: the
 //! recipes a server writes for its workshop. The shipped ones are shared by
 //! every server: nobody changes them here.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::{ActiveValue::Unchanged, Condition};
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::{ActiveValue::Unchanged, Condition},
+    translation::tf,
+};
 
-use crate::{answer_of, enter, formulaires::Recipe, record_write, refused};
+use crate::{enter, formulaires::Recipe, record_write};
 use base_database::{db::read_column, whole_row::whole_row};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::sent_values::text;
 use entities_games::{
     rpg_item,
@@ -27,18 +31,18 @@ pub struct SavedRecipe {
     pub recipe: Value,
 }
 
-fn invalid(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
-}
-
 /// Refuses a recipe that doesn't exist, is shipped, or is another server's.
 fn check_owner(owner: Option<Option<String>>, data_id: &str) -> Result<(), Failure> {
     match owner {
-        None => Err(refused(StatusCode::NOT_FOUND, "api.recipe_not_found")),
-        Some(None) => Err(refused(StatusCode::FORBIDDEN, "api.recipe_shipped")),
-        Some(Some(owner)) if owner != data_id => {
-            Err(refused(StatusCode::FORBIDDEN, "api.recipe_elsewhere"))
-        }
+        None => Err(Failure::unknown("api.recipe_not_found")),
+        Some(None) => Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.recipe_shipped",
+        )),
+        Some(Some(owner)) if owner != data_id => Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.recipe_elsewhere",
+        )),
         Some(Some(_)) => Ok(()),
     }
 }
@@ -69,7 +73,7 @@ pub async fn save_recipe(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(invalid("api.body_missing"));
+        return Err(Failure::wrong("api.body_missing"));
     }
     let columns = Recipe::read(&body)?;
     let crafted_id = text(body.get("resultItemId"));
@@ -89,18 +93,18 @@ pub async fn save_recipe(
     let (items, twins, owner) = tokio::try_join!(item_names(db, &data_id), twin.count(db), owner)?;
     let crafted = items
         .get(crafted_id)
-        .ok_or_else(|| invalid("api.recipe_item_unknown"))?;
+        .ok_or_else(|| Failure::wrong("api.recipe_item_unknown"))?;
     let known: HashSet<&str> = items.values().map(String::as_str).collect();
     let ingredients = columns.ingredients.try_as_ref().and_then(Value::as_array);
     for ingredient in ingredients.into_iter().flatten() {
         let name = text(ingredient.get("itemName"));
         if !known.contains(name) {
             let why = tf("api.recipe_ingredient_unknown", &[name]);
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+            return Err(Failure::wrong_saying(&why));
         }
         // It would multiply the item.
         if name == crafted.as_str() {
-            return Err(invalid("api.recipe_ingredient_itself"));
+            return Err(Failure::wrong("api.recipe_ingredient_itself"));
         }
     }
     if twins > 0 {

@@ -1,8 +1,8 @@
 //! `PUT /api/dashboard/guilds/{guild_id}/modules/{module_id}`: turns a module on or off,
 //! with those it needs or that need it.
-use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     prelude::{serde_json::json, *},
+    sea_orm::ActiveValue::Unchanged,
     translation::{t, tf},
 };
 
@@ -209,10 +209,7 @@ async fn change_as(
         return Err(Failure::refused_with(StatusCode::BAD_REQUEST, &why, code));
     }
     let Some((server, lines, running)) = features::of_server_named(db, guild_id).await? else {
-        return Err(Failure::refused(
-            StatusCode::NOT_FOUND,
-            &t("api.guild_not_found"),
-        ));
+        return Err(Failure::unknown("api.guild_not_found"));
     };
     // A section that isn't a module can be hidden too, if the server has it.
     if module.is_none() && !lines.iter().any(|line| line.key == key) {
@@ -261,7 +258,7 @@ fn check_running(module: &Module, needed: &[&Module]) -> Result<(), Failure> {
     let mut all = [module].into_iter().chain(needed.iter().copied());
     if let Some(paused) = all.find(|module| module.paused && !module.core) {
         let why = tf("api.module_paused", &[paused.key.as_str()]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     Ok(())
 }

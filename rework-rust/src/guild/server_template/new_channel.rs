@@ -1,11 +1,12 @@
 //! `POST /server-template/channel` `{purpose, name?}`: the channel a screen of the setup
 //! asks for, when the server has none.
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::DerivePartialModel;
-
-use crate::{
-    check_admin, check_permissions, discord_server_not_found, known_ids, reason_of, refused,
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::DerivePartialModel,
 };
+
+use crate::{check_admin, check_permissions, discord_server_not_found, known_ids, reason_of};
+use base_database::server_part::ServerPart;
 use base_discord::{
     requests::changes::Target,
     rights::permissions::{MANAGE_CHANNELS, READ_MESSAGE_HISTORY, SEND_MESSAGES, VIEW_CHANNEL},
@@ -102,24 +103,21 @@ async fn run(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<NewChan
     let under_way = UnderWay::start(&format!("onboarding-channel:{guild_id}"));
     let _under_way = under_way.ok_or_else(|| {
         let why = "api.server_template_channel_under_way";
-        refused(StatusCode::CONFLICT, why)
+        Failure::because(StatusCode::CONFLICT, why)
     })?;
     let purpose = PURPOSES
         .iter()
         .find(|purpose| sent["purpose"] == purpose.sent);
     let purpose = purpose.ok_or_else(|| {
         let why = "api.server_template_unknown_purpose";
-        refused(StatusCode::BAD_REQUEST, why)
+        Failure::wrong(why)
     })?;
     let lang = spoken_on(db, guild_id).await;
     record(db, &[guild_id]).await?;
     let needed = [(MANAGE_CHANNELS, "bot.y1_audit_perm_manage_channels")];
     check_permissions(guild_id, &needed).await?;
 
-    let settings: Option<Settings> = guild::Entity::find_by_id(guild_id)
-        .into_partial_model()
-        .one(db)
-        .await?;
+    let settings = Settings::of_server(db, guild_id).await?;
     let settings = settings.ok_or_else(discord_server_not_found)?;
     let known = known_ids::read(settings.server_template_refs.as_ref());
     let already = match known.get(purpose.key) {

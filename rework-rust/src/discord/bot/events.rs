@@ -5,7 +5,7 @@ use runique::{
     prelude::*,
     tokio::{sync::Semaphore, task::JoinSet},
 };
-use twilight_gateway::{Event, EventTypeFlags, Intents};
+use twilight_gateway::{Event, EventType, EventTypeFlags, Intents};
 
 use super::{modules::MODULES, under_way};
 use base_bot::presence;
@@ -23,6 +23,18 @@ const MOST_KEPT: usize = 2_000;
 
 /// How many events were heard, by all the connections: a server may change of connection.
 static HEARD: AtomicU64 = AtomicU64::new(0);
+
+/// Those to tell, by event: looked for at each one.
+static BY_EVENT: LazyLock<HashMap<EventType, Vec<(&'static str, &'static Listener)>>> =
+    LazyLock::new(|| {
+        let mut by_event: HashMap<EventType, Vec<_>> = HashMap::new();
+        for (module, listener) in listeners() {
+            for event in listener.events {
+                by_event.entry(*event).or_default().push((module, listener));
+            }
+        }
+        by_event
+    });
 
 /// Each listener, with the module it belongs to.
 fn listeners() -> impl Iterator<Item = (&'static str, &'static Listener)> {
@@ -70,11 +82,10 @@ impl Hearing {
     pub fn hear(&mut self, event: Event) {
         // Before anything is sorted out: the next events are read from it.
         let voice_before = voice::note(&event);
-        let kind = event.kind();
-        let listening: Vec<(&str, &Listener)> = listeners()
-            .filter(|(_, listener)| listener.events.contains(&kind))
-            .collect();
-        if listening.is_empty() || presence::is_blocked() {
+        let Some(listening) = BY_EVENT.get(&event.kind()) else {
+            return;
+        };
+        if presence::is_blocked() {
             return;
         }
         let guild_id = event.guild_id().map(|id| id.to_string());
@@ -94,7 +105,7 @@ impl Hearing {
             turn: HEARD.fetch_add(1, Ordering::Relaxed),
             event,
         });
-        for (module, listener) in listening {
+        for &(module, listener) in listening {
             let (heard, places) = (heard.clone(), self.places.clone());
             self.under_way.spawn(async move {
                 // Never closed: there is always a place in the end.

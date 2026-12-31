@@ -1,12 +1,12 @@
 //! The tasks written, removed and run. The bot holds the timers: it is told of each
 //! write.
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
     translation::t,
 };
 
@@ -19,7 +19,10 @@ use base_bot::told::after_write::{SCHEDULE, SCHEDULE_RUN, tell_bot_about};
 use base_database::db::set_if_present;
 use base_discord::server_content::server;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::sent_values::is_truthy;
 use guild_core::{access::InGuild, features::sections, free_plan, hold_server, journal};
 
@@ -29,10 +32,6 @@ const FREE_LIMIT: (&str, u64) = ("bot.x10_freequota_label_scheduled_tasks", 2);
 #[derive(Deserialize)]
 pub struct TaskInPath {
     schedule_id: String,
-}
-
-pub(super) fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
 }
 
 /// `POST /schedules`
@@ -63,7 +62,7 @@ pub async fn remove_sent(
     Path(TaskInPath { schedule_id }): Path<TaskInPath>,
 ) -> Result<Response, Failure> {
     remove(&engine, &member, &schedule_id).await?;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// `POST /schedules/{schedule_id}/run`
@@ -73,7 +72,7 @@ pub async fn run_sent(
     Path(TaskInPath { schedule_id }): Path<TaskInPath>,
 ) -> Result<Response, Failure> {
     run(&engine, &member, &schedule_id).await?;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// The administrators only, on a server the bot is in.
@@ -114,7 +113,7 @@ pub async fn create(
 ) -> Result<task::Model, Failure> {
     enter(member).await?;
     if !is_truthy(body) {
-        return Err(refused("api.scheduled_task_unreadable"));
+        return Err(Failure::wrong("api.scheduled_task_unreadable"));
     }
     let needed = (
         filled(body, "name"),
@@ -122,13 +121,13 @@ pub async fn create(
         filled(body, "cron"),
     );
     let (Some(name), Some(kind), Some(cron)) = needed else {
-        return Err(refused("api.scheduled_task_incomplete"));
+        return Err(Failure::wrong("api.scheduled_task_incomplete"));
     };
     if !is_kind(kind) {
-        return Err(refused("api.scheduled_task_kind_unknown"));
+        return Err(Failure::wrong("api.scheduled_task_kind_unknown"));
     }
     if !timer_cron::is_valid(cron) {
-        return Err(refused("api.scheduled_task_cron_invalid"));
+        return Err(Failure::wrong("api.scheduled_task_cron_invalid"));
     }
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
@@ -186,17 +185,17 @@ pub async fn change(
 ) -> Result<task::Model, Failure> {
     enter(member).await?;
     if !is_truthy(body) {
-        return Err(refused("api.scheduled_task_unreadable"));
+        return Err(Failure::wrong("api.scheduled_task_unreadable"));
     }
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
     let before = task_of(db, guild_id, id).await?;
     let kind = filled(body, "type").unwrap_or(&before.kind);
     if !is_kind(kind) {
-        return Err(refused("api.scheduled_task_kind_unknown"));
+        return Err(Failure::wrong("api.scheduled_task_kind_unknown"));
     }
     if filled(body, "cron").is_some_and(|cron| !timer_cron::is_valid(cron)) {
-        return Err(refused("api.scheduled_task_cron_invalid"));
+        return Err(Failure::wrong("api.scheduled_task_cron_invalid"));
     }
     // Judged as the task will be. One turned off may stay incomplete: a broken task can
     // be stopped, and is judged when it is turned on again.

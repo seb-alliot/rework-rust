@@ -13,11 +13,11 @@ use runique::{
     prelude::*,
 };
 
-use crate::{old_addresses::is_former, rendered};
-use base_auth::{session::Session, signed_in::SignedIn};
-use base_web::response::Failure;
+use crate::{member_servers::open_servers, old_addresses::is_former, rendered};
+use base_auth::signed_in::SignedIn;
+
 use frontend::{is_file, link_preview, serve_file};
-use guild_core::user::views::Reachable;
+
 use tools::{
     page::page_links::is_without_server,
     writing::{kept_texts::kept_texts, translated_texts::Texts},
@@ -50,11 +50,13 @@ pub async fn last_server(
     };
     let guilds = match &session {
         // Without their servers, a member still has their own space.
-        Some(session) => open_to(&engine, session).await.unwrap_or_else(|failure| {
-            let status = failure.into_response().status();
-            tracing::warn!(%status, "serveurs du membre illisibles");
-            Vec::new()
-        }),
+        Some(session) => open_servers(&engine, session)
+            .await
+            .unwrap_or_else(|failure| {
+                let status = failure.into_response().status();
+                tracing::warn!(%status, "serveurs du membre illisibles");
+                Vec::new()
+            }),
         None => Vec::new(),
     };
     let page = LastServer {
@@ -104,10 +106,4 @@ pub async fn of_last_server(request: Request) -> Response {
     };
     let member = SignedIn::from_request_parts(&mut parts, &()).await;
     last_server(engine, member, Request::from_parts(parts, body)).await
-}
-
-async fn open_to(engine: &AEngine, session: &Session) -> Result<Vec<String>, Failure> {
-    let reachable = Reachable::ask(&engine.db, session, false).await?;
-    let guilds = reachable.open_guilds(&engine.db, session).await?;
-    Ok(guilds.iter().map(|guild| guild.id.to_string()).collect())
 }

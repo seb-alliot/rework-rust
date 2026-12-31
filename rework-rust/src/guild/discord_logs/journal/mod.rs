@@ -7,12 +7,11 @@ pub mod periods;
 pub mod saved_views;
 pub mod sensitive_actions;
 
-use runique::sea_orm::Condition;
-use runique::{db::sql_dialect::like_pattern, prelude::*, translation::t};
+use runique::{db::sql_dialect::like_pattern, prelude::*, sea_orm::Condition, translation::t};
 
 use super::LOGS;
 use base_web::response::Failure;
-use base_writing::sent_values::cut_text;
+use base_writing::{format::is_loose_id, sent_values::cut_text};
 use entities_settings::dashboard_audit_log::Column;
 use guild_core::{
     access::InGuild,
@@ -67,10 +66,6 @@ pub async fn check_read(db: &ADb, member: &InGuild, source: Source) -> Result<()
     }
 }
 
-pub(super) fn is_identifier(text: &str) -> bool {
-    (5..=25).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_digit())
-}
-
 impl Filters {
     /// Those of an address: repeated, or separated by commas.
     fn asked(asked: &[(String, String)]) -> Self {
@@ -89,7 +84,7 @@ impl Filters {
             found
         };
         let mut channels = values("channel");
-        channels.retain(|id| is_identifier(id));
+        channels.retain(|id| is_loose_id(id));
         Self {
             who: values("who"),
             modules: values("module"),
@@ -117,7 +112,7 @@ impl Filters {
         if !self.who.is_empty() {
             let mut anyone = Condition::any();
             for who in &self.who {
-                if is_identifier(who) {
+                if is_loose_id(who) {
                     anyone = anyone.add(Column::User.like(like_pattern("%(", who, ")%")));
                     continue;
                 }
@@ -176,7 +171,7 @@ async fn read_query(
 ) -> Result<(Source, Filters, Span), Failure> {
     let Some(source) = Source::named(value_of(asked, "source")) else {
         let why = t("api.logs_source_unknown");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     check_read(db, member, source).await?;
     let period = Period::asked(

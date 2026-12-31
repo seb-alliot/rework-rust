@@ -1,8 +1,7 @@
 //! What the page shows of what is asked.
 use std::mem::take;
 
-use runique::chrono_tz::Tz;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{chrono_tz::Tz, http::request::Request as Page, prelude::*};
 
 use super::{Asked, MODULE, PART, PATH, TEMPLATE, Tab, page_texts::TEXTS};
 use crate::{

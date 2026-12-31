@@ -6,7 +6,6 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
-    translation::t,
 };
 
 use base_database::{db::now, whole_row::whole_row};
@@ -36,15 +35,11 @@ pub(super) fn refuse_wrong_code(code: &str) -> Result<(), Failure> {
     if is_code(code) {
         return Ok(());
     }
-    Err(wrong("api.invitation_code_invalid"))
-}
-
-fn wrong(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
+    Err(Failure::wrong("api.invitation_code_invalid"))
 }
 
 pub(super) fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.invitation_not_found"))
+    Failure::unknown("api.invitation_not_found")
 }
 
 /// The link `code` of the server, refused when it is another one's.
@@ -65,10 +60,10 @@ pub async fn send_source(
     let source = match sent.get("sourceLabel") {
         Some(Value::Null) => None,
         Some(Value::String(name)) => Some(name.trim()).filter(|name| !name.is_empty()),
-        _ => return Err(wrong("api.invitation_source_invalid")),
+        _ => return Err(Failure::wrong("api.invitation_source_invalid")),
     };
     if source.is_some_and(|name| name.encode_utf16().count() > LONGEST_SOURCE) {
-        return Err(wrong("api.invitation_source_too_long"));
+        return Err(Failure::wrong("api.invitation_source_too_long"));
     }
     let source = source.map(str::to_string);
     let link = name_source(&engine, &member, &code, source).await?;

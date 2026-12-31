@@ -1,6 +1,8 @@
 //! `/reminder list` and `/reminder delete`: the member's own, on this server.
-use runique::chrono::TimeZone;
-use runique::prelude::{ADb, DbErr, Lang, tracing};
+use runique::{
+    chrono::TimeZone,
+    prelude::{ADb, DbErr, Lang, tracing},
+};
 
 use super::rhythm_after;
 use base_discord::requests::messages::{Embed, Message};

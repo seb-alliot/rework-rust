@@ -7,7 +7,7 @@ use runique::{
 };
 
 use super::{Asked, Saved, shield::switched, show};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     security::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit},
@@ -107,7 +107,7 @@ pub async fn switch_emergency(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let control = request.get_path("control").unwrap_or_default();
+    let control = request.part("control");
     let is_on = sent_field(&request, "active") == "true";
     let Some(said) = switched(control, is_on) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
@@ -173,7 +173,7 @@ pub async fn decide_report(
     request: Page,
 ) -> Result<Response, Failure> {
     let is_resolved = sent_field(&request, "resolved") == "true";
-    let report_id = request.get_path("report_id").unwrap_or_default();
+    let report_id = request.part("report_id");
     let decided = match check_action(&request).await {
         Ok(()) => incidents::decide(&engine, &visit.member, report_id, is_resolved).await,
         Err(why) => Err(why),
@@ -194,7 +194,7 @@ pub async fn decide_invite(
     request: Page,
 ) -> Result<Response, Failure> {
     let is_approved = sent_field(&request, "approved") == "true";
-    let request_id = request.get_path("request_id").unwrap_or_default();
+    let request_id = request.part("request_id");
     let decided = match check_action(&request).await {
         Ok(()) => request_decisions::decide(&engine, &visit.member, request_id, is_approved).await,
         Err(why) => Err(why),
@@ -216,7 +216,7 @@ pub async fn quarantine_lineage(
     request: Page,
 ) -> Result<Response, Failure> {
     let is_applied = sent_field(&request, "apply") == "true";
-    let user_id = request.get_path("user_id").unwrap_or_default();
+    let user_id = request.part("user_id");
     let asked = quarantine::Asked {
         is_applied,
         ..Default::default()
@@ -268,7 +268,7 @@ pub(super) async fn pass_on(
 
 /// The identifier `name` of the address, for the address of the bot.
 pub(super) fn id_in_path(request: &Page, name: &str) -> String {
-    runique::urlencoding::encode(request.get_path(name).unwrap_or_default()).into_owned()
+    request.encoded_part(name)
 }
 
 /// The page once a button of `tab` did what it had to, with what there is to say, if

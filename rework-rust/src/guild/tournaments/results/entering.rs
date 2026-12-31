@@ -1,10 +1,12 @@
 //! `PUT` and `DELETE …/results/{phase}/{stage}/{round}/{position}`: the result of a match,
 //! entered, corrected or cleared by the staff.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{DatabaseTransaction, TransactionTrait},
 };
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use super::{
     MatchInPath, Spot, announce, contact,

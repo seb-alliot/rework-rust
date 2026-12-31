@@ -3,8 +3,7 @@
 // Bot: starboardService.ts, `refreshEntry`.
 use std::fmt;
 
-use runique::prelude::*;
-use runique::sea_orm::SqlErr;
+use runique::{prelude::*, sea_orm::SqlErr};
 use sea_query::Func;
 
 use super::{

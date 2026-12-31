@@ -10,7 +10,7 @@ use runique::prelude::{AEngine, Set};
 use twilight_model::guild::Permissions;
 
 use crate::{
-    ink::{Ink, cut, flat, relative},
+    ink::{Ink, relative},
     rights::{has, refuse},
 };
 use base_database::db::create_or_change;
@@ -19,6 +19,7 @@ use base_discord::requests::messages::{
     components::{Button, Component, Style},
 };
 use base_redis::shared_with_bot::forget_server_at_once;
+use base_writing::{format::on_one_line, sent_values::shortened};
 use discord_shared::{
     calls::{CommandCall, ComponentCall},
     deleted_messages::{KeptMessage, Kind, of_channel},
@@ -136,7 +137,7 @@ fn entry(ink: &Ink, message: &KeptMessage) -> String {
 
 /// On one line, for the list to stay readable.
 fn quoted(words: &str) -> String {
-    let words = cut(&flat(words), LONGEST_QUOTE);
+    let words = shortened(&on_one_line(words), LONGEST_QUOTE);
     let words = if words.is_empty() { "-" } else { &words };
     format!("> {words}")
 }

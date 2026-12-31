@@ -1,10 +1,8 @@
 //! One ticket of the server: found for a route, and written as the dashboard
 //! reads it.
-use runique::prelude::Serialize;
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::Value, *},
-    translation::t,
+    prelude::{Serialize, serde_json::Value, *},
 };
 
 pub(crate) use crate::cycle::Actor;
@@ -28,17 +26,17 @@ pub(crate) async fn find_ticket(
     let ticket = search!(Entity => Id eq ticket_id, GuildId eq data_id)
         .first(db)
         .await?;
-    ticket.ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.ticket_not_found")))
+    ticket.ok_or_else(|| Failure::unknown("api.ticket_not_found"))
 }
 
 /// Why a step of a ticket didn't go through: the rule in the way, or the text under
 /// `key`, the cause going to the logs.
 pub(crate) fn not_done(why: NotDone, key: &str) -> Failure {
     match why {
-        NotDone::Refused(why) => Failure::refused(StatusCode::BAD_REQUEST, &why),
+        NotDone::Refused(why) => Failure::wrong_saying(&why),
         NotDone::Failed(why) => {
             tracing::error!(%why, key, "étape de ticket impossible");
-            Failure::refused(StatusCode::INTERNAL_SERVER_ERROR, &t(key))
+            Failure::because(StatusCode::INTERNAL_SERVER_ERROR, key)
         }
     }
 }

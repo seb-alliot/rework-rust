@@ -1,11 +1,12 @@
 //! How long the members stay.
-use runique::chrono::NaiveDate;
-use runique::prelude::*;
+use runique::{chrono::NaiveDate, prelude::*};
 
 use super::{USUAL_EMPTY, bot_answers::Cohort};
 use administration_frame::figures::{Bars, NOTHING, Ranked};
-use tools::writing::clock::month_and_year;
-use tools::writing::translated_texts::{number, percent, text_with};
+use tools::writing::{
+    clock::month_and_year,
+    translated_texts::{number, percent, text_with},
+};
 
 /// Out of 100, what a server keeps of those who join.
 const WELL_KEPT: f64 = 70.0;

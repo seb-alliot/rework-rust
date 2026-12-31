@@ -1,9 +1,10 @@
 //! The blocks of the home page about the staff and what they do: absences and
 //! meetings, the last changes, the notifications left to read, the staff's own
 //! server.
-use runique::chrono_tz::Tz;
-use runique::prelude::serde_json;
-use runique::prelude::*;
+use runique::{
+    chrono_tz::Tz,
+    prelude::{serde_json, *},
+};
 
 use crate::{
     cards::{
@@ -14,10 +15,10 @@ use crate::{
 use base_writing::journal_texts::translated;
 use dashboard_frame::layout::page_frame::AuditEntry;
 use entities_settings::notification;
-use tools::writing::clock::{Clock, long_day};
 use tools::{
     page::page_links::link_to,
     writing::{
+        clock::{Clock, long_day},
         local_dates::{DatedText, LocalDate},
         translated_texts::{counted, text, text_with},
     },

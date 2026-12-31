@@ -7,7 +7,10 @@ use runique::{
 
 use super::{Asked, PATH, show};
 use base_auth::signed_in::SignedIn;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     communication::answers::written_by,
     visit::{
@@ -119,7 +122,7 @@ pub async fn leave_feedback(
 }
 
 fn update_of(request: &Page) -> &str {
-    request.get_path("update_id").unwrap_or_default()
+    request.part("update_id")
 }
 
 /// The page once written, which says it; or why it was refused.

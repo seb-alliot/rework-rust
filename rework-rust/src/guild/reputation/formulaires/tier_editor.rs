@@ -9,10 +9,9 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
-    translation::{t, tf},
+    translation::tf,
 };
 
-use super::bad_request;
 use base_web::response::Failure;
 use base_writing::{format::is_discord_id, sent_values::whole_in};
 use entities_progression::reputation_config::{self, ActiveModel};
@@ -42,10 +41,13 @@ impl RuniqueForm for TierEditor {
 fn tiers_in(sent: &Value) -> Result<Vec<(i32, String)>, Failure> {
     let sent = sent
         .as_array()
-        .ok_or_else(|| bad_request(&t("api.reputation_tiers_not_list")))?;
+        .ok_or_else(|| Failure::wrong("api.reputation_tiers_not_list"))?;
     if sent.len() > MOST_TIERS {
         let most = MOST_TIERS.to_string();
-        return Err(bad_request(&tf("api.reputation_tiers_too_many", &[&most])));
+        return Err(Failure::wrong_saying(&tf(
+            "api.reputation_tiers_too_many",
+            &[&most],
+        )));
     }
     let mut tiers: Vec<(i32, String)> = Vec::with_capacity(sent.len());
     for tier in sent {
@@ -55,20 +57,20 @@ fn tiers_in(sent: &Value) -> Result<Vec<(i32, String)>, Failure> {
         else {
             let (least, most) = (THRESHOLDS.start().to_string(), THRESHOLDS.end().to_string());
             let why = tf("api.reputation_threshold_invalid", &[&least, &most]);
-            return Err(bad_request(&why));
+            return Err(Failure::wrong_saying(&why));
         };
         let role_id = tier.get("roleId").and_then(Value::as_str);
         let role_id = role_id.map(str::trim).filter(|id| is_discord_id(id));
-        let role_id = role_id.ok_or_else(|| bad_request(&t("api.reputation_tier_without_role")))?;
+        let role_id = role_id.ok_or_else(|| Failure::wrong("api.reputation_tier_without_role"))?;
         tiers.push((threshold, role_id.to_string()));
     }
     let thresholds: HashSet<i32> = tiers.iter().map(|(threshold, _)| *threshold).collect();
     if thresholds.len() < tiers.len() {
-        return Err(bad_request(&t("api.reputation_threshold_twice")));
+        return Err(Failure::wrong("api.reputation_threshold_twice"));
     }
     let roles: HashSet<&str> = tiers.iter().map(|(_, role_id)| role_id.as_str()).collect();
     if roles.len() < tiers.len() {
-        return Err(bad_request(&t("api.reputation_role_twice")));
+        return Err(Failure::wrong("api.reputation_role_twice"));
     }
     tiers.sort_by_key(|(threshold, _)| *threshold);
     Ok(tiers)
@@ -94,7 +96,7 @@ impl TierEditor {
         if let Some(sent) = sent.get("announceChannelId") {
             let channel_id = sent.as_str().map(str::trim).filter(|id| is_discord_id(id));
             if channel_id.is_none() && !sent.is_null() {
-                return Err(bad_request(&t("api.reputation_channel_invalid")));
+                return Err(Failure::wrong("api.reputation_channel_invalid"));
             }
             row.announce_channel_id = Set(channel_id.map(str::to_string));
         }

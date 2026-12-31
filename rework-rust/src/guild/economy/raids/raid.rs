@@ -1,8 +1,13 @@
 //! `GET /economy/raid`: the bosses the whole server fights, the raid under way
 //! or how the last one went, and those before.
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::QueryTrait;
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::QueryTrait,
+    translation::tf,
+};
 use sea_query::{IntoCondition, SelectStatement};
 use std::borrow::Cow;
 

@@ -2,17 +2,19 @@
 //! this small list is read at each message (`getThreadBans`).
 use runique::prelude::*;
 
-use crate::remembered::{Recalled, Remembered};
+use base_memory::short_memory::ShortMemory;
 use base_redis::shared_with_bot::{forget_key, keep, kept_as};
 use entities_channels::panel_thread::{Column, Entity};
 
+/// How long it is believed without asking Redis again, as in the TypeScript bot.
+const FRESH_FOR: Duration = Duration::from_secs(5);
 /// How long Redis keeps it, in seconds, when nobody says it changed.
 const KEPT_FOR: u64 = 300;
 
 /// The members, by thread.
 pub type Banned = HashMap<String, Vec<String>>;
 
-static KNOWN: LazyLock<Remembered<Banned>> = LazyLock::new(Remembered::new);
+static KNOWN: LazyLock<ShortMemory<Banned>> = LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 /// As the TypeScript bot keeps it too, under the same name.
 fn key_of(guild_id: &str) -> String {
@@ -21,12 +23,7 @@ fn key_of(guild_id: &str) -> String {
 
 /// Up to five seconds late, closed threads included: a message brings them back.
 pub async fn on_server(engine: &AEngine, guild_id: &str) -> Result<Arc<Banned>, DbErr> {
-    if let Recalled::Fresh(known) = KNOWN.recall(guild_id) {
-        return Ok(known);
-    }
-    let known = Arc::new(read(engine, guild_id).await?);
-    KNOWN.keep(guild_id, &known);
-    Ok(known)
+    KNOWN.recent(guild_id, read(engine, guild_id)).await
 }
 
 async fn read(engine: &AEngine, guild_id: &str) -> Result<Banned, DbErr> {

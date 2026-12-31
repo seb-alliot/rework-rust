@@ -3,7 +3,6 @@ use std::sync::Arc;
 
 use runique::{aliases::ADb, prelude::tracing, translation::Lang};
 
-use crate::{failed, refused};
 use base_discord::{
     rights::permissions::{MANAGE_GUILD, SEND_MESSAGES, VIEW_CHANNEL},
     server_content::{
@@ -46,9 +45,9 @@ pub struct OnDiscord {
 
 impl OnDiscord {
     pub async fn read(db: &ADb, guild_id: &str) -> Result<Self, Failed> {
-        let server = server::read_again(guild_id).await.map_err(refused)?;
-        let bot_id = server::bot_id().await.map_err(refused)?;
-        let bot = server::member(guild_id, &bot_id).await.map_err(refused)?;
+        let server = server::read_again(guild_id).await?;
+        let bot_id = server::bot_id().await?;
+        let bot = server::member(guild_id, &bot_id).await?;
         let (Some(here), Some(bot)) = ((*server).as_ref(), (*bot).as_ref()) else {
             return Err(Failed::Undelivered("règles AutoMod : serveur introuvable"));
         };
@@ -57,7 +56,7 @@ impl OnDiscord {
                 "règles AutoMod : le bot n'a pas « Gérer le serveur »",
             ));
         }
-        let rules = automod_rules::all(guild_id).await.map_err(refused)?;
+        let rules = automod_rules::all(guild_id).await?;
         let alerts_in = alert_channel(db, here, bot).await?;
         Ok(Self {
             guild_id: guild_id.to_string(),
@@ -150,7 +149,7 @@ impl OnDiscord {
 async fn alert_channel(db: &ADb, server: &Server, bot: &Member) -> Result<Option<String>, Failed> {
     let guild_id = server.id();
     let chosen = channel_for(db, guild_id, EVENT, None).await;
-    let Some(channel_id) = chosen.map_err(failed)? else {
+    let Some(channel_id) = chosen? else {
         return Ok(None);
     };
     let takes_messages = server

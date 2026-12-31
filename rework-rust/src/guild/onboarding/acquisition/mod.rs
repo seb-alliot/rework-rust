@@ -3,12 +3,12 @@
 mod server_progress;
 mod step;
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use base_database::db::now;
+use base_locks::LockAnyway;
 use base_scheduling::background::run_in_background;
 use base_security::signed_links::signature;
 use base_settings::text;
@@ -31,10 +31,7 @@ static OPENED: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Mutex::default);
 
 /// Someone came to use the bot: many servers add it and forget it.
 pub fn record_first_opening(db: &ADb, guild_id: &str) {
-    let new = OPENED
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .insert(guild_id.to_string());
+    let new = OPENED.lock_anyway().insert(guild_id.to_string());
     if new {
         reached(db, guild_id, vec![Step::DashboardOpened]);
     }

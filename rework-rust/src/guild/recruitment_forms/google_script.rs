@@ -1,6 +1,5 @@
 //! The script to paste in a Google form: it sends each answer here.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::json, *};
 
 use super::{Doing, FormInPath, enter, form_of, not_found};
 use base_settings::SETTINGS;

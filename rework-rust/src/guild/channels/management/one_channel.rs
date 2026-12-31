@@ -8,7 +8,10 @@ use base_discord::{
     server_content::{channel_changes, channels, server},
 };
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::sent_values::{cut_text, text};
 use guild_core::{
     access::{InGuild, Own},
@@ -45,7 +48,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     enter(&engine.db, &member, Doing::Removing).await?;
     remove_channel(&engine, &member, &channel_id).await?;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// Gives the name the channel took.

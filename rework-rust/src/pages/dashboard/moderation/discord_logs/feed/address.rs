@@ -1,16 +1,16 @@
 //! What is shown is all in the address of the page: its links are the same address
 //! with one thing changed.
-use runique::chrono::NaiveDate;
-use runique::prelude::*;
+use runique::{chrono::NaiveDate, prelude::*};
 
 use super::presets;
+use base_writing::format::day_of;
 use guild_discord_logs::journal::{
     Source as Journal,
     periods::{Period, midnight},
 };
 use tools::{
     page::page_links::{link_to, query_of},
-    writing::clock::{Clock, read_day},
+    writing::clock::Clock,
 };
 
 /// Between the values of a filter.
@@ -124,7 +124,7 @@ impl Source {
 
 impl Length {
     fn asked(asked: &Asked) -> Self {
-        Self::of(&asked.p, read_day(&asked.from), read_day(&asked.to))
+        Self::of(&asked.p, day_of(&asked.from), day_of(&asked.to))
     }
 
     /// A week for a period nobody can read.

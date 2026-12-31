@@ -1,7 +1,9 @@
 //! What the channel holds: its last messages, what is pinned, its threads, and
 //! the channels it is linked with.
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::ActiveEnum;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::ActiveEnum,
+};
 
 use super::{Reading, messages::recorded};
 use base_discord::{

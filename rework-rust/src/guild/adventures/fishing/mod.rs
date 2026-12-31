@@ -3,8 +3,7 @@ mod book;
 mod casting;
 mod prizes;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 pub use self::{
     book::{COMPLETE, FishBook, Tier},

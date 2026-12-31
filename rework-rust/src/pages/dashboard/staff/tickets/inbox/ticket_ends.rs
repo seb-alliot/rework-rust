@@ -1,10 +1,10 @@
 //! What a ticket closed says: why it was rejected, whether it may be restored, and the
 //! lock that keeps it from being deleted.
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::bot_answers::Detail;
+use base_writing::sent_values::Filled;
 use tools::writing::translated_texts::{day, text, text_with};
 
 #[derive(Serialize)]
@@ -36,11 +36,7 @@ pub(super) fn lock_text(detail: &Detail, zone: &Tz) -> Option<String> {
                 None => text("e1_tickets_lock_permanent"),
             },
         ];
-        if let Some(name) = detail
-            .deletion_locked_by_name
-            .as_deref()
-            .filter(|name| !name.is_empty())
-        {
+        if let Some(name) = detail.deletion_locked_by_name.filled() {
             parts.push(text_with("e1_tickets_lock_by", &[("name", name)]));
         }
         parts.join(" · ")
@@ -83,19 +79,11 @@ pub(super) fn rejected_of(detail: &Detail) -> Rejected {
     Rejected {
         notice: text_with(
             "e1_tickets_rejected_notice",
-            &[(
-                "name",
-                detail
-                    .reviewed_by_name
-                    .as_deref()
-                    .filter(|name| !name.is_empty())
-                    .unwrap_or("-"),
-            )],
+            &[("name", detail.reviewed_by_name.filled().unwrap_or("-"))],
         ),
         reason: detail
             .rejection_reason
-            .as_deref()
-            .filter(|reason| !reason.is_empty())
+            .filled()
             .map(|reason| text_with("e1_tickets_rejected_reason", &[("reason", reason)])),
     }
 }

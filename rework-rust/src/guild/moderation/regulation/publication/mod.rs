@@ -4,16 +4,16 @@
 mod pages;
 mod staff_notice;
 
-use runique::sea_orm::DerivePartialModel;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
+    sea_orm::DerivePartialModel,
     translation::t,
 };
 
 use super::article_changes::{enter, record_write};
 use crate::bot_texts::{filled, said};
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_discord::{
     requests::messages::{
         self, Embed, Message,
@@ -55,10 +55,6 @@ pub struct Published {
     pub message_ids: Vec<String>,
 }
 
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
 pub async fn send(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -85,7 +81,7 @@ pub async fn publish(engine: &AEngine, member: &InGuild) -> Result<Published, Fa
     // Two clicks at once would post the rules twice.
     let turn = UnderWay::start(&format!("regulation:{guild_id}"));
     if turn.is_none() {
-        return Err(refused(&t("api.regulation_being_published")));
+        return Err(Failure::wrong("api.regulation_being_published"));
     }
     let published =
         post_all(&engine.db, guild_id, &data_id)
@@ -93,7 +89,7 @@ pub async fn publish(engine: &AEngine, member: &InGuild) -> Result<Published, Fa
             .map_err(|failure| match failure {
                 Failure::Discord(error) => {
                     tracing::warn!(%error, guild_id, "règlement non publié");
-                    refused(&t("api.regulation_not_published"))
+                    Failure::wrong("api.regulation_not_published")
                 }
                 other => other,
             })?;
@@ -109,11 +105,8 @@ pub async fn publish(engine: &AEngine, member: &InGuild) -> Result<Published, Fa
 }
 
 async fn post_all(db: &ADb, guild_id: &str, data_id: &str) -> Result<Published, Failure> {
-    let place = guild::Entity::find_by_id(guild_id)
-        .into_partial_model::<Place>()
-        .one(db)
-        .await?;
-    let not_chosen = || refused(&t("api.regulation_channel_not_chosen"));
+    let place = Place::of_server(db, guild_id).await?;
+    let not_chosen = || Failure::wrong("api.regulation_channel_not_chosen");
     let place = place.ok_or_else(not_chosen)?;
     let chosen = [&place.regulation_channel_id, &place.config_channel_id];
     let chosen = chosen.into_iter().flatten().next().ok_or_else(not_chosen)?;
@@ -121,13 +114,16 @@ async fn post_all(db: &ADb, guild_id: &str, data_id: &str) -> Result<Published, 
 
     // Of this server only: the rules are a free text.
     let channel = channels::to_write_in(guild_id, chosen).await?;
-    let channel = channel.ok_or_else(|| refused(&t("api.regulation_channel_out_of_reach")))?;
+    let channel = channel.ok_or_else(|| Failure::wrong("api.regulation_channel_out_of_reach"))?;
     let reason = said(lang, "y6_regulation_publish_reason", &[]);
     match open_to_bot(guild_id, &channel, &reason).await {
         Ok(()) => {}
         Err(NoAccess::MayNotOpen) => {
             let why = t("bot.x11_channelaccess_no_manage_roles");
-            return Err(refused(&filled(&why, &[("name", &channel.name)])));
+            return Err(Failure::wrong_saying(&filled(
+                &why,
+                &[("name", &channel.name)],
+            )));
         }
         Err(NoAccess::Discord(error)) => return Err(error.into()),
     }

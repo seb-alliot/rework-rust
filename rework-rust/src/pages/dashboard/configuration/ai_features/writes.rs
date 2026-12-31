@@ -5,7 +5,7 @@ use runique::{
 };
 
 use super::{PATH, show};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     communication::answers::written_by,
     staff::answers::sent_form_and_values,
@@ -54,7 +54,7 @@ pub async fn change_key(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request.get_path("key_id").unwrap_or_default().to_string();
+    let id = request.part("key_id").to_string();
     let member = &visit.member;
     let written = match request.get_path("deed") {
         Some("limits") => {

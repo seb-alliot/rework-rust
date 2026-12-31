@@ -10,7 +10,8 @@ mod parts;
 
 use runique::prelude::*;
 
-use crate::{median, rounded};
+use crate::median;
+use base_writing::format::rounded;
 use factors::{Dimension, Raw, whole_score};
 use parts::{activity, engagement, growth, health, moderation};
 

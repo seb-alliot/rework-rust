@@ -1,8 +1,10 @@
 //! The days a reading of the statistics is about, as its address asks for
 //! them. Every day is a UTC one, written `2026-03-01`: the bot keeps its
 //! counters under such keys.
-use runique::chrono::{DateTime, Days, NaiveDate, NaiveDateTime, NaiveTime, Utc};
-use runique::prelude::{Serialize, sea_query::Expr};
+use runique::{
+    chrono::{DateTime, Days, NaiveDate, NaiveDateTime, NaiveTime, Utc},
+    prelude::{Serialize, sea_query::Expr},
+};
 
 use crate::Asked;
 

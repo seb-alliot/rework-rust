@@ -1,11 +1,11 @@
 //! `POST /wellbeing/report-panel`: the message that stays in a channel, from which a
 //! member writes to the cell. The bot answers its buttons.
 // Bot: commands/utility/wellbeing.ts, `wellbeingPanelMessage`.
-use runique::prelude::serde_json::json;
+
 use runique::{prelude::*, translation::Lang};
 
 use super::{customization::trimmed, help::PANELS};
-use crate::{Cell, refused};
+use crate::Cell;
 use base_discord::{
     requests::messages::{
         self, Message,
@@ -14,7 +14,10 @@ use base_discord::{
     server_content::channels,
 };
 use base_redis::server_language;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{
     format::is_discord_id,
     sent_values::{cut_text, text},
@@ -30,7 +33,7 @@ pub async fn publish(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let cell = Cell::enter_as_team(&engine.db, member).await?;
-    let bad_request = |why| refused(StatusCode::BAD_REQUEST, why);
+    let bad_request = Failure::wrong;
     let is_open = cell.config.as_ref();
     if !is_open.is_some_and(|config| config.report_enabled) {
         return Err(bad_request("api.wellbeing_reports_closed"));
@@ -72,7 +75,7 @@ pub async fn publish(
     let details = format!("Message permanent publié dans #{}{own}.", channel.name);
     let action = "Message Cellule de suivi";
     cell.noted(&engine, "Manuel", action, &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// The text of the model `id`, the first one for an unknown name.

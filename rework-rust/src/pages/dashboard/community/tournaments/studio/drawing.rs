@@ -1,6 +1,8 @@
 //! The format drawn, with the board it gives.
-use runique::chrono_tz::Tz;
-use runique::prelude::{serde_json, *};
+use runique::{
+    chrono_tz::Tz,
+    prelude::{serde_json, *},
+};
 
 use super::{
     advice::{Advice, Picker, Range, Sentence, plays},

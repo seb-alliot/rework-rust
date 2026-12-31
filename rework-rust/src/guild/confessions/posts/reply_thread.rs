@@ -1,7 +1,7 @@
 //! The thread the replies of a confession are in: only the bot writes there.
 use runique::prelude::tracing;
 
-use super::{Place, channels::writable, said_with, targets::channel_of};
+use super::{Place, channels::writable, targets::channel_of};
 use crate::settings::Settings;
 use base_discord::{
     DiscordError,
@@ -11,6 +11,7 @@ use base_discord::{
         threads::{self, NewThread, ThreadState},
     },
 };
+use base_writing::bot_texts::said_with;
 use entities_community_life::confession;
 
 const MINUTES_IN_DAY: u32 = 24 * 60;

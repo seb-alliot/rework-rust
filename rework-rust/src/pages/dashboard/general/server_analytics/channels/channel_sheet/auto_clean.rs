@@ -1,7 +1,7 @@
 //! The channel emptied at a fixed pace, in the tab « Config »: the scheduled task
 //! `CHANNEL_RESET` on it. The bot, which holds the timers, writes it.
-use runique::chrono_tz::Tz;
 use runique::{
+    chrono_tz::Tz,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, from_value, json},
@@ -11,7 +11,7 @@ use runique::{
 
 use super::SETTINGS;
 use base_discord::server_content::server;
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use base_writing::format::is_discord_id;
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_core::features::sections;
@@ -216,7 +216,7 @@ async fn asked_for(visit: &Visit, request: &Page) -> Result<(String, Option<Task
     if !visit.member.access.can_manage_settings() {
         return Err(sections::admins_only());
     }
-    let channel_id = request.get_path("channel_id").unwrap_or_default();
+    let channel_id = request.part("channel_id");
     if !is_discord_id(channel_id) {
         return Err(not_found());
     }

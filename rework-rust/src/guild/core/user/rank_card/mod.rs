@@ -8,11 +8,10 @@ mod choices;
 mod level_curve;
 mod measures;
 
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::json, *};
 
 use base_auth::signed_in::SignedIn;
-use base_redis::rank_cards;
+use base_redis::shared_with_bot::forget_key;
 use base_web::{request::JsonBody, response::Failure};
 pub use rank_card_catalogue as catalogue;
 
@@ -24,7 +23,7 @@ pub async fn forget(engine: &AEngine, user_id: &str) {
         choices::choices_key(user_id),
     ];
     for key in keys {
-        rank_cards::forget(engine, &key).await;
+        forget_key(engine, &key).await;
     }
 }
 

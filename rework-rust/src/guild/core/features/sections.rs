@@ -1,8 +1,7 @@
 //! What the routes of a module check once the member is in: the module runs,
 //! and its section is open to them.
-use runique::prelude::serde_json::json;
 use runique::{
-    prelude::*,
+    prelude::{serde_json::json, *},
     translation::{t, tf},
 };
 
@@ -148,5 +147,5 @@ pub fn closed(key: &str) -> Failure {
 
 /// Neither an administrator nor allowed by the section's rules.
 pub fn admins_only() -> Failure {
-    Failure::refused(StatusCode::FORBIDDEN, &t("api.admins_only"))
+    Failure::because(StatusCode::FORBIDDEN, "api.admins_only")
 }

@@ -1,20 +1,23 @@
 //! Creating a webhook, changing it and removing it.
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
     translation::tf,
 };
 
 use super::{
     LONGEST_NAME, LastDay, ListedWebhook, ShownWebhook, WebhookInPath, address, events, find,
-    invalid, not_found, note, secret::new_secret,
+    not_found, note, secret::new_secret,
 };
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::{cut_text, text};
 use entities_channels::outgoing_webhook::{ActiveModel, Column, Entity, Model};
 use guild_core::{access::InGuild, hold_server};
@@ -74,7 +77,7 @@ pub(super) async fn add(
         .await?;
     if count >= MOST_WEBHOOKS {
         let why = tf("api.webhook_limit", &[MOST_WEBHOOKS]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let webhook = ActiveModel {
         guild_id: Set(guild_id.to_string()),
@@ -175,13 +178,13 @@ pub async fn remove(
     let webhook = removed?.into_iter().next().ok_or_else(not_found)?;
     let details = format!("« {} » vers {}.", webhook.name, host_of(&webhook.url));
     note(&engine.db, &member, "Suppression webhook sortant", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 fn name_in(body: &Value) -> Result<String, Failure> {
     let name = cut_text(text(body.get("name")), LONGEST_NAME);
     if name.is_empty() {
-        return Err(invalid("api.webhook_name_missing"));
+        return Err(Failure::wrong("api.webhook_name_missing"));
     }
     Ok(name.to_string())
 }
@@ -189,7 +192,7 @@ fn name_in(body: &Value) -> Result<String, Failure> {
 fn events_in(body: &Value) -> Result<Vec<String>, Failure> {
     let events = events::chosen(body.get("events"));
     if events.is_empty() {
-        return Err(invalid("api.webhook_events_missing"));
+        return Err(Failure::wrong("api.webhook_events_missing"));
     }
     Ok(events)
 }
@@ -197,7 +200,7 @@ fn events_in(body: &Value) -> Result<Vec<String>, Failure> {
 fn url_in(body: &Value) -> Result<String, Failure> {
     address::checked(text(body.get("url")))
         .map(String::from)
-        .map_err(invalid)
+        .map_err(Failure::wrong)
 }
 
 fn host_of(url: &str) -> String {

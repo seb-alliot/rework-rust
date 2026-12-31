@@ -9,7 +9,7 @@ mod pace;
 use std::{
     collections::VecDeque,
     sync::{
-        Mutex, MutexGuard, Once, PoisonError,
+        Mutex, MutexGuard, Once,
         atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
 };
@@ -24,6 +24,7 @@ use runique::{
 };
 
 use super::{api::positive, processing, scoring::topics, statistics};
+use base_locks::LockAnyway;
 use base_redis::connection::shared_redis;
 
 /// Past it, nothing comes in any more.
@@ -119,7 +120,7 @@ static IS_STOPPING: AtomicBool = AtomicBool::new(false);
 static MOVED: Notify = Notify::const_new();
 
 fn memory() -> MutexGuard<'static, VecDeque<Job>> {
-    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
+    MEMORY.lock_anyway()
 }
 
 /// How many wait.

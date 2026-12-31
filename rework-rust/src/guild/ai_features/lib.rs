@@ -15,7 +15,7 @@ mod routes;
 use std::collections::BTreeMap;
 
 pub use routes::routes;
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use base_database::db::read_column;
 use base_settings::text as setting;
@@ -30,20 +30,15 @@ use guild_core::{
 };
 use providers::PROVIDERS;
 
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
-}
-
-fn bad_request(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
-}
-
 /// Lets in the administrators: the gate of the server only keeps the others from writing.
 fn enter(member: &InGuild) -> Result<(), Failure> {
     if member.access.can_manage_settings() {
         return Ok(());
     }
-    Err(refused(StatusCode::FORBIDDEN, "api.dashboard_admins_only"))
+    Err(Failure::because(
+        StatusCode::FORBIDDEN,
+        "api.dashboard_admins_only",
+    ))
 }
 
 /// Says in the journal what the member did.

@@ -2,7 +2,7 @@
 //! form only: the roles the server lacks are made when the menu is published.
 use std::borrow::Cow;
 
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use super::REACTION_ROLES;
 use base_discord::server_content::server;
@@ -100,7 +100,7 @@ pub async fn read(
     Path(InPath { key }): Path<InPath>,
 ) -> Result<Response, Failure> {
     Sections::to_see(&engine.db, &member, REACTION_ROLES).await?;
-    let not_found = |why: &str| Failure::refused(StatusCode::NOT_FOUND, &t(why));
+    let not_found = |why: &str| Failure::unknown(why);
     let Some(preset) = PRESETS.iter().find(|preset| preset.key == key) else {
         return Err(not_found("api.role_menu_preset_not_found"));
     };

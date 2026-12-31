@@ -2,8 +2,7 @@
 //! accounts created, named or arrived like it.
 mod around;
 
-use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::Lang};
+use runique::{chrono::TimeDelta, prelude::*, translation::Lang};
 
 use self::around::Dated;
 pub(super) use self::around::{Around, bots_among};
@@ -14,7 +13,7 @@ use super::{
     names::{base_of, likeness},
     signals::{Raised, Signal},
 };
-use base_writing::format::iso_date;
+use base_writing::{format::iso_date, sent_values::Filled};
 use guild_moderation::bot_texts::filled;
 
 /// An account is young until then.
@@ -144,7 +143,7 @@ impl Around {
         const ALIKE: f64 = 0.75;
         const SHORTEST_BASE: usize = 3;
 
-        let Some(username) = who.username.as_deref().filter(|name| !name.is_empty()) else {
+        let Some(username) = who.username.filled() else {
             return;
         };
         let base = base_of(username);

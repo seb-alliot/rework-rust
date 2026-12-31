@@ -15,8 +15,10 @@ pub mod team;
 
 pub use guild_tutoring::by_owner;
 pub use routes::routes;
-use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::json, *},
+    translation::t,
+};
 
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
@@ -31,10 +33,6 @@ const DIRECTORY: &str = "staff_directory";
 /// Refuses a server where the directory is off.
 async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     Sections::of(db, member, DIRECTORY).await.map(|_| ())
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
 }
 
 /// What follows a write about the staff: its line in the journal, and the bot
@@ -52,7 +50,7 @@ fn account_in(staff_user_id: &str) -> Result<&str, Failure> {
     if is_account {
         Ok(staff_user_id)
     } else {
-        Err(refused(StatusCode::NOT_FOUND, "api.route_not_found"))
+        Err(Failure::unknown("api.route_not_found"))
     }
 }
 

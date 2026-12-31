@@ -1,7 +1,6 @@
 //! One attempt, and what became of it.
 use std::{error::Error, iter::successors};
 
-use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     aliases::ADb,
     hmac::{Hmac, KeyInit, Mac},
@@ -9,6 +8,7 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::ActiveValue::Unchanged,
     tokio::time::{Instant, timeout_at},
 };
 

@@ -1,10 +1,12 @@
 //! `GET /staff/members/{user_id}/scorecard`: what a member of the staff did
 //! over the last seven days, next to the seven before, and whether their
 //! activity fell enough to worry.
-use runique::chrono::TimeDelta;
-use runique::prelude::Serialize;
-use runique::sea_orm::QueryTrait;
-use runique::{prelude::*, translation::t};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{Serialize, *},
+    sea_orm::QueryTrait,
+    translation::t,
+};
 use sea_query::{Asterisk, Func};
 
 use crate::{DIRECTORY, section_closed};

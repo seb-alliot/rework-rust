@@ -28,7 +28,7 @@ use base_database::db::short_id;
 use base_images::{Written, as_webp};
 use base_security::crypto::hex;
 use base_settings::{repository::root, text};
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_websites::site_asset::{ActiveModel, Column, Entity};
 
 const LARGEST: usize = 8 * 1024 * 1024;
@@ -269,5 +269,5 @@ pub async fn remove(
     if !image.storage_key.is_empty() {
         forget(&FOLDER.join(&image.storage_key)).await;
     }
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

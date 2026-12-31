@@ -1,13 +1,13 @@
 //! `GET /tickets/config`: how the support of the server is set up. These
 //! are settings of the server itself, even inside a network.
-use runique::sea_orm::DerivePartialModel;
 use runique::{
-    aliases::ADb,
     prelude::{Serialize, serde_json::Value, *},
+    sea_orm::DerivePartialModel,
     serde::Serializer,
 };
 
 use crate::enter;
+use base_database::server_part::ServerPart;
 use base_web::response::Failure;
 use entities_servers::guild;
 use guild_core::access::InGuild;
@@ -121,15 +121,6 @@ pub struct TicketSettings {
     pub ticket_sla_escalate_priority: bool,
 }
 
-impl TicketSettings {
-    pub async fn of(db: &ADb, guild_id: &str) -> Result<Option<Self>, DbErr> {
-        guild::Entity::find_by_id(guild_id)
-            .into_partial_model()
-            .one(db)
-            .await
-    }
-}
-
 /// The settings as the page reads them, empty for a server the database doesn't know.
 #[derive(Serialize)]
 pub(crate) struct ShownSettings<'a> {
@@ -175,6 +166,6 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member).await?;
-    let server = TicketSettings::of(db, &member.guild_id).await?;
+    let server = TicketSettings::of_server(db, &member.guild_id).await?;
     Ok(Json(shown_settings(server.as_ref(), &member)).into_response())
 }

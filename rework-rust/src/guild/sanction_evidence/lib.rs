@@ -10,7 +10,7 @@ mod routes;
 mod shown_message;
 pub mod transcripts;
 
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use base_web::response::Failure;
 use entities_sanctions::sanction;
@@ -24,7 +24,7 @@ pub const MOST_MESSAGES: usize = 200;
 /// The sanction the evidence is for: only who gave it, or an administrator, looks for
 /// some.
 async fn sanction_for(db: &ADb, member: &InGuild, id: &str) -> Result<sanction::Model, Failure> {
-    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let refused = |status, why: &str| Failure::because(status, why);
     let data_id = data_server_of(db, &member.guild_id, sanction::Entity).await;
     let found = search!(sanction::Entity => Id eq id, GuildId eq data_id)
         .first(db)
@@ -38,8 +38,4 @@ async fn sanction_for(db: &ADb, member: &InGuild, id: &str) -> Result<sanction::
         ));
     }
     Ok(found)
-}
-
-fn wrong(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
 }

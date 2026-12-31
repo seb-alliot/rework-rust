@@ -5,7 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use super::{bad_request, card_design, check_chosen, enter, link_buttons, messages};
+use super::{card_design, check_chosen, enter, link_buttons, messages};
 use base_database::{
     db::read_column,
     whole_row::{changed_row, whole_row},
@@ -62,7 +62,7 @@ pub async fn change(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     if !is_truthy(&body) {
-        return Err(bad_request("api.body_missing"));
+        return Err(Failure::wrong("api.body_missing"));
     }
     let sent = match body {
         Value::Object(sent) => sent,
@@ -91,14 +91,14 @@ pub async fn save(
         )
         .await?;
         if *role == guild_id || unverified.flatten().is_some_and(|id| *role == *id) {
-            return Err(bad_request("api.arrival_role_refused"));
+            return Err(Failure::wrong("api.arrival_role_refused"));
         }
     }
     // `null` gives the usual card back; any other drawing is right as a whole.
     for name in DESIGNS {
         if let Some(design) = sent.get_mut(name).filter(|design| !design.is_null()) {
             *design = card_design::checked(design)
-                .ok_or_else(|| bad_request("api.welcome_card_invalid"))?;
+                .ok_or_else(|| Failure::wrong("api.welcome_card_invalid"))?;
         }
     }
     correct(&mut sent);
@@ -108,7 +108,8 @@ pub async fn save(
     let saved = if sent.is_empty() {
         current
     } else {
-        let row = changed_row(&current, &sent).map_err(|_| bad_request("api.payload_invalid"))?;
+        let row =
+            changed_row(&current, &sent).map_err(|_| Failure::wrong("api.payload_invalid"))?;
         row.update(db).await?
     };
 

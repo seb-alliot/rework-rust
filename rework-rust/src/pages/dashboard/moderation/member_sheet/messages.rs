@@ -1,8 +1,8 @@
 //! `/members/{user_id}/messages`: what the member wrote, looked for on Discord by the bot
 //! in the channels the reader may read. Asked for by the section of the sheet.
-use runique::chrono_tz::Tz;
 use runique::{
-    axum::extract::rejection::PathRejection, http::request::Request as Page, prelude::*,
+    axum::extract::rejection::PathRejection, chrono_tz::Tz, http::request::Request as Page,
+    prelude::*,
 };
 
 use super::{InPath, PATH};

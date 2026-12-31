@@ -40,7 +40,7 @@ fn free_name(key: &str, saved: &[Value]) -> String {
 }
 
 fn not_saved(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &text(key))
+    Failure::wrong_saying(&text(key))
 }
 
 /// The tab the form was sent from, which says `said` where its forms speak, and each of

@@ -1,7 +1,6 @@
 //! Writing the grades the Discord roles give, and keeping them for the yearly
 //! review.
-use runique::prelude::*;
-use runique::sea_orm::TryInsertResult;
+use runique::{prelude::*, sea_orm::TryInsertResult};
 use sea_query::CaseStatement;
 
 use base_database::db::now;

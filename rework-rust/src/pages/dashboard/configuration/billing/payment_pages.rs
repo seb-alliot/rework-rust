@@ -10,7 +10,7 @@ use runique::{
 
 use super::PATH;
 use base_bot::relay::Refusal;
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::OwnVisit;
 use forms_billing::{PlanCheckout, SubscriptionTransfer};
 use guild_billing::portal;
@@ -55,7 +55,7 @@ pub async fn open_owned_portal(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let server_id = request.get_path("server_id").unwrap_or_default();
+    let server_id = request.part("server_id");
     let address = portal::address_of_owned(&engine, &visit.member.session, server_id).await;
     open_payment_page(&request, address, visit.guild_id()).await
 }
@@ -78,10 +78,7 @@ pub async fn transfer(OwnVisit(visit): OwnVisit, request: Page) -> Result<Respon
             .await
             .map(|_| link_to(target, PATH))
             .map_err(refusal_message),
-        None => Err(Failure::refused(
-            StatusCode::BAD_REQUEST,
-            &text("bill_transfer_err"),
-        )),
+        None => Err(Failure::wrong_saying(&text("bill_transfer_err"))),
     };
     let is_done = answer.is_ok();
     let response = open_payment_page(&request, answer, visit.guild_id()).await?;

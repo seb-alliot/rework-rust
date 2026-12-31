@@ -6,16 +6,17 @@ mod duplicates;
 mod staff_alert;
 mod way_in;
 
-use runique::sea_orm::DerivePartialModel;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::Value, *},
+    sea_orm::DerivePartialModel,
     translation::{Lang, current_lang, t, with_lang},
 };
 
 use self::closing::Closing;
 use crate::double_accounts::{decisions::Server, pairing::tell_linked};
 use base_bot::told::business_events::{BusinessEvent, announce};
+use base_database::server_part::ServerPart;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
 use entities_protection::security_verification::Model;
@@ -90,10 +91,7 @@ async fn settle(engine: AEngine, asked: Model, mut proof: Proof) -> Result<Compl
     let db = &engine.db;
     let guild_id = asked.guild_id.as_str();
     let lang = language::spoken_on(db, guild_id).await;
-    let rules = guild::Entity::find_by_id(guild_id)
-        .into_partial_model::<Rules>()
-        .one(db)
-        .await?;
+    let rules = Rules::of_server(db, guild_id).await?;
     let appeal_rules = match &asked.appeal_id {
         Some(_) => {
             search!(ban_appeal_config::Entity => GuildId eq guild_id)

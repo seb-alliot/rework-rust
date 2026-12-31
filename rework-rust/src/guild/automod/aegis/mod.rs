@@ -9,11 +9,11 @@ mod sent_settings;
 
 pub use sent_settings::send;
 
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     aliases::ADb,
     http::request::Request as Page,
     prelude::{serde_json::json, *},
+    sea_orm::{DatabaseTransaction, TransactionTrait},
     translation::t,
 };
 
@@ -36,10 +36,6 @@ use guild_core::{
 
 /// The section whose rights open the page. No module gates it.
 const AUTOMOD: &str = "automod";
-
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
 
 /// Refuses a member the section doesn't let configure. An administrator does
 /// everything.
@@ -105,7 +101,7 @@ pub async fn save_sent(
     };
     let review = threshold(AegisSettings::REVIEW_THRESHOLD, saved.review_threshold);
     let auto = threshold(AegisSettings::AUTO_THRESHOLD, saved.auto_threshold);
-    AegisSettings::check_thresholds(review, auto).map_err(|why| refused(&why))?;
+    AegisSettings::check_thresholds(review, auto).map_err(|why| Failure::wrong_saying(&why))?;
 
     let written = names_saved::<AegisSettings>(form.forms()).join(", ");
     if let Err(form) = Box::pin(form.save(&transaction)).await {
@@ -129,7 +125,7 @@ pub async fn change_state(
     let transaction = db.begin().await?;
     let saved = held(&transaction, data_id).await?;
     AegisSettings::check_thresholds(saved.review_threshold, saved.auto_threshold)
-        .map_err(|why| refused(&why))?;
+        .map_err(|why| Failure::wrong_saying(&why))?;
     // The question is asked before the module first runs.
     if enabled == Some(true) && consent.or(saved.training_consent).is_none() {
         let why = json!({ "error": t("api.aegis_consent_missing"), "needsConsent": true });

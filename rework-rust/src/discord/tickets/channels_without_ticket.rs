@@ -1,7 +1,7 @@
 //! The channels and threads known to hold no ticket: every message of every server is looked
 //! at, and almost none is in one.
 // Bot: ticketChannelLookup.ts.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::{
     chrono::TimeDelta,
@@ -9,6 +9,7 @@ use runique::{
 };
 
 use base_database::db::now;
+use base_locks::LockAnyway;
 use base_writing::format::created_at_of_id;
 use discord_shared::{
     failures::Failed,
@@ -25,9 +26,7 @@ const SETTLED_MINUTES: i64 = 10;
 static WITHOUT_TICKET: LazyLock<Mutex<RecentMemory<bool>>> = LazyLock::new(Mutex::default);
 
 fn without_ticket() -> MutexGuard<'static, RecentMemory<bool>> {
-    WITHOUT_TICKET
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
+    WITHOUT_TICKET.lock_anyway()
 }
 
 /// `false` when no ticket, whatever became of it, has this channel or this thread. Before

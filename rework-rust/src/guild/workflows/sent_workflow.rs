@@ -1,11 +1,11 @@
 //! An automation as it is sent.
-use runique::prelude::Serialize;
 use runique::prelude::{
+    Serialize,
     serde_json::{Value, json},
     *,
 };
 
-use super::{refused, workflow_writes::USUAL_NAME};
+use super::workflow_writes::USUAL_NAME;
 use base_web::response::Failure;
 use base_writing::{format::iso_date, sent_values::cut_text};
 use entities_automations::workflow;
@@ -24,12 +24,7 @@ pub(super) struct Sent {
 
 impl Sent {
     pub(super) fn read(body: &Value) -> Result<Self, Failure> {
-        let missing = || {
-            refused(
-                StatusCode::BAD_REQUEST,
-                "api.workflow_name_or_graph_missing",
-            )
-        };
+        let missing = || Failure::wrong("api.workflow_name_or_graph_missing");
         let graph = graph_in(body).ok_or_else(missing)?;
         let name = body
             .get("name")

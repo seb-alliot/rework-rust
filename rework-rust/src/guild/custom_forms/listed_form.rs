@@ -1,7 +1,9 @@
 //! A form as the list reads it: its questions and its look, the heavy part of the
 //! row, stay in the database.
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::DerivePartialModel,
+};
 
 use entities_questionnaires::custom_form as form;
 

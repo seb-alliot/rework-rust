@@ -1,9 +1,9 @@
 //! `/seasonal-skin/{season}`: the ornaments of a season, `SeasonalSkin.svelte`.
 //! `seasonal_skin.js` asks for them once it knows the season and what the member kept in
 //! their preferences.
-use runique::chrono::Datelike;
 use runique::{
     axum::extract::{Path, Request},
+    chrono::Datelike,
     prelude::*,
 };
 

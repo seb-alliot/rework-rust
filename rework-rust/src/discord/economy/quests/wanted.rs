@@ -1,14 +1,18 @@
 //! What the quests of a server ask for, asked at every message: kept in Redis for a minute,
-//! and forgotten when the dashboard changes a quest.
+//! where the dashboard forgets it when it changes a quest, and here for a few seconds.
 use runique::prelude::*;
 
 use base_database::{data_server::data_server_of, db::now};
+use base_memory::short_memory::ShortMemory;
 use base_redis::shared_with_bot::{keep, kept_as};
 use entities_games::rpg_quest::{Entity, Model};
 use guild_progression::quests::Objective;
 use guild_quests::rules::read_conditions;
 
 const KEPT_SECONDS: u64 = 60;
+const FRESH_FOR: Duration = Duration::from_secs(5);
+
+static KNOWN: LazyLock<ShortMemory<Wanted>> = LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 /// By objective, whether one of its quests looks at the category of the channel; then the
 /// open quests about the days of activity.
@@ -21,7 +25,11 @@ pub struct Wanted {
 }
 
 impl Wanted {
-    pub async fn of(engine: &AEngine, guild_id: &str) -> Result<Self, DbErr> {
+    pub async fn of(engine: &AEngine, guild_id: &str) -> Result<Arc<Self>, DbErr> {
+        KNOWN.recent(guild_id, Self::read(engine, guild_id)).await
+    }
+
+    async fn read(engine: &AEngine, guild_id: &str) -> Result<Self, DbErr> {
         let key = format!("guild:{guild_id}:quest-objectives");
         let kept: Kept = match kept_as(engine, &key).await {
             Some(kept) => kept,

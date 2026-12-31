@@ -10,6 +10,7 @@ use administration_frame::{
     visit::Visit,
     writes::{done_by_bot, part_of_address},
 };
+use base_web::request::InAddress;
 use dashboard_frame::economy::page_writes::sent_form_values;
 use forms_administration::BroadcastChannel;
 use tools::{
@@ -70,7 +71,7 @@ pub async fn choose_channel(visit: Visit, request: Page) -> Response {
     }
     let answers = Box::pin(read_all(&visit)).await;
     // The names come with the page read again.
-    let server = request.get_path("guild_id").unwrap_or_default();
+    let server = request.part("guild_id");
     let server = answers.server(server);
     let guild = server.map_or("", |server| server.name.as_str());
     let channel = server.and_then(|server| server.chosen_channel());

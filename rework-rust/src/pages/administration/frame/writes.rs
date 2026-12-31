@@ -15,7 +15,7 @@ use runique::{
 };
 
 use crate::visit::Visit;
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::economy::page_writes::answer_of_write;
 use form_shared::settings_parts::field_text;
 use tools::{
@@ -118,12 +118,12 @@ pub fn same_in_address<T: DeserializeOwned>(
     request: &Page,
     name: &str,
 ) -> Result<Path<T>, Failure> {
-    path_with(name, request.get_path(name).unwrap_or_default())
+    path_with(name, request.part(name))
 }
 
 /// `{name}` of the address, for the path of a route of the bot.
 pub fn part_of_address(request: &Page, name: &str) -> String {
-    runique::urlencoding::encode(request.get_path(name).unwrap_or_default()).into_owned()
+    request.encoded_part(name)
 }
 
 /// Has the bot do what a button without anything to fill in asks, at `path` of its API.

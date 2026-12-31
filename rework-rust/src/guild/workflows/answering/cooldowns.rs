@@ -1,13 +1,11 @@
 //! The wait an automatic answer keeps between two uses, in a channel or for a member. It
 //! is kept in memory only: a restart forgets it.
-use std::{
-    sync::{Mutex, PoisonError},
-    time::Instant,
-};
+use std::{sync::Mutex, time::Instant};
 
 use runique::prelude::*;
 
 use super::rules::RuleSettings;
+use base_locks::LockAnyway;
 
 const FOR_EACH_MEMBER: &str = "MEMBER";
 /// Beyond that many waits, those over are forgotten.
@@ -42,7 +40,7 @@ pub fn claim(rule: &RuleSettings, channel_id: &str, user_id: &str) -> bool {
     };
     let key = format!("{}:{whom}", rule.id);
     let now = Instant::now();
-    let mut waits = WAITS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut waits = WAITS.lock_anyway();
     if waits.until.get(&key).is_some_and(|until| *until > now) {
         return false;
     }

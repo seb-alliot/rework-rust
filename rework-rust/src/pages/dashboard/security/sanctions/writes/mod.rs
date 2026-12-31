@@ -15,7 +15,7 @@ use runique::{
 
 use super::{show, tab_named};
 use crate::tab_pages::history::{Asked, DOSSIER};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use guild_moderation::given_sanctions::{
     sanction_changes::{self, Change},
@@ -179,5 +179,5 @@ pub(super) async fn answer(
 }
 
 pub(super) fn in_path(request: &Page, name: &str) -> String {
-    request.get_path(name).unwrap_or_default().to_string()
+    request.part(name).to_string()
 }

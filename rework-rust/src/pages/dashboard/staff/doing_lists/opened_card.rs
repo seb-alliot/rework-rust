@@ -10,7 +10,7 @@ use crate::{
     card_file::{CardFile, Found, Opening},
     saved::{AssigneesAnswer, SearchAnswer, ThreadAnswer},
 };
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     layout::page_frame,
     visit::member_visit::{Visit, render_page},
@@ -43,7 +43,7 @@ struct FoundCards<'a> {
 pub async fn linkable(visit: Visit, request: Page) -> Result<Response, Failure> {
     let asked = request.get_query("q").unwrap_or_default().trim();
     let is_asked = !asked.is_empty();
-    let card_id = request.get_path("item_id").unwrap_or_default();
+    let card_id = request.part("item_id");
     let found = read_answer::<SearchAnswer>(async {
         let asked = query_in(&query_of(&[("q", asked)]))?;
         doing_lists::search(visit.engine(), visit.member.clone(), asked).await

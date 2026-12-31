@@ -10,7 +10,6 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
-    translation::t,
 };
 
 use super::channel_health::{Doing, enter};
@@ -22,7 +21,10 @@ use base_discord::{
     },
 };
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_channels::channel_health_config as settings;
 use guild_core::{access::Own, language};
 
@@ -30,17 +32,12 @@ pub use archiving::put_away;
 pub use restoring::restore;
 
 fn failed(why: &str) -> Failure {
-    Failure::refused(StatusCode::INTERNAL_SERVER_ERROR, &t(why))
+    Failure::because(StatusCode::INTERNAL_SERVER_ERROR, why)
 }
 
 fn channel_in(body: &Value) -> Result<&str, Failure> {
     let channel_id = body["channelId"].as_str().filter(|id| !id.is_empty());
-    channel_id.ok_or_else(|| {
-        Failure::refused(
-            StatusCode::BAD_REQUEST,
-            &t("api.channel_health_channel_required"),
-        )
-    })
+    channel_id.ok_or_else(|| Failure::wrong("api.channel_health_channel_required"))
 }
 
 /// `POST /channel-health/split`: `{ channelId }`
@@ -62,7 +59,7 @@ pub async fn archive_sent(
 ) -> Result<Response, Failure> {
     enter(&engine.db, &member, Doing::Writing).await?;
     put_away(&engine, &member.guild_id, channel_in(&body)?).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 #[derive(Deserialize)]
@@ -78,7 +75,7 @@ pub async fn restore_sent(
 ) -> Result<Response, Failure> {
     enter(&engine.db, &member, Doing::Writing).await?;
     restore(&engine, &member, &channel_id).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// The text channel `channel_id` of the server.

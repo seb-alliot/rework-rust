@@ -1,7 +1,9 @@
 //! The games of the players. They live in the database, to outlast a restart of the bot.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use super::{
     Barred, Halted,

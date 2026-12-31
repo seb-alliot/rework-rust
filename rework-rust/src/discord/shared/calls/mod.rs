@@ -8,8 +8,10 @@ mod options;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use runique::prelude::{AEngine, serde_json, tracing};
-use runique::translation::Lang;
+use runique::{
+    prelude::{AEngine, serde_json, tracing},
+    translation::Lang,
+};
 use twilight_model::{
     application::interaction::{Interaction, InteractionData},
     channel::{Message as Shown, message::MessageFlags},

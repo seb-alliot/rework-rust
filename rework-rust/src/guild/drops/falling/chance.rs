@@ -1,9 +1,10 @@
 //! What is left to chance: when a drop falls, how, and what it holds.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
-use super::super::settings::{Amounts, ShownServerSettings};
-use super::items::Item;
+use super::{
+    super::settings::{Amounts, ShownServerSettings},
+    items::Item,
+};
 use base_security::crypto::random_bytes;
 
 /// The most a drop gives, a jackpot included.

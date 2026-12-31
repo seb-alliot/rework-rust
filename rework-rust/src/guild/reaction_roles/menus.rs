@@ -3,8 +3,10 @@
 //! network.
 use std::collections::BTreeMap;
 
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, tokio::task::JoinSet};
+use runique::{
+    prelude::{serde_json::Value, *},
+    tokio::task::JoinSet,
+};
 
 use super::REACTION_ROLES;
 use base_database::whole_row::whole_row;

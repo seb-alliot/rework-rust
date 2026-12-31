@@ -1,7 +1,6 @@
 //! What is said of a request: its notice in the channel of the requests, with its buttons
 //! until it is decided, then a private message to the member.
-use runique::prelude::*;
-use runique::translation::Lang;
+use runique::{prelude::*, translation::Lang};
 
 use crate::{
     announcement::say,

@@ -4,27 +4,25 @@
 mod attribution;
 mod batches;
 
-use runique::{chrono::TimeDelta, prelude::*, translation::Lang};
+use runique::{chrono::TimeDelta, prelude::*};
 use twilight_model::gateway::event::Event;
 
 use crate::{
     audit_feed::author_of,
     journal::{self, Entry, Who},
     members::{
-        described,
         profiles::{self, Added, of_member},
         staff_activity,
     },
     messages::{case_button, lang_of},
+    texts::text,
 };
 use base_bot::told::voice_intents::{self, VoiceAct};
 use base_discord::{requests::messages::Embed, server_content::server::Member};
 use base_writing::format::iso_date;
 use discord_shared::{
-    failures::Failed,
-    language::{said, said_with},
-    module::Heard,
-    places, voice_moves,
+    described::AsDescribed, failures::Failed, language::said_with, module::Heard, places,
+    voice_moves,
 };
 use guild_discord_logs::publishing;
 
@@ -85,7 +83,7 @@ pub async fn on_change(heard: &Heard) -> Result<(), Failed> {
     let Some(passage) = Passage::of(from, to) else {
         return Ok(());
     };
-    let member: Option<Member> = state.member.as_ref().and_then(described);
+    let member: Option<Member> = state.member.as_ref().and_then(AsDescribed::as_described);
     let stayed = seen
         .there_since
         .map(|since| Ord::max(seen.at - since, TimeDelta::zero()));
@@ -146,10 +144,6 @@ async fn keep(
         row.voice_last_left_at = Set(Some(told.at));
     }
     profiles::save(db, guild_id, row, added).await
-}
-
-fn text(lang: Lang, name: &str) -> String {
-    said(lang, &format!("y5_advancedLogs_{name}"))
 }
 
 fn named(channel: u64) -> String {

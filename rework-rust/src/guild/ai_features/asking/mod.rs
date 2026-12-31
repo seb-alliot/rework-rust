@@ -73,7 +73,7 @@ pub async fn json<T: DeserializeOwned>(
 }
 
 fn refused(lang: Lang, why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &lang.get(why))
+    Failure::wrong_saying(&lang.get(why))
 }
 
 fn said(why: Unanswered, lang: Lang) -> Failure {

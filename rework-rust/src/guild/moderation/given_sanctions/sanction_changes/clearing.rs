@@ -1,8 +1,7 @@
 //! Clearing the record of a member, or of the whole server. What still runs on Discord
 //! stays, and the rest goes to the bin.
 // Bot: sanctionArchiveService.ts, `listClearableSanctionIds` and `clearCasier`.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use super::delete;
 use crate::applied_sanctions::Person;

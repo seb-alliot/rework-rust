@@ -1,8 +1,11 @@
 //! `POST /wellbeing/cases/{case_id}/plan`: the usual tasks of the cell, put in a case
 //! together.
-use runique::chrono::TimeDelta;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, translation::tf};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+    translation::tf,
+};
 
 use super::{
     CaseInPath,
@@ -10,7 +13,7 @@ use super::{
     whole_case::case_answer,
 };
 use crate::{
-    Cell, refused, sealed,
+    Cell, sealed,
     setup::customization::{PlanStep, steps_of_plan},
 };
 use base_database::db::now;
@@ -23,7 +26,7 @@ const MOST_TASKS: u64 = 30;
 
 pub(super) fn too_many() -> Failure {
     let why = tf("api.wellbeing_tasks_full", &[&MOST_TASKS.to_string()]);
-    Failure::refused(StatusCode::BAD_REQUEST, &why)
+    Failure::wrong_saying(&why)
 }
 
 /// How many tasks the case may still take.
@@ -50,7 +53,7 @@ pub async fn apply_plan(
     locked(&transaction, &cell, &case_id).await?;
     let plan = cut_text(text(sent.get("planId")), 32);
     let steps = steps_of_plan(cell.config.as_ref(), plan)
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.wellbeing_plan_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.wellbeing_plan_not_found"))?;
     let added = add_plan(&transaction, &cell, &case_id, &steps).await?;
     if added == 0 {
         return Err(too_many());

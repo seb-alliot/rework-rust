@@ -5,7 +5,6 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
-    translation::t,
 };
 
 use super::{NEW, Said, answer, named, own_address};
@@ -81,7 +80,7 @@ pub async fn act_on_alert(
 fn switched(known: &Value, id: &str, is_on: bool, missing: &str) -> Result<Value, Failure> {
     let known = known.as_array().map(Vec::as_slice).unwrap_or_default();
     let Some(one) = known.iter().find(|one| one["id"] == id) else {
-        return Err(Failure::refused(StatusCode::NOT_FOUND, &t(missing)));
+        return Err(Failure::unknown(missing));
     };
     let mut one = one.clone();
     one["enabled"] = json!(is_on);

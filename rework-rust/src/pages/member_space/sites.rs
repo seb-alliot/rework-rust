@@ -10,7 +10,7 @@ use super::{
     member::{Member, nothing, part_of_address},
     texts::TEXTS,
 };
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{member_servers::open_servers, visit::member_visit::render_page};
 use guild_community_site::own_sites;
 use page_site::reasons::refusal_text;
@@ -151,7 +151,7 @@ pub async fn create(
     match created {
         Err(failure) => refused(&request, failure, PATH).await,
         Ok(page_id) => {
-            let guild_id = request.get_path("guild_id").unwrap_or_default();
+            let guild_id = request.part("guild_id");
             let open = open_servers(&engine, &member.session).await;
             let address = editor_of(guild_id, &page_id, &open.unwrap_or_default());
             leaving_for(&request, &address)

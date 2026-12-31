@@ -98,8 +98,7 @@ async fn message(db: &ADb, guild_id: &str, event: &Model) -> Message {
 /// Posts the announcement; gives its identifier.
 pub(crate) async fn post(db: &ADb, guild_id: &str, event: &Model) -> Result<String, Failure> {
     let channel_id = place(guild_id, event.announcement_channel_id.as_deref()).await?;
-    let channel_id =
-        channel_id.ok_or_else(|| crate::bad_request("api.event_announcement_closed"))?;
+    let channel_id = channel_id.ok_or_else(|| Failure::wrong("api.event_announcement_closed"))?;
     let message = message(db, guild_id, event).await;
     Ok(messages::post(&channel_id, &message).await?)
 }

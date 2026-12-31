@@ -2,17 +2,17 @@
 //! or the challenges of a flag hunt. Only what is sent changes.
 mod contents_sent;
 
-use runique::sea_orm::{ActiveValue, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{ActiveValue, TransactionTrait},
 };
 
 use super::{
-    EventInPath, bad_request,
+    EventInPath,
     creation::{check_channels, check_form},
     data_of, dates, event_not_found,
     on_discord::announcement,
@@ -37,7 +37,7 @@ use guild_core::access::InGuild;
 const PENDING: &str = "PENDING";
 
 fn unreadable() -> Failure {
-    bad_request("api.payload_invalid")
+    Failure::wrong("api.payload_invalid")
 }
 
 /// A text, `None` for `null`.
@@ -74,7 +74,7 @@ async fn config_of(
             let config = seasonal_settings::egg_hunt(Some(sent));
             for id in strings_in(&config["channelIds"]) {
                 if !channels::is_of_server(id, guild_id).await? {
-                    return Err(bad_request("api.event_channel_not_found"));
+                    return Err(Failure::wrong("api.event_channel_not_found"));
                 }
             }
             config

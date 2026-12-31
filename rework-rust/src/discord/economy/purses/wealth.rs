@@ -1,15 +1,14 @@
 //! `/coins` and `/richest`: who has what.
 use runique::prelude::*;
-use twilight_model::user::User;
 
 use super::{
     answers::{Answered, AtServer, Card, Said},
     typed::MEMBER,
 };
 use base_discord::requests::messages::{Embed, Message, components::Component};
-use base_discord_people::identities::{IMAGES, image_format, usual_avatar};
+
 use discord_game_screens::{GameIcons, Seat};
-use discord_shared::{calls::CommandCall, panels::PRIMARY};
+use discord_shared::{account_picture::AccountPicture, calls::CommandCall, panels::PRIMARY};
 use entities_games::rpg_profile::{Column, Entity};
 use guild_progression::{
     players::Playing,
@@ -17,18 +16,6 @@ use guild_progression::{
 };
 
 const LISTED: u64 = 10;
-
-/// The picture of the account, whatever they chose for the server.
-fn picture_of(user: &User) -> String {
-    let id = user.id.to_string();
-    match user.avatar.map(|hash| hash.to_string()) {
-        Some(hash) => {
-            let kind = image_format(&hash);
-            format!("{IMAGES}/avatars/{id}/{hash}.{kind}?size=128")
-        }
-        None => usual_avatar(&id),
-    }
-}
 
 pub struct Coins;
 
@@ -57,7 +44,7 @@ impl Answered for Coins {
         let card = Card {
             color: PRIMARY,
             title: seat.said_with("b3_coins_title", &title),
-            picture: Some(picture_of(user)),
+            picture: Some(user.picture_in(128)),
             parts: vec![Component::text(
                 seat.said_with("b3_coins_balance", &balance),
             )],

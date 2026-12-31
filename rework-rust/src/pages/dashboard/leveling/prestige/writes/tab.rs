@@ -15,7 +15,10 @@ use crate::{
     load, show, tab_in,
     tab_pages::{events, presets},
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::visit::member_visit::Visit;
 use guild_core::access::Own;
 use guild_prestige::{
@@ -196,7 +199,7 @@ pub async fn cancel_event(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let event = request.get_path("event_id").unwrap_or_default().to_string();
+    let event = request.part("event_id").to_string();
     let cancelled = read_answer_or_why::<Value>(async {
         event_routes::cancel(
             visit.engine(),

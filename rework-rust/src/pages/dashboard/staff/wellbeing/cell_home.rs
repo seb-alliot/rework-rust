@@ -1,6 +1,5 @@
 //! The home of the cell: its figures, its doors and its accesses.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     Asked, PATH,

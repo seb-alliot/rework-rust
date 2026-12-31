@@ -1,12 +1,12 @@
 //! `/giveaways/{giveaway_id}/participants`: who entered a draw, and those the staff takes
 //! out of it.
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::json, *},
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
 };
 
-use super::{Doing, DrawInPath, enter, missing, named, refreshing::rewrite, refused};
+use super::{Doing, DrawInPath, enter, missing, named, refreshing::rewrite};
 use crate::{
     listing::{PICTURE, Profile, profiles},
     note, settings,
@@ -15,7 +15,7 @@ use base_bot::told::after_write::tell_site;
 use base_database::db::now;
 use base_discord_people::{identities::once_each, present_members::known_members};
 use base_scheduling::background::run_in_background;
-use base_web::response::Failure;
+use base_web::response::{Failure, succeeded};
 use entities_community_life::giveaway::{ActiveModel, Column, Entity, Model};
 use guild_core::access::{InGuild, Own};
 
@@ -93,13 +93,13 @@ pub async fn remove(
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::RemovingFromDraws).await?;
     let Some(draw) = take_out_of(db, &data_id, &giveaway_id, &user_id).await? else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.giveaway_not_entered"));
+        return Err(Failure::unknown("api.giveaway_not_entered"));
     };
 
     let details = format!("Membre {user_id}, giveaway {giveaway_id}");
     note(db, &member, "Participant retiré d'un giveaway", &details).await;
     tell_of(&engine, &member.guild_id, vec![draw]);
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// The draw without the member; `None` when they aren't in it.

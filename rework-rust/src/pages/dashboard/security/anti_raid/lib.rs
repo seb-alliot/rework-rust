@@ -19,7 +19,7 @@ use runique::{
     axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
 
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use base_writing::format::is_discord_id;
 use dashboard_frame::visit::member_visit::Visit;
 use page_content::show;
@@ -119,7 +119,7 @@ struct ReportStats {
 
 /// The tab the address names, the first one for a name it doesn't know.
 fn tab_of(request: &Page) -> &'static str {
-    let asked = request.get_path("tab").unwrap_or_default();
+    let asked = request.part("tab");
     TABS.iter()
         .map(|(tab, ..)| *tab)
         .find(|tab| *tab == asked)

@@ -1,6 +1,5 @@
 //! What the winners receive of the game, and the news of each win.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use base_bot::told::business_events::{BusinessEvent, announce};
 use entities_community_life::giveaway::Model;

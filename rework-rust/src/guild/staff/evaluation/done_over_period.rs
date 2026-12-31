@@ -1,6 +1,5 @@
 //! What each member of the staff did over the last days, for their evaluation.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use base_database::db::now;
 use entities_sanctions::sanction;

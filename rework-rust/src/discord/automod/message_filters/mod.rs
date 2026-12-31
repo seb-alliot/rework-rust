@@ -6,7 +6,6 @@ mod hate_symbols;
 pub mod posted;
 mod sanction;
 pub mod settings;
-pub mod short_memory;
 mod slowdown;
 mod spam;
 

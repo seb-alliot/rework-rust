@@ -1,10 +1,9 @@
 //! `PUT /tutoring/periods/{period_id}/objectives/{item_id}`: where the newcomer is with an
 //! objective.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use super::{account_of, check_ongoing, coached};
-use crate::{note, ongoing_in_full::ShownState, overview::applies_to, tutoring_changes::refused};
+use crate::{note, ongoing_in_full::ShownState, overview::applies_to};
 use base_database::db::now;
 use base_discord::{members::roles, server_content::server};
 use base_redis::shared_with_bot::forget_server_at_once;
@@ -52,18 +51,13 @@ pub async fn note_objective(
     let state = body.get("state").and_then(Value::as_str);
     let state: TutoringItemState = state
         .and_then(|state| state.parse().ok())
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.tutoring_state_unknown"))?;
+        .ok_or_else(|| Failure::wrong("api.tutoring_state_unknown"))?;
     let aimed =
         search!(objective::Entity => Id eq item_id.as_str(), GuildId eq entered.data_id.as_str())
             .first(db)
             .await?
             .filter(|objective| applies_to(objective, tutoring))
-            .ok_or_else(|| {
-                refused(
-                    StatusCode::NOT_FOUND,
-                    "api.tutoring_objective_not_in_tutoring",
-                )
-            })?;
+            .ok_or_else(|| Failure::unknown("api.tutoring_objective_not_in_tutoring"))?;
 
     let is_reached = state == TutoringItemState::Acquired;
     let noted = progress::Entity::insert(progress::ActiveModel {

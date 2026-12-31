@@ -1,5 +1,5 @@
 //! The minutes the schedules are looked at, and what the clocks of the servers show then.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use runique::{
     chrono::{DurationRound, TimeDelta},
@@ -7,6 +7,7 @@ use runique::{
     prelude::*,
 };
 
+use base_locks::LockAnyway;
 use base_scheduling::time_zones::zone_of;
 use entities_servers::guild;
 
@@ -25,7 +26,7 @@ pub(super) fn minute_of(at: NaiveDateTime) -> NaiveDateTime {
 /// `minute`, then those before it that no pass has seen, the latest first: a pass that lasts
 /// more than its minute makes the next one skipped.
 pub(super) fn minutes_to_sweep(minute: NaiveDateTime) -> Vec<NaiveDateTime> {
-    let mut last = LAST_SWEPT.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut last = LAST_SWEPT.lock_anyway();
     let previous = last.replace(minute);
     let earlier = (1..MOST_CAUGHT_UP).map(|back| minute - MINUTE * back);
     let unseen = earlier.take_while(|earlier| previous.is_some_and(|previous| *earlier > previous));

@@ -27,21 +27,17 @@ use base_discord::rights::reach::BotReach;
 use base_web::response::Failure;
 use guild_core::access::InGuild;
 
-fn refused(status: StatusCode, key: &str) -> Failure {
-    Failure::refused(status, &t(key))
-}
-
 fn check_admin(member: &InGuild) -> Result<(), Failure> {
     if member.access.can_manage_settings() {
         Ok(())
     } else {
         let why = "api.server_template_admins_only";
-        Err(refused(StatusCode::FORBIDDEN, why))
+        Err(Failure::because(StatusCode::FORBIDDEN, why))
     }
 }
 
 fn discord_server_not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.discord_server_not_found")
+    Failure::unknown("api.discord_server_not_found")
 }
 
 /// The names of the permissions the bot lacks among those `needed`.
@@ -58,7 +54,7 @@ async fn check_permissions(guild_id: &str, needed: &[(u128, &str)]) -> Result<Bo
         return Ok(reach);
     }
     let why = tf("api.server_template_no_permission", &[missing.join(", ")]);
-    Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
+    Err(Failure::wrong_saying(&why))
 }
 
 /// What Discord's own journal says of what is made.

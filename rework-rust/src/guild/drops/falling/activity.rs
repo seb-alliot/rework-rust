@@ -1,14 +1,11 @@
 //! A drop may wait until the members talk in its channel.
-use std::{
-    sync::{Mutex, PoisonError},
-    time::Instant,
-};
+use std::{sync::Mutex, time::Instant};
 
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::super::settings::Activity;
 use base_discord::requests::messages::{Page, history};
+use base_locks::LockAnyway;
 
 /// A channel isn't read more often for a drop that waits.
 const READ_EVERY: Duration = Duration::from_secs(5 * 60);
@@ -39,12 +36,12 @@ pub(super) async fn is_lively(
 
 /// Says it no longer waits: the next drop reads the channel at once.
 pub(super) fn forget(config_id: &str) {
-    let mut read_at = READ_AT.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut read_at = READ_AT.lock_anyway();
     read_at.remove(config_id);
 }
 
 fn is_reading_due(config_id: &str) -> bool {
-    let mut read_at = READ_AT.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut read_at = READ_AT.lock_anyway();
     read_at.retain(|_, read_at| read_at.elapsed() < READ_EVERY);
     if read_at.contains_key(config_id) {
         return false;

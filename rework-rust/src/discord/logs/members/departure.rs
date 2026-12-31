@@ -3,7 +3,7 @@ use runique::prelude::*;
 use twilight_model::gateway::event::Event;
 
 use super::{
-    days, described, first_fields, inviter_named,
+    days, first_fields, inviter_named,
     profiles::{self, Added, of_account},
     text,
 };
@@ -14,7 +14,7 @@ use crate::{
 use base_database::db::now;
 use base_discord::{requests::messages::Embed, server_content::server::User};
 use base_writing::format::iso_date;
-use discord_shared::{failures::Failed, module::Heard};
+use discord_shared::{described::AsDescribed, failures::Failed, module::Heard};
 use entities_measures::member_invite::{Column, Entity, Model};
 use entities_servers::member_profile as profile;
 use guild_core::network::data_server;
@@ -25,7 +25,7 @@ pub async fn on_departure(heard: &Heard) -> Result<(), Failed> {
     let (Event::MemberRemove(left), Some(guild_id)) = (&heard.event, &heard.guild_id) else {
         return Ok(());
     };
-    let Some(user) = described::<User>(&left.user) else {
+    let Some(user) = left.user.as_described::<User>() else {
         return Ok(());
     };
     let db = &heard.engine.db;

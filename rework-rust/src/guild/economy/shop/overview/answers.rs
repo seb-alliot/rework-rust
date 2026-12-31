@@ -1,7 +1,6 @@
 //! What this page answers, as sent in JSON.
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
+use runique::prelude::{Serialize, serde_json::Value};
 
 use crate::{WithRow, shop::settings::ShownShopSettings};
 

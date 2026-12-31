@@ -1,8 +1,10 @@
 //! How much a view holds, by part of its period, and since it was shown.
 use std::collections::HashSet;
 
-use runique::chrono::{TimeDelta, Timelike};
-use runique::prelude::*;
+use runique::{
+    chrono::{TimeDelta, Timelike},
+    prelude::*,
+};
 
 use super::{
     entries::LogEntry,

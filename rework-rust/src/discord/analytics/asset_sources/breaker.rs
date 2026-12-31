@@ -1,13 +1,14 @@
 //! Stops asking Discord once it refuses: an address that keeps being refused gets banned.
 //! Three failures in a row close it for an hour, then two, then four, up to a day.
 use std::{
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
     time::Instant,
 };
 
 use runique::prelude::{Duration, tracing};
 
 use base_discord::DiscordError;
+use base_locks::LockAnyway;
 
 const MOST_FAILURES: u32 = 3;
 const FIRST_PAUSE: Duration = Duration::from_secs(3600);
@@ -26,7 +27,7 @@ static BREAKER: Mutex<Breaker> = Mutex::new(Breaker {
 });
 
 fn breaker() -> MutexGuard<'static, Breaker> {
-    BREAKER.lock().unwrap_or_else(PoisonError::into_inner)
+    BREAKER.lock_anyway()
 }
 
 /// Whether Discord may be asked.

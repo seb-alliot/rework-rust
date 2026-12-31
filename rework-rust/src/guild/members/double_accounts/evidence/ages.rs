@@ -1,7 +1,6 @@
 //! How long, in the words of the bot.
 // Bot: sanctionService.ts, `formatDurationFr`; dcDetectionService.ts, `formatAgeLabel`.
-use runique::chrono::TimeDelta;
-use runique::translation::Lang;
+use runique::{chrono::TimeDelta, translation::Lang};
 
 use guild_moderation::bot_texts::said;
 

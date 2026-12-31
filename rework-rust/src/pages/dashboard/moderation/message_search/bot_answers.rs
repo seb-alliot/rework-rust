@@ -1,6 +1,5 @@
 //! What the bot answers about the messages recorded.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     recording::{Progress, Settings},

@@ -42,7 +42,7 @@ pub(super) async fn post_panel(
     let lang = language::spoken_on(db, guild_id).await;
     let refused = |why: &str| {
         let why = said(lang, &format!("x8_shield_post_{why}"), &[]);
-        Failure::refused(StatusCode::BAD_REQUEST, &why)
+        Failure::wrong_saying(&why)
     };
     let Some(channel) = channels::to_write_in(guild_id, channel_id).await? else {
         return Err(refused("no_channel"));

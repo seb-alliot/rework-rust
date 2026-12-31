@@ -1,7 +1,6 @@
 //! The channels created on other servers for a new bridge.
 use runique::prelude::*;
 
-use super::bridge::bad_request;
 use base_discord::{
     requests::changes::Target,
     rights::permissions::VIEW_CHANNEL,
@@ -70,7 +69,7 @@ pub(super) async fn create_channels(
                 let made = channel_changes::create(&guild_id, &settings, reason).await;
                 let made = made.map_err(|error| {
                     tracing::warn!(%error, %guild_id, "salon d'un pont impossible à créer");
-                    bad_request("api.bridge_channel_not_created")
+                    Failure::wrong("api.bridge_channel_not_created")
                 })?;
                 created.push(made.id.clone());
                 made.id

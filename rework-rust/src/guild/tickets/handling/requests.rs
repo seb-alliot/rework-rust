@@ -1,8 +1,10 @@
 //! `POST /tickets/{ticket_id}/approve` and `/reject`: a request that waits for the staff
 //! before it becomes a ticket.
 // Bot: modules/ticketHelpdesk.ts.
-use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::json, *},
+    translation::t,
+};
 
 use super::{one_ticket::TicketInPath, ticket_steps::acting};
 use crate::{
@@ -10,7 +12,10 @@ use crate::{
     enter_to_write,
 };
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::{cut_text, text};
 use entities_support::ticket::{Entity, Model, TicketStatus};
 use guild_core::{
@@ -28,7 +33,7 @@ async fn waiting(engine: &AEngine, member: &InGuild, ticket_id: String) -> Resul
     let ticket = search!(Entity => Id eq ticket_id, GuildId eq data_id)
         .first(&engine.db)
         .await?;
-    let refused = |status, key: &str| Failure::refused(status, &t(key));
+    let refused = |status, key: &str| Failure::because(status, key);
     match ticket {
         None => Err(refused(
             StatusCode::NOT_FOUND,
@@ -104,7 +109,7 @@ pub async fn reject(
     )
     .await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Why the request stays as it was. The texts are written for Discord: the emoji they

@@ -28,7 +28,7 @@ impl PointsAdjustment {
     /// What the route reads for the member `user_id`: the points are under 0 to take
     /// some.
     pub fn body_for(&self, user_id: &str) -> Value {
-        let points = field_text(&self.form, "amount").parse::<i64>().unwrap_or(0);
+        let points = self.cleaned::<i64>("amount").unwrap_or(0);
         let takes = field_text(&self.form, "direction") == Self::REMOVES;
         let reason = Some(field_text(&self.form, "reason")).filter(|reason| !reason.is_empty());
         json!({

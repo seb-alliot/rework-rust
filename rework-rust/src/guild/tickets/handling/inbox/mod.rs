@@ -5,10 +5,10 @@ mod views;
 
 use std::collections::BTreeMap;
 
-use runique::sea_orm::Condition;
 use runique::{
     aliases::ADb,
     prelude::{Serialize, *},
+    sea_orm::Condition,
 };
 
 use crate::{
@@ -16,7 +16,7 @@ use crate::{
     quality::statistics::Objectives,
     setup::settings::{ShownSettings, TicketSettings, shown_settings},
 };
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_discord_people::{identities::once_each, present_members::written_accounts};
 use base_web::{request::non_empty, response::Failure};
 use base_writing::sent_values::{cut_text, leading_number};
@@ -86,7 +86,7 @@ pub async fn read(
     let now = now();
 
     // The delays are the server's own, even inside a network.
-    let server = TicketSettings::of(db, &member.guild_id).await?;
+    let server = TicketSettings::of_server(db, &member.guild_id).await?;
     let objectives = Objectives::of(
         server
             .as_ref()

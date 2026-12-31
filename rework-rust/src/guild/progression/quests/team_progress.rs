@@ -1,7 +1,6 @@
 //! What a team did together for a quest. It is paid once, to those who took
 //! part, and what each did stays with the team they were in then.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 use sea_query::{ExprTrait, OnConflict};
 
 use super::{

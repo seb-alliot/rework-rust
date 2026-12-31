@@ -1,19 +1,26 @@
 //! What the API is sent about the links and the detections: `/linked-accounts/{id}`,
 //! `/linked-groups` and `/detections/{user_id}/link` or `/dismiss`.
 // Bot: members.ts, linkedSanctionService.ts (`setPrimaryAccount`).
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+    translation::t,
+};
 
 use super::{
     Doing, MemberInPath, detections, enter,
     groups::{Group, groups},
     link_changes::{check_link_decision, check_link_removal, decide, remove},
-    refused,
 };
 use base_database::whole_row::whole_row;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::{format::is_discord_id, sent_values::text};
 use entities_sanctions::{
     linked_account::LinkedAccountStatus,
@@ -40,9 +47,9 @@ pub async fn decide_link(
     } else if status == LinkedAccountStatus::Rejected.db_value() {
         false
     } else if status.is_empty() {
-        return Err(refused("api.link_status_missing"));
+        return Err(Failure::wrong("api.link_status_missing"));
     } else {
-        return Err(refused("api.link_status_invalid"));
+        return Err(Failure::wrong("api.link_status_invalid"));
     };
     let link = decide(&engine, &member, &id, is_confirmed).await?;
     Ok(Json(whole_row(&link)).into_response())
@@ -105,7 +112,7 @@ pub async fn choose_main_account(
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     check_link_decision(db, member).await?;
     if !is_discord_id(user_id) {
-        return Err(refused("api.main_account_missing"));
+        return Err(Failure::wrong("api.main_account_missing"));
     }
     let data_id = data_server(db, guild_id).await;
     let transaction = db.begin().await?;
@@ -169,5 +176,5 @@ pub async fn dismiss_detected(
 }
 
 fn done() -> Response {
-    Json(json!({ "success": true })).into_response()
+    succeeded()
 }

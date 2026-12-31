@@ -1,21 +1,20 @@
 //! `/giveaways/blocked/{user_id}`: the members the staff keeps out of every draw of the
 //! server.
-use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::json, *},
+    prelude::*,
+    sea_orm::{Condition, TransactionTrait},
 };
 use sea_query::extension::postgres::PgFunc;
 
 use super::{
     Doing, enter,
     entrants::{tell_of, without},
-    refused,
 };
 use crate::note;
 use base_database::db::create_or_change;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_web::response::{Failure, succeeded};
 use base_writing::format::is_discord_id;
 use entities_community_life::{
     giveaway::{Column, Entity, Model},
@@ -62,7 +61,7 @@ async fn change(
     let guild_id = member.guild_id.as_str();
     if !is_discord_id(user_id) {
         let key = "api.member_identifier_invalid";
-        return Err(refused(StatusCode::BAD_REQUEST, key));
+        return Err(Failure::wrong(key));
     }
     let left = write(&engine.db, (guild_id, data_id), user_id, is_blocked).await?;
 
@@ -74,7 +73,7 @@ async fn change(
     note(&engine.db, member, action, &format!("Membre {user_id}")).await;
     forget_server_at_once(engine, guild_id).await;
     tell_of(engine, guild_id, left);
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// Writes who is kept out and takes them out of the draws, all or nothing. Gives the

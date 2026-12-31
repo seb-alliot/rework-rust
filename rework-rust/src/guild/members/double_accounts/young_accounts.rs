@@ -1,12 +1,17 @@
 //! `POST /detections/scan`: suspects the members whose account was created shortly before
 //! they joined.
 // Bot: dcDetectionService.ts, `scanGuildMembersForYoungAccounts`.
-use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::Lang};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::Lang,
+};
 use sea_query::OnConflict;
 
-use super::{Doing, enter, refused};
+use super::{Doing, enter};
 use base_database::db::now;
 use base_discord::{
     requests::messages::{
@@ -81,7 +86,9 @@ pub async fn scan(
     enter(db, member, Doing::Writing).await?;
     let days = match days {
         None => USUAL_DAYS,
-        Some(days) => threshold(days).ok_or_else(|| refused("api.detection_days_invalid"))?,
+        Some(days) => {
+            threshold(days).ok_or_else(|| Failure::wrong("api.detection_days_invalid"))?
+        }
     };
     let longest = TimeDelta::days(days);
     let data_id = data_server(db, guild_id).await;

@@ -1,8 +1,7 @@
 //! What the members take part in: events and giveaways.
 use std::borrow::Cow;
 
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use super::{Item, Items, Meta, Period, shown_elsewhere};
 use base_redis::scheduled_events;

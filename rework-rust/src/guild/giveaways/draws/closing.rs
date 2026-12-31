@@ -1,17 +1,21 @@
 //! A draw ends, its time come, from `/giveaway end` or by
 //! `POST /giveaways/{giveaway_id}/end`: the winners are drawn at once, paid, and named
 //! where the draw is held; or first shown to the staff, when it has its word.
-use runique::prelude::{serde_json::json, *};
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
-    Doing, DrawInPath, announcement, announcement::Over, draw_of, drawing::winners_among, held_on,
-    look::Look, mentions, prizes, refused, say, server_texts, write_over,
+    Doing, DrawInPath,
+    announcement::{self, Over},
+    draw_of,
+    drawing::winners_among,
+    held_on,
+    look::Look,
+    mentions, prizes, say, server_texts, write_over,
 };
 use base_bot::told::business_events::{BusinessEvent, announce};
 use base_database::db::now;
 use base_discord::server_content::server;
-use base_web::response::Failure;
+use base_web::response::{Failure, succeeded};
 use entities_community_life::giveaway::{ActiveModel, Column, Entity, Model};
 use guild_core::{access::Own, mirrored_events};
 
@@ -23,13 +27,16 @@ pub async fn end(
 ) -> Result<Response, Failure> {
     let draw = draw_of(&engine.db, &member, Doing::RunningDraws, &giveaway_id).await?;
     if draw.ended {
-        return Err(refused(StatusCode::CONFLICT, "api.giveaway_already_ended"));
+        return Err(Failure::because(
+            StatusCode::CONFLICT,
+            "api.giveaway_already_ended",
+        ));
     }
     let guild_id = held_on(&draw).await?;
     if !end_draw(&engine, &guild_id, draw).await? {
-        return Err(refused(StatusCode::NOT_FOUND, "api.guild_not_found"));
+        return Err(Failure::unknown("api.guild_not_found"));
     }
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// Ends the draw held on the server: draws its winners, pays and names them. `false` when

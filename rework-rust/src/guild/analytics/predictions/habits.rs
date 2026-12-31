@@ -2,7 +2,7 @@
 use runique::prelude::Serialize;
 
 use super::{DAYS, Day, SURE_DAYS, weekday_of};
-use crate::rounded;
+use base_writing::format::rounded;
 
 /// When the server is the most alive, and the least.
 #[derive(Serialize)]

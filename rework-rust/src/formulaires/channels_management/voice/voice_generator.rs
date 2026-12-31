@@ -7,6 +7,7 @@ use runique::prelude::{
 };
 
 use crate::{picked_ids, refuse_unknown_channel};
+use form_shared::settings_parts::CheckedFields;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -46,10 +47,6 @@ const LOOKS: [(&str, &[&str]); 5] = [
 
 impl VoiceGenerator {
     pub const NAME: &'static str = "voice_generator";
-
-    fn is_on(&self, name: &str) -> bool {
-        self.cleaned(name).unwrap_or_default()
-    }
 
     /// The generator, as the bot keeps it.
     pub fn body(&self) -> Value {

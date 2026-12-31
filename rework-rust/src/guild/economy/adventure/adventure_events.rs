@@ -3,10 +3,10 @@
 //! The shipped events belong to no server. A server changing one writes its
 //! own under the same title, which then hides the original; one written
 //! without any choice takes the original out of the draw.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::Condition,
+};
 
 use crate::{
     enter,

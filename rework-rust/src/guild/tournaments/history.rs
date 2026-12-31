@@ -1,7 +1,6 @@
 //! `GET /tournaments/{tournament_id}/history`: who entered, corrected or
 //! cleared which result.
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use super::{
     TOURNAMENTS, TournamentInPath,

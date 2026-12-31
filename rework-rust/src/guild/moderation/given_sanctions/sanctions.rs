@@ -1,7 +1,9 @@
 //! The sanctions given.
 use entities_sanctions::sanction::SanctionStatus;
-use runique::prelude::Serialize;
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::{Serialize, *},
+    translation::tf,
+};
 
 use crate::MAX;
 use base_writing::format::iso_date;

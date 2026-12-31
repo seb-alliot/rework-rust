@@ -1,7 +1,6 @@
 //! The cards named elsewhere, by their key: in a link, or among what a search
 //! found.
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use entities_team::{doing_list as list, doing_list_column as step, doing_list_item as card};
 

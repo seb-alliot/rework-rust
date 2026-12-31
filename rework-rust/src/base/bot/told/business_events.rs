@@ -5,11 +5,13 @@
 //! Announced once the write is committed, never before. Each event has the
 //! shape `packages/core/src/eventBus.types.ts` gives it, without `guildId` nor
 //! `timestamp`, added by [`announce`].
-use runique::chrono::Utc;
-use runique::prelude::{
-    Duration, Serialize,
-    serde_json::{Map, Value, to_value},
-    tokio, tracing,
+use runique::{
+    chrono::Utc,
+    prelude::{
+        Duration, Serialize,
+        serde_json::{Map, Value, to_value},
+        tokio, tracing,
+    },
 };
 
 use super::cascade;

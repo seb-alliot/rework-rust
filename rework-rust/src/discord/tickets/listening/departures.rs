@@ -3,7 +3,7 @@
 use runique::{prelude::*, translation::Lang};
 use twilight_model::gateway::event::Event;
 
-use base_database::data_server::data_server_of;
+use base_database::{data_server::data_server_of, server_part::ServerPart};
 use base_discord::requests::messages::{
     self, Message,
     components::{Button, Component, Style},
@@ -45,7 +45,7 @@ pub async fn on_member_gone(heard: &Heard) -> Result<(), Failed> {
     if tickets.is_empty() {
         return Ok(());
     }
-    let settings = TicketSettings::of(db, guild_id).await?;
+    let settings = TicketSettings::of_server(db, guild_id).await?;
     let lang = journal::spoken(engine, guild_id).await;
     for ticket in &tickets {
         ask_staff(guild_id, ticket, settings.as_ref(), lang).await;

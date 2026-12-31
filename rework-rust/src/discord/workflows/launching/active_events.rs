@@ -6,14 +6,25 @@
 // Bot: workflowService.ts, `activeTriggerEvents`.
 use runique::prelude::*;
 
+use base_memory::short_memory::ShortMemory;
 use base_redis::shared_with_bot::{keep, kept_as};
 use entities_automations::workflow::{Column, Entity};
 
 /// What the dashboard writes empties it at once; this is for what doesn't.
 const KEPT_SECONDS: u64 = 60;
+/// How long they are believed without asking Redis again: each message asks several times.
+const FRESH_FOR: Duration = Duration::from_secs(5);
 
-/// Those of `data_id`, kept where the TypeScript bot keeps its own.
-pub async fn of(engine: &AEngine, data_id: &str) -> Result<HashSet<String>, DbErr> {
+static KNOWN: LazyLock<ShortMemory<HashSet<String>>> =
+    LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
+
+/// Those of `data_id`, up to five seconds late.
+pub async fn of(engine: &AEngine, data_id: &str) -> Result<Arc<HashSet<String>>, DbErr> {
+    KNOWN.recent(data_id, read(engine, data_id)).await
+}
+
+/// Where the TypeScript bot keeps its own, else in the database.
+async fn read(engine: &AEngine, data_id: &str) -> Result<HashSet<String>, DbErr> {
     let key = format!("guild:{data_id}:workflow-trigger-events");
     if let Some(events) = kept_as(engine, &key).await {
         return Ok(events);

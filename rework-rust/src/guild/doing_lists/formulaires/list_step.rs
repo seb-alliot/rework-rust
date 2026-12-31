@@ -28,7 +28,7 @@ impl ListStep {
     pub fn body(&self) -> Value {
         json!({
             "name": field_text(&self.form, "name"),
-            "wipLimit": field_text(&self.form, "wip_limit").parse::<i64>().ok(),
+            "wipLimit": self.cleaned::<i32>("wip_limit"),
             "isDone": field_text(&self.form, "is_done") == ON,
         })
     }

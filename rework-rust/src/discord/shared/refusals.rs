@@ -1,6 +1,5 @@
 //! What keeps the bot from answering, in the order the TypeScript bot checks it.
-use runique::prelude::*;
-use runique::translation::Lang;
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     calls::{Call, CommandCall},

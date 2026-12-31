@@ -1,6 +1,5 @@
 //! The staff accepts the winners of a draw: they are paid and named.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     announcement::{self, Over},

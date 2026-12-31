@@ -3,7 +3,8 @@
 use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use super::{recent_mentions::Mentioning, settings::Settings};
-use crate::refused;
+
+use base_database::server_part::ServerPart;
 use base_discord::{
     rights::permissions::ADMINISTRATOR,
     server_content::server::{self, Server},
@@ -33,7 +34,7 @@ pub async fn is_exempt(
     if is_covered(server, &message.channel_id, free_channels) {
         return Ok(true);
     }
-    let member = server::member(guild_id, author_id).await.map_err(refused)?;
+    let member = server::member(guild_id, author_id).await?;
     let Some(member) = (*member).as_ref() else {
         return Ok(true);
     };
@@ -41,10 +42,7 @@ pub async fn is_exempt(
     if server.grants(member, ADMINISTRATOR) || free_roles.iter().any(|id| member.has_role(id)) {
         return Ok(true);
     }
-    let roles = guild::Entity::find_by_id(guild_id)
-        .into_partial_model::<StaffRoles>()
-        .one(db)
-        .await?;
+    let roles = StaffRoles::of_server(db, guild_id).await?;
     let of_staff = roles.is_some_and(|roles| {
         let roles = [
             roles.base_staff_role_id,

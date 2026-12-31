@@ -1,11 +1,12 @@
 //! Who is in which voice channel, as Discord tells it: it can't be asked. A server it
 //! hasn't described yet is unknown, not empty.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::{HashMap, HashSet, LazyLock};
 use twilight_model::gateway::{event::Event, payload::incoming::GuildCreate};
 
 use super::{voice_connection, voice_moves, voice_silence};
+use base_locks::LockAnyway;
 
 /// The channel of each member who is in one, by server.
 pub type Places = HashMap<String, HashMap<String, String>>;
@@ -20,7 +21,7 @@ struct Known {
 static KNOWN: LazyLock<Mutex<Known>> = LazyLock::new(Mutex::default);
 
 fn known() -> MutexGuard<'static, Known> {
-    KNOWN.lock().unwrap_or_else(PoisonError::into_inner)
+    KNOWN.lock_anyway()
 }
 
 /// Keeps what the event says, in the order they come: before anything else is done of it.

@@ -1,10 +1,11 @@
 //! How the inbox words a duration, a status or a date.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::DISCORD_IMAGES;
-use tools::writing::clock::short_day;
-use tools::writing::translated_texts::{text, text_with};
+use tools::writing::{
+    clock::short_day,
+    translated_texts::{text, text_with},
+};
 
 /// `5 min`, `3 h`, `2 j`, as `TicketProperties` writes it.
 pub(super) fn span(milliseconds: i64) -> String {
@@ -82,12 +83,6 @@ pub(super) fn tone_of(status: &str) -> &'static str {
         "ORPHANED" => "lost",
         _ => "off",
     }
-}
-
-pub(super) fn initial(name: &str) -> String {
-    name.chars()
-        .next()
-        .map_or_else(|| "?".to_string(), |first| first.to_uppercase().collect())
 }
 
 pub(super) fn default_avatar(id: &str) -> String {

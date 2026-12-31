@@ -3,14 +3,14 @@
 //! calendar leaves a channel where it is posted, the message left behind is removed.
 mod sent_settings;
 
-use runique::prelude::Serialize;
-use runique::sea_orm::TransactionTrait;
 use runique::{
     http::request::Request as Page,
     prelude::{
+        Serialize,
         serde_json::{Value, json},
         *,
     },
+    sea_orm::TransactionTrait,
     translation::{t, tf},
 };
 
@@ -19,7 +19,10 @@ use crate::formulaires::BirthdaySettings;
 use base_database::db::create_or_change;
 use base_discord::{requests::messages, rights::bot_rights, server_content::server};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_community_life::birthday_config as config;
 use form_shared::{camel_case, save_in_row};
 use guild_core::{access::InGuild, features::sections::Sections, journal};
@@ -164,7 +167,7 @@ pub async fn save_sent(
     transaction.commit().await?;
     remove_left(left).await;
     finish(engine, member, &saved).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 #[derive(Serialize)]

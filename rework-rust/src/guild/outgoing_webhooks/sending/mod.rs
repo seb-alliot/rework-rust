@@ -4,9 +4,9 @@
 mod attempt;
 mod plain;
 
-use runique::chrono::TimeDelta;
 use runique::{
     aliases::ADb,
+    chrono::TimeDelta,
     prelude::{
         serde_json::{Value, json},
         *,

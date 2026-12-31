@@ -1,8 +1,9 @@
 //! What this page answers, as sent in JSON.
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Map;
-use runique::prelude::serde_json::Value;
+use runique::prelude::{
+    Serialize,
+    serde_json::{Map, Value},
+};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -1,13 +1,9 @@
 //! Whether a server asks for its messages to be remembered: asked at each message, so kept
 //! in memory for ten seconds.
-use std::{
-    sync::{Mutex, MutexGuard, PoisonError},
-    time::Instant,
-};
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
-
+use base_database::server_part::ServerPart;
+use base_memory::short_memory::ShortMemory;
 use base_redis::shared_with_bot::kept_as;
 use entities_servers::guild;
 
@@ -21,39 +17,20 @@ struct Saved {
     message_cache_enabled: bool,
 }
 
-/// By server, with when it was read.
-static KNOWN: LazyLock<Mutex<HashMap<String, (bool, Instant)>>> = LazyLock::new(Mutex::default);
-
-fn known() -> MutexGuard<'static, HashMap<String, (bool, Instant)>> {
-    KNOWN.lock().unwrap_or_else(PoisonError::into_inner)
-}
+static KNOWN: LazyLock<ShortMemory<bool>> = LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 pub async fn is_on(engine: &AEngine, guild_id: &str) -> Result<bool, DbErr> {
-    let remembered = known().get(guild_id).copied();
-    if let Some((is_on, read_at)) = remembered
-        && read_at.elapsed() < FRESH_FOR
-    {
-        return Ok(is_on);
-    }
-    let read_at = Instant::now();
-    let is_on = read(engine, guild_id).await?;
-    let mut known = known();
-    known.retain(|_, (_, read_at)| read_at.elapsed() < FRESH_FOR);
-    known.insert(guild_id.to_string(), (is_on, read_at));
-    Ok(is_on)
+    Ok(*KNOWN.recent(guild_id, read(engine, guild_id)).await?)
 }
 
 async fn read(engine: &AEngine, guild_id: &str) -> Result<bool, DbErr> {
     let mut saved = kept_as::<Saved>(engine, &format!("guild:{guild_id}:config")).await;
     if saved.is_none() {
-        saved = guild::Entity::find_by_id(guild_id)
-            .into_partial_model()
-            .one(&engine.db)
-            .await?;
+        saved = Saved::of_server(&engine.db, guild_id).await?;
     }
     Ok(saved.is_some_and(|saved| saved.message_cache_enabled))
 }
 
 pub fn forget(guild_id: &str) {
-    known().remove(guild_id);
+    KNOWN.forget(guild_id);
 }

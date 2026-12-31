@@ -1,7 +1,9 @@
 //! The forged and enchanted copies of the items (`rpgItemInstanceService.ts`). An item
 //! that is neither has no row of its own: it is only counted in the line of the bag.
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction};
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::{ActiveValue::Unchanged, DatabaseTransaction},
+};
 
 use super::{Character, bag::Bag, slots::Wears};
 use crate::refusals::{Refusal, Stopped};

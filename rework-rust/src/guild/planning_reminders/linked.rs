@@ -1,6 +1,7 @@
 //! What of the planning the reminders are about, read for all of them at once.
 use runique::prelude::*;
 
+use base_writing::sent_values::Filled;
 use entities_team::{
     staff_call as call, staff_meeting as meeting, staff_reminder as reminder, staff_task as task,
 };
@@ -78,7 +79,7 @@ impl LinkedItems {
             Some(Linked {
                 kind,
                 title,
-                description: description.as_deref().filter(|text| !text.is_empty()),
+                description: description.filled(),
             })
         })
     }

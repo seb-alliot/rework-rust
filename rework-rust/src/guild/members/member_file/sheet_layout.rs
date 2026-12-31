@@ -1,9 +1,10 @@
 //! `/api/dashboard/guilds/{guild_id}/member-case-layout`: the tabs of a
 //! member's sheet, in the order each staff role reads them.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::TransactionTrait,
+    translation::t,
+};
 
 use base_database::{db::now, whole_row::whole_row};
 use base_discord::server_content::server;

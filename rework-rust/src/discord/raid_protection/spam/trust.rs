@@ -3,9 +3,10 @@
 // Bot: spam/index.ts, `buildTrustContext`.
 use runique::{prelude::*, sea_orm::DerivePartialModel};
 
-use base_database::data_server::data_server;
+use base_database::{data_server::data_server, server_part::ServerPart};
+use base_memory::short_memory::ShortMemory;
 use base_writing::format::created_at_of_id;
-use discord_automod::message_filters::{posted::Posted, short_memory::ShortMemory};
+use discord_automod::message_filters::posted::Posted;
 use entities_servers::{guild, member_profile as profile};
 use guild_raid_protection::spam::judgement::Trust;
 
@@ -64,9 +65,7 @@ async fn known_of(posted: &Posted<'_>) -> Result<Arc<Known>, DbErr> {
         .column(profile::Column::MessageCount)
         .into_tuple::<i32>()
         .one(db);
-    let roles = guild::Entity::find_by_id(guild_id)
-        .into_partial_model::<TrustedRoles>()
-        .one(db);
+    let roles = TrustedRoles::of_server(db, guild_id);
     let (count, roles) = tokio::try_join!(count, roles)?;
     let has_trusted_role = roles.is_some_and(|roles| {
         let roles = [

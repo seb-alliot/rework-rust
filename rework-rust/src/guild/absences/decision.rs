@@ -2,9 +2,13 @@
 //! away hears it.
 // Bot: routes/dashboard/leadership/absences.ts and staffLeadershipService.ts,
 // `updateAbsenceStatus`.
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+};
 
 use super::{ABSENCES, deletion::AbsenceInPath, note, told, transitions::publish};
 use base_database::db::now;
@@ -24,10 +28,6 @@ use member_notifications::{
     sending::{Notice, Ways, send_or_log},
 };
 
-fn refused(status: StatusCode, key: &str) -> Failure {
-    Failure::refused(status, &t(key))
-}
-
 /// `{ status, note? }`. By who moderates or configures the section, and by the superior
 /// chosen for an absence that waits for them.
 pub async fn decide(
@@ -46,11 +46,11 @@ pub async fn decide(
     let status = body.get("status").and_then(Value::as_str);
     let status = status.filter(|status| !status.is_empty());
     let answers_request = matches!(status, Some("APPROVED" | "REJECTED"));
-    let not_yours = || refused(StatusCode::FORBIDDEN, "api.absence_decision_refused");
+    let not_yours = || Failure::because(StatusCode::FORBIDDEN, "api.absence_decision_refused");
     if !decides_all && !answers_request {
         return Err(not_yours());
     }
-    let wrong = |key: &str| refused(StatusCode::BAD_REQUEST, key);
+    let wrong = |key: &str| Failure::wrong(key);
     let status = status.ok_or_else(|| wrong("api.absence_status_missing"))?;
     let status: AbsenceStatus = status
         .parse()
@@ -72,7 +72,7 @@ pub async fn decide(
     if !decides_all && !before.as_ref().is_some_and(is_mine) {
         return Err(not_yours());
     }
-    let before = before.ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.absence_not_found"))?;
+    let before = before.ok_or_else(|| Failure::unknown("api.absence_not_found"))?;
     let is_over = matches!(status, AbsenceStatus::Ended | AbsenceStatus::Canceled);
     let decided = absence::ActiveModel {
         id: Set(before.id),

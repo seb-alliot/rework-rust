@@ -2,10 +2,7 @@
 use runique::prelude::*;
 
 use super::unknown;
-use crate::{
-    definition::{Definition, RPG_GUILD},
-    refused,
-};
+use crate::definition::{Definition, RPG_GUILD};
 use base_database::db::read_column;
 use base_web::response::Failure;
 use entities_games::{
@@ -23,7 +20,10 @@ pub(super) async fn check_owner(db: &ADb, data_id: &str, id: &str) -> Result<(),
     let owner = read_column::<Entity, String>(db, Column::GuildId, (Column::Id, id)).await?;
     match owner {
         Some(owner) if owner == data_id => Ok(()),
-        Some(_) => Err(refused(StatusCode::FORBIDDEN, "api.quest_elsewhere")),
+        Some(_) => Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.quest_elsewhere",
+        )),
         None => Err(unknown()),
     }
 }
@@ -40,10 +40,7 @@ pub(super) async fn check_prerequisite(
         return Ok(());
     };
     if Some(before.as_str()) == id {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.quest_requires_itself",
-        ));
+        return Err(Failure::wrong("api.quest_requires_itself"));
     }
     let waits_for = search!(Entity => Id eq before.as_str(), GuildId eq guild_id)
         .into_select()
@@ -53,13 +50,10 @@ pub(super) async fn check_prerequisite(
         .one(db)
         .await?;
     let Some(waits_for) = waits_for else {
-        return Err(refused(
-            StatusCode::NOT_FOUND,
-            "api.quest_prerequisite_missing",
-        ));
+        return Err(Failure::unknown("api.quest_prerequisite_missing"));
     };
     if id.is_some() && waits_for.as_deref() == id {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::CONFLICT,
             "api.quest_prerequisite_loops",
         ));
@@ -93,7 +87,7 @@ pub(super) async fn check_team(
         (on.await?, "api.quest_needs_clans")
     };
     if are_teams_on != Some(true) {
-        return Err(refused(StatusCode::CONFLICT, why));
+        return Err(Failure::because(StatusCode::CONFLICT, why));
     }
     Ok(())
 }

@@ -18,8 +18,8 @@ pub mod revoked;
 pub mod softban;
 pub mod warnings;
 
-use runique::chrono::TimeDelta;
 use runique::{
+    chrono::TimeDelta,
     prelude::*,
     translation::{Lang, t},
 };
@@ -243,7 +243,7 @@ async fn silence(
     let reach = BotReach::on(guild_id).await?;
     if !target.is_some_and(|target| reach.may_time_out(&target)) {
         let why = t("bot.b1_cannot_timeout_member");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let first = Ord::max(Ord::min(lasts, LONGEST_TIMEOUT), TimeDelta::seconds(1));
     sanctions::time_out(guild_id, user_id, Some(now() + first), reason).await?;

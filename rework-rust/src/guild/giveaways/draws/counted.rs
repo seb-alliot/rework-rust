@@ -1,7 +1,6 @@
 //! What a condition counts of each member: messages, minutes in voice, guests, levels,
 //! coins, reputation.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 use sea_query::{Asterisk, Func};
 
 use crate::entry_conditions::EntryCondition;

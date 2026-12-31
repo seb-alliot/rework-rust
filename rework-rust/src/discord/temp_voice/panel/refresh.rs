@@ -1,6 +1,6 @@
 //! Writing the panel again after a change: at once, then a second apart at the least. What
 //! changes meanwhile is shown by one more writing, never lost.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::{
     prelude::{AEngine, Duration, HashMap, LazyLock, tokio, tracing},
@@ -10,6 +10,7 @@ use runique::{
 use guild_temp_voice::open;
 
 use super::posting;
+use base_locks::LockAnyway;
 
 /// Discord takes five changes in five seconds in a channel.
 const SPACING: Duration = Duration::from_secs(1);
@@ -22,7 +23,7 @@ static PLACES: Semaphore = Semaphore::const_new(16);
 static UNDER_WAY: LazyLock<Mutex<HashMap<String, bool>>> = LazyLock::new(Mutex::default);
 
 fn under_way() -> MutexGuard<'static, HashMap<String, bool>> {
-    UNDER_WAY.lock().unwrap_or_else(PoisonError::into_inner)
+    UNDER_WAY.lock_anyway()
 }
 
 /// The writings of one channel, one after the other.

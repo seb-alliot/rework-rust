@@ -1,11 +1,10 @@
 //! How often a channel is renamed. Discord takes two new names in ten minutes and says
 //! nothing beyond: it holds the request back, and the button would seem broken.
+use base_writing::bot_texts::said_with;
 use runique::{
     prelude::serde_json::{Value, json},
     translation::Lang,
 };
-
-use crate::texts::said_with;
 
 pub const MOST_RENAMES: usize = 2;
 const WINDOW_MS: i64 = 10 * 60 * 1000;

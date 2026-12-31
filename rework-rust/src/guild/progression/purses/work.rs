@@ -1,7 +1,9 @@
 //! The salary of the work (`work`, and `workReward.ts`).
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, TransactionTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{Condition, TransactionTrait},
+};
 use sea_query::ExprTrait;
 
 use super::Purse;

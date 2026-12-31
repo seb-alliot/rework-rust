@@ -3,20 +3,23 @@
 //! the rules only follows when the staff publishes them again.
 mod article_order;
 
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{DatabaseTransaction, TransactionTrait},
     translation::t,
 };
 
 use article_order::{renumber, sent_rank};
 use base_database::db::set_if_present;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::text;
 use entities_servers::guild_regulation_article::{ActiveModel, Column, Entity, Model};
 use guild_core::{
@@ -37,10 +40,6 @@ const REGULATION: &str = "regulation";
 #[derive(Deserialize)]
 pub struct ArticleInPath {
     article_id: String,
-}
-
-fn bad_request(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(key))
 }
 
 fn article_not_found() -> Failure {
@@ -86,17 +85,17 @@ fn new_article(body: &Value) -> Result<ActiveModel, Failure> {
     let title = text(body.get("title"));
     let description = text(body.get("description"));
     if title.is_empty() || description.is_empty() {
-        return Err(bad_request("api.regulation_article_incomplete"));
+        return Err(Failure::wrong("api.regulation_article_incomplete"));
     }
     let emoji = match body.get("emoji") {
         None | Some(Value::Null) => None,
         Some(Value::String(emoji)) => Some(emoji.trim()).filter(|emoji| !emoji.is_empty()),
-        Some(_) => return Err(bad_request("api.payload_invalid")),
+        Some(_) => return Err(Failure::wrong("api.payload_invalid")),
     };
     let enabled = match body.get("enabled") {
         None | Some(Value::Null) => true,
         Some(Value::Bool(enabled)) => *enabled,
-        Some(_) => return Err(bad_request("api.payload_invalid")),
+        Some(_) => return Err(Failure::wrong("api.payload_invalid")),
     };
     Ok(ActiveModel {
         title: Set(title.to_string()),
@@ -219,7 +218,7 @@ pub async fn change(
             .unwrap_or(&current.description)
             .is_empty();
     if is_incomplete {
-        return Err(bad_request("api.regulation_article_incomplete"));
+        return Err(Failure::wrong("api.regulation_article_incomplete"));
     }
     let emoji = sent("emoji").map(|emoji| Some(emoji).filter(|emoji| !emoji.is_empty()));
 
@@ -240,7 +239,7 @@ pub async fn change(
 
     let details = format!("Article \"{}\" mis à jour.", article.title);
     record_write(&engine, &member, "Modification article règlement", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `DELETE /regulation/articles/{article_id}`: the next ones move up.
@@ -266,5 +265,5 @@ pub async fn remove(
 
     let details = format!("Article \"{}\" supprimé du règlement.", article.title);
     record_write(&engine, &member, "Suppression article règlement", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

@@ -6,10 +6,14 @@
 //! reason goes.
 //!
 //! Adding someone, changing their grade and suspending them are in `member_changes`.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{
+    prelude::{
+        Serialize,
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+};
 
 use super::member_sheet::ShownWarning;
 use crate::{
@@ -18,7 +22,7 @@ use crate::{
         grades_from_discord,
         poles::{PlaceInPole, ShownPole},
     },
-    record_write, refused,
+    record_write,
 };
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
@@ -259,7 +263,7 @@ pub async fn switch_tutor(
     .one(&transaction)
     .await?
     else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.staff_member_not_found"));
+        return Err(Failure::unknown("api.staff_member_not_found"));
     };
     let staff = staff_member::ActiveModel {
         is_tutor: Set(!is_tutor),

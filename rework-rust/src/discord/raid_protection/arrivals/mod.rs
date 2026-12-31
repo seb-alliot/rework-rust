@@ -13,9 +13,9 @@ use crate::{
         sessions::is_holding,
         start::start,
     },
-    described, failed, kept_roles, member_changes, settings,
+    kept_roles, member_changes, settings,
 };
-use discord_shared::{failures::Failed, module::Heard, servers};
+use discord_shared::{described::AsDescribed, failures::Failed, module::Heard, servers};
 use guild_moderation::applied_sanctions::jail;
 use guild_raid_protection::arrivals::admitted;
 
@@ -26,7 +26,7 @@ pub async fn on_arrival(heard: &Heard) -> Result<(), Failed> {
         return Ok(());
     };
     let (engine, guild_id) = (&heard.engine, add.guild_id.to_string());
-    let Some(member) = described(&add.member) else {
+    let Some(member) = add.member.as_described() else {
         return Err(Failed::Undelivered("membre arrivé illisible"));
     };
     if !admitted(engine, &guild_id, &member).await
@@ -40,7 +40,7 @@ pub async fn on_arrival(heard: &Heard) -> Result<(), Failed> {
     };
     // Neither captcha nor former roles: they would undo the quarantine.
     let held = jail::hold_again(db, &guild_id, &member).await;
-    if held.map_err(failed)? {
+    if held? {
         return Ok(());
     }
     let decision = decide(&settings, &member).await;

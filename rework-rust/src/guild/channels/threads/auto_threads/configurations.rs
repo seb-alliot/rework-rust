@@ -1,9 +1,8 @@
 //! The configurations of a server, read and shown.
-use runique::prelude::Serialize;
-use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::Value, *},
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::TransactionTrait,
     translation::t,
 };
 

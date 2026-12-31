@@ -1,7 +1,6 @@
 //! A line for each movement of points, put together in as few messages as they
 //! fit in.
-use runique::prelude::*;
-use runique::translation::Lang;
+use runique::{prelude::*, translation::Lang};
 
 use super::{super::WHOLE_CLAN, Movement};
 use base_writing::{

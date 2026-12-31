@@ -1,8 +1,8 @@
 //! `GET /server-template`: the plan, and what the server already has of it.
-use runique::sea_orm::DerivePartialModel;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
+    sea_orm::DerivePartialModel,
     translation::tf,
 };
 
@@ -12,6 +12,7 @@ use crate::{
     missing_permissions,
     plan::{Kind, PLAN, needed_permissions, takeover_selection, usual_selection},
 };
+use base_database::server_part::ServerPart;
 use base_discord::{
     rights::{
         permissions::{ADMINISTRATOR, MANAGE_CHANNELS},
@@ -58,10 +59,7 @@ pub async fn plan_for(db: &ADb, member: &InGuild) -> Result<serde_json::Value, F
     let guild_id = member.guild_id.as_str();
     let kept = server::server(guild_id).await?;
     let server = (*kept).as_ref().ok_or_else(discord_server_not_found)?;
-    let saved: Option<LaidOut> = guild::Entity::find_by_id(guild_id)
-        .into_partial_model()
-        .one(db)
-        .await?;
+    let saved = LaidOut::of_server(db, guild_id).await?;
     let saved = saved.as_ref();
     // The names are those that will really be written on Discord.
     let lang = spoken_on(db, guild_id).await;

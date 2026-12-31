@@ -1,15 +1,20 @@
 //! `POST /meetings/{meeting_id}/rsvp`: whether a member of the staff comes, as the buttons
 //! of the announcement do. Who is away already is excused by itself.
 // Bot: staffLeadershipService.ts, `checkInMeeting` and `syncMeetingPresencesWithAbsences`.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, TransactionTrait};
+
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, TransactionTrait},
+};
 use sea_query::OnConflict;
 
 use super::{USUAL_LENGTH, announcement::show_again, not_found, own_meeting, tell_plannings};
-use crate::{agenda::meetings::MEETINGS, refused};
+use crate::agenda::meetings::MEETINGS;
 use base_database::db::now;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::{cut_text, text};
 use entities_team::{
     staff_absence as absence, staff_absence::AbsenceStatus, staff_meeting as meeting,
@@ -35,7 +40,7 @@ pub async fn answer(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     Sections::of(db, &member, MEETINGS).await?;
-    let wrong = |key: &str| refused(StatusCode::BAD_REQUEST, key);
+    let wrong = |key: &str| Failure::wrong(key);
     let status: PresenceStatus = text(sent.get("status"))
         .parse()
         .map_err(|_| wrong("api.meeting_answer_invalid"))?;
@@ -56,12 +61,12 @@ pub async fn answer(
     .into_tuple::<String>()
     .one(db)
     .await?
-    .ok_or_else(|| refused(StatusCode::FORBIDDEN, "api.absence_not_in_staff"))?;
+    .ok_or_else(|| Failure::because(StatusCode::FORBIDDEN, "api.absence_not_in_staff"))?;
 
     write_answer(db, &asked, &line, status, note).await?;
     show_again(db, &member.guild_id, &asked).await;
     tell_plannings(&member.guild_id);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Keeps the answer of the staff's line `line`; who doesn't come is away for the time of

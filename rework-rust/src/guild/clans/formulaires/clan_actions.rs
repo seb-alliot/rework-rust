@@ -108,8 +108,7 @@ impl Rebalancing {
 
     /// A whole number, zero or more; nothing otherwise.
     fn whole(&self, name: &str) -> Option<i64> {
-        let number = field_text(&self.form, name).parse::<i64>().ok()?;
-        (number >= 0).then_some(number)
+        self.cleaned::<i64>(name).filter(|number| *number >= 0)
     }
 }
 

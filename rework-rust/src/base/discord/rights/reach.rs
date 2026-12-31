@@ -142,3 +142,19 @@ pub fn by_height(a: &Role, b: &Role) -> Ordering {
         .cmp(&b.position)
         .then_with(|| age(b).cmp(&age(a)))
 }
+
+/// The one that has the role; `None` once the role is gone.
+pub async fn home_of_role<'a>(
+    servers: &'a [String],
+    role_id: &str,
+) -> Result<Option<&'a str>, DiscordError> {
+    for guild_id in servers {
+        match BotReach::with_roles(guild_id, &[role_id]).await {
+            Ok(reach) if reach.knows(role_id) => return Ok(Some(guild_id)),
+            // The bot isn't there.
+            Ok(_) | Err(DiscordError::Refused(404)) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(None)
+}

@@ -1,11 +1,10 @@
 //! `GET /economy/players/{user_id}/inventory`: what a player owns, what they
 //! wear and how far each item was forged.
-use runique::sea_orm::QueryTrait;
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, sea_orm::QueryTrait};
 
 use super::items::{ShownItem, item_as_json};
-use crate::{answer_of, enter, people::player_changes::SLOTS};
-use base_web::response::Failure;
+use crate::{enter, people::player_changes::SLOTS};
+use base_web::response::{Failure, answer_of};
 use entities_games::{
     rpg_inventory_item as owned, rpg_item, rpg_item_instance as copy, rpg_profile,
 };
@@ -57,7 +56,7 @@ pub async fn read(
         .one(db)
         .await?
         .map(|(id, a, b, c, d, e)| (id, [a, b, c, d, e]))
-        .ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.rpg_profile_not_found")))?;
+        .ok_or_else(|| Failure::unknown("api.rpg_profile_not_found"))?;
 
     let owned_lines = || {
         search!(owned::Entity => RpgProfileId eq profile_id.as_str(), Quantity gt 0).into_select()

@@ -3,13 +3,14 @@
 //! (`networkScope.ts`), is stored under the network's main server. A server may still
 //! keep some groups of tables for itself: for those, ask with [`data_server_of`].
 use std::{
-    sync::{Mutex, PoisonError},
+    sync::Mutex,
     time::{Duration, Instant},
 };
 
 use runique::{prelude::*, sea_orm::EntityName};
 
 use crate::network_groups::group_of;
+use base_locks::LockAnyway;
 use entities_support::guild_network_member::{Column, Entity};
 
 /// The role of a network's main server.
@@ -67,10 +68,7 @@ pub async fn data_server_of(db: &ADb, guild_id: &str, table: impl EntityName) ->
 
 /// Forgets whose data `guild_id` uses: it just left or joined a network.
 pub fn forget_data_server(guild_id: &str) {
-    KNOWN
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .remove(guild_id);
+    KNOWN.lock_anyway().remove(guild_id);
 }
 
 /// What is still believed of `guild_id`, without a table for a single server.
@@ -80,7 +78,7 @@ pub fn known_server(guild_id: &str) -> Option<String> {
 }
 
 fn known_link(guild_id: &str) -> Option<Link> {
-    let known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    let known = KNOWN.lock_anyway();
     let (link, read_at) = known.get(guild_id)?;
     (read_at.elapsed() < KEPT).then(|| link.clone())
 }
@@ -142,7 +140,7 @@ async fn links(db: &ADb, ids: &[&str]) -> HashMap<String, Link> {
         }
     };
     let read_at = Instant::now();
-    let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut known = KNOWN.lock_anyway();
     // What is no longer believed isn't kept either.
     if known.len() >= MOST_KEPT {
         known.retain(|_, (_, read_at)| read_at.elapsed() < KEPT);

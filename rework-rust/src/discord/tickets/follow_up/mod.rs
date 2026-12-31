@@ -12,6 +12,7 @@ mod staff_reminders;
 use runique::{prelude::*, sea_orm::Condition, translation::Lang};
 
 use super::TICKETS;
+use base_database::server_part::ServerPart;
 use base_discord::server_content::server::bot_id;
 use discord_shared::{
     failures::Failed,
@@ -102,7 +103,7 @@ async fn followed(
         if !is_followed(engine, &guild_id).await? {
             continue;
         }
-        if let Some(settings) = TicketSettings::of(db, &guild_id).await? {
+        if let Some(settings) = TicketSettings::of_server(db, &guild_id).await? {
             followed.push(Followed {
                 guild_id,
                 settings,

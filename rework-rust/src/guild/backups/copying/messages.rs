@@ -1,7 +1,11 @@
 //! The latest messages of each channel, as a copy keeps them.
-use runique::chrono::{TimeDelta, Utc};
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::tracing;
+use runique::{
+    chrono::{TimeDelta, Utc},
+    prelude::{
+        serde_json::{Value, json},
+        tracing,
+    },
+};
 
 use base_discord::{
     requests::messages::{Page, Posted, history},

@@ -9,9 +9,10 @@ use crate::{
     activity::counters::{By, Counter, Metric, rows},
     enter_paid_analysis, kept_if, kept_or_read,
     reading::{periods::Range, scope::Scope},
-    rounded, share,
+    share,
 };
 use base_web::response::Failure;
+use base_writing::format::rounded;
 use guild_core::access::InGuild;
 
 const KEPT_SECONDS: u64 = 600;

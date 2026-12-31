@@ -4,8 +4,7 @@ mod filters;
 
 use std::borrow::Cow;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     candidate_file::{Badge, File, Reviewing},

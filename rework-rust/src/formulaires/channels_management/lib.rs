@@ -7,23 +7,31 @@ mod sent_settings;
 mod threads;
 mod voice;
 
-pub use health::applied_preset::{AppliedPreset, BALANCED, Limits, PRESETS};
-pub use health::channel_health_settings::ChannelHealthSettings;
-pub use health::judged_channel::JudgedChannel;
-pub use health::resolved_alert::ResolvedAlert;
-pub use one_channel::channel_feature::ChannelFeature;
-pub use one_channel::pinned_message::{PINNED_LIMITS, PinnedLimits, PinnedMessage};
-pub use one_channel::renamed_channel::RenamedChannel;
-pub use one_channel::trap_channel::{DURATIONS, GRACES, MONTH, SANCTIONS, TrapChannel};
+pub use health::{
+    applied_preset::{AppliedPreset, BALANCED, Limits, PRESETS},
+    channel_health_settings::ChannelHealthSettings,
+    judged_channel::JudgedChannel,
+    resolved_alert::ResolvedAlert,
+};
+pub use one_channel::{
+    channel_feature::ChannelFeature,
+    pinned_message::{PINNED_LIMITS, PinnedLimits, PinnedMessage},
+    renamed_channel::RenamedChannel,
+    trap_channel::{DURATIONS, GRACES, MONTH, SANCTIONS, TrapChannel},
+};
 pub use sent_settings::SentSettings;
-pub use threads::naming_rule::{LONGEST_RULE, NAMED_BY, NamingRule, WITH_VALUE};
-pub use threads::panel_button::{BUTTON_LIMITS, ButtonLimits, PanelButton, SLOW_MODES};
-pub use threads::panel_question::PanelQuestion;
-pub use voice::access_to_temp_channels::{AccessToTempChannels, MOST_ROLES, OVERFLOWS, RESPONDERS};
-pub use voice::own_counter::{COUNTED, OwnCounter};
-pub use voice::renamed_open_channel::RenamedOpenChannel;
-pub use voice::reserved_open_channel::ReservedOpenChannel;
-pub use voice::voice_generator::{MOST_ALLOWED_ROLES, MOST_USERS, VoiceGenerator};
+pub use threads::{
+    naming_rule::{LONGEST_RULE, NAMED_BY, NamingRule, WITH_VALUE},
+    panel_button::{BUTTON_LIMITS, ButtonLimits, PanelButton, SLOW_MODES},
+    panel_question::PanelQuestion,
+};
+pub use voice::{
+    access_to_temp_channels::{AccessToTempChannels, MOST_ROLES, OVERFLOWS, RESPONDERS},
+    own_counter::{COUNTED, OwnCounter},
+    renamed_open_channel::RenamedOpenChannel,
+    reserved_open_channel::ReservedOpenChannel,
+    voice_generator::{MOST_ALLOWED_ROLES, MOST_USERS, VoiceGenerator},
+};
 
 use runique::prelude::RuniqueForm;
 

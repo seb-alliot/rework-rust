@@ -2,8 +2,7 @@
 //! decide, the member's day.
 mod member_day;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::{
     address::Address,

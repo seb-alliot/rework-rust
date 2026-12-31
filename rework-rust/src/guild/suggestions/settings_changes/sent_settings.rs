@@ -6,7 +6,6 @@ use runique::{
     translation::{t, tf},
 };
 
-use super::bad_request;
 use base_database::db::set_if_sent;
 use base_discord::server_content::server::Server;
 use base_web::response::Failure;
@@ -30,7 +29,7 @@ pub(super) fn channel(sent: &Value) -> Result<Option<String>, Failure> {
         return Ok(None);
     }
     let id = sent.as_str().map(str::trim).filter(|id| is_discord_id(id));
-    let id = id.ok_or_else(|| bad_request(&t("api.suggestion_channel_invalid")))?;
+    let id = id.ok_or_else(|| Failure::wrong("api.suggestion_channel_invalid"))?;
     Ok(Some(id.to_string()))
 }
 
@@ -46,7 +45,7 @@ fn threshold(sent: &Value) -> Result<Option<i32>, Failure> {
             &[&limits[0], &limits[1]],
         )
     };
-    votes.map(Some).ok_or_else(|| bad_request(&why()))
+    votes.map(Some).ok_or_else(|| Failure::wrong_saying(&why()))
 }
 
 /// The texts of a list; `None` when it isn't one, or holds something else.
@@ -56,12 +55,12 @@ fn texts(sent: &Value) -> Option<Vec<&str>> {
 
 /// The names, each kept once whatever its capitals.
 fn categories(sent: &Value) -> Result<Option<Vec<String>>, Failure> {
-    let names = texts(sent).ok_or_else(|| bad_request(&t("api.suggestion_categories_invalid")))?;
+    let names = texts(sent).ok_or_else(|| Failure::wrong("api.suggestion_categories_invalid"))?;
     let mut kept: Vec<String> = Vec::new();
     for name in names.into_iter().map(str::trim) {
         if length(name) > LONGEST_CATEGORY {
             let longest = LONGEST_CATEGORY.to_string();
-            return Err(bad_request(&tf(
+            return Err(Failure::wrong_saying(&tf(
                 "api.suggestion_category_too_long",
                 &[&longest],
             )));
@@ -73,7 +72,7 @@ fn categories(sent: &Value) -> Result<Option<Vec<String>>, Failure> {
     }
     if kept.len() > MOST_CATEGORIES {
         let most = MOST_CATEGORIES.to_string();
-        return Err(bad_request(&tf(
+        return Err(Failure::wrong_saying(&tf(
             "api.suggestion_categories_too_many",
             &[&most],
         )));
@@ -89,7 +88,7 @@ fn roles(
     server: Option<&Server>,
 ) -> Result<Option<Vec<String>>, Failure> {
     let ids = texts(sent).filter(|ids| ids.iter().all(|id| is_discord_id(id)));
-    let ids = ids.ok_or_else(|| bad_request(&t("api.suggestion_roles_invalid")))?;
+    let ids = ids.ok_or_else(|| Failure::wrong("api.suggestion_roles_invalid"))?;
     let mut kept: Vec<String> = Vec::new();
     for id in ids {
         if kept.iter().all(|kept| kept != id) {
@@ -98,14 +97,17 @@ fn roles(
     }
     if kept.len() > MOST_ROLES {
         let most = MOST_ROLES.to_string();
-        return Err(bad_request(&tf("api.suggestion_roles_too_many", &[&most])));
+        return Err(Failure::wrong_saying(&tf(
+            "api.suggestion_roles_too_many",
+            &[&most],
+        )));
     }
     let is_missing = |id: &String| {
         id == guild_id
             || server.is_some_and(|server| server.roles.iter().all(|role| role.id != *id))
     };
     if kept.iter().any(is_missing) {
-        return Err(bad_request(&t("api.suggestion_role_missing")));
+        return Err(Failure::wrong("api.suggestion_role_missing"));
     }
     Ok(Some(kept))
 }
@@ -118,13 +120,13 @@ pub(super) fn changes_in(
     server: Option<&Server>,
 ) -> Result<config::ActiveModel, Failure> {
     let switch = |name: &str| {
-        let why = || bad_request(&tf("api.suggestion_not_a_switch", &[name]));
+        let why = || Failure::wrong_saying(&tf("api.suggestion_not_a_switch", &[name]));
         set_if_sent(sent, name, |sent| sent.as_bool().ok_or_else(why))
     };
     let number = |name: &str, most: i32, label: &str| {
         let why = || {
             let label = t(label);
-            bad_request(&tf(
+            Failure::wrong_saying(&tf(
                 "api.reputation_number_invalid",
                 &[&label, "0", &most.to_string()],
             ))

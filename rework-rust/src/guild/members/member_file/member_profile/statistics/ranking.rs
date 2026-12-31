@@ -1,12 +1,11 @@
 //! Where a member stands among those of the server, in messages and in voice.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::Condition};
 use sea_query::{Asterisk, Func};
 
 use super::activity::Day;
-use crate::member_file::member_profile::{day_key, rounded};
+
 use base_database::db::now;
+use base_writing::format::{day_key, rounded};
 use entities_servers::member_profile::{Column, Entity};
 
 const MINUTE: i64 = 60;

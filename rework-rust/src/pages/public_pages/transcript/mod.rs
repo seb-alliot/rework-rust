@@ -3,11 +3,13 @@
 //! shown in a frame.
 mod texts;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::serde_json::{self, Value};
 use runique::{
     axum::{extract::Request, http::HeaderMap},
-    prelude::*,
+    chrono_tz::Tz,
+    prelude::{
+        serde_json::{self, Value},
+        *,
+    },
 };
 
 use super::{is_plain, rendered};

@@ -14,6 +14,21 @@ pub fn field_text<'a>(form: &'a Forms, name: &str) -> &'a str {
     field.map(|field| field.value().trim()).unwrap_or_default()
 }
 
+/// Reads a form once checked, without asking whether its fields were sent.
+pub trait CheckedFields: RuniqueForm {
+    /// Empty for a field left so.
+    fn text_of(&self, name: &str) -> String {
+        self.cleaned(name).unwrap_or_default()
+    }
+
+    /// Off for a box left unticked.
+    fn is_on(&self, name: &str) -> bool {
+        self.cleaned(name).unwrap_or_default()
+    }
+}
+
+impl<F: RuniqueForm> CheckedFields for F {}
+
 /// A whole number. `required` is for the browser alone: one that comes empty
 /// stays as it was.
 pub fn whole_number_field(form: &mut Forms, name: &str, least: i64, most: Option<i64>) {

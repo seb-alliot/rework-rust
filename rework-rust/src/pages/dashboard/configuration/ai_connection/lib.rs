@@ -18,7 +18,10 @@ use runique::{
 };
 
 use assistants::{DirectLink, direct_link};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
 use guild_core::access::Own;
 use guild_mcp_keys::{self as mcp_keys, formulaires::NewKey};
@@ -167,7 +170,7 @@ pub async fn delete_key(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let address = address_of(&visit);
-    let id = request.get_path("key_id").unwrap_or_default();
+    let id = request.part("key_id");
     let removed = read_long_answer_or_say::<Value>(mcp_keys::turn_off(
         visit.engine(),
         Own(visit.member.clone()),
@@ -175,7 +178,7 @@ pub async fn delete_key(
     ))
     .await;
     if let Err(why) = removed {
-        let failure = Failure::refused(StatusCode::BAD_REQUEST, &why);
+        let failure = Failure::wrong_saying(&why);
         return Ok(refused(&request, failure, &address).await);
     }
     if !is_from_htmx(&request.headers) {

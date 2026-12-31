@@ -1,6 +1,5 @@
 //! What waits for a decision on the home of the console, the worst first.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::answers::{Answers, Billing, Customer, ErrorGroup, Health, Stats};
 use tools::writing::translated_texts::{number, text, text_with};

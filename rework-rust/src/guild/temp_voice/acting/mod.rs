@@ -4,13 +4,13 @@ mod member;
 mod staff_rights;
 
 use base_discord::rights::permissions::{ADMINISTRATOR, include};
+use base_writing::bot_texts::said;
 use runique::translation::Lang;
 
 pub use self::{
     member::{MemberAction, Target, may_act_on},
     staff_rights::{StaffRight, StaffRights},
 };
-use crate::texts::said;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {

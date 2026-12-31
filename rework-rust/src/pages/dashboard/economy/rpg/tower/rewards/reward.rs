@@ -10,6 +10,7 @@ use crate::{
     prizes::{Fact, Names, Prize, RoleNames},
     titles::TitlesById,
 };
+use base_writing::sent_values::Filled;
 use tools::writing::translated_texts::{number, text, text_with};
 
 /// What a point of vitality is worth.
@@ -157,7 +158,7 @@ impl Reward {
         roles: &RoleNames<'a>,
         known: &Known,
     ) -> Vec<Fact<'a>> {
-        let title = self.title_id.as_deref().filter(|id| !id.is_empty());
+        let title = self.title_id.filled();
         let title = title.map(|id| titles.get(id).map_or(id, |title| title.name.as_str()));
         let xp = text("eco_dungeon_rpg_xp");
         let mut facts = self.prize().facts(&xp, title, roles, known);

@@ -1,6 +1,8 @@
 //! What comes back every week or every month, at an hour of the server's time zone.
-use runique::chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, Offset, TimeDelta, TimeZone};
-use runique::chrono_tz::Tz;
+use runique::{
+    chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime, Offset, TimeDelta, TimeZone},
+    chrono_tz::Tz,
+};
 
 /// The days looked ahead for the next time: two months.
 const DAYS_AHEAD: i64 = 62;

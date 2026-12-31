@@ -1,6 +1,5 @@
 //! The alerts on a threshold.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     Recipients,
@@ -10,6 +9,7 @@ use super::{
     bot_answers::{AlertsAnswer, Named, Rule},
     channel_name, label_of, named, recipients, switched,
 };
+use base_writing::sent_values::Filled;
 use guild_analytics as analytics;
 use server_analytics_frame::{
     drawing::{
@@ -70,8 +70,7 @@ pub(super) fn sentence(rule: &Rule, channels: &[Choice]) -> String {
     };
     let place = rule
         .channel_id
-        .as_deref()
-        .filter(|id| !id.is_empty())
+        .filled()
         .map(|id| {
             format!(
                 " {}",

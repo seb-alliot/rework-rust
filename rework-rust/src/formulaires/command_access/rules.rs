@@ -4,8 +4,7 @@
 //! place to look at.
 use std::collections::{HashMap, HashSet};
 
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use base_database::db::create_or_change;
 use base_writing::format::strings_in;

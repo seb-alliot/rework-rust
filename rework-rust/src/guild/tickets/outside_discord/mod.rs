@@ -11,11 +11,10 @@ mod web_form;
 use runique::{
     axum::body::Bytes,
     prelude::{serde_json::Value, *},
-    translation::t,
 };
 
 use base_database::db::now;
-use base_web::response::Failure;
+
 use entities_support::{
     ticket::{self, TicketStatus},
     ticket_web_message as message,
@@ -36,10 +35,6 @@ const LONGEST_MESSAGE: usize = 4000;
 
 fn pattern(written: &str) -> Regex {
     Regex::new(written).expect("the patterns of the tickets are valid")
-}
-
-fn refused(status: StatusCode, why: &'static str) -> Failure {
-    Failure::refused(status, &t(why))
 }
 
 /// What was sent, `null` for what isn't JSON.

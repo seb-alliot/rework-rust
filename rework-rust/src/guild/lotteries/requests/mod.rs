@@ -3,10 +3,10 @@
 mod notices;
 mod on_discord;
 
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::json, *},
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
 };
 
 use super::{
@@ -18,7 +18,7 @@ use super::{
     },
 };
 use base_database::db::now;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_games::{
     lottery::Model,
     lottery_purchase::{self as purchase, ActiveModel, Column, Entity},
@@ -165,5 +165,5 @@ pub async fn decide(
         Ok(())
     })
     .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

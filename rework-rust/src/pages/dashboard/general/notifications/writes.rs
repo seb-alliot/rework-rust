@@ -12,7 +12,10 @@ use super::{
     show,
 };
 use base_auth::signed_in::SignedIn;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     communication::answers::written_by,
     visit::{
@@ -57,11 +60,8 @@ pub async fn act_on_notification(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request
-        .get_path("notification_id")
-        .unwrap_or_default()
-        .to_string();
-    let deed = request.get_path("deed").unwrap_or_default().to_string();
+    let id = request.part("notification_id").to_string();
+    let deed = request.part("deed").to_string();
     let written = match check_action(&request).await {
         Ok(()) => match deed.as_str() {
             "read" => change(&visit, &id, "read", true).await,

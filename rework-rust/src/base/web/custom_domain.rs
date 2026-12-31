@@ -5,11 +5,12 @@
 //! visited: what depends on it is decided before.
 use std::{
     borrow::Cow,
-    sync::{Arc, PoisonError, RwLock},
+    sync::{Arc, RwLock},
 };
 
 use runique::tokio;
 
+use base_locks::ReadAnyway;
 use base_settings::SETTINGS;
 
 pub struct Domain {
@@ -47,23 +48,19 @@ tokio::task_local! {
 }
 
 pub fn remember(domains: Vec<Arc<Domain>>) {
-    *SERVED.write().unwrap_or_else(PoisonError::into_inner) = domains;
+    *SERVED.write_anyway() = domains;
 }
 
 /// Empty when nothing was read since this server started.
 pub fn served() -> Vec<Arc<Domain>> {
-    SERVED
-        .read()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone()
+    SERVED.read_anyway().clone()
 }
 
 /// The domain a `Host` header names, with or without a port.
 pub fn served_on(host: &str) -> Option<Arc<Domain>> {
     let host = without_port(host.trim());
     SERVED
-        .read()
-        .unwrap_or_else(PoisonError::into_inner)
+        .read_anyway()
         .iter()
         .find(|domain| domain.host.eq_ignore_ascii_case(host))
         .cloned()
@@ -98,8 +95,7 @@ pub fn is_out_of_reach(guild_id: &str) -> bool {
 pub fn is_only_elsewhere(guild_id: &str) -> bool {
     visited().is_none()
         && SERVED
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
+            .read_anyway()
             .iter()
             .any(|domain| domain.is_exclusive && domain.guild_id == guild_id)
 }

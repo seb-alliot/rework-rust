@@ -1,7 +1,6 @@
 //! What the page of the double accounts does to a link: confirmed, rejected or
 //! removed.
-use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, sea_orm::Condition};
 
 use super::{Doing, links::enter_as_moderator};
 use base_database::db::now;
@@ -127,7 +126,7 @@ fn of_server(data_id: &str, id: &str) -> Condition {
 
 /// The link just written, refused when none was.
 fn written(links: Vec<Model>) -> Result<Model, Failure> {
-    let missing = || Failure::refused(StatusCode::NOT_FOUND, &t("api.link_not_found"));
+    let missing = || Failure::unknown("api.link_not_found");
     links.into_iter().next().ok_or_else(missing)
 }
 

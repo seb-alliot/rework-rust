@@ -1,8 +1,6 @@
 //! The day before, at the hour of the announcements: the staff reads who is celebrated
 //! tomorrow.
-use runique::chrono::Datelike;
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{chrono::Datelike, prelude::*, sea_orm::Condition};
 
 use super::{Known, filled_in, tell_staff};
 use crate::BIRTHDAYS;

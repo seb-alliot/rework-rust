@@ -1,6 +1,5 @@
 //! Forgetting the roles kept for too long, and those of the servers that gave it up.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use base_database::db::now;
 use discord_shared::failures::Failed;

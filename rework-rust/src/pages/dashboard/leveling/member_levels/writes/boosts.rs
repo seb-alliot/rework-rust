@@ -9,7 +9,10 @@ use crate::{
     Tab,
     tab_pages::boosts::{Boosts, Draft},
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::visit::{member_visit::Visit, server_clock::clock_of};
 use guild_core::access::Own;
 use guild_leveling::boosts;
@@ -38,7 +41,7 @@ pub async fn plan_boost(
             return Ok(part_or_page(&visit, request, PART, boosts, &here));
         }
         Err(why) => {
-            let failure = Failure::refused(StatusCode::BAD_REQUEST, &why);
+            let failure = Failure::wrong_saying(&why);
             return Ok(refused(&request, failure, &here).await);
         }
     };
@@ -60,7 +63,7 @@ pub async fn stop_boost(
 ) -> Result<Response, Failure> {
     check_token(&request)?;
     let here = Tab::Gains.address(visit.guild_id());
-    let id = request.get_path("boost_id").unwrap_or_default();
+    let id = request.part("boost_id");
     let boost = path_with("boost_id", id)?;
     let stopped = boosts::stop(visit.engine(), Own(visit.member.clone()), boost);
     if let Err(refusal) = read_answer_or_why::<Value>(stopped).await {

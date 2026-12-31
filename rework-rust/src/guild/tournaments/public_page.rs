@@ -2,10 +2,7 @@
 //! its public page shows it to anyone: its phases, its board and the names and
 //! pictures of its entrants. Never the Discord identifier of a player, nor the
 //! channel, the roles asked for or the author of the tournament.
-use runique::{
-    prelude::{serde_json::Value, *},
-    translation::t,
-};
+use runique::prelude::{serde_json::Value, *};
 
 use super::{
     TOURNAMENTS,
@@ -149,7 +146,7 @@ pub async fn read(
         tournament_id,
     }): Path<BracketInPath>,
 ) -> Result<Response, Failure> {
-    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let refused = |status, why: &str| Failure::because(status, why);
     if !is_discord_id(&guild_id) || !is_public_id(&tournament_id) {
         let why = "api.tournament_address_invalid";
         return Err(refused(StatusCode::BAD_REQUEST, why));

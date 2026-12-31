@@ -7,6 +7,7 @@ use runique::prelude::{
 };
 
 use crate::refuse_unknown_channel;
+use form_shared::settings_parts::CheckedFields;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -42,27 +43,19 @@ const MAKES_CHANNEL: &str = "makesChannel";
 impl OwnCounter {
     pub const NAME: &'static str = "own_counter";
 
-    fn text(&self, name: &str) -> String {
-        self.cleaned(name).unwrap_or_default()
-    }
-
-    fn is_on(&self, name: &str) -> bool {
-        self.cleaned(name).unwrap_or_default()
-    }
-
     /// The counter, as the bot keeps it.
     pub fn body(&self) -> Value {
         let channel = if self.is_on(MAKES_CHANNEL) {
             String::new()
         } else {
-            self.text(CHANNEL)
+            self.text_of(CHANNEL)
         };
         let mut body = json!({
             ENABLED: self.is_on(ENABLED),
-            KIND: self.text(KIND),
+            KIND: self.text_of(KIND),
             CHANNEL: channel,
-            TEMPLATE: self.text(TEMPLATE),
-            ROLE: self.text(ROLE),
+            TEMPLATE: self.text_of(TEMPLATE),
+            ROLE: self.text_of(ROLE),
             GOAL: self.cleaned::<i64>(GOAL),
         });
         if let Some(kind) = self.cleaned::<String>(CHANNEL_KIND) {

@@ -1,8 +1,7 @@
 //! A server's plan set by hand, its link with Stripe forgotten, its free
 //! trial given back.
-use runique::prelude::serde_json::json;
 use runique::{
-    prelude::*,
+    prelude::{serde_json::json, *},
     translation::{t, tf},
 };
 
@@ -29,7 +28,7 @@ pub async fn set_plan(
     Path(path): Path<GuildInPath>,
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, why);
+    let refused = |why: &str| Failure::wrong_saying(why);
     let db = &engine.db;
     let guild_id = path
         .guild_id
@@ -134,7 +133,7 @@ pub async fn reset_trial(
     admin: Admin,
     Path(path): Path<GuildInPath>,
 ) -> Result<Response, Failure> {
-    let never = || Failure::refused(StatusCode::NOT_FOUND, &t("api.trial_never_opened"));
+    let never = || Failure::unknown("api.trial_never_opened");
     let db = &engine.db;
     let guild_id = path.guild_id.ok_or_else(never)?;
     let removed = trial::Entity::delete_many()

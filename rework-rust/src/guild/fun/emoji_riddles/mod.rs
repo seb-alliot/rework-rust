@@ -4,18 +4,19 @@ mod given_riddles;
 mod riddle_storage;
 pub(crate) mod riddle_under_way;
 
-use runique::prelude::Serialize;
-use runique::sea_orm::TransactionTrait;
 use runique::{
     http::request::Request as Page,
-    prelude::{serde_json::json, *},
-    translation::t,
+    prelude::{Serialize, *},
+    sea_orm::TransactionTrait,
 };
 
 use super::{enter, note};
 use crate::formulaires::EmojiRiddle;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_community_life::fun_emoji_riddle::{ActiveModel, Column, Entity};
 use form_shared::why_refused;
 use guild_core::{access::InGuild, language::spoken_on, network::data_server};
@@ -33,10 +34,6 @@ const CHANGED: &str = "Modification Rébus Emoji";
 #[derive(Deserialize)]
 pub struct RiddleInPath {
     riddle_id: String,
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
 }
 
 #[derive(Serialize)]
@@ -215,11 +212,11 @@ pub async fn remove(
         .exec(db)
         .await?;
     if removed.rows_affected == 0 {
-        return Err(refused(StatusCode::NOT_FOUND, "api.riddle_not_found"));
+        return Err(Failure::unknown("api.riddle_not_found"));
     }
 
     let details = "Un rébus emoji a été supprimé depuis le dashboard.";
     note(db, &member, "Suppression Rébus Emoji", details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

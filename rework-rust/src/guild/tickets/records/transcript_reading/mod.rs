@@ -8,10 +8,10 @@ mod message_search;
 use runique::prelude::Serialize;
 use std::collections::HashMap;
 
-use runique::sea_orm::{Condition, DerivePartialModel};
 use runique::{
     db::sql_dialect::like_pattern,
     prelude::{serde_json::Value, *},
+    sea_orm::{Condition, DerivePartialModel},
     translation::t,
 };
 
@@ -227,7 +227,7 @@ pub async fn read_one(
     let data_id = enter(db, &member).await?;
     if !is_transcript_id(&transcript_id) {
         let why = t("api.transcript_id_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     let transcript = search!(Entity => Id eq transcript_id.as_str(), GuildId eq data_id)

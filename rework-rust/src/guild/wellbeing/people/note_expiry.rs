@@ -1,7 +1,9 @@
 //! The last day of the notes already written, when the owner keeps them for less time.
-use runique::chrono::{Months, TimeDelta};
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, QueryTrait};
+use runique::{
+    chrono::{Months, TimeDelta},
+    prelude::*,
+    sea_orm::{DatabaseTransaction, QueryTrait},
+};
 use sea_query::CaseStatement;
 
 use super::profile_changes::SHORT_MONTHS;

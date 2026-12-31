@@ -1,7 +1,6 @@
 //! `GET /lotteries/{lottery_id}/members/{user_id}`: the tickets a member
 //! holds in a lottery and what they bought them with.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use super::{
     LOTTERY, admins_only, refused_with as refused,

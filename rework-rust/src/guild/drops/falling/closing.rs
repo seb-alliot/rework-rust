@@ -1,7 +1,6 @@
 //! A drop is over: everything was picked up, or its time has passed. Its message then says
 //! who got it.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use super::{
     HANDLED_AT_ONCE, READ_AT_ONCE, feed_group, items,

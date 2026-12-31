@@ -1,6 +1,5 @@
 //! The season that runs, and what comes next.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::{PODIUM, Reader, page_content::Head, rankings::Recap, standings};
 use crate::{

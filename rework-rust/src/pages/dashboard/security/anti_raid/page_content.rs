@@ -1,6 +1,5 @@
 //! What the page shows of the tab opened.
-use runique::chrono_tz::Tz;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{chrono_tz::Tz, http::request::Request as Page, prelude::*};
 
 use super::{
     Asked, MODULE, PARTS, PATH, TABS, TEMPLATE,

@@ -16,7 +16,10 @@ use crate::{
 };
 use base_database::db::now;
 use base_settings::SETTINGS;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{format::IsoDate, sent_values::date_in};
 use entities_websites::site_page::ActiveModel;
 
@@ -42,7 +45,7 @@ pub async fn unpublish(
     };
     taken_back.update(db).await?;
     public_copy::forget(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `POST /pages/{page_id}/schedule`: publishes the draft at the date `at`, or no longer

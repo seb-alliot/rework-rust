@@ -40,12 +40,8 @@ pub struct PageInPath {
     page_id: String,
 }
 
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
 fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.feature_page_not_found"))
+    Failure::unknown("api.feature_page_not_found")
 }
 
 fn shown<'a>(page: &'a Model, content: &'a Content) -> ShownPage<'a> {

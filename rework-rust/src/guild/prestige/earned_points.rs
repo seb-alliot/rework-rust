@@ -1,15 +1,18 @@
 //! The points a member earns by being active: a share of the XP they were really given, more
 //! with their days in a row and during an event, up to what the server allows in a day.
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use super::{
     ladder,
     member_points::{Movement, follow, move_points},
     running_event,
-    streak::{self, Streak, day_key},
+    streak::{self, Streak},
 };
 use base_database::{db::now, ranked_settings};
+use base_writing::format::day_key;
 use entities_progression::{
     ranked_config,
     ranked_member::{ActiveModel, Column, Entity, Model},

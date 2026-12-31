@@ -1,6 +1,8 @@
 //! Writing on several rows at once.
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue, Condition, UpdateMany};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveValue, Condition, UpdateMany},
+};
 use sea_query::{CaseStatement, ExprTrait, SimpleExpr};
 
 use crate::people::player_changes::SLOTS;

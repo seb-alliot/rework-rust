@@ -13,7 +13,10 @@ use crate::{
     answer::RoleSync,
     tab_pages::tier_roles::{self, Sync, TierRoles},
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::visit::{
     member_visit::{Visit, render_page},
     server_choices,
@@ -50,7 +53,7 @@ pub async fn link_role(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let tier = request.get_path("tier_key").unwrap_or_default().to_string();
+    let tier = request.part("tier_key").to_string();
     let form = request.form::<TierRoleLink>(TierRoleLink::NAME);
     let is_saved = match ValidationForm::try_form(form, &request).await {
         Ok(form) => {
@@ -86,7 +89,7 @@ pub async fn change_roles(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let deed = request.get_path("deed").unwrap_or_default().to_string();
+    let deed = request.part("deed").to_string();
     if !["provision", "delete", "sync", "stop", "decay"].contains(&deed.as_str()) {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
@@ -116,7 +119,7 @@ pub async fn change_roles(
         Ok(said) => said,
         Err(why) => {
             let here = Tab::Ladder.address(visit.guild_id());
-            let failure = Failure::refused(StatusCode::BAD_REQUEST, &why);
+            let failure = Failure::wrong_saying(&why);
             return Ok(refused(&request, failure, &here).await);
         }
     };

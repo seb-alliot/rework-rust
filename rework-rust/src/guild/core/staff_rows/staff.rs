@@ -1,6 +1,8 @@
 //! The staff itself: its members, their absences, their time in voice channels.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
+use runique::prelude::{
+    Serialize,
+    serde_json::{Value, json},
+};
 
 use base_writing::format::IsoDate;
 use entities_team::{staff_absence as absence, staff_member, staff_voice_session as voice_session};

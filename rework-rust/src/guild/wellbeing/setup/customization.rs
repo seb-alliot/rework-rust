@@ -6,8 +6,13 @@
 //! `customization_changes`.
 use std::borrow::Cow;
 
-use runique::prelude::serde_json::{Map, Value};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Map, Value},
+        *,
+    },
+    translation::t,
+};
 
 use base_security::crypto::{hex, random_bytes};
 use base_writing::sent_values::cut_text;

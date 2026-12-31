@@ -7,9 +7,13 @@ mod reading;
 mod rows;
 mod sources;
 
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+};
 use sea_query::OnConflict;
 
 use super::{LEVELING, Right, enter_to_change};
@@ -63,7 +67,7 @@ pub async fn import(
     enter_to_change(db, &member, LEVELING, Right::Configure).await?;
     let guild_id = member.guild_id.as_str();
     let source = match asked.source.as_deref().map(Source::named) {
-        Some(None) => return Err(bad_request("api.level_import_source_unknown")),
+        Some(None) => return Err(Failure::wrong("api.level_import_source_unknown")),
         source => source.flatten(),
     };
     let mut refused = Vec::new();
@@ -83,7 +87,7 @@ pub async fn import(
         }
     } else {
         let Value::Array(lines) = &sent else {
-            return Err(bad_request("api.level_import_list_expected"));
+            return Err(Failure::wrong("api.level_import_list_expected"));
         };
         let rows = lines.iter().map(Row::sent);
         rows.filter_map(|row| row.map_err(|why| refused.push(why)).ok())
@@ -135,10 +139,6 @@ pub async fn import(
         give_roles(&engine.db, &guild_id, &imported, settings.stacks_roles).await;
     });
     Ok(Json(answer).into_response())
-}
-
-fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
 }
 
 /// What an import replaces: another bot's ranking may lower levels without anyone

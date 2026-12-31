@@ -1,6 +1,5 @@
 //! The language a server chose for the bot.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use super::shared_with_bot;
 use base_database::db::read_column;

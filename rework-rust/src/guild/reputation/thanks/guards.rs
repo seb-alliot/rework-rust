@@ -1,8 +1,10 @@
 //! What a server asks of who thanks and who is thanked. Someone Discord doesn't tell about
 //! gets through: only what is known may refuse.
 // Bot: reputationGuards.ts.
-use runique::chrono::{NaiveDateTime, TimeDelta};
-use runique::prelude::*;
+use runique::{
+    chrono::{NaiveDateTime, TimeDelta},
+    prelude::*,
+};
 
 use super::{Refusal, Thanks};
 use crate::kept_settings::KeptSettings;

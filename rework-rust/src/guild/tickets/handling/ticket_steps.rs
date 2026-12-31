@@ -1,8 +1,10 @@
 //! `POST /tickets/{ticket_id}/claim`, `/transfer`, `/close` and `/reopen`: what the
 //! buttons of the ticket do on Discord, from the dashboard.
 // Bot: modules/tickets.ts.
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::t,
+};
 
 use super::one_ticket::{Actor, TicketInPath, find_ticket, not_done, ticket_alone};
 use crate::{
@@ -60,7 +62,7 @@ pub async fn transfer(
     let passed = passed.map_err(|why| not_done(why, "api.ticket_transfer_failed"))?;
     let Some(ticket) = passed else {
         let why = t("api.ticket_type_unknown");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(ticket_alone(&ticket))

@@ -2,13 +2,19 @@
 //! channel of the server with what the bot does in it.
 //!
 //! The dashboard turns them on or off with `forms_channels_management::ChannelFeature`.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        Serialize,
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::DerivePartialModel,
+    translation::t,
+};
 use std::borrow::Cow;
 
 use crate::threads::auto_threads::{Doing, enter};
+use base_database::server_part::ServerPart;
 use base_discord::{
     rights::bot_rights,
     server_content::server::{self, Channel, kind},
@@ -175,9 +181,7 @@ pub async fn read(
         return Err(Failure::Refused(StatusCode::NOT_FOUND, why));
     };
 
-    let given = guild::Entity::find_by_id(guild_id)
-        .into_partial_model::<Given>()
-        .one(db);
+    let given = Given::of_server(db, guild_id);
     let stickies = search!(sticky::Entity => GuildId eq guild_id)
         .into_select()
         .select_only()

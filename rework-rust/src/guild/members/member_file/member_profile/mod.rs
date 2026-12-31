@@ -8,14 +8,15 @@ mod statistics;
 mod summary;
 mod timeline;
 
-use runique::chrono::NaiveDate;
-use runique::chrono_tz::Tz;
-use runique::{prelude::*, translation::t};
+use runique::{chrono_tz::Tz, prelude::*};
 
 use self::timeline::Asked;
 use base_database::db::read_column;
 use base_web::response::Failure;
-use base_writing::{format::is_discord_id, sent_values::date_in};
+use base_writing::{
+    format::{is_discord_id, rounded},
+    sent_values::date_in,
+};
 use entities_protection::aegis_config;
 use entities_servers::guild;
 use guild_core::{
@@ -115,7 +116,9 @@ pub async fn read_timeline(
     let user_id = enter(db, &member, &user_id).await?;
     let before = match asked.before.as_str() {
         "" => None,
-        written => Some(date_in(written).ok_or_else(|| refused("api.member_cursor_invalid"))?),
+        written => {
+            Some(date_in(written).ok_or_else(|| Failure::wrong("api.member_cursor_invalid"))?)
+        }
     };
     let data_id = data_server(db, &member.guild_id).await;
     let servers = Servers {
@@ -148,7 +151,7 @@ async fn enter(db: &ADb, member: &InGuild, sent: &str) -> Result<String, Failure
     }
     let user_id = sent.strip_prefix('!').unwrap_or(sent);
     if !is_discord_id(user_id) {
-        return Err(refused("api.member_id_invalid"));
+        return Err(Failure::wrong("api.member_id_invalid"));
     }
     Ok(user_id.to_string())
 }
@@ -179,21 +182,7 @@ async fn is_aegis_used(db: &ADb, data_id: &str) -> bool {
         .is_ok_and(|configs| configs > 0)
 }
 
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
-}
-
-/// Rounds as JavaScript does: a half goes up, also below zero.
-fn rounded(number: f64) -> f64 {
-    (number + 0.5).floor()
-}
-
 /// `number` with one decimal.
 fn to_tenth(number: f64) -> f64 {
     rounded(number * 10.0) / 10.0
-}
-
-/// A day as the statistics name it: `2026-12-21`.
-fn day_key(day: NaiveDate) -> String {
-    day.format("%Y-%m-%d").to_string()
 }

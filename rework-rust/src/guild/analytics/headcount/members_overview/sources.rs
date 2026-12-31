@@ -1,6 +1,5 @@
 //! Where the newcomers come from: the kinds of link, the links, the inviters.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use super::{
     SHOWN_INVITERS, SHOWN_LINKS,
@@ -8,6 +7,7 @@ use super::{
 };
 use crate::AVATAR_SIZE;
 use base_discord_people::present_members::{known_members, usual_picture};
+use base_writing::sent_values::Filled;
 
 /// The arrivals, by what brought them.
 pub(super) struct Sources<'a> {
@@ -28,7 +28,7 @@ impl<'a> Sources<'a> {
         let mut inviters: HashMap<&str, ByInviter<'a>> = HashMap::new();
         for (code, inviter, tag, joined_at, left_at) in arrivals {
             let stays = left_at.is_none();
-            let code = code.as_deref().filter(|code| !code.is_empty());
+            let code = code.filled();
             let source = match code {
                 None => 3,
                 Some(code) if vanity == Some(code) => 1,
@@ -44,7 +44,7 @@ impl<'a> Sources<'a> {
                 });
                 link.came.add(stays);
             }
-            if let Some(inviter) = inviter.as_deref().filter(|id| !id.is_empty()) {
+            if let Some(inviter) = inviter.filled() {
                 let brought = inviters.entry(inviter).or_insert_with(|| ByInviter {
                     tag: tag.as_deref(),
                     ..Default::default()

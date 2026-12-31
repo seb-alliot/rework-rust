@@ -6,7 +6,7 @@ use runique::{
 
 use super::{Then, accepted, answer, ask_route, ask_site, ordered, part, segment};
 use crate::{PATH, saved::SiteState, tab_pages::appearance};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::{
     member_visit::{OwnVisit, render_page},
     opened_page::OpenedPage,
@@ -70,7 +70,7 @@ pub async fn order_pages(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let kind = request.get_path("kind").unwrap_or_default().to_string();
+    let kind = request.part("kind").to_string();
     let mut body = ordered(&request).await?;
     body["kind"] = json!(kind);
     let written = ask_site(&visit, Method::POST, "/pages/reorder", &body).await;
@@ -87,7 +87,7 @@ pub async fn change_page(
     let id = part(&request, "page_id")?;
     let (written, said) = match request.get_path("deed") {
         Some("home") => {
-            let id = request.get_path("page_id").unwrap_or_default();
+            let id = request.part("page_id");
             let body = json!({ "homePageId": id });
             let written = ask_site(&visit, Method::PATCH, "", &body).await;
             (written, text("ste_home_set"))

@@ -4,12 +4,13 @@
 use runique::{prelude::*, translation::Lang};
 
 use super::Survey;
+use base_database::server_part::ServerPart;
 use base_discord::{
     Refusal,
     requests::messages::{self, Author, Embed, Message},
     server_content::channels,
 };
-use base_writing::sent_values::cut_text;
+use base_writing::sent_values::{Filled, cut_text};
 use discord_shared::{
     failures::Failed,
     language::{said, said_with},
@@ -47,7 +48,7 @@ pub(super) fn publish_soon(engine: &AEngine, survey: &Survey) {
 }
 
 async fn publish(db: &ADb, survey: &Survey) -> Result<(), Failed> {
-    let Some(settings) = TicketSettings::of(db, &survey.home).await? else {
+    let Some(settings) = TicketSettings::of_server(db, &survey.home).await? else {
         return Ok(());
     };
     let chosen = settings.ticket_satisfaction_log_channel_id.as_deref();
@@ -107,7 +108,7 @@ fn shown(review: &Model, author: Option<String>, lang: Lang) -> Embed {
         Some(_) => format!("<@{}>", review.user_id),
         None => said(lang, "y6_tsat_anonymous"),
     };
-    let staff = match review.staff_id.as_deref().filter(|id| !id.is_empty()) {
+    let staff = match review.staff_id.filled() {
         Some(id) => format!("<@{id}>"),
         None => said(lang, "y6_tsat_unassigned"),
     };

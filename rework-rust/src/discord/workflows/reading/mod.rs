@@ -4,8 +4,7 @@
 mod members;
 mod rankings;
 
-use runique::prelude::DbErr;
-use runique::translation::Lang;
+use runique::{prelude::DbErr, translation::Lang};
 
 use crate::effects::Around;
 use base_database::db::read_column;

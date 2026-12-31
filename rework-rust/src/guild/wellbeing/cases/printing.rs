@@ -1,7 +1,6 @@
 //! `POST /wellbeing/cases/{case_id}/export`: a case to print. It is written down, and the
 //! page puts the name of who prints it across the sheet.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     CaseInPath,

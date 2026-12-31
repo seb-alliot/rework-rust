@@ -2,6 +2,7 @@
 use runique::prelude::*;
 
 use super::bot_answers::{Named, NetworkAnswer, Totals};
+use base_writing::sent_values::Filled;
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use server_analytics_frame::drawing::chart_card::written_number;
 use tools::{
@@ -65,13 +66,7 @@ pub(super) fn read(answer: &NetworkAnswer, members: &MemberFiles<'_>) -> Network
     let show = |member: &Named| {
         members.show(
             &member.user_id,
-            Some(
-                member
-                    .name
-                    .as_deref()
-                    .filter(|name| !name.is_empty())
-                    .unwrap_or(&fallback),
-            ),
+            Some(member.name.filled().unwrap_or(&fallback)),
             member.avatar_url.as_deref(),
         )
     };

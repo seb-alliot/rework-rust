@@ -18,21 +18,17 @@ pub use routes::routes;
 pub use scan::plan_for;
 pub use taking_over::{Done, take_over};
 
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use base_discord::server_content::server::{self, Member, Server};
 use base_web::response::Failure;
 use guild_core::access::InGuild;
 
-fn refused(status: StatusCode, key: &str) -> Failure {
-    Failure::refused(status, &t(key))
-}
-
 fn check_admin(member: &InGuild) -> Result<(), Failure> {
     if member.access.can_manage_settings() {
         Ok(())
     } else {
-        Err(refused(StatusCode::FORBIDDEN, "api.forbidden"))
+        Err(Failure::because(StatusCode::FORBIDDEN, "api.forbidden"))
     }
 }
 
@@ -43,7 +39,7 @@ async fn server_for(member: &InGuild) -> Result<Arc<Option<Server>>, Failure> {
 }
 
 fn discord_server_not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.discord_server_not_found")
+    Failure::unknown("api.discord_server_not_found")
 }
 
 /// What a scan reads of the server.

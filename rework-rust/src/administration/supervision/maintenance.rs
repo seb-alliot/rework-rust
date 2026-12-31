@@ -1,7 +1,6 @@
 //! `GET /api/admin/config`: whether the bot is closed for maintenance. Closing
 //! it stays with the bot, which keeps that in memory.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::json, *};
 
 use base_database::db::read_column;
 use base_web::response::Failure;

@@ -6,7 +6,7 @@ use runique::{chrono::TimeDelta, prelude::*};
 use super::served_among;
 use crate::listening::echoes::{Change, expect_role};
 use base_database::db::now;
-use base_discord::{DiscordError, members::roles, rights::reach::BotReach};
+use base_discord::{DiscordError, members::roles, rights::reach::home_of_role};
 use discord_shared::{failures::Failed, language::said, servers::is_served_here};
 use entities_automations::workflow_temporary_role::{ActiveModel, Column, Entity, Model};
 use entities_support::guild_network_member as network_member;
@@ -51,7 +51,7 @@ pub async fn take_back(engine: &AEngine) -> Result<(), Failed> {
 
 async fn end(db: &ADb, grant: &Model) -> Result<(), DbErr> {
     let servers = servers_using(db, &grant.guild_id).await?;
-    let guild_id = match first_with_role(&servers, &grant.role_id).await {
+    let guild_id = match home_of_role(&servers, &grant.role_id).await {
         Ok(Some(guild_id)) => guild_id,
         // The role is gone: there is nothing left to take.
         Ok(None) => {
@@ -123,21 +123,6 @@ async fn servers_using(db: &ADb, guild_id: &str) -> Result<Vec<String>, DbErr> {
         .await?;
     servers.extend(joined.into_iter().filter(|id| is_served_here(id)));
     Ok(servers)
-}
-
-async fn first_with_role<'a>(
-    servers: &'a [String],
-    role_id: &str,
-) -> Result<Option<&'a str>, DiscordError> {
-    for guild_id in servers {
-        match BotReach::with_roles(guild_id, &[role_id]).await {
-            Ok(reach) if reach.knows(role_id) => return Ok(Some(guild_id)),
-            // The bot isn't there.
-            Ok(_) | Err(DiscordError::Refused(404)) => {}
-            Err(error) => return Err(error),
-        }
-    }
-    Ok(None)
 }
 
 /// Whether the same role has its own line under `guild_id`, where it is really given: that

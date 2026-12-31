@@ -1,7 +1,5 @@
 //! Counting the active members again.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     Counts, Doing, JOURNAL, STATUSES, enter, present,

@@ -11,12 +11,14 @@ mod routes;
 mod saved_server;
 
 pub use routes::routes;
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::t,
+};
 
 use base_discord::server_content::server;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_web::response::{Failure, succeeded};
 use base_writing::format::iso_date;
 use entities_settings::server_backup::{Column, Entity, Model};
 use guild_core::{access::InGuild, features::sections, journal};
@@ -49,7 +51,7 @@ async fn find_backup(db: &ADb, member: &InGuild, id: &str) -> Result<Model, Fail
 }
 
 fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.backup_not_found"))
+    Failure::unknown("api.backup_not_found")
 }
 
 fn check_owner(member: &InGuild, guild_id: &str) -> Result<(), Failure> {
@@ -121,7 +123,7 @@ pub async fn remove(
     );
     note(db, &member, "Suppression sauvegarde", name, &details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 #[derive(Serialize)]

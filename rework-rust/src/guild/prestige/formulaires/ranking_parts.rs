@@ -53,7 +53,7 @@ impl MemberPoints {
 
     /// The points to add, under 0 to take some.
     pub fn delta(&self) -> i64 {
-        let amount = field_text(&self.form, "amount").parse().unwrap_or(0);
+        let amount = self.cleaned::<i64>("amount").unwrap_or(0);
         if field_text(&self.form, "way") == Self::TAKES {
             -amount
         } else {

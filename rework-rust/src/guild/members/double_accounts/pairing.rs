@@ -1,19 +1,25 @@
 //! Linking two accounts as one member's and undoing it, from a detection or
 //! from the sheet of a member, and `/members/{user_id}/link`.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::ConnectionTrait;
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::ConnectionTrait,
+};
 
 use super::{
     MemberInPath,
     decisions::{self, Decision, Server},
-    refused,
 };
 use crate::formulaires::usual_reason;
 use base_bot::told::after_write::{self, tell_bot_about};
 use base_database::db::{create_or_change, now, set_if_present};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::{
     format::{is_discord_id, iso_date},
     sent_values::text,
@@ -224,13 +230,13 @@ pub async fn link_member(
         given => given,
     };
     if other.is_empty() {
-        return Err(refused("api.link_target_missing"));
+        return Err(Failure::wrong("api.link_target_missing"));
     }
     let Some(pair) = Pair::of(account, other) else {
-        return Err(refused("api.link_same_account"));
+        return Err(Failure::wrong("api.link_same_account"));
     };
     if !is_discord_id(account) || !is_discord_id(other) {
-        return Err(refused("api.member_id_invalid"));
+        return Err(Failure::wrong("api.member_id_invalid"));
     }
 
     let metadata = json!({
@@ -252,7 +258,7 @@ pub async fn link_member(
     };
     tell_linked(db, server, linked_by, &pair).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// `DELETE /members/{user_id}/link/{target_id}`, for the administrators.
@@ -267,5 +273,5 @@ pub async fn unlink_member(
         unlink(db, &member.guild_id, &data_id, &pair).await?;
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }

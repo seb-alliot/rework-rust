@@ -1,10 +1,15 @@
 //! `/staff/{staff_user_id}/clearances`: how far a member of the staff is
 //! trusted, in general and in each pole.
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::sea_orm::TransactionTrait;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+};
 
-use crate::{account_in, enter, formulaires::MemberClearances, record_write, refused};
+use crate::{account_in, enter, formulaires::MemberClearances, record_write};
 use base_web::{request::JsonBody, response::Failure};
 use entities_team::{staff_clearance_level as level, staff_hierarchy as pole, staff_member};
 use form_shared::sent_columns::checked;
@@ -88,7 +93,7 @@ async fn save_clearances(
     .one(&transaction)
     .await?
     else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.staff_member_not_found"));
+        return Err(Failure::unknown("api.staff_member_not_found"));
     };
     let levels = search!(level::Entity => GuildId eq data_id.as_str())
         .into_select()

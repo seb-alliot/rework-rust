@@ -1,8 +1,10 @@
 //! What keeps an offer from a member. Its rules are about who receives it, who isn't
 //! always the buyer.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, DatabaseTransaction};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{Condition, DatabaseTransaction},
+};
 
 use super::{SOLD_OUT, UNAVAILABLE, bought, refused};
 use crate::shop::ECONOMY;

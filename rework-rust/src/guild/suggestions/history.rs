@@ -1,6 +1,5 @@
 //! `GET /suggestions/list`: every suggestion, the latest first.
-use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t};
+use runique::prelude::{serde_json::json, *};
 
 use super::{DECIDED, Listed, PENDING, SUGGESTIONS, suggestions_as_json};
 use base_web::{page_cursor, request::non_empty, response::Failure};
@@ -34,7 +33,7 @@ pub async fn read(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     Sections::to_see(db, &member, SUGGESTIONS).await?;
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    let refused = |why: &str| Failure::wrong(why);
     let category = asked.category.as_deref();
     if category.is_some_and(|category| length(category) > LONGEST_CATEGORY) {
         return Err(refused("api.category_invalid"));

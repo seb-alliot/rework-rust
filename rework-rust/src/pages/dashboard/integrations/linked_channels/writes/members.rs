@@ -3,7 +3,10 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{link_of, opened_again, redraw_link_window, sent_form, show_failure};
 use crate::{Invite, WINDOW_TEXTS};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     community::bot_deeds::done_by,
     visit::member_visit::{OwnVisit, Visit, render_page},
@@ -34,7 +37,7 @@ pub async fn invite(OwnVisit(visit): OwnVisit, mut request: Page) -> Result<Resp
     });
     let Some(made) = made else {
         let why = text("channel_links_invite_gen_error");
-        let failure = Failure::refused(StatusCode::BAD_REQUEST, &why);
+        let failure = Failure::wrong_saying(&why);
         return show_failure(&visit, &request, failure).await;
     };
     let said = text(if made.is_in_topics {
@@ -79,7 +82,7 @@ pub async fn change_member(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let setting = request.get_path("setting").unwrap_or_default();
+    let setting = request.part("setting");
     let change = if setting == "enabled" {
         let form = sent_form::<LinkSwitch>(&request, LinkSwitch::NAME).await;
         form.map(|form| Some(form.body()))
@@ -123,6 +126,6 @@ pub async fn remove_member(
 /// The channel of the address, in its link.
 fn linked_of(visit: &Visit, request: &Page) -> Path<(String, String, String)> {
     let Path((guild_id, link_id)) = link_of(visit, request);
-    let id = request.get_path("member_id").unwrap_or_default();
+    let id = request.part("member_id");
     Path((guild_id, link_id, id.to_string()))
 }

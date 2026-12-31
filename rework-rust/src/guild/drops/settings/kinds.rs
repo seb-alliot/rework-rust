@@ -1,8 +1,8 @@
 //! What each kind of drop gives.
-use runique::prelude::Serialize;
 use runique::{
     aliases::ADb,
     prelude::{
+        Serialize,
         serde_json::{Value, json},
         *,
     },

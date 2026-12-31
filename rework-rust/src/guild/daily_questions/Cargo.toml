@@ -17,7 +17,6 @@ base_web.workspace = true
 base_writing.workspace = true
 entities_community_life.workspace = true
 form_shared.workspace = true
-entities_servers.workspace = true
 guild_core.workspace = true
 
 runique.workspace = true

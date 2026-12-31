@@ -1,7 +1,9 @@
 //! `PATCH /api/dashboard/guilds/{guild_id}/billing/staff-access`: `{ enabled }`, whether
 //! the staff of the server reads its billing.
-use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::json, *},
+    translation::t,
+};
 
 use super::billing_member::Manager;
 use base_database::db::create_or_change;
@@ -16,7 +18,7 @@ pub async fn save(
 ) -> Result<Response, Failure> {
     let Some(is_open) = body["enabled"].as_bool() else {
         let why = t("api.request_body_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let row = guild::ActiveModel {
         id: Set(member.guild_id.clone()),

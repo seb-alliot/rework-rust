@@ -1,6 +1,8 @@
 //! A notification as the inbox shows it.
-use runique::chrono_tz::Tz;
-use runique::prelude::{serde_json::Value, *};
+use runique::{
+    chrono_tz::Tz,
+    prelude::{serde_json::Value, *},
+};
 
 use super::filters::GuildNames;
 use base_writing::format::iso_date;

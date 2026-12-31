@@ -5,6 +5,7 @@ use runique::prelude::{serde_json::Value, *};
 
 use super::finding;
 use crate::setup::settings::TicketSettings;
+use base_database::server_part::ServerPart;
 use entities_support::ticket;
 use entities_team::staff_server_link;
 
@@ -134,7 +135,7 @@ pub async fn is_ticket_staff(
     // The thread of a ticket follows the server, as in the TypeScript bot.
     let ticket = ticket.filter(|ticket| ticket.channel_id.as_deref() == Some(channel_id));
     let settings_of = ticket.as_ref().map_or(guild_id, finding::home_of);
-    let Some(settings) = TicketSettings::of(db, settings_of).await? else {
+    let Some(settings) = TicketSettings::of_server(db, settings_of).await? else {
         return Ok(false);
     };
     let roles = match &ticket {

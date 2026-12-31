@@ -32,10 +32,7 @@ impl<'a> Place<'a> {
     }
 
     fn is_thread(&self) -> bool {
-        matches!(
-            self.kind,
-            kind::ANNOUNCEMENT_THREAD | kind::PUBLIC_THREAD | kind::PRIVATE_THREAD
-        )
+        kind::is_thread(self.kind)
     }
 
     /// The channel a thread was opened in, or the channel itself.

@@ -2,8 +2,10 @@
 //! shows them: on the server's clock, where they are kept in UTC.
 use std::collections::{HashMap, HashSet};
 
-use runique::chrono::{Datelike, NaiveTime, TimeDelta, Timelike};
-use runique::prelude::*;
+use runique::{
+    chrono::{Datelike, NaiveTime, TimeDelta, Timelike},
+    prelude::*,
+};
 
 use super::picks;
 use crate::{

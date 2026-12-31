@@ -1,6 +1,6 @@
 //! `/casier clear`, for the owner of the server: asked again before anything is erased.
 // Bot: casier.ts, `executeClear`.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::{ADb, Duration, HashMap, LazyLock, tokio, tracing};
 
@@ -13,6 +13,7 @@ use base_discord::{
     },
     server_content::server,
 };
+use base_locks::LockAnyway;
 use discord_shared::{
     calls::{CommandCall, ComponentCall, InteractionAddress},
     embeds,
@@ -41,7 +42,7 @@ struct Waiting {
 static WAITING: LazyLock<Mutex<HashMap<String, Waiting>>> = LazyLock::new(Mutex::default);
 
 fn waiting() -> MutexGuard<'static, HashMap<String, Waiting>> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+    WAITING.lock_anyway()
 }
 
 pub async fn ask(call: &CommandCall, guild_id: &str) -> Result<(), Failed> {

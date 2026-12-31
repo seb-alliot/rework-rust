@@ -8,7 +8,10 @@ use runique::{
 };
 use unicode_normalization::UnicodeNormalization;
 
-use base_writing::sent_values::{cut_text, length};
+use base_writing::{
+    format::is_script_space,
+    sent_values::{cut_text, length},
+};
 use guild_moderation::bot_texts::said;
 
 /// In UTF-16 units: a shorter word isn't looked at.
@@ -78,8 +81,8 @@ pub fn has_invitation(text: &str) -> bool {
 /// Whether the message is only a GIF, as those chosen in Discord: several in a row aren't a
 /// repetition.
 pub fn is_only_a_gif(text: &str) -> bool {
-    let text = text.trim_matches(is_space);
-    !text.contains(is_space) && (GIF_SITE.is_match(text) || GIF_FILE.is_match(text))
+    let text = text.trim_matches(is_script_space);
+    !text.contains(is_script_space) && (GIF_SITE.is_match(text) || GIF_FILE.is_match(text))
 }
 
 /// Why the text looks written to escape the filters: invisible letters, or several alphabets
@@ -88,7 +91,7 @@ pub fn disguise_of(text: &str, lang: Lang) -> Option<String> {
     if text.contains(is_invisible) {
         return Some(said(lang, "x8_spam_obfus_invisible", &[]));
     }
-    let mut words = text.split(is_space);
+    let mut words = text.split(is_script_space);
     let mixed = words.find(|word| length(word) >= SHORTEST_WORD && mixes_alphabets(word))?;
     let word = cut_text(mixed, LONGEST_WORD_SHOWN);
     Some(said(lang, "x8_spam_obfus_mixed", &[("word", word)]))
@@ -100,11 +103,6 @@ fn mixes_alphabets(word: &str) -> bool {
     let cyrillic = has(|one| ('\u{400}'..='\u{4ff}').contains(&one));
     let greek = has(|one| ('\u{370}'..='\u{3ff}').contains(&one));
     latin + cyrillic + greek > 1
-}
-
-/// As JavaScript counts them.
-fn is_space(letter: char) -> bool {
-    letter == '\u{feff}' || letter.is_whitespace() && letter != '\u{85}'
 }
 
 fn is_accent(letter: char) -> bool {

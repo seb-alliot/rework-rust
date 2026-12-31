@@ -1,6 +1,6 @@
 //! `POST /tickets/{ticket_id}/unarchive`: an archived ticket comes back among
 //! the closed ones, its channel open to the staff again.
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use super::one_ticket::{Actor, TicketInPath, changed_ticket, find_ticket};
 use crate::{
@@ -30,7 +30,7 @@ pub async fn unarchive(
     let ticket = unarchived.map_err(|why| {
         // The bot hides why: its own reasons aren't written for the member.
         tracing::warn!(%why, "ticket non désarchivé");
-        Failure::refused(StatusCode::BAD_REQUEST, &t("api.unexpected_error"))
+        Failure::wrong("api.unexpected_error")
     })?;
     forget_server_at_once(&engine, &member.guild_id).await;
     journal::tell_ticket_event(&engine, &ticket, &actor, Event::Unarchived).await;

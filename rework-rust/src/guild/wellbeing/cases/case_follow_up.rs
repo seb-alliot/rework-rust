@@ -1,23 +1,22 @@
 //! `/wellbeing/cases/{case_id}/reporter-reply` and `/extend`: answering who
 //! reported a case, and keeping a closed one another year.
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use super::{
     CaseInPath,
     case_record::{add_events, locked, mark_case_active},
     whole_case::case_answer,
 };
-use crate::{CLOSED, Cell, formulaires::ReporterReply, refused, sealed};
+use crate::{CLOSED, Cell, formulaires::ReporterReply, sealed};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
 use entities_support::{wellbeing_case as case, wellbeing_reporter_message as message};
 use form_shared::sent_columns::checked;
 use guild_core::access::{InGuild, Own};
-
-fn bad_request(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
-}
 
 /// `POST /wellbeing/cases/{case_id}/reporter-reply`: `{ message }`. They read it
 /// with their code: the cell never knows who they are.
@@ -34,7 +33,7 @@ pub async fn reply(
     check_code(&transaction, &cell, &case_id).await?;
     let reply = ReporterReply::content_in(text(sent.get("message")));
     if reply.is_empty() {
-        return Err(bad_request(ReporterReply::NEEDS_CONTENT));
+        return Err(Failure::wrong(ReporterReply::NEEDS_CONTENT));
     }
     send(db, transaction, &cell, case_id, reply).await
 }
@@ -64,7 +63,7 @@ async fn check_code(
 ) -> Result<(), Failure> {
     let case = locked(transaction, cell, case_id).await?;
     if case.tracking_code_hash.is_none_or(|hash| hash.is_empty()) {
-        return Err(bad_request("api.wellbeing_case_no_code"));
+        return Err(Failure::wrong("api.wellbeing_case_no_code"));
     }
     Ok(())
 }
@@ -103,7 +102,7 @@ pub async fn extend(
 
     let transaction = db.begin().await?;
     if locked(&transaction, &cell, &case_id).await?.status != CLOSED {
-        return Err(bad_request("api.wellbeing_case_not_closed"));
+        return Err(Failure::wrong("api.wellbeing_case_not_closed"));
     }
     let extended = case::ActiveModel {
         id: Set(case_id.clone()),

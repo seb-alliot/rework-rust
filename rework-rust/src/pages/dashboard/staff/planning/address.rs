@@ -1,9 +1,8 @@
 //! The address of the planning: the view, the day, what is shown. Everything on
 //! the page is a link to it with one thing changed.
-use runique::chrono::NaiveDate;
-use runique::prelude::*;
+use runique::{chrono::NaiveDate, prelude::*};
 
-use super::clock::read_day;
+use base_writing::format::day_of;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum View {
@@ -178,7 +177,7 @@ impl<'a> Address<'a> {
         Self {
             page,
             view: View::named(asked.view.as_deref()),
-            day: asked.date.as_deref().and_then(read_day).unwrap_or(today),
+            day: asked.date.as_deref().and_then(day_of).unwrap_or(today),
             kept: kept
                 .into_iter()
                 .filter_map(|(name, value)| Some((name, value.as_deref()?)))

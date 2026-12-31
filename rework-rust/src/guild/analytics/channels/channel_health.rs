@@ -8,9 +8,9 @@ use crate::{
     conversation::response_times::{Waits, waits_by_channel},
     discord_server, enter_paid_analysis, kept_if, kept_or_read,
     reading::periods::{Range, ShownRange, day_of_key, key, moved},
-    rounded,
 };
 use base_web::response::Failure;
+use base_writing::format::rounded;
 use entities_measures::channel_daily_stat::{Column, Entity};
 use guild_core::access::InGuild;
 

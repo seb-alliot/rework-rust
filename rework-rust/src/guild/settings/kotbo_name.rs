@@ -1,12 +1,12 @@
 //! `POST /custom-bot/branding`: whether the messages the bot sends on a server still say
 //! "Kotbo". The bot takes the name out as it sends them.
-use runique::{
-    prelude::{serde_json::json, *},
-    translation::t,
-};
+use runique::{prelude::*, translation::t};
 
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_servers::guild;
 use guild_core::{access::InGuild, free_plan, journal, not_found, save};
 
@@ -21,12 +21,12 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let Some(is_hidden) = body["hideBranding"].as_bool() else {
         let why = t("api.value_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     if !hide(&engine, &member, is_hidden).await? {
         return Ok(not_found());
     }
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Kept from a server on the free plan; `false` for a server the database doesn't know.

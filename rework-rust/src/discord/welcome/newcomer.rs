@@ -1,12 +1,9 @@
 //! Who arrives or boosts, and where.
-use runique::prelude::{
-    AEngine, Arc, Serialize,
-    serde_json::{self, json},
-    tracing,
-};
+use runique::prelude::{AEngine, Arc, serde_json::json, tracing};
 use twilight_model::user::User;
 
 use base_discord::server_content::server::{self, Member, Server};
+use discord_shared::described::AsDescribed;
 
 /// A member of a server, as they were when it happened.
 #[derive(Clone)]
@@ -53,16 +50,12 @@ impl Newcomer {
     }
 }
 
-/// The `member` an event describes, as everywhere else.
-pub fn described(member: &impl Serialize) -> Option<Member> {
-    serde_json::from_value(serde_json::to_value(member).ok()?).ok()
-}
-
 /// Who left, by the name of their account: nothing else of them is known any more.
 pub fn departed(user: &User) -> Option<Member> {
-    described(&json!({
+    json!({
         "nick": null,
         "roles": [],
         "user": { "id": user.id, "username": user.name },
-    }))
+    })
+    .as_described()
 }

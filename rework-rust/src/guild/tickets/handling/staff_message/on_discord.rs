@@ -1,6 +1,5 @@
 //! The answer of the staff in the channel of the ticket, under the name they chose.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use super::{Author, Sent};
 use crate::{
@@ -13,7 +12,7 @@ use crate::{
     records::journal,
     setup::{settings::TicketSettings, signature, ticket_types},
 };
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_discord::{
     DiscordError, Refusal,
     requests::{
@@ -46,7 +45,7 @@ pub struct Profile {
 
 // Bot: tickets.ts, `replyProfileList`.
 pub async fn profile(db: &ADb, guild_id: &str, id: &str) -> Result<Option<Profile>, DbErr> {
-    let Some(settings) = TicketSettings::of(db, guild_id).await? else {
+    let Some(settings) = TicketSettings::of_server(db, guild_id).await? else {
         return Ok(None);
     };
     let kept = settings.ticket_reply_profiles.unwrap_or_default();

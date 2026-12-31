@@ -1,9 +1,9 @@
 //! `/api/public/invite`: adding the bot to a server.
 use reqwest::Url;
-use runique::translation::t;
 use runique::{
     axum::{body::Body, http},
     prelude::*,
+    translation::t,
 };
 
 use base_bot::relay::forward_to_bot;

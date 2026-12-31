@@ -1,18 +1,17 @@
 //! Everything that happened to the member, the latest first, by month:
 //! `/members/{id}/timeline`. htmx adds the page after under it, and
 //! `member_sheet.js` groups its months.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{Asked, TIMELINE};
 use dashboard_frame::visit::member_visit::Visit;
 use guild_members::member_file::member_profile;
-use tools::writing::clock::month_and_year;
 use tools::{
     answers::route_answers::{path_with, query_in, read_answer},
     figures::measures::PageTab,
     page::page_links::{link_to, query_of},
     writing::{
+        clock::month_and_year,
         local_dates::{LocalDate, Written},
         translated_texts::text,
     },

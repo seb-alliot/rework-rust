@@ -1,12 +1,13 @@
 //! The last messages that mention somebody, for when they go: Discord then only gives their
 //! number. The TypeScript bot kept the last forty of each channel for half an hour; here
 //! only those with a mention are, on the servers that watch for it.
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use runique::{chrono::TimeDelta, prelude::LazyLock};
 use twilight_model::channel::Message;
 
 use base_database::db::now;
+use base_locks::LockAnyway;
 use base_writing::{format::created_at_of_id, sent_values::cut_text};
 use discord_shared::{calls::tag_of, recent_memory::RecentMemory};
 
@@ -92,7 +93,7 @@ static MEMORY: LazyLock<Mutex<Memory>> =
     LazyLock::new(|| Mutex::new(RecentMemory::keeping(MOST_KEPT)));
 
 fn memory() -> MutexGuard<'static, Memory> {
-    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
+    MEMORY.lock_anyway()
 }
 
 pub fn remember(message_id: u64, message: Arc<Mentioning>) {

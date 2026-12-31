@@ -1,12 +1,17 @@
 //! `POST /economy/titles`, `DELETE /economy/titles/{title_id}` and its
 //! `/owners`: the titles of a server, and who is given one.
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
+    translation::tf,
+};
 
-use crate::{answer_of, enter, formulaires::Title, many_rows::update_each, record_write, refused};
+use crate::{enter, formulaires::Title, many_rows::update_each, record_write};
 use base_database::whole_row::whole_row;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::{format::is_discord_id, sent_values::text};
 use entities_games::{
     rpg_adventure_event as adventure, rpg_profile as player,
@@ -35,7 +40,7 @@ async fn find(db: &ADb, data_id: &str, title_id: &str) -> Result<String, Failure
         .into_tuple()
         .one(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.game_title_not_found"))
+        .ok_or_else(|| Failure::unknown("api.game_title_not_found"))
 }
 
 /// `POST /economy/titles`: adds a title, or writes the one whose `id` is sent.
@@ -47,7 +52,7 @@ pub async fn save_title(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.body_missing"));
+        return Err(Failure::wrong("api.body_missing"));
     }
     let columns = Title::read(&body)?;
     let name = text(body.get("name"));
@@ -152,7 +157,7 @@ pub async fn remove(
 /// The character `user_id` plays on the server.
 async fn character(db: &ADb, data_id: &str, user_id: &str) -> Result<String, Failure> {
     if !is_discord_id(user_id) {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.game_member_invalid"));
+        return Err(Failure::wrong("api.game_member_invalid"));
     }
     search!(player::Entity => GuildId eq data_id, UserId eq user_id)
         .into_select()
@@ -161,7 +166,7 @@ async fn character(db: &ADb, data_id: &str, user_id: &str) -> Result<String, Fai
         .into_tuple::<String>()
         .one(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.game_character_missing"))
+        .ok_or_else(|| Failure::unknown("api.game_character_missing"))
 }
 
 /// `POST /economy/titles/{title_id}/owners`: `{ userId }`. The first title a
@@ -186,7 +191,7 @@ pub async fn give(
     let transaction = db.begin().await?;
     let character = profile_id.as_str();
     if character.grant(&transaction, &title_id).await?.is_none() {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::CONFLICT,
             "api.game_title_already_owned",
         ));

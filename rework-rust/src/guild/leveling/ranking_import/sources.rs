@@ -3,8 +3,10 @@
 //! When one gives a level, the level is kept with how far the member is in it, not
 //! the experience: the curves differ, and the level is what members know and what
 //! the roles follow.
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::t,
+};
 
 use base_writing::{format::is_discord_id, sent_values::number_in};
 

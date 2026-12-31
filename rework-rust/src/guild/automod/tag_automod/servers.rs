@@ -3,13 +3,19 @@
 use runique::prelude::Serialize;
 use std::cmp::Reverse;
 
-use runique::sea_orm::{Condition, DerivePartialModel, QueryTrait};
-use runique::{db::sql_dialect::like_pattern, prelude::*};
+use runique::{
+    db::sql_dialect::like_pattern,
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel, QueryTrait},
+};
 use sea_query::{NullOrdering, Order, SelectStatement};
 
 use super::{Doing, enter, fleet};
 use base_web::response::Failure;
-use base_writing::{format::is_discord_id, sent_values::cut_text};
+use base_writing::{
+    format::is_discord_id,
+    sent_values::{Filled, cut_text},
+};
 use entities_measures::discord_external_guild::{self as external, Column, Entity};
 use entities_servers::member_profile as profile;
 use guild_core::{access::Own, network::data_server};
@@ -173,7 +179,7 @@ pub async fn read_found(
 
 /// Where Discord serves the icon. Some are kept as a whole address already.
 fn icon_address(server: &KnownServer) -> Option<String> {
-    let icon = server.icon.as_deref().filter(|icon| !icon.is_empty())?;
+    let icon = server.icon.filled()?;
     if icon.starts_with("http://") || icon.starts_with("https://") {
         return Some(icon.to_string());
     }
@@ -185,7 +191,7 @@ fn icon_address(server: &KnownServer) -> Option<String> {
 }
 
 fn badge_address(server: &KnownServer) -> Option<String> {
-    let badge = server.badge.as_deref().filter(|badge| !badge.is_empty())?;
+    let badge = server.badge.filled()?;
     let id = &server.guild_id;
     Some(format!("{DISCORD_IMAGES}/clan-badges/{id}/{badge}.png"))
 }

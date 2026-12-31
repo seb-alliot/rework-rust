@@ -1,7 +1,6 @@
 //! The messages of the drops that are over go away after a while, on the servers that
 //! chose so. The drop itself stays in the history.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::HANDLED_AT_ONCE;
 use base_database::db::now;

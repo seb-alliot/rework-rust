@@ -15,7 +15,10 @@ impl MigrationTrait for Migration {
                     .name("message_logs_content_trgm_idx")
                     .table(Alias::new("message_logs"))
                     .index_type(IndexType::Custom(Alias::new("gin").into_iden()))
-                    .col(IndexColumn::from(Alias::new("content")).with_operator_class(Alias::new("gin_trgm_ops")))
+                    .col(
+                        IndexColumn::from(Alias::new("content"))
+                            .with_operator_class(Alias::new("gin_trgm_ops")),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -23,7 +26,12 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "message_logs", "message_logs_content_trgm_idx").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "message_logs",
+            "message_logs_content_trgm_idx",
+        )
+        .await?;
         Ok(())
     }
 }

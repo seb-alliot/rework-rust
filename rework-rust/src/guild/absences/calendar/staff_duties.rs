@@ -1,6 +1,5 @@
 //! The meetings, the calls and the tasks of the staff.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use super::{Period, Staff, WithMember, blacklisted, shown_member};
 use entities_team::{

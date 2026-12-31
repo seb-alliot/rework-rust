@@ -1,7 +1,6 @@
 //! What this page answers, as sent in JSON.
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
+use runique::prelude::{Serialize, serde_json::Value};
 
 use base_writing::format::IsoDate;
 use entities_settings::dashboard_layout_preset::Model;

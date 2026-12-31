@@ -6,8 +6,8 @@ mod grades_and_poles;
 mod polls;
 mod staff_members;
 
-use runique::chrono::{DateTime, Utc};
 use runique::{
+    chrono::{DateTime, Utc},
     error,
     http::request::Request as Page,
     prelude::{
@@ -23,10 +23,10 @@ use super::{
 };
 use crate::member_case::OpenedCase;
 use base_web::response::Failure;
-use dashboard_frame::visit::server_clock::clock_of;
 use dashboard_frame::visit::{
     member_visit::{Visit, render_page},
     opened_page::OpenedPage,
+    server_clock::clock_of,
 };
 use guild_staff::team::members;
 use tools::{

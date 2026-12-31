@@ -1,6 +1,11 @@
 //! Where the bot says who changed tier, and with which words.
-use runique::prelude::serde_json::{Value, json};
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+};
 
 use crate::answer::Overview;
 use guild_prestige::formulaires::RankingSettings;

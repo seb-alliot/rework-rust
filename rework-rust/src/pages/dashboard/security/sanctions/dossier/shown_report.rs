@@ -1,7 +1,5 @@
 //! The report of the sanction, read or written.
-use runique::chrono::SecondsFormat;
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono::SecondsFormat, chrono_tz::Tz, prelude::*};
 
 use crate::{
     labels::duration_label,

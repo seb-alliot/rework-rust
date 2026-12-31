@@ -1,12 +1,14 @@
 //! `POST /staff/polls`: asking the staff to vote.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
 };
-use runique::sea_orm::TransactionTrait;
 
 use super::polls::{shown, staff_line};
-use crate::{enter, record_write, refused};
+use crate::{enter, record_write};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{date, is_truthy, text};
 use entities_team::{staff_member, staff_poll as poll, staff_poll_option as option};
@@ -39,16 +41,13 @@ pub async fn open(
         .filter(|option| !option.is_empty())
         .collect();
     if title.is_empty() || options.len() < 2 {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.staff_poll_incomplete",
-        ));
+        return Err(Failure::wrong("api.staff_poll_incomplete"));
     }
     let closes_at = match sent.get("closesAt").filter(|end| is_truthy(end)) {
         Some(end) => {
             let end = date(end);
             let why = "api.staff_date_invalid";
-            Some(end.ok_or_else(|| refused(StatusCode::BAD_REQUEST, why))?)
+            Some(end.ok_or_else(|| Failure::wrong(why))?)
         }
         None => None,
     };
@@ -56,7 +55,7 @@ pub async fn open(
     let author = staff_line(db, &staff_data_id, &member.session.user_id).await?;
     let Some(author) = author else {
         let why = "api.staff_poll_author_not_staff";
-        return Err(refused(StatusCode::FORBIDDEN, why));
+        return Err(Failure::because(StatusCode::FORBIDDEN, why));
     };
 
     let transaction = db.begin().await?;

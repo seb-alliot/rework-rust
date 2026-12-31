@@ -1,8 +1,7 @@
 //! The climb a player is in, and what becomes of one left idle.
 use std::ops::ControlFlow;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::{ACTIVE, Climbing, Ending, PlayedTower, Settlement, refused, unreadable};
 use base_database::db::now;

@@ -1,6 +1,8 @@
 //! The forum, and what the server offers it.
-use runique::chrono::{DateTime, Utc};
-use runique::prelude::Deserialize;
+use runique::{
+    chrono::{DateTime, Utc},
+    prelude::Deserialize,
+};
 
 /// `GET …/forum`.
 #[derive(Deserialize, Default)]

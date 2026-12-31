@@ -1,7 +1,6 @@
 //! The cases of the cell as a list: one line by case, what the filters count,
 //! and the bin.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 use std::borrow::Cow;
 
 use super::labels;

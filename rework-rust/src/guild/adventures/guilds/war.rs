@@ -2,12 +2,14 @@
 //! its guilds of the game are, as the server chose.
 use std::cmp::Reverse;
 
-use runique::chrono::{Datelike, Local, TimeDelta, TimeZone};
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{
+    chrono::{Datelike, Local, TimeDelta, TimeZone},
+    prelude::*,
+    sea_orm::Condition,
+};
 
 use super::{member_counts, roster};
-use base_database::data_server::data_server;
+use base_database::{data_server::data_server, server_part::ServerPart};
 use base_redis::role_sizes;
 use base_writing::name_order::place_of;
 use entities_community_life::clan_contribution_event::{Column as Gain, Entity as Gains};
@@ -105,7 +107,7 @@ pub async fn read(player: &impl Playing, scope: Scope) -> Result<War, DbErr> {
         }
         return Ok(War::Open(between_guilds(player).await?));
     }
-    let server = ServerClans::read(player.db(), player.guild_id()).await?;
+    let server = ServerClans::of_server(player.db(), player.guild_id()).await?;
     let Some(server) = server.filter(|server| server.clans_enabled) else {
         return Ok(War::Closed(Closed::Clans));
     };

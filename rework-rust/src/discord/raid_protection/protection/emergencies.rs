@@ -2,7 +2,7 @@
 use runique::{chrono::TimeDelta, translation::with_lang};
 
 use super::{Asked, shown_date};
-use crate::{failed, refused, settings};
+use crate::settings;
 use base_database::db::now;
 use base_discord::{
     requests::messages::Embed,
@@ -47,7 +47,7 @@ impl Asked<'_> {
         let until = hours.map(|hours| now() + TimeDelta::hours(hours));
         let engine = &self.call.engine;
         let turned = on_server::turn_lock(engine, self.guild_id, lock, is_on, until).await;
-        turned.map_err(failed)?;
+        turned?;
         if !is_on {
             let title = format!("{name}_off_title");
             return Ok(self.done(&title, String::new()).await);
@@ -62,7 +62,7 @@ impl Asked<'_> {
     }
 
     pub async fn set_jail_up(&self) -> Result<Embed, Failed> {
-        let reach = BotReach::on(self.guild_id).await.map_err(refused)?;
+        let reach = BotReach::on(self.guild_id).await?;
         if !reach.has(MANAGE_ROLES | MANAGE_CHANNELS) {
             let description = self.said("jail_perms_desc", &[]);
             return Ok(self.not_done("jail_perms_title", description).await);
@@ -70,7 +70,7 @@ impl Asked<'_> {
         let engine = &self.call.engine;
         let with_channel = self.call.boolean("channel").unwrap_or(false);
         let work = set_up(&engine.db, self.guild_id, with_channel);
-        let jail = with_lang(self.call.lang, work).await.map_err(failed)?;
+        let jail = with_lang(self.call.lang, work).await?;
         forget_server_at_once(engine, self.guild_id).await;
 
         let role = format!("<@&{}>", jail.role_id);

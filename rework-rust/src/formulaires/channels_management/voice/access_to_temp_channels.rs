@@ -7,6 +7,7 @@ use runique::prelude::{
 };
 
 use crate::{picked_ids, refuse_unknown_channel};
+use form_shared::settings_parts::CheckedFields;
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -62,16 +63,12 @@ fn lists() -> [(&'static str, Vec<&'static str>); 4] {
 impl AccessToTempChannels {
     pub const NAME: &'static str = "access_to_temp_channels";
 
-    fn text(&self, name: &str) -> String {
-        self.cleaned(name).unwrap_or_default()
-    }
-
     /// What the bot is sent.
     pub fn body(&self) -> Value {
         let mut request = json!({
             ENABLED: self.cleaned::<bool>(ENABLED).unwrap_or_default(),
-            "responders": self.text("responders"),
-            "notifyVia": self.text("notifyVia"),
+            "responders": self.text_of("responders"),
+            "notifyVia": self.text_of("notifyVia"),
             NOTIFIED_CHANNEL: self.cleaned::<String>(NOTIFIED_CHANNEL),
         });
         for name in DELAYS {
@@ -81,12 +78,12 @@ impl AccessToTempChannels {
         let mut staff = json!({
             COMPACT: self.cleaned::<bool>(COMPACT).unwrap_or_default(),
             ROLES: roles,
-            "reservationOverflow": self.text("reservationOverflow"),
+            "reservationOverflow": self.text_of("reservationOverflow"),
             FALLBACK_CHANNEL: self.cleaned::<String>(FALLBACK_CHANNEL),
-            "reservationFallbackMode": self.text("reservationFallbackMode"),
+            "reservationFallbackMode": self.text_of("reservationFallbackMode"),
         });
         for name in PERMISSIONS {
-            staff[name] = (self.text(name) == "true").into();
+            staff[name] = (self.text_of(name) == "true").into();
         }
         json!({
             "tempVoiceAccessRequest": request,

@@ -13,9 +13,12 @@ mod service_clock;
 mod ticket_reads;
 
 pub use answers::*;
-use runique::chrono::{NaiveDate, TimeDelta};
-use runique::chrono_tz::Tz;
-use runique::{prelude::*, translation::t};
+use runique::{
+    chrono::{NaiveDate, TimeDelta},
+    chrono_tz::Tz,
+    prelude::*,
+    translation::t,
+};
 
 use crate::enter;
 use agents::agents_shown;

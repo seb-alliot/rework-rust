@@ -1,9 +1,11 @@
 //! `/tickets/blacklist`: who can no longer open a ticket, and letting them
 //! again.
-use runique::chrono::TimeDelta;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::{http::request::Request as Page, prelude::*, translation::t};
+use runique::{
+    chrono::TimeDelta,
+    http::request::Request as Page,
+    prelude::{Serialize, serde_json::Value, *},
+    translation::t,
+};
 
 use crate::{enter, formulaires::BlacklistedMember};
 use base_database::db::{create_or_change, now};
@@ -13,10 +15,13 @@ use base_discord_people::{
     present_members::{WrittenAccounts, written_accounts},
 };
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::{
     format::{IsoDate, is_discord_id, iso_date},
-    sent_values::{number, text},
+    sent_values::{Filled, number, text},
 };
 use entities_support::ticket_blacklist::{ActiveModel, Column, Entity, Model};
 use form_shared::sent_columns::checked;
@@ -74,7 +79,7 @@ pub struct ListedEntry<'a> {
 }
 
 fn listed<'a>(entry: &'a Model, accounts: &'a WrittenAccounts) -> ListedEntry<'a> {
-    let written = entry.username.as_deref().filter(|name| !name.is_empty());
+    let written = entry.username.filled();
     ListedEntry {
         entry: ShownEntry {
             username: written.or(accounts.name(&entry.user_id)),
@@ -128,7 +133,7 @@ pub async fn add(
     let user_id = text(sent.get("userId"));
     if !is_discord_id(user_id) {
         let why = t(BlacklistedMember::INVALID_ID);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let ban = Ban {
         user_id: user_id.to_string(),
@@ -267,5 +272,5 @@ pub async fn remove(
     };
     journal::note(db, &member, entry).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }

@@ -13,5 +13,4 @@ pub mod requests;
 pub mod reservation;
 pub mod rights;
 pub mod settings;
-mod texts;
 pub mod writing;

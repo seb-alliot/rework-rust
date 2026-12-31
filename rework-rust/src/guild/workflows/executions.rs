@@ -1,10 +1,10 @@
 //! `/workflows/executions`: what the workflows of a server did, step by step.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::DerivePartialModel,
+};
 
-use super::{Doing, enter, refused};
+use super::{Doing, enter};
 use base_web::{request::non_empty, response::Failure};
 use base_writing::{format::iso_date, sent_values::date_in};
 use entities_automations::{workflow_execution as execution, workflow_execution_step as step};
@@ -201,7 +201,7 @@ pub async fn read_one(
     let execution = search!(execution::Entity => Id eq execution_id, GuildId eq data_id)
         .first(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.workflow_execution_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.workflow_execution_not_found"))?;
     let steps = search!(step::Entity => ExecutionId eq execution.id.as_str(), asc Order)
         .all(db)
         .await?;

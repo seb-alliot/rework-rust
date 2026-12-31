@@ -1,14 +1,15 @@
 //! `POST /wellbeing/cases/{case_id}/send-resources`: the help the cell knows of, sent in
 //! private to the person the case is about.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::TransactionTrait,
+};
 
 use super::{
     CaseInPath,
     case_record::{add_events, locked, mark_case_active, not_found},
 };
-use crate::{Cell, alerts, refused, setup::help};
+use crate::{Cell, alerts, setup::help};
 use base_discord::requests::messages::{self, Message};
 use base_web::response::Failure;
 use entities_support::wellbeing_case as case;
@@ -21,7 +22,7 @@ pub async fn send(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let cell = Cell::enter_as_team(db, member).await?;
-    let bad_request = |why| refused(StatusCode::BAD_REQUEST, why);
+    let bad_request = Failure::wrong;
 
     let subject = case::Entity::find_by_id(case_id.as_str())
         .filter(cell.visible_cases())
@@ -43,7 +44,7 @@ pub async fn send(
     let sent_from = alerts::sent_from(db, cell.guild_id()).await;
     if let Err(refusal) = messages::tell(&subject, message, &sent_from).await {
         tracing::warn!(%refusal, "ressources d'aide non remises");
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::CONFLICT,
             "api.wellbeing_message_refused",
         ));

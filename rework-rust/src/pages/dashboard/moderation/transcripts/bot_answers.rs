@@ -1,6 +1,7 @@
 //! What the bot answers of the transcripts, under `/transcripts`.
 use runique::prelude::{serde_json::Value, *};
 
+use base_writing::sent_values::Filled;
 use tools::discord::discord_conversation::Conversation;
 
 pub const LOGS: &str = "logs";
@@ -149,7 +150,7 @@ impl Meta {
 
 impl Party {
     pub fn shown(&self) -> &str {
-        let name = self.name.as_deref().filter(|name| !name.is_empty());
+        let name = self.name.filled();
         name.or(self.id.as_deref()).unwrap_or_default()
     }
 }

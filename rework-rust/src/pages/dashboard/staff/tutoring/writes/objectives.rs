@@ -9,7 +9,10 @@ use runique::{
 
 use super::{address_of, answer, tutoring_in};
 use crate::{PROGRAMS, answer::Items, programs};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{staff::answers::answer_of_write, visit::member_visit::OwnVisit};
 use guild_core::access::Own;
 use guild_tutoring::{
@@ -35,7 +38,7 @@ pub async fn save_objective(
         Err(form) => return Ok(refused(&request, why_refused(form.forms()), &here).await),
     };
     let mut body = form.body();
-    match request.get_path("item_id").unwrap_or_default() {
+    match request.part("item_id") {
         programs::NEW => {
             let read = objectives::read(visit.engine(), visit.member.clone());
             let known = read_answer::<Items>(read).await;
@@ -60,7 +63,7 @@ pub async fn remove_objective(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("item_id").unwrap_or_default();
+    let id = request.part("item_id");
     let removed = answer_of_write(async {
         let own = Own(visit.member.clone());
         objectives::remove(visit.engine(), own, path_with("item_id", id)?).await
@@ -84,7 +87,7 @@ pub async fn note_objective(
             return Ok(refused(&request, failure, &address_of(&visit, &id)).await);
         }
     };
-    let objective = request.get_path("item_id").unwrap_or_default();
+    let objective = request.part("item_id");
     let step = json!({ "period_id": id, "item_id": objective });
     let body = JsonBody(form.body());
     let noted = answer_of_write(async {

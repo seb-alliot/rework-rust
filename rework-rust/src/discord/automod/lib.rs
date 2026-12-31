@@ -13,15 +13,9 @@ mod honeypot;
 pub mod message_filters;
 mod native_rules;
 
-use runique::prelude::DbErr;
 use twilight_model::gateway::{Intents, event::EventType};
 
-use base_discord::{DiscordError, Refusal};
-use base_web::response::Failure;
-use discord_shared::{
-    failures::Failed,
-    module::{Command, Component, CustomId, Listener, Module, SentForm, Task},
-};
+use discord_shared::module::{Command, Component, CustomId, Listener, Module, SentForm, Task};
 
 /// As in the registry of the modules.
 const AUTOMOD: &str = "automod";
@@ -126,15 +120,3 @@ pub static MODULE: Module = Module {
     before_stop: Some(|engine| Box::pin(aegis::queue::stop(engine))),
     ..Module::of(Some(AUTOMOD))
 };
-
-fn refused(error: DiscordError) -> Failed {
-    Refusal::from(error).into()
-}
-
-fn failed(failure: Failure) -> Failed {
-    match failure {
-        Failure::Db(error) => error.into(),
-        Failure::Discord(error) => refused(error),
-        Failure::Refused(status, why) => DbErr::Custom(format!("{status} : {why}")).into(),
-    }
-}

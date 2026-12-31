@@ -1,6 +1,6 @@
 //! Who has the roles of the menus, however they got or lost them: a click, a hand, another
 //! bot, a departure. The numbers on the buttons follow.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::{HashMap, HashSet, LazyLock};
 use twilight_model::{
@@ -9,6 +9,7 @@ use twilight_model::{
 };
 
 use super::count_refreshes::refresh_soon;
+use base_locks::LockAnyway;
 use discord_shared::{failures::Failed, module::Heard};
 use guild_reaction_roles::counts::menus_to_recount;
 
@@ -22,7 +23,7 @@ const MOST_MEMBERS: usize = 50_000;
 static HEARD: LazyLock<Mutex<HashMap<(u64, u64), Roles>>> = LazyLock::new(Mutex::default);
 
 fn heard_roles() -> MutexGuard<'static, HashMap<(u64, u64), Roles>> {
-    HEARD.lock().unwrap_or_else(PoisonError::into_inner)
+    HEARD.lock_anyway()
 }
 
 /// What the member had before; `None` when nothing was heard of them yet.

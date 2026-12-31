@@ -4,9 +4,11 @@
 use runique::prelude::*;
 use twilight_model::gateway::event::Event;
 
-use crate::{blocked_profiles, described, other_servers::tags, settings, tag_role};
+use crate::{blocked_profiles, other_servers::tags, settings, tag_role};
 use base_discord::server_content::server::Member;
-use discord_shared::{failures::Failed, module::Heard, turns::wait_for_turn};
+use discord_shared::{
+    described::AsDescribed, failures::Failed, module::Heard, turns::wait_for_turn,
+};
 use entities_protection::raid_protection_config::Model;
 
 /// Discord tells of a tag put on or taken off as of any other change of the member.
@@ -21,7 +23,7 @@ pub async fn on_change(heard: &Heard) -> Result<(), Failed> {
     let Some(settings) = settings::read(&engine.db, guild_id).await? else {
         return Ok(());
     };
-    let Some(member) = described(&**update) else {
+    let Some(member) = update.as_described() else {
         return Err(Failed::Undelivered("membre modifié illisible"));
     };
     follow(engine, &settings, &member).await

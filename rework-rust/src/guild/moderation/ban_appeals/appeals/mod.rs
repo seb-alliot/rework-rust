@@ -43,9 +43,9 @@ pub async fn read(
     enter(db, &member).await?;
     let status = match asked.status.as_str() {
         "" => None,
-        sent => Some(status_named(sent).ok_or_else(|| {
-            Failure::refused(StatusCode::BAD_REQUEST, &t("api.appeal_status_invalid"))
-        })?),
+        sent => {
+            Some(status_named(sent).ok_or_else(|| Failure::wrong("api.appeal_status_invalid"))?)
+        }
     };
     let data_id = data_server_of(db, &member.guild_id, appeal::Entity).await;
 

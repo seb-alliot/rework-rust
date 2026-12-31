@@ -1,6 +1,8 @@
 //! Paying a place taken on a drop, once: from the click, or later from the cycle.
-use runique::prelude::*;
-use runique::sea_orm::{ConnectionTrait, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{ConnectionTrait, TransactionTrait},
+};
 
 use super::{feed_group, items};
 use base_bot::told::business_events::{BusinessEvent, announce};

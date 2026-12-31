@@ -1,8 +1,12 @@
 //! The messages the bot keeps in its logs, drawn as Discord does: the names their
 //! mentions stand for, and one message alone.
-use runique::chrono_tz::Tz;
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::{
+    chrono_tz::Tz,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+};
 
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use tools::discord::{

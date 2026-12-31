@@ -11,6 +11,7 @@ use runique::{
 use super::pending;
 use base_settings::SETTINGS;
 use base_web::{public_address::api_url, response::Failure};
+use base_writing::sent_values::Filled;
 use entities_protection::security_verification::VerificationLevel;
 
 const DISCORD_AUTHORIZE: &str = "https://discord.com/api/oauth2/authorize";
@@ -89,7 +90,7 @@ pub async fn start(
     let state = State {
         guild_id: &guild_id,
         token: &token,
-        client_info: asked.client_info.as_deref().filter(|info| !info.is_empty()),
+        client_info: asked.client_info.filled(),
     };
     let state = URL_SAFE_NO_PAD.encode(serde_json::to_string(&state).unwrap_or_default());
     let link = format!(

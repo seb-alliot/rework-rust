@@ -3,8 +3,7 @@
 pub mod lines;
 mod summary;
 
-use runique::prelude::*;
-use runique::translation::Lang;
+use runique::{prelude::*, translation::Lang};
 
 use base_discord::{
     requests::{

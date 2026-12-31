@@ -5,7 +5,6 @@ use runique::{
     translation::tf,
 };
 
-use super::bad_request;
 use base_web::response::Failure;
 use base_writing::sent_values::{cut_text, text};
 use entities_servers::welcome_menu_page::ActiveModel;
@@ -22,10 +21,10 @@ const USUAL_COLOR: &str = "#5865F2";
 /// The choices of the server `guild_id`, or why they can't be saved.
 pub fn rows(sent: &Value, guild_id: &str) -> Result<Vec<SentPage>, Failure> {
     let Some(sent) = sent["pages"].as_array() else {
-        return Err(bad_request("api.welcome_thread_pages_expected"));
+        return Err(Failure::wrong("api.welcome_thread_pages_expected"));
     };
     if sent.len() > MOST {
-        return Err(bad_request("api.welcome_thread_pages_limit"));
+        return Err(Failure::wrong("api.welcome_thread_pages_limit"));
     }
     let mut groups = Groups::default();
     let mut pages = Vec::new();
@@ -37,7 +36,7 @@ pub fn rows(sent: &Value, guild_id: &str) -> Result<Vec<SentPage>, Failure> {
     }
     if let Some(group) = groups.with_one_role() {
         let why = tf("api.welcome_thread_group_too_small", &[&group]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     Ok(pages)
 }
@@ -61,22 +60,22 @@ fn page(sent: &Value, groups: &mut Groups) -> Result<SentPage, Failure> {
     let link = or_none("linkUrl").filter(|_| kind == "LINK");
 
     if part("label").is_empty() {
-        return Err(bad_request("api.welcome_thread_page_unlabelled"));
+        return Err(Failure::wrong("api.welcome_thread_page_unlabelled"));
     }
     if kind == "EMBED" && (part("embedTitle").is_empty() || part("embedDescription").is_empty()) {
-        return Err(bad_request("api.welcome_thread_embed_incomplete"));
+        return Err(Failure::wrong("api.welcome_thread_embed_incomplete"));
     }
     if kind == "ROLE" && role.is_none() {
-        return Err(bad_request("api.welcome_thread_role_missing"));
+        return Err(Failure::wrong("api.welcome_thread_role_missing"));
     }
     if kind == "LINK" && link.is_none() {
-        return Err(bad_request("api.welcome_thread_link_missing"));
+        return Err(Failure::wrong("api.welcome_thread_link_missing"));
     }
     let group = match role {
         Some(role) if role_action == "EXCLUSIVE" => {
             let group = groups.add(part("roleGroup"), role);
             Some(group.map_err(|problem| {
-                bad_request(match problem {
+                Failure::wrong(match problem {
                     GroupProblem::Unnamed => "api.welcome_thread_group_missing",
                     GroupProblem::TooLong => "api.welcome_thread_group_too_long",
                     GroupProblem::RoleInTwo => "api.welcome_thread_role_in_two_groups",

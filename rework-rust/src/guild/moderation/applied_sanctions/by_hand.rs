@@ -2,8 +2,7 @@
 //! written in the record, with what follows a sanction.
 // Bot: moderation.module.ts, and sanctionService.ts for `registerObservedTimeoutSanction`
 // and `resolveActiveTimeoutSanction`.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::{
     Deed, Order, Person, Reach,

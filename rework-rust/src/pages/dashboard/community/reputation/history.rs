@@ -1,6 +1,5 @@
 //! Every thanks, and the points the staff gave or took.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     Asked, Period, address,

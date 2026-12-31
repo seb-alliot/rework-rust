@@ -7,6 +7,7 @@ use base_discord::{
     DiscordError,
     requests::messages::{self, Embed, Message},
 };
+use base_writing::sent_values::Filled;
 use discord_shared::language::{said, said_with};
 use entities_games::rpg_raid::Model as Raid;
 use guild_core::language;
@@ -108,13 +109,9 @@ pub(super) async fn tell_end(db: &ADb, raid: &Raid, is_early: bool) -> Result<()
 }
 
 fn channel_of(raid: &Raid) -> Option<&str> {
-    raid.announce_channel_id
-        .as_deref()
-        .filter(|id| !id.is_empty())
+    raid.announce_channel_id.filled()
 }
 
 fn announced_in(raid: &Raid) -> Option<&str> {
-    raid.announce_message_id
-        .as_deref()
-        .filter(|id| !id.is_empty())
+    raid.announce_message_id.filled()
 }

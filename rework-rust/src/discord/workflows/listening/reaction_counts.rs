@@ -2,10 +2,11 @@
 //! Counted from the start for a message seen being sent; for an older one, read once and
 //! followed from there: read each time, two reactions that come together would both find the
 //! total of the two, and a milestone would be passed twice or never.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use runique::prelude::{HashMap, LazyLock};
 
+use base_locks::LockAnyway;
 use discord_shared::recent_memory::RecentMemory;
 
 #[derive(Clone, Copy, Default)]
@@ -35,7 +36,7 @@ type Memory = RecentMemory<Counts>;
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
 fn with<T>(message: u64, work: impl FnOnce(&mut Counts) -> T) -> T {
-    let mut memory = MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut memory = MEMORY.lock_anyway();
     if let Some(counts) = memory.get_mut(message) {
         return work(counts);
     }

@@ -1,6 +1,5 @@
 //! A member who reports a confession or a reply to the staff.
-use runique::prelude::*;
-use runique::sea_orm::TryInsertResult;
+use runique::{prelude::*, sea_orm::TryInsertResult};
 
 use super::{
     Place,

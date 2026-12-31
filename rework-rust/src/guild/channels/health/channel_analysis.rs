@@ -6,6 +6,7 @@ use super::channel_health::{Doing, enter};
 use base_database::db::now;
 use base_discord::server_content::server::{self, kind};
 use base_web::response::Failure;
+use base_writing::{format::rounded, sent_values::Filled};
 use entities_channels::channel_health_config as settings;
 use entities_measures::{channel_daily_stat as stat, guild_hourly_stat as hourly};
 use guild_analytics::activity::activity_heatmap::{reading_zone, slot_of};
@@ -28,11 +29,6 @@ fn mean(values: &[i32]) -> f64 {
     }
     let sum: i64 = values.iter().copied().map(i64::from).sum();
     sum as f64 / values.len() as f64
-}
-
-/// To the nearest whole number, a half going up as in JavaScript.
-fn rounded(number: f64) -> f64 {
-    (number + 0.5).floor()
 }
 
 fn to_cents(number: f64) -> f64 {
@@ -193,10 +189,7 @@ pub async fn read(
     };
 
     let left_out = settings.excluded_channel_ids.as_deref().unwrap_or_default();
-    let archives = settings
-        .archive_category_id
-        .as_deref()
-        .filter(|id| !id.is_empty());
+    let archives = settings.archive_category_id.filled();
     let mut channels: HashMap<String, Counted> = HashMap::new();
     for (channel_id, messages, authors) in days {
         let channel = server

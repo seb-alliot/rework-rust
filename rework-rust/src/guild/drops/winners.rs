@@ -1,6 +1,5 @@
 //! `GET /drops/history/{drop_id}`: who picked up a drop, the first one first.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use super::history::DROPS;
 use base_discord_people::{identities::once_each, present_members::known_members};

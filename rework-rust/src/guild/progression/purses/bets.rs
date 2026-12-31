@@ -1,8 +1,10 @@
 //! The games played for a stake: the dice, the roulette, rock paper scissors
 //! (`registerGambleAttempt`, `takeBet` and `creditBalance` of `economyService.ts`).
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 use sea_query::ExprTrait;
 
 use super::Purse;

@@ -11,7 +11,6 @@ use runique::{
     chrono::{TimeDelta, Utc},
     prelude::tracing,
 };
-use twilight_model::user::User;
 
 use base_discord::{
     requests::{
@@ -20,7 +19,7 @@ use base_discord::{
     },
     server_content::emojis::Emojis,
 };
-use base_discord_people::identities::{IMAGES, image_format, usual_avatar};
+
 use discord_shared::{calls::CommandCall, failures::Failed, language::said, panels::PRIMARY};
 
 const USUAL_DAYS: i64 = 30;
@@ -53,7 +52,7 @@ fn shown_picture(name: &str, content: Vec<u8>, text: String) -> Message {
     Message {
         files: vec![AttachedFile {
             name: name.to_string(),
-            content,
+            content: content.into(),
         }],
         ..Message::components(vec![Component::container(Some(PRIMARY), parts)])
     }
@@ -62,15 +61,4 @@ fn shown_picture(name: &str, content: Vec<u8>, text: String) -> Message {
 fn not_drawn(error: &str) -> Failed {
     tracing::error!(error, "image de statistiques non dessinée");
     Failed::Undelivered("image de statistiques non dessinée")
-}
-
-/// The picture of the account, not the one chosen for the server.
-fn picture_of(user: &User) -> String {
-    let user_id = user.id.to_string();
-    let Some(hash) = &user.avatar else {
-        return usual_avatar(&user_id);
-    };
-    let hash = hash.to_string();
-    let kind = image_format(&hash);
-    format!("{IMAGES}/avatars/{user_id}/{hash}.{kind}")
 }

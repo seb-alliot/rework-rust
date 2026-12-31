@@ -19,10 +19,9 @@ use self::{
     editor::Editor,
     saved::{Article, CategoryChannel},
 };
-use base_discord::server_content::channel_lists as channels;
-use base_discord::server_content::server;
+use base_discord::server_content::{channel_lists as channels, server};
 use base_settings::SETTINGS;
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     layout::{page_frame, page_module::PageModule},
     visit::member_visit::{Visit, render_page},
@@ -88,7 +87,7 @@ pub async fn news(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let tab = request.get_path("tab").unwrap_or_default().to_string();
+    let tab = request.part("tab").to_string();
     let asked = Asked {
         is_new: request.get_query("new").is_some(),
         edit: request.get_query("edit").map(str::to_string),

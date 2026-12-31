@@ -2,12 +2,12 @@
 //! channels.
 use std::collections::HashSet;
 
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{DatabaseTransaction, TransactionTrait},
     translation::{t, tf},
 };
 
@@ -21,7 +21,10 @@ use super::{
 use crate::threads::thread_rows;
 use base_discord::server_content::server::{self, Server, kind};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::is_truthy;
 use entities_servers::guild;
 use guild_core::{
@@ -42,7 +45,7 @@ async fn check_channel(guild_id: &str, channel_id: &str) -> Result<(), Failure> 
         return Ok(());
     }
     let why = t("api.auto_thread_channel_invalid");
-    Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
+    Err(Failure::wrong_saying(&why))
 }
 
 /// How many configurations the channel has, and the place that follows theirs.
@@ -92,7 +95,7 @@ pub async fn create(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<
     if in_server >= MOST_IN_SERVER || in_channel >= MOST_IN_CHANNEL {
         let most = [MOST_IN_CHANNEL as u64, MOST_IN_SERVER];
         let why = tf("api.auto_thread_limit", &most);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let config = ActiveModel {
         guild_id: Set(guild_id.to_string()),
@@ -154,7 +157,7 @@ pub async fn replace(
         let (in_channel, position) = end_of_channel(&transaction, guild_id, channel_id).await?;
         if in_channel >= MOST_IN_CHANNEL {
             let why = t("api.auto_thread_channel_full");
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+            return Err(Failure::wrong_saying(&why));
         }
         config.channel_id = Set(channel_id.to_string());
         config.position = Set(position);
@@ -191,7 +194,7 @@ pub async fn switch(
     let guild_id = member.guild_id.as_str();
     if !is_truthy(&body) {
         let why = t("api.settings_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     if let Some(enabled) = body.get("enabled") {
         let is_on = is_truthy(enabled);
@@ -214,7 +217,7 @@ pub async fn switch(
     let details = format!("Configuration Auto-Thread mise à jour (salons: {count}).");
     let action = "Sauvegarde configuration Auto-Thread";
     journal::note_by_hand(db, &member, JOURNAL, action, &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Turns the configurations on in the channels `wanted`, and off in all others.

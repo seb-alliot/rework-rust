@@ -4,7 +4,7 @@
 use runique::prelude::{AEngine, tracing};
 
 use super::{is_free, judgement::is_refused};
-use crate::{failed, refused};
+
 use base_discord::{
     requests::messages::{Message, tell},
     server_content::server::{self, Member},
@@ -32,7 +32,7 @@ pub async fn follow(
     member: &Member,
     settings: &Settings,
 ) -> Result<(), Failed> {
-    let kept = server::server(guild_id).await.map_err(refused)?;
+    let kept = server::server(guild_id).await?;
     let Some(server) = (*kept).as_ref() else {
         return Ok(());
     };
@@ -54,7 +54,7 @@ pub async fn follow(
                 reason_on_discord: None,
             };
             let released = jail::release(db, guild_id, &data_id, user_id, release).await;
-            released.map(|_| ()).map_err(failed)
+            released.map(|_| ()).map_err(Failed::from)
         }
         _ => Ok(()),
     }
@@ -68,7 +68,7 @@ async fn hold(
     tag: &str,
 ) -> Result<(), Failed> {
     let db = &engine.db;
-    if !jail::is_set_up(db, guild_id).await.map_err(failed)? {
+    if !jail::is_set_up(db, guild_id).await? {
         tracing::debug!(guild_id, "tag refusé, mais aucun rôle de quarantaine");
         return Ok(());
     }

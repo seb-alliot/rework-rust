@@ -1,19 +1,24 @@
 //! Creating a test, changing it and removing it.
 use std::collections::BTreeMap;
 
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
 };
-use runique::sea_orm::TransactionTrait;
 
 use super::{
-    DRAFT, Doing, ExperimentInPath, ListedExperiment, METRICS, RUNNING, USUAL_METRIC, answer_ok,
-    enter, experiment_of, note, refused, shown_experiment, versions,
+    DRAFT, Doing, ExperimentInPath, ListedExperiment, METRICS, RUNNING, USUAL_METRIC, enter,
+    experiment_of, note, shown_experiment, versions,
 };
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::cut_text;
 use entities_channels::welcome_experiment as experiment;
 use guild_core::{access::Own, hold_server};
@@ -79,7 +84,7 @@ pub async fn change(
     }
     let (versions, metric) = (body.get("variants"), body.get("primaryMetric"));
     if (versions.is_some() || metric.is_some()) && !is_draft {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::CONFLICT,
             "api.welcome_test_versions_locked",
         ));
@@ -114,12 +119,15 @@ pub async fn remove(
         .exec(db)
         .await?;
     if removed.rows_affected == 0 {
-        return Err(refused(StatusCode::CONFLICT, "api.welcome_test_running"));
+        return Err(Failure::because(
+            StatusCode::CONFLICT,
+            "api.welcome_test_running",
+        ));
     }
     forget_server_at_once(&engine, guild_id).await;
     let details = format!("« {} ».", existing.name);
     note(db, &member, "Suppression test A/B accueil", &details).await;
-    Ok(answer_ok())
+    Ok(done())
 }
 
 /// A text really written, without the spaces around it and cut to `longest`.
@@ -138,5 +146,5 @@ fn metric_in(value: Option<&Value>) -> &'static str {
 }
 
 fn nameless() -> Failure {
-    refused(StatusCode::BAD_REQUEST, "api.welcome_test_nameless")
+    Failure::wrong("api.welcome_test_nameless")
 }

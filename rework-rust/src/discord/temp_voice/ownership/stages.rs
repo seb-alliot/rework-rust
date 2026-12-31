@@ -1,7 +1,7 @@
 //! What a channel whose owner left is going through, one stage at the most by channel, in
 //! memory only. Without one, the button of the panel claims the channel.
 use std::sync::{
-    Mutex, MutexGuard, PoisonError,
+    Mutex, MutexGuard,
     atomic::{AtomicU64, Ordering},
 };
 
@@ -11,6 +11,7 @@ use tokio::sync::oneshot;
 use guild_temp_voice::open;
 
 use super::{claim_message::ClaimMessage, handover_card::HandoverCard};
+use base_locks::LockAnyway;
 
 #[derive(Clone)]
 pub enum Stage {
@@ -49,7 +50,7 @@ impl UnderWay {
 static UNDER_WAY: LazyLock<Mutex<HashMap<String, UnderWay>>> = LazyLock::new(Mutex::default);
 
 fn under_way() -> MutexGuard<'static, HashMap<String, UnderWay>> {
-    UNDER_WAY.lock().unwrap_or_else(PoisonError::into_inner)
+    UNDER_WAY.lock_anyway()
 }
 
 /// Begins `stage` in place of the one there was, which is given back beside the number of

@@ -1,6 +1,9 @@
 //! What is written of a request while the staff decides: who accepted it, who deals with it.
-use runique::sea_orm::{QuerySelect, TransactionTrait};
-use runique::{prelude::*, translation::Lang};
+use runique::{
+    prelude::*,
+    sea_orm::{QuerySelect, TransactionTrait},
+    translation::Lang,
+};
 
 use super::{Actor, NotDone, said};
 use base_database::db::now;

@@ -6,10 +6,10 @@ use runique::prelude::*;
 use crate::{
     Asked, enter_paid_analysis,
     reading::periods::{Range, ShownRange, key},
-    rounded,
 };
 use base_database::db::read_column;
 use base_web::response::Failure;
+use base_writing::format::rounded;
 use entities_measures::guild_word_stat::{Column, Entity};
 use entities_servers::guild;
 use guild_core::access::InGuild;

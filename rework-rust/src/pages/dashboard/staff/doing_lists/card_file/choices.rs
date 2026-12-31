@@ -1,8 +1,7 @@
 //! What the fields of a card offer: its steps, its parents.
 use std::{borrow::Cow, collections::HashSet};
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::links::TITLE_SHOWN;
 use crate::{

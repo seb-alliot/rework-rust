@@ -1,17 +1,18 @@
 //! `/analytics/views`: a tab, a period and filters kept under a name, to
 //! come back to in one click. Private to their author, or shared with the
 //! team.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
 use runique::{
-    prelude::*,
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::TransactionTrait,
     translation::{t, tf},
 };
 
 use crate::{enter, enter_to_write};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{
     format::iso_date,
     sent_values::{cut_text, length},
@@ -100,7 +101,7 @@ pub async fn save(
         .filter(|payload| length(&payload.to_string()) <= LONGEST_VIEW);
     let (false, Some(payload)) = (name.is_empty(), payload) else {
         let why = t("api.saved_view_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
 
     let reader_id = member.session.user_id.as_str();
@@ -156,5 +157,5 @@ pub async fn remove(
     }
     Entity::delete_by_id(id).exec(db).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

@@ -1,7 +1,8 @@
 //! Those who signed up to an event, with what they wrote in its form.
-use runique::chrono_tz::Tz;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::{
+    chrono_tz::Tz,
+    prelude::{serde_json::Value, *},
+};
 
 use super::answer::{Registration, first_name};
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};

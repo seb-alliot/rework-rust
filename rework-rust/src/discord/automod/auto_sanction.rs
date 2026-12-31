@@ -4,8 +4,9 @@
 use redis::{AsyncCommands, ExistenceCheck, RedisResult, SetExpiry, SetOptions};
 use runique::prelude::{AEngine, Duration, LazyLock, tracing};
 
-use crate::{discord_filters::marks, message_filters::short_memory::ShortMemory};
+use crate::discord_filters::marks;
 use base_discord::server_content::server::Member;
+use base_memory::short_memory::ShortMemory;
 use base_redis::connection::shared_redis;
 use base_web::response::Failure;
 use guild_automod::formulaires::emoji_ban::SANCTIONS;

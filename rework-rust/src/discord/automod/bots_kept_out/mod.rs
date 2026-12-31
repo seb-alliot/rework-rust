@@ -21,7 +21,6 @@ use entities_protection::auto_mod_config;
 use guild_core::language;
 use guild_moderation::bot_texts::said;
 
-use crate::refused;
 use told::Removed;
 
 /// The event of the journals.
@@ -50,7 +49,7 @@ pub async fn on_arrival(heard: &Heard) -> Result<(), Failed> {
     };
     let user = &arrival.user;
     let bot_id = user.id.to_string();
-    if !user.bot || bot_id == server::bot_id().await.map_err(refused)? {
+    if !user.bot || bot_id == server::bot_id().await? {
         return Ok(());
     }
     let engine = &heard.engine;
@@ -63,7 +62,7 @@ pub async fn on_arrival(heard: &Heard) -> Result<(), Failed> {
         return Ok(());
     }
 
-    let server = server::server(guild_id).await.map_err(refused)?;
+    let server = server::server(guild_id).await?;
     let Some(server) = (*server).as_ref() else {
         return Ok(());
     };

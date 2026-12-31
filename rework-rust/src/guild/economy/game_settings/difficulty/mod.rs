@@ -12,19 +12,19 @@ pub use answers::{DifficultyAnswer, MonsterCounts, PriceCounts, RewrittenMonster
 
 use std::collections::BTreeMap;
 
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{ActiveValue::Unchanged, IntoActiveModel, TransactionTrait},
 };
-use runique::sea_orm::{ActiveValue::Unchanged, IntoActiveModel, TransactionTrait};
 
 use super::{
     difficulty_scale::{DIFFICULTIES, Move, PRICE, RESPAWN, STATISTICS, USUAL, known},
     settings,
 };
-use crate::{
-    creatures::known_monsters::Bestiary, enter, many_rows::update_each, record_write, refused,
-};
+use crate::{creatures::known_monsters::Bestiary, enter, many_rows::update_each, record_write};
 use base_web::{request::JsonBody, response::Failure};
 use drop_chances::{names_giving_elsewhere, rescaled_drops};
 use entities_games::{
@@ -41,8 +41,7 @@ const PRICES: (f64, f64) = (0.0, 1_000_000.0);
 fn asked_difficulty(body: &Value) -> Result<(&'static str, bool), Failure> {
     let sent = body.get("difficulty").and_then(Value::as_str);
     let chosen = DIFFICULTIES.into_iter().find(|known| Some(*known) == sent);
-    let chosen =
-        chosen.ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.game_difficulty_unknown"))?;
+    let chosen = chosen.ok_or_else(|| Failure::wrong("api.game_difficulty_unknown"))?;
     Ok((chosen, body.get("preview") == Some(&Value::Bool(true))))
 }
 
@@ -140,7 +139,7 @@ pub async fn of_monsters(
         Some("monster") => false,
         _ => {
             let why = "api.game_difficulty_scope_missing";
-            return Err(refused(StatusCode::BAD_REQUEST, why));
+            return Err(Failure::wrong(why));
         }
     };
     let (to, is_preview) = asked_difficulty(&body)?;

@@ -1,7 +1,12 @@
 //! `POST /dashboard/{guild_id}/news/articles/new` and `…/articles/{article_id}/save`:
 //! an article, new or not. `guild::news::articles` writes it and posts it on Discord.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use form_shared::settings_parts::{ON, field_text, toggle};
 

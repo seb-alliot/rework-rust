@@ -17,11 +17,11 @@ use super::{
     roles::ShownGrade,
     separators::{self, ShownSeparator},
 };
-use crate::{enter, record_write, refused};
+use crate::{enter, record_write};
 use base_database::db::short_id;
 use base_web::{
     request::JsonBody,
-    response::{Failure, refused_by_rule},
+    response::{Failure, done, refused_by_rule},
 };
 use base_writing::sent_values::is_truthy;
 use entities_team::{
@@ -30,7 +30,7 @@ use entities_team::{
 };
 use guild_core::access::InGuild;
 use guild_staff_file::Team;
-use sent_pole::{bad_request, changes_in, parent_in};
+use sent_pole::{changes_in, parent_in};
 
 #[derive(Deserialize)]
 pub struct PoleInPath {
@@ -78,7 +78,7 @@ fn asks_for_role(sent: &Value) -> bool {
 }
 
 fn not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.staff_pole_not_found")
+    Failure::unknown("api.staff_pole_not_found")
 }
 
 /// `POST /staff/hierarchies`: `{ name, description?, color?, icon?, discordRoleId?,
@@ -95,7 +95,7 @@ pub async fn add(
 
     let name = sent.get("name").and_then(Value::as_str);
     let Some(name) = name.filter(|name| !name.is_empty()) else {
-        return Err(bad_request("api.staff_pole_name_missing"));
+        return Err(Failure::wrong("api.staff_pole_name_missing"));
     };
     let mut pole = changes_in(&sent)?;
     // Neither is asked of a new pole.
@@ -260,5 +260,5 @@ pub async fn remove(
 
     let details = format!("Hiérarchie supprimée: {}", pole.name);
     record_write(&engine, &member, "Suppression hiérarchie staff", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

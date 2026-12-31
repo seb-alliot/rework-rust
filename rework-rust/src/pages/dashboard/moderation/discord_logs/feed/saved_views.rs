@@ -1,6 +1,5 @@
 //! The views kept under a name, and what the address of the page takes from them.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::{
     PATH, VIEWS_PATH,
@@ -10,7 +9,10 @@ use super::{
     server_names::ServerNames,
 };
 use base_web::public_address::api_url;
-use base_writing::{format::iso_date, sent_values::date_in};
+use base_writing::{
+    format::{day_of, iso_date},
+    sent_values::date_in,
+};
 use guild_discord_logs::journal::{
     periods::midnight,
     saved_views::{NewView, SavedFilters, SavedPeriod, SavedView, ViewChanges},
@@ -18,7 +20,7 @@ use guild_discord_logs::journal::{
 use tools::{
     page::page_links::{link_to, query_of},
     writing::{
-        clock::{Clock, read_day, short_day},
+        clock::{Clock, short_day},
         translated_texts::{text, text_with},
     },
 };
@@ -183,7 +185,7 @@ impl ViewCreation {
             .into_iter()
             .map(|chip| chip.label)
             .collect();
-        let day = address.view.day.as_deref().and_then(read_day);
+        let day = address.view.day.as_deref().and_then(day_of);
         Self {
             address: address.to(&names.names.guild_id, VIEWS_PATH, &[]),
             context: if filters.is_empty() {
@@ -222,7 +224,7 @@ fn kept_period(length: Length, clock: &Clock) -> SavedPeriod {
 
 /// Only a day can be kept, not a month.
 fn kept_day(view: &View) -> Option<String> {
-    let day = view.day.as_deref().and_then(read_day)?;
+    let day = view.day.as_deref().and_then(day_of)?;
     Some(day.to_string())
 }
 

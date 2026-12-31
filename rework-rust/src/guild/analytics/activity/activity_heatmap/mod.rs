@@ -6,16 +6,20 @@
 //! to the time zone asked, the server's by default.
 mod usual_week;
 
-use runique::chrono::{Datelike, LocalResult, NaiveDate, NaiveTime, TimeDelta, TimeZone, Timelike};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, DerivePartialModel};
+use runique::{
+    chrono::{Datelike, LocalResult, NaiveDate, NaiveTime, TimeDelta, TimeZone, Timelike},
+    chrono_tz::Tz,
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel},
+};
 use sea_query::{Asterisk, Func};
 
 use crate::{
     Asked, enter_to_read,
-    reading::periods::{day_at_head, day_of_key, days_asked, key, moved, text_asked, today},
-    reading::quarters::{quarter_of, start_of_quarter},
+    reading::{
+        periods::{day_at_head, day_of_key, days_asked, key, moved, text_asked, today},
+        quarters::{quarter_of, start_of_quarter},
+    },
 };
 use base_database::db::read_column;
 use base_web::response::Failure;

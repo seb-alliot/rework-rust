@@ -1,13 +1,15 @@
 //! `POST …/entrants` and `POST …/entrants/bulk`: members, names or teams enter, last by
 //! their seed.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{DatabaseTransaction, TransactionTrait},
 };
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use super::{
-    already_in, bad_request, conflict, done, followed,
+    already_in, bad_request, conflict, followed,
     held::{OPEN, enter, hold},
     locked, member_in, name_in, next_seed, shown_name,
 };
@@ -16,7 +18,10 @@ use crate::{
     board::phases::MOST_ENTRANTS,
     waiting_list::{new_place, new_team, seat_team},
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_community_life::{
     tournament::Model, tournament_entrant as entrant, tournament_team as team,
     tournament_waiter as waiter,

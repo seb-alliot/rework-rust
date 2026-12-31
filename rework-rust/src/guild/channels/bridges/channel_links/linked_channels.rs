@@ -1,13 +1,15 @@
 //! `/channel-links/{group_id}/members`: the channels of a bridge.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{Condition, IntoActiveModel, TransactionTrait},
 };
-use runique::sea_orm::{Condition, IntoActiveModel, TransactionTrait};
 
 use super::{
     super::channel_link_invites::enter_to_change,
-    bridge::{Bridge, bad_request, check_administers, mode_in, not_found, relay_mode_in},
+    bridge::{Bridge, check_administers, mode_in, not_found, relay_mode_in},
     group, linked, topics,
 };
 use base_discord::{requests::webhooks, server_content::channels};
@@ -45,7 +47,7 @@ pub async fn add(
     let user_id = member.session.user_id.as_str();
     let (guild_id, channel_id) = (text(sent.get("guildId")), text(sent.get("channelId")));
     if guild_id.is_empty() || channel_id.is_empty() {
-        return Err(bad_request("api.bridge_member_incomplete"));
+        return Err(Failure::wrong("api.bridge_member_incomplete"));
     }
     check_administers(
         guild_id,
@@ -57,10 +59,10 @@ pub async fn add(
     let is_there =
         |linked: &linked::Model| linked.guild_id == guild_id && linked.channel_id == channel_id;
     if bridge.members.iter().any(is_there) {
-        return Err(bad_request("bot.y6_clink_err_already_member_short"));
+        return Err(Failure::wrong("bot.y6_clink_err_already_member_short"));
     }
     if !channels::is_of_server(channel_id, guild_id).await? {
-        return Err(bad_request("api.choice_not_on_server"));
+        return Err(Failure::wrong("api.choice_not_on_server"));
     }
     let added = linked::ActiveModel {
         group_id: Set(bridge.group.id.clone()),

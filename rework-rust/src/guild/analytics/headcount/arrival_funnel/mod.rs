@@ -3,8 +3,10 @@
 //! month later, all together and by where they come from.
 mod steps;
 
-use runique::prelude::*;
-use runique::sea_orm::{Condition, ExprTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, ExprTrait},
+};
 use sea_query::extension::postgres::PgFunc;
 
 use crate::{

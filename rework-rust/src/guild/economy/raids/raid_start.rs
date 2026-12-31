@@ -3,17 +3,17 @@
 //! `rpgRaidService.ts`, `announceOpenRaid` in `rpgRaidPanel.ts`).
 use std::ops::RangeInclusive;
 
-use runique::chrono::TimeDelta;
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
 use runique::{
     aliases::ADb,
+    chrono::TimeDelta,
     prelude::{serde_json::json, *},
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
     translation::Lang,
 };
 
 use super::{raid_boss_changes::write_missing, week::Raising};
 use crate::{
-    enter, formulaires::TEAM_MODES, game_settings::settings, in_words_of_bot, record_write, refused,
+    enter, formulaires::TEAM_MODES, game_settings::settings, in_words_of_bot, record_write,
 };
 use base_database::{db::now, whole_row::whole_row};
 use base_discord::requests::messages::{
@@ -77,7 +77,7 @@ pub async fn start(
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let chosen = settings::of_server(db, &data_id).await?;
     if !chosen.enabled || !chosen.raid_enabled {
-        return Err(refused(StatusCode::FORBIDDEN, "api.raid_disabled"));
+        return Err(Failure::because(StatusCode::FORBIDDEN, "api.raid_disabled"));
     }
     write_missing(db, &data_id).await?;
     let raid = open(db, &chosen).await?;
@@ -108,7 +108,10 @@ pub async fn open(db: &ADb, chosen: &Chosen) -> Result<Model, Failure> {
         .await?
         > 0;
     if is_open {
-        return Err(refused(StatusCode::CONFLICT, "api.raid_already_open"));
+        return Err(Failure::because(
+            StatusCode::CONFLICT,
+            "api.raid_already_open",
+        ));
     }
 
     let opens_at = now();
@@ -128,7 +131,7 @@ pub async fn open(db: &ADb, chosen: &Chosen) -> Result<Model, Failure> {
         row.update(&transaction).await?
     } else {
         let raid = chosen.new_raid(&transaction, window).await?;
-        raid.ok_or_else(|| refused(StatusCode::CONFLICT, "api.raid_without_boss"))?
+        raid.ok_or_else(|| Failure::because(StatusCode::CONFLICT, "api.raid_without_boss"))?
     };
     transaction.commit().await?;
     Ok(raid)

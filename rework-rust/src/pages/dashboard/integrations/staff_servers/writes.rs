@@ -1,10 +1,18 @@
 //! What the page changes. Each route checks the rights by itself.
-use runique::prelude::serde_json::{Value, json};
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+};
 
 use super::{Asked, NAME, PART, PATH, StaffServerPage, load};
 use base_bot::relay::Refusal;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     community::bot_deeds::done_by,
     integrations::say_failed_action,
@@ -73,8 +81,8 @@ pub async fn change_setting(
     request: Page,
 ) -> Result<Response, Failure> {
     let asked = Asked::by(&request);
-    let setting = request.get_path("setting").unwrap_or_default().to_string();
-    let link = request.get_path("link_id").unwrap_or_default().to_string();
+    let setting = request.part("setting").to_string();
+    let link = request.part("link_id").to_string();
     let form = request.form::<LinkSettings>(LinkSettings::NAME);
     let form = match ValidationForm::try_form(form, &request).await {
         Ok(form) => form.into_form(),
@@ -108,7 +116,7 @@ pub async fn change_setting(
         Err(_) => text("staff_server_save_error"),
     };
     if !is_from_htmx(&request.headers) {
-        let failure = Failure::refused(StatusCode::BAD_REQUEST, &why);
+        let failure = Failure::wrong_saying(&why);
         return Ok(refused(&request, failure, &here(&visit, &asked)).await);
     }
     // Drawn again: the field shows what is still written.
@@ -123,7 +131,7 @@ pub async fn remove_link(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("link_id").unwrap_or_default();
+    let id = request.part("link_id");
     let asked = Asked {
         link: Asked::by(&request).link.filter(|open| open != id),
     };
@@ -150,7 +158,7 @@ pub async fn add_mapping(
             return Ok(refused(&request, failure, &here(&visit, &asked)).await);
         }
     };
-    let id = request.get_path("link_id").unwrap_or_default();
+    let id = request.part("link_id");
     let added = done_by(async {
         let own = Own(visit.member.clone());
         let link = path_with("link_id", id)?;
@@ -192,7 +200,7 @@ pub async fn sync_roles(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let asked = Asked::by(&request);
-    let id = request.get_path("link_id").unwrap_or_default();
+    let id = request.part("link_id");
     let synced = done_by(async {
         let own = Own(visit.member.clone());
         role_sync::sync(visit.engine(), own, path_with("link_id", id)?).await

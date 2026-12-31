@@ -4,8 +4,10 @@ mod tables;
 
 use std::collections::BTreeMap;
 
-use runique::prelude::serde_json::{Map, Value};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Map, Value},
+    *,
+};
 
 use base_database::db::now;
 use entities_servers::guild;

@@ -1,7 +1,6 @@
 //! `POST …/history/{change_id}/undo`: the last entry is taken back, and the result before
 //! it returns.
-use runique::prelude::{serde_json::json, *};
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     Spot,
@@ -11,7 +10,7 @@ use super::{
 };
 use crate::drafts::note;
 use base_database::db::{create_or_change, now};
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_community_life::{
     tournament_result as result,
     tournament_result_change::{ActiveModel, Column, Entity},
@@ -82,5 +81,5 @@ pub async fn undo(
 
     settle(&engine, &member.guild_id, &data_id, id).await?;
     note(&engine, &member, "Annulation d'une saisie", &last.id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

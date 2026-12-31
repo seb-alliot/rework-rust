@@ -2,9 +2,9 @@
 //! its orders.
 mod orders;
 
-use runique::chrono::NaiveDate;
-use runique::chrono_tz::Tz;
 use runique::{
+    chrono::NaiveDate,
+    chrono_tz::Tz,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
@@ -16,7 +16,10 @@ use crate::{
     shop::explained,
     writes::{Then, answer},
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use base_writing::format::iso_date;
 use dashboard_frame::{
     economy::page_writes::{Said, answer_of_write, instant_in, sent_form_values},
@@ -104,7 +107,7 @@ pub async fn act_on_offer(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request.get_path("offer_id").unwrap_or_default();
+    let id = request.part("offer_id");
     let deed = request.get_path("deed");
     // The form of these two holds the order of the page, and its own token.
     if !matches!(deed, Some("up" | "down")) {
@@ -231,7 +234,7 @@ pub async fn act_on_code(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("code_id").unwrap_or_default();
+    let id = request.part("code_id");
     let done = match request.get_path("deed") {
         Some("on") => change_code(&visit, id, json!({ "enabled": true })).await,
         Some("off") => change_code(&visit, id, json!({ "enabled": false })).await,

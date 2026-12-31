@@ -1,7 +1,6 @@
 //! What happens in the channel day by day and hour by hour: the curve, the grid of
 //! the week and the table of the days.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::answer::{Activity, Day, Heatmap};
 use server_analytics_frame::{

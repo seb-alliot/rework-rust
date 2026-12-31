@@ -9,7 +9,7 @@ use runique::{
     translation::tf,
 };
 
-use crate::formulaires::{bad_request, general::role_playing::KEPT, wrong_saying};
+use crate::formulaires::{bad_request, general::role_playing::KEPT};
 use base_web::response::Failure;
 use base_writing::sent_values::{clamped, text};
 use entities_games::rpg_recipe::{self, ActiveModel};
@@ -90,7 +90,7 @@ fn ingredients(sent: Option<&Value>) -> Result<Value, Failure> {
     }
     if sent.len() > MOST_MATERIALS {
         let why = tf("api.recipe_too_many_ingredients", &[MOST_MATERIALS]);
-        return Err(wrong_saying(&why));
+        return Err(Failure::wrong_saying(&why));
     }
     let mut known: Vec<&str> = Vec::with_capacity(sent.len());
     let mut ingredients = Vec::with_capacity(sent.len());
@@ -100,7 +100,10 @@ fn ingredients(sent: Option<&Value>) -> Result<Value, Failure> {
             return Err(bad_request("api.recipe_ingredient_unnamed"));
         }
         if known.contains(&name) {
-            return Err(wrong_saying(&tf("api.recipe_ingredient_twice", &[name])));
+            return Err(Failure::wrong_saying(&tf(
+                "api.recipe_ingredient_twice",
+                &[name],
+            )));
         }
         known.push(name);
         ingredients.push(Ingredient {

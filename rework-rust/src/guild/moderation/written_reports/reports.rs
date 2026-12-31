@@ -1,6 +1,5 @@
 //! The reports the staff writes on sanctions.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use crate::MAX;
 use base_writing::format::iso_date;

@@ -1,10 +1,7 @@
 //! What the staff decides of a detection: confirm it, which sanctions a toxic message;
 //! call it a false positive, which undoes what the bot did alone; lift its slow mode.
 // Bot: aegisActions.ts, `confirmDetection`, `dismissDetection`, `unslowDetection`.
-use runique::{
-    prelude::*,
-    translation::{Lang, t},
-};
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     alert_card::{Buttons, close},
@@ -78,7 +75,7 @@ impl Verdict {
 }
 
 fn conflict(why: &str) -> Failure {
-    Failure::refused(StatusCode::CONFLICT, &t(why))
+    Failure::because(StatusCode::CONFLICT, why)
 }
 
 struct Deciding<'a> {

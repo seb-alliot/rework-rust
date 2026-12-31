@@ -1,13 +1,18 @@
 //! What the scripts of the page work from: the settings as they stand, the
 //! templates, the saved settings, and what the forms offer to pick.
-use runique::chrono_tz::Tz;
-use runique::prelude::serde_json::{Value as Json, json};
-use runique::prelude::*;
+use runique::{
+    chrono_tz::Tz,
+    prelude::{
+        serde_json::{Value as Json, json},
+        *,
+    },
+};
 
 use super::{
     saved::{Item, SavedSettings},
     templates::PRIZES_TO_SET,
 };
+use base_writing::sent_values::Filled;
 use tools::{
     forms::form_choices::Choice,
     writing::translated_texts::{text, text_with, without_custom_emoji},
@@ -176,7 +181,7 @@ impl Known {
                 .items
                 .into_iter()
                 .map(|item| Choice {
-                    name: match item.emoji.as_deref().filter(|emoji| !emoji.is_empty()) {
+                    name: match item.emoji.filled() {
                         Some(emoji) => format!("{} {}", without_custom_emoji(emoji), item.name),
                         None => item.name,
                     },

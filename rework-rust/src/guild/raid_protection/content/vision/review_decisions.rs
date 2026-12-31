@@ -1,10 +1,10 @@
 //! `POST /raid-protection/vision/reviews/{review_id}`: whether an image close to one the
 //! server refuses is one of them. Its author is then treated as if it had been known.
 // Bot: visionService.ts, `decideVisionReview`.
-use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
     prelude::*,
+    sea_orm::TransactionTrait,
     translation::{current_lang, t, with_lang},
 };
 use sea_query::OnConflict;

@@ -1,7 +1,9 @@
 //! The report of one of them, with the deep analysis.
-use runique::chrono::{DateTime, Utc};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use super::{
     detection::{Alt, Detection, Evidence, Reason, risk_of},

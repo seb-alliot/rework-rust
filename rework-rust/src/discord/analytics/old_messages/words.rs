@@ -1,6 +1,8 @@
 //! The words of the messages kept before the server asked for them to be counted.
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::Condition;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::Condition,
+};
 use sea_query::extension::postgres::PgExpr;
 
 use super::{

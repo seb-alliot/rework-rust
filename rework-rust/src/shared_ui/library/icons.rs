@@ -1,8 +1,10 @@
 //! Icônes Papicons et Lucide, figées en SVG par `scripts/icons.mjs`.
 use std::sync::OnceLock;
 
-use runique::prelude::serde_json::{self, Value as Json};
-use runique::tera::{Kwargs, State, TeraResult, Value};
+use runique::{
+    prelude::serde_json::{self, Value as Json},
+    tera::{Kwargs, State, TeraResult, Value},
+};
 
 const FALLBACK: &str = r#"<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="currentColor"/></svg>"#;
 

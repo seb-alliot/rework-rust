@@ -1,8 +1,9 @@
 //! `/api/dashboard/guilds/{guild_id}/testing-periods`: the trial periods of
 //! the newcomers, with the reports their tutors wrote.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, serde_json::json, *},
+    translation::t,
+};
 
 use super::{TUTORING, by_owner, staff_line};
 use base_web::response::Failure;

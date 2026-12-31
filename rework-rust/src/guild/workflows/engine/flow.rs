@@ -1,8 +1,10 @@
 //! The flow: one node after the other, taken from a stack.
 use std::time::Instant;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::{NaiveDateTime, serde_json::Value};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{NaiveDateTime, serde_json::Value},
+};
 
 use super::{Run, input, outputs};
 use crate::{

@@ -16,8 +16,10 @@ pub mod staff_changes;
 mod staff_message;
 pub mod wording;
 
-use runique::prelude::Serialize;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, *},
+    translation::t,
+};
 
 pub use self::{
     appeals::{read, read_one},

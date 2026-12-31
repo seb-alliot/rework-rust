@@ -1,14 +1,16 @@
 //! A tutoring in a list: who, where it is and what comes next.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::PATH;
 use crate::answer::{Person, Progress, Status, Summary};
+use base_writing::{format::initial, sent_values::Filled};
 use dashboard_frame::visit::member_visit::Visit;
-use tools::writing::clock::short_day;
 use tools::{
     page::page_links::link_to,
-    writing::translated_texts::{text, text_with},
+    writing::{
+        clock::short_day,
+        translated_texts::{text, text_with},
+    },
 };
 
 /// A tutoring at a glance, as `TutoringCard.svelte`.
@@ -42,10 +44,7 @@ pub struct Badge {
 impl<'a> Card<'a> {
     pub(super) fn of(visit: &Visit, summary: &'a Summary, zone: &Tz, shows_mentor: bool) -> Self {
         let name = summary.apprentice.name();
-        let target = summary
-            .target_grade
-            .as_deref()
-            .filter(|grade| !grade.is_empty());
+        let target = summary.target_grade.filled();
         let mut about = match target {
             Some(grade) => text_with("tu_card_target", &[("grade", grade)]),
             None => text("tu_card_no_target"),
@@ -157,10 +156,4 @@ fn next_report(summary: &Summary) -> String {
     } else {
         text_with("tu_report_in", &[("days", &days.to_string())])
     }
-}
-
-fn initial(name: &str) -> String {
-    name.chars()
-        .next()
-        .map_or_else(|| "?".to_string(), |first| first.to_uppercase().collect())
 }

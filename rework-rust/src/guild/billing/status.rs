@@ -1,7 +1,6 @@
 //! `GET /api/dashboard/guilds/{guild_id}/billing`: the plan of the server, the plans
 //! there are, the trial, and what the member offers.
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use super::{
     billing_member::BillingMember,
@@ -12,6 +11,7 @@ use super::{
     stripe,
     trial::{self, Trial},
 };
+use base_database::server_part::ServerPart;
 use base_discord::server_content::server;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
@@ -102,10 +102,7 @@ pub async fn read(
     member: BillingMember,
 ) -> Result<Response, Failure> {
     let (db, guild_id, user_id) = (&engine.db, member.guild_id.as_str(), member.user_id());
-    let known: Option<Known> = guild::Entity::find_by_id(guild_id)
-        .into_partial_model()
-        .one(db)
-        .await?;
+    let known = Known::of_server(db, guild_id).await?;
     let known = known.unwrap_or_default();
     let has_subscription = known.stripe_subscription_id.is_some();
     let (trial, referral, gifts_purchased, gifts_received) = tokio::try_join!(

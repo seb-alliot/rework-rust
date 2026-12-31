@@ -1,6 +1,5 @@
 //! What comes with a message: embeds, files, stickers and reactions.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     api_messages::{ApiAttachment, ApiEmbed, ApiEmoji, ApiImage, ApiSticker},
@@ -8,6 +7,7 @@ use super::{
     moment,
 };
 use crate::{discord::discord_text::Piece, writing::translated_texts::text_with};
+use base_writing::sent_values::Filled;
 
 #[derive(Serialize)]
 pub(super) struct Embed {
@@ -202,7 +202,7 @@ pub(super) fn sticker_of(sticker: &ApiSticker) -> Option<Sticker> {
 }
 
 pub(super) fn emoji_of(emoji: &ApiEmoji) -> Option<Reaction> {
-    let name = emoji.name.as_deref().filter(|name| !name.is_empty());
+    let name = emoji.name.filled();
     match &emoji.id {
         Some(id) => Some(Reaction {
             name: name.unwrap_or("emoji").to_string(),

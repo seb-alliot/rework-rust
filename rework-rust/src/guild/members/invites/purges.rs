@@ -1,11 +1,11 @@
 //! Kicking those a link or a member brought, and forbidding a member to bring anyone.
 // Bot: members.ts, `kickJoinedMembers` and its three callers.
-use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{Condition, TransactionTrait},
     translation::t,
 };
 
@@ -189,7 +189,7 @@ fn refuse_wrong_account(user_id: &str) -> Result<(), Failure> {
         return Ok(());
     }
     let why = t("api.member_identifier_invalid");
-    Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
+    Err(Failure::wrong_saying(&why))
 }
 
 fn those(column: Column, value: &str) -> Condition {

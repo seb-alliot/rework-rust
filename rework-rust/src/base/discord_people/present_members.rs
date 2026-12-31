@@ -6,6 +6,7 @@ use runique::prelude::*;
 use super::identities::{avatar_of, most_asked, resized};
 use base_database::data_server::data_server;
 use base_discord::server_content::server;
+use base_writing::sent_values::Filled;
 use entities_servers::member_profile as profile;
 
 /// What is known of someone, on the server or gone.
@@ -85,7 +86,7 @@ impl WrittenAccounts {
     /// The name of the account, when it is written.
     pub fn name(&self, user_id: &str) -> Option<&str> {
         let (name, _) = self.0.get(user_id)?;
-        name.as_deref().filter(|name| !name.is_empty())
+        name.filled()
     }
 
     /// The picture written, else the one Discord draws. `None` for who has no

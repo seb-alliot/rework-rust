@@ -1,7 +1,9 @@
 //! At what hour and on what day those a link brought came, on the clock of who reads.
-use runique::chrono::{Datelike, Timelike};
-use runique::chrono_tz::Tz;
-use runique::prelude::serde_json::{Value, json};
+use runique::{
+    chrono::{Datelike, Timelike},
+    chrono_tz::Tz,
+    prelude::serde_json::{Value, json},
+};
 
 use super::Join;
 

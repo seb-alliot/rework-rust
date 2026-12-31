@@ -1,6 +1,8 @@
 //! The nodes that read the server: a role, a channel, what is known of a member…
-use runique::chrono::{Datelike, Timelike, Weekday};
-use runique::prelude::{LazyLock, Regex, Utc, serde_json::Value};
+use runique::{
+    chrono::{Datelike, Timelike, Weekday},
+    prelude::{LazyLock, Regex, Utc, serde_json::Value},
+};
 
 use super::{input, outputs};
 use crate::{

@@ -1,6 +1,6 @@
 //! The bots that promote servers, and how long each makes wait between two bumps
 //! (`BUMP_PROVIDERS` in the TypeScript bot).
-use base_writing::format::without_accents;
+use base_writing::format::plain_words;
 use runique::chrono::TimeDelta;
 
 pub struct Provider {
@@ -60,7 +60,7 @@ const PROVIDERS: [Provider; 6] = [
 
 /// The one whose bot is called `username`.
 pub fn called(username: &str) -> Option<&'static Provider> {
-    let name = plain(username);
+    let name = plain_words(username);
     PROVIDERS
         .iter()
         .find(|provider| provider.names.contains(&name.as_str()))
@@ -68,12 +68,4 @@ pub fn called(username: &str) -> Option<&'static Provider> {
 
 pub fn with_key(key: &str) -> Option<&'static Provider> {
     PROVIDERS.iter().find(|provider| provider.key == key)
-}
-
-/// Small letters and digits alone, one space for all the rest.
-fn plain(name: &str) -> String {
-    let name = without_accents(name);
-    let words = name.split(|letter: char| !letter.is_ascii_alphanumeric());
-    let words: Vec<&str> = words.filter(|word| !word.is_empty()).collect();
-    words.join(" ")
 }

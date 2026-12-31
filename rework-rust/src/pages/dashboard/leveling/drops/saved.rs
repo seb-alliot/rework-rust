@@ -1,7 +1,6 @@
 //! What the bot answers about the drops, and what the page reads of the
 //! economy for the drops of items.
-use runique::prelude::serde_json::Value as Json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value as Json, *};
 
 use super::rules::{self, ACTIVITY_OFF};
 

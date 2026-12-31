@@ -1,10 +1,12 @@
 //! What a quest asks for and gives, as a write sends it.
 use std::str::FromStr;
 
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::tf,
+};
 
-use super::{refused, rules};
+use super::rules;
 use base_database::db::set_if_present;
 use base_web::response::Failure;
 use base_writing::sent_values::{clamped, cut_text, date, length, text};
@@ -53,7 +55,7 @@ pub struct Definition {
 
 impl Definition {
     pub fn read(sent: &Value) -> Result<Self, Failure> {
-        let invalid = |why| refused(StatusCode::BAD_REQUEST, why);
+        let invalid = Failure::wrong;
         let field = |name: &str| sent.get(name);
 
         let name = text(field("name"));
@@ -61,10 +63,10 @@ impl Definition {
             return Err(invalid("api.quest_name_missing"));
         }
         if length(name) > LONGEST_NAME {
-            return Err(Failure::refused(
-                StatusCode::BAD_REQUEST,
-                &tf("api.quest_name_too_long", &[LONGEST_NAME]),
-            ));
+            return Err(Failure::wrong_saying(&tf(
+                "api.quest_name_too_long",
+                &[LONGEST_NAME],
+            )));
         }
         let description = cut_text(text(field("description")), LONGEST_DESCRIPTION);
         if description.is_empty() {

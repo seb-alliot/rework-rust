@@ -1,8 +1,6 @@
 //! `GET /appeals/config`: how the server takes appeals, with the form their
 //! authors fill in.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{Serialize, serde_json::Value, *};
 
 use super::enter;
 use base_web::response::Failure;

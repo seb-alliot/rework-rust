@@ -1,15 +1,18 @@
 //! The curve of a period: by day, by half hour for a single day, by week
 //! beyond three months.
-use runique::chrono::{Datelike, NaiveDate};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    chrono::{Datelike, NaiveDate},
+    chrono_tz::Tz,
+    prelude::*,
+    sea_orm::DerivePartialModel,
+};
 
-use super::{super::rounded, period::Period};
+use super::period::Period;
 use crate::{
     activity::activity_heatmap::slot_of,
     reading::periods::{day_of_key, key, moved},
 };
+use base_writing::format::rounded;
 use entities_measures::{guild_daily_stat as daily, guild_hourly_stat as hourly};
 
 /// A reader's time zone brings into its days hours kept under the UTC day

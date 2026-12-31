@@ -6,12 +6,16 @@ pub mod answers;
 pub mod changes;
 mod told_staff;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::{
+    chrono::TimeDelta,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+};
 
 use super::meetings::MEETINGS;
-use crate::{record_write, refused};
+use crate::record_write;
 use announcement::{announce, show_again};
 use base_bot::told::live_updates::{self, tell_pages};
 use base_database::db::now;
@@ -46,7 +50,10 @@ async fn enter(db: &ADb, member: &InGuild, needed: fn(Rights) -> bool) -> Result
     if member.access.can_manage_settings() || needed(rights) {
         Ok(())
     } else {
-        Err(refused(StatusCode::FORBIDDEN, "api.meeting_write_refused"))
+        Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.meeting_write_refused",
+        ))
     }
 }
 
@@ -75,7 +82,7 @@ pub async fn add(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, |rights| rights.can_configure).await?;
-    let wrong = |key: &str| refused(StatusCode::BAD_REQUEST, key);
+    let wrong = |key: &str| Failure::wrong(key);
     let (title, start) = (text(sent.get("title")), text(sent.get("scheduledAt")));
     if title.is_empty() || start.is_empty() {
         return Err(wrong("api.meeting_incomplete"));
@@ -110,9 +117,7 @@ fn timezone_in(sent: &Value) -> Result<Option<String>, Failure> {
     };
     let zone = known(zone);
     let why = "api.meeting_timezone_invalid";
-    Ok(Some(
-        zone.ok_or_else(|| refused(StatusCode::BAD_REQUEST, why))?,
-    ))
+    Ok(Some(zone.ok_or_else(|| Failure::wrong(why))?))
 }
 
 /// Plans a meeting, whoever asks: a poll that closes does too. Nothing stays of one that
@@ -124,8 +129,7 @@ pub(super) async fn plan(
 ) -> Result<meeting::Model, Failure> {
     let db = &engine.db;
     let lang = language::spoken_on(db, guild_id).await;
-    let because =
-        |key: &str| Failure::refused(StatusCode::BAD_REQUEST, &lang.get(&format!("bot.{key}")));
+    let because = |key: &str| Failure::wrong_saying(&lang.get(&format!("bot.{key}")));
     // Discord refuses an event already past, and an end before the start.
     if new.starts_at <= now() {
         return Err(because("y6_staff_meeting_past"));
@@ -250,5 +254,5 @@ async fn own_meeting(
 }
 
 fn not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.meeting_not_found")
+    Failure::unknown("api.meeting_not_found")
 }

@@ -1,8 +1,10 @@
 //! `POST /events/{event_id}/publish`: the event is posted on Discord.
-use runique::prelude::{serde_json::json, *};
-use runique::sea_orm::ActiveValue;
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::ActiveValue,
+};
 
-use super::{EventInPath, bad_request, own_event, tell_change};
+use super::{EventInPath, own_event, tell_change};
 use crate::on_discord::{
     RUNNING, announcement, described, embed, place,
     planned_event::{self, is_announced},
@@ -64,7 +66,7 @@ async fn open(engine: &AEngine, guild_id: &str, event: &Model) -> Result<Model, 
         _ => {
             let channel_id = place(guild_id, event.channel_id.as_deref()).await?;
             let channel_id =
-                channel_id.ok_or_else(|| bad_request("api.event_channel_not_found"))?;
+                channel_id.ok_or_else(|| Failure::wrong("api.event_channel_not_found"))?;
             let (status, message) = if event.kind == EventType::Ctf {
                 (EventStatus::Ongoing, flag_hunt(guild_id, event).await)
             } else {
@@ -109,7 +111,7 @@ async fn announced(
     if !is_silent {
         let channel = event.announcement_channel_id.as_deref();
         if channel.is_none_or(str::is_empty) {
-            return Err(bad_request("api.event_announcement_missing"));
+            return Err(Failure::wrong("api.event_announcement_missing"));
         }
         let posted = announcement::post(db, guild_id, &event).await?;
         changes.announcement_message_id = Set(Some(posted.clone()));

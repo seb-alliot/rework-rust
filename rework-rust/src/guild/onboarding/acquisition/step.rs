@@ -1,7 +1,9 @@
 //! The steps a server takes, from adding the bot to paying: their name in the journal,
 //! and what is said of them there.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use base_writing::format::{iso_date, strings_in};
 

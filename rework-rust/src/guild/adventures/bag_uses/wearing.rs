@@ -1,7 +1,9 @@
 //! Wearing an item, changing it for another copy, or taking it off. Only the slot and the
 //! mark of the copy are written: what a character is worth is counted at each read.
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use base_database::db::now;
 use entities_games::{

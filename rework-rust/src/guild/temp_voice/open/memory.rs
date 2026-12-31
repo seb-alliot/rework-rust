@@ -1,14 +1,15 @@
 //! Those in memory. The lock is only held here: whoever reads a channel gets a copy.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::{HashMap, LazyLock};
 
 use super::TempChannel;
+use base_locks::LockAnyway;
 
 static OPEN: LazyLock<Mutex<HashMap<String, TempChannel>>> = LazyLock::new(Mutex::default);
 
 fn all() -> MutexGuard<'static, HashMap<String, TempChannel>> {
-    OPEN.lock().unwrap_or_else(PoisonError::into_inner)
+    OPEN.lock_anyway()
 }
 
 /// From when it opens, or when the bot finds it again.

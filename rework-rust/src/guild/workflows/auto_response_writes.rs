@@ -1,19 +1,22 @@
 //! What is changed of the automatic answers: `POST /triggers`, `PATCH` and `DELETE` at
 //! `/triggers/{trigger_id}`. The bot, which keeps them in memory, is told each time.
-use runique::sea_orm::ActiveValue::{self, Unchanged};
 use runique::{
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::ActiveValue::{self, Unchanged},
     translation::tf,
 };
 
-use super::{answering::rules, auto_responses::answer_as_json, enter, refused};
+use super::{answering::rules, auto_responses::answer_as_json, enter};
 use base_bot::told::after_write::{AUTO_RESPONSES, tell_bot};
 use base_database::db::{set_if_present, set_if_sent};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::{
     format::strings_in,
     patterns::{is_readable, is_unsafe, refers_back},
@@ -44,7 +47,7 @@ pub async fn create(
     let db = &engine.db;
     let entered = enter(db, &member, Doing::Writing).await?;
     if !is_truthy(&body["trigger"]) {
-        return Err(bad_request("api.trigger_needed"));
+        return Err(Failure::wrong("api.trigger_needed"));
     }
     let mut answer = changes_in(&body)?;
     check(&answer, None)?;
@@ -66,7 +69,7 @@ pub async fn change(
     let db = &engine.db;
     let entered = enter(db, &member, Doing::Writing).await?;
     if !is_truthy(&body) {
-        return Err(bad_request("api.body_missing"));
+        return Err(Failure::wrong("api.body_missing"));
     }
     let saved = search!(Entity => Id eq trigger_id, GuildId eq entered.data_id)
         .first(db)
@@ -101,7 +104,7 @@ pub async fn remove(
     let data_id = saved.guild_id.clone();
     saved.delete(db).await?;
     tell(&engine, &member, &data_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 fn shown(answer: &Model) -> Response {
@@ -125,22 +128,22 @@ fn changes_in(sent: &Value) -> Result<ActiveModel, Failure> {
     let is_on = |name: &str| match sent.get(name) {
         None | Some(Value::Null) => Ok(NotSet),
         Some(Value::Bool(is_on)) => Ok(Set(*is_on)),
-        Some(_) => Err(bad_request("api.payload_invalid")),
+        Some(_) => Err(Failure::wrong("api.payload_invalid")),
     };
     let several = |name: &str| match sent.get(name) {
         None | Some(Value::Null) => Ok(NotSet),
         Some(list @ Value::Array(all)) => {
             let texts: Vec<String> = strings_in(list).map(str::to_string).collect();
             if texts.len() < all.len() {
-                return Err(bad_request("api.payload_invalid"));
+                return Err(Failure::wrong("api.payload_invalid"));
             }
             Ok(Set(Some(texts)))
         }
-        Some(_) => Err(bad_request("api.payload_invalid")),
+        Some(_) => Err(Failure::wrong("api.payload_invalid")),
     };
     let trigger = match sent.get("trigger") {
         None => NotSet,
-        Some(trigger) => Set(text(trigger)?.ok_or_else(|| bad_request("api.trigger_needed"))?),
+        Some(trigger) => Set(text(trigger)?.ok_or_else(|| Failure::wrong("api.trigger_needed"))?),
     };
     Ok(ActiveModel {
         trigger,
@@ -178,7 +181,7 @@ fn text(sent: &Value) -> Result<Option<String>, Failure> {
     match sent {
         Value::Null => Ok(None),
         Value::String(text) => Ok(Some(text.clone()).filter(|text| !text.is_empty())),
-        _ => Err(bad_request("api.payload_invalid")),
+        _ => Err(Failure::wrong("api.payload_invalid")),
     }
 }
 
@@ -230,23 +233,23 @@ fn check(sent: &ActiveModel, saved: Option<&Model>) -> Result<(), Failure> {
     if does_something {
         Ok(())
     } else {
-        Err(bad_request("api.trigger_without_action"))
+        Err(Failure::wrong("api.trigger_without_action"))
     }
 }
 
 fn check_pattern(pattern: &str) -> Result<(), Failure> {
     if length(pattern) > LONGEST_PATTERN {
         let why = tf("api.trigger_pattern_too_long", &[LONGEST_PATTERN]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     if refers_back(pattern) {
-        return Err(bad_request("api.trigger_pattern_refers_back"));
+        return Err(Failure::wrong("api.trigger_pattern_refers_back"));
     }
     if is_unsafe(pattern) {
-        return Err(bad_request("api.trigger_pattern_too_costly"));
+        return Err(Failure::wrong("api.trigger_pattern_too_costly"));
     }
     if !is_readable(pattern) {
-        return Err(bad_request("api.tag_rule_regex_invalid"));
+        return Err(Failure::wrong("api.tag_rule_regex_invalid"));
     }
     Ok(())
 }
@@ -259,10 +262,6 @@ async fn check_role(member: &InGuild, sent: &ActiveModel) -> Result<(), Failure>
     }
 }
 
-fn bad_request(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
-}
-
 fn not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.trigger_not_found")
+    Failure::unknown("api.trigger_not_found")
 }

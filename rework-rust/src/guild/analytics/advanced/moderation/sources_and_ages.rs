@@ -1,6 +1,8 @@
 //! Where the sanctioned come from, and how old their account is.
-use runique::prelude::*;
-use runique::sea_orm::{Condition, ExprTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, ExprTrait},
+};
 
 use super::READ_DAYS;
 use crate::{

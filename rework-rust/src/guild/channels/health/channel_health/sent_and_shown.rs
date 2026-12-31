@@ -1,6 +1,8 @@
 //! The settings as sent, and what is shown of them and of an alert.
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::ActiveValue;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::ActiveValue,
+};
 
 use base_writing::format::iso_date;
 use entities_channels::{

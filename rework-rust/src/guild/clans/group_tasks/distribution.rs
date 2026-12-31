@@ -40,7 +40,7 @@ fn shuffled<T>(mut list: Vec<T>) -> Vec<T> {
 }
 
 fn failed(key: &str) -> Failure {
-    Failure::refused(StatusCode::INTERNAL_SERVER_ERROR, &t(key))
+    Failure::because(StatusCode::INTERNAL_SERVER_ERROR, key)
 }
 
 /// Gives a clan to each of `user_ids`.
@@ -100,7 +100,7 @@ pub async fn distribute(
     let clans = of_server(db, &data_id).await?;
     if clans.is_empty() {
         let why = t("api.clan_none_to_distribute");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let server = read_again(&guild_id).await.ok();
     let Some(server) = server.as_deref().and_then(Option::as_ref) else {

@@ -1,10 +1,11 @@
 //! The last messages, for what happens to them after: whether a reaction is their first, or
 //! a change their first. Of an older one nothing is known, and nothing is counted.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::LazyLock;
 
 use crate::waiting::Moment;
+use base_locks::LockAnyway;
 use discord_shared::recent_memory::RecentMemory;
 
 /// The member who wrote a message, and when.
@@ -27,7 +28,7 @@ type Memory = RecentMemory<Known>;
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
 fn memory() -> MutexGuard<'static, Memory> {
-    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
+    MEMORY.lock_anyway()
 }
 
 pub(super) fn remember(message_id: u64, written: Written) {

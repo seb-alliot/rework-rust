@@ -1,6 +1,5 @@
 //! The message that tells a member they climbed.
-use runique::aliases::ADb;
-use runique::prelude::*;
+use runique::{aliases::ADb, prelude::*};
 
 use super::{LevelSettings, climbing::Climb};
 use base_discord::{

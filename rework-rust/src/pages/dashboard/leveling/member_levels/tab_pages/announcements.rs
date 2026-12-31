@@ -2,6 +2,7 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use crate::answer::Config;
+use base_writing::sent_values::Filled;
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_leveling::formulaires::LevelUpMessage;
 use tools::{
@@ -67,10 +68,7 @@ pub async fn load(
         name: text("lv_levelup_dm"),
     }];
     choices.extend(channels.unwrap_or_default());
-    let saved = config
-        .level_up_channel_id
-        .as_deref()
-        .filter(|id| !id.is_empty());
+    let saved = config.level_up_channel_id.filled();
     Announcements {
         channels: with_missing_ids(choices, saved.into_iter(), "#"),
         channel_id: saved.unwrap_or_default().to_string(),

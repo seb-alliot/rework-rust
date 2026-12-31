@@ -1,11 +1,14 @@
 //! How busy the server is: its active members by day, week and month, its
 //! last thirty days against the thirty before, and its records.
-use runique::prelude::*;
-use runique::sea_orm::{Condition, DerivePartialModel};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel},
+};
 use sea_query::Func;
 
 use super::{Reading, change, key_days_ago, percent};
-use crate::rounded;
+
+use base_writing::format::rounded;
 use entities_measures::{guild_daily_stat as day, member_daily_stat as stat};
 
 /// What a day held.

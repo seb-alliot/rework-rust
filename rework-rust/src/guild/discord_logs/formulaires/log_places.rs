@@ -1,26 +1,19 @@
 //! `POST /dashboard/{guild_id}/logs/config`: the usual channel of the logs, and
 //! the channels they leave out (`pages::dashboard::moderation::discord_logs`).
 //! `guild::settings::save_settings` checks and saves them.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
 };
 
 use base_writing::format::discord_id_in;
 use entities_servers::guild;
-use form_shared::once_each;
+use form_shared::{dashboard_text, once_each};
 
 const CHANNEL: &str = "log_channel_id";
 
 #[form(schema = guild, fields = [log_channel_id])]
 pub struct LogPlaces;
-
-fn text(name: &str) -> String {
-    t(&format!("dashboard.{name}")).into_owned()
-}
 
 impl LogPlaces {
     pub const NAME: &'static str = "log_places";
@@ -32,7 +25,11 @@ impl LogPlaces {
     pub fn offer(&mut self, channels: Vec<(String, String)>, ignorable: Vec<(String, String)>) {
         let form = self.forms_mut();
         form.field_choices(CHANNEL, "", channels);
-        form.field_choices(Self::IGNORED, &text("lg_ignored_channels"), ignorable);
+        form.field_choices(
+            Self::IGNORED,
+            &dashboard_text("lg_ignored_channels"),
+            ignorable,
+        );
     }
 
     /// What `guild::settings::save_settings` takes.
@@ -48,7 +45,7 @@ impl LogPlaces {
 #[async_trait]
 impl RuniqueForm for LogPlaces {
     fn customize(form: &mut Forms) {
-        let placeholder = text("lg_select_channel_ph");
+        let placeholder = dashboard_text("lg_select_channel_ph");
         form.field(&ChoiceField::new(CHANNEL));
         form.field_placeholder(CHANNEL, &placeholder)
             .field_attr(CHANNEL, "data-searchable-select", "")
@@ -57,7 +54,7 @@ impl RuniqueForm for LogPlaces {
             .field_attr(CHANNEL, "data-show-id", "false")
             .field_attr(CHANNEL, "aria-describedby", "log-channel-help");
         form.field(&ChoiceField::new(Self::IGNORED).multiple());
-        form.field_label(Self::IGNORED, &text("lg_ignored_channels"))
+        form.field_label(Self::IGNORED, &dashboard_text("lg_ignored_channels"))
             .field_attr(Self::IGNORED, "aria-describedby", "log-ignored-help");
     }
 }

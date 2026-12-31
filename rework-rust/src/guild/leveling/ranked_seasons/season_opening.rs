@@ -1,8 +1,10 @@
 //! `POST /seasons/{season_id}/start`: opens a season. Nothing goes back to zero: what each
 //! member has is written down, and the ranking is what they earn from there.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::{ConnectionTrait, DatabaseTransaction, QueryTrait, TransactionTrait};
+
+use runique::{
+    prelude::*,
+    sea_orm::{ConnectionTrait, DatabaseTransaction, QueryTrait, TransactionTrait},
+};
 use sea_query::{OnConflict, Query as Statement};
 
 use super::{
@@ -12,7 +14,7 @@ use super::{
 use crate::{Right, enter_to_change};
 use base_bot::told::business_events::{BusinessEvent, announce};
 use base_database::db::now;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use base_writing::format::iso_date;
 use entities_progression::{
     leveling_season as season, leveling_season::SeasonStatus, member_level as level,
@@ -36,7 +38,7 @@ pub async fn start(
 ) -> Result<Response, Failure> {
     enter_to_change(&engine.db, &member, SEASONS, Right::Configure).await?;
     match open(&engine, &member.guild_id, &season_id).await? {
-        Opening::Done => Ok(Json(json!({ "ok": true })).into_response()),
+        Opening::Done => Ok(done()),
         Opening::AnotherRuns => Err(Failure::named(
             StatusCode::CONFLICT,
             "sea_another_active",

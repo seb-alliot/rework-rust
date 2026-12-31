@@ -1,10 +1,15 @@
 //! `/api/admin/broadcast/templates`: the announcements saved to be sent again.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use base_database::whole_row::whole_row;
 use base_discord::server_content::emojis::Emojis;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{
     format::strings_in,
     sent_values::{cut_text, length, text},
@@ -31,10 +36,6 @@ const OTHER_NAMES: [(&str, &str); 4] = [
     (":bullet:", "▸"),
 ];
 
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
-}
-
 /// `GET /api/admin/broadcast/templates`: the latest changed first.
 pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Response, Failure> {
     let templates = search!(Entity => desc UpdatedAt)
@@ -54,13 +55,13 @@ pub async fn add(
     let sent = |name: &str| text(body.get(name));
     let (name, message) = (sent("name"), sent("message"));
     if name.is_empty() {
-        return Err(refused("api.broadcast_template_needs_name"));
+        return Err(Failure::wrong("api.broadcast_template_needs_name"));
     }
     if message.is_empty() {
-        return Err(refused("api.broadcast_needs_message"));
+        return Err(Failure::wrong("api.broadcast_needs_message"));
     }
     if length(message) > LONGEST_MESSAGE {
-        return Err(refused("api.broadcast_message_too_long"));
+        return Err(Failure::wrong("api.broadcast_message_too_long"));
     }
     let translations = translations_in(&body).await?;
 
@@ -102,7 +103,7 @@ async fn translations_in(body: &Value) -> Result<Option<Value>, Failure> {
         return Ok(None);
     }
     if message.is_empty() {
-        return Err(refused("api.broadcast_english_needs_message"));
+        return Err(Failure::wrong("api.broadcast_english_needs_message"));
     }
     for (text, longest, why) in [
         (
@@ -118,7 +119,7 @@ async fn translations_in(body: &Value) -> Result<Option<Value>, Failure> {
         ),
     ] {
         if length(text) > longest {
-            return Err(refused(why));
+            return Err(Failure::wrong(why));
         }
     }
 
@@ -154,5 +155,5 @@ pub async fn remove(
     Path(TemplateInPath { template_id }): Path<TemplateInPath>,
 ) -> Result<Response, Failure> {
     Entity::delete_by_id(template_id).exec(&engine.db).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

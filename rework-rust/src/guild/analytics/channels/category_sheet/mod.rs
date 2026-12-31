@@ -9,8 +9,7 @@ pub use answers::{
 };
 use std::collections::BTreeMap;
 
-use runique::sea_orm::QueryTrait;
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, sea_orm::QueryTrait, translation::t};
 
 use counted::{by_day, minutes_by_day, of_server};
 
@@ -42,7 +41,7 @@ pub struct CategoryInPath {
 }
 
 fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.category_not_found"))
+    Failure::unknown("api.category_not_found")
 }
 
 fn curve(days: &HashMap<String, Activity>, start: NaiveDate, end: NaiveDate) -> Vec<ListedCurve> {
@@ -70,7 +69,7 @@ pub async fn read(
     enter_paid_analysis(db, &member).await?;
     if !is_discord_id(&category_id) {
         let why = t("api.category_id_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let guild_id = member.guild_id.as_str();
     let range = Range::asked(&asked);

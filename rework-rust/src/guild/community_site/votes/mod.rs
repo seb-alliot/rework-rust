@@ -3,9 +3,11 @@
 pub mod providers;
 pub mod writing;
 
-use runique::chrono::{Datelike, NaiveTime, TimeDelta};
-use runique::chrono_tz::Europe::Paris;
-use runique::prelude::*;
+use runique::{
+    chrono::{Datelike, NaiveTime, TimeDelta},
+    chrono_tz::Europe::Paris,
+    prelude::*,
+};
 
 use super::{SiteMember, forbidden};
 use base_database::{data_server::data_server, db::now};

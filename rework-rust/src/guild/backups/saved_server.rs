@@ -1,8 +1,7 @@
 //! What a copy keeps of a server, in the form the bot and the exported files know.
 use std::collections::HashSet;
 
-use runique::prelude::serde_json::Value;
-use runique::prelude::{Deserialize, Serialize};
+use runique::prelude::{Deserialize, Serialize, serde_json::Value};
 
 use super::kotbo_settings::KotboSettings;
 

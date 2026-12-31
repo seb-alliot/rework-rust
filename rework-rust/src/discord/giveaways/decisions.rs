@@ -3,7 +3,6 @@ use super::{
     APPROVE, DRAW_AGAIN,
     buttons::{draw_in, refuse_outside},
     command::may_run_draws,
-    failures::failed,
 };
 use base_discord::requests::messages::Message;
 use discord_shared::{
@@ -25,7 +24,7 @@ pub async fn approve(call: &ComponentCall) -> Result<(), Failed> {
     }
     draws::approve(&call.engine, guild_id, draw_in(call, APPROVE))
         .await
-        .map_err(failed)
+        .map_err(Failed::from)
 }
 
 pub async fn draw_again(call: &ComponentCall) -> Result<(), Failed> {
@@ -52,7 +51,7 @@ async fn is_drawn(call: &ComponentCall, guild_id: &str) -> Result<bool, Failed> 
     };
     draws::draw_one_more(&call.engine, draw)
         .await
-        .map_err(failed)
+        .map_err(Failed::from)
 }
 
 /// The moderators, and those who run the draws: who starts one must be able to accept its

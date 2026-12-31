@@ -1,11 +1,12 @@
 //! Telling visitors apart without knowing them: a hash of their identifier,
 //! whose salt changes every day and lives two days in Redis, shared with the
 //! bot. Once it is gone, no hash leads back to a member.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use redis::{AsyncCommands, ExistenceCheck, RedisResult, SetExpiry, SetOptions};
 use runique::prelude::*;
 
+use base_locks::LockAnyway;
 use base_redis::connection;
 use base_security::crypto::{random_text, sha256_hex};
 
@@ -24,7 +25,7 @@ pub async fn hash_of(engine: &AEngine, user_id: &str, date: &str) -> Option<Stri
 }
 
 async fn salt_of(engine: &AEngine, date: &str) -> Option<String> {
-    let known = SALT.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    let known = SALT.lock_anyway().clone();
     if let Some((_, salt)) = known.filter(|(day, _)| day == date) {
         return Some(salt);
     }
@@ -34,7 +35,7 @@ async fn salt_of(engine: &AEngine, date: &str) -> Option<String> {
         .ok()?;
     // The bot's cache holds JSON.
     let salt: String = serde_json::from_str(&salt).ok()?;
-    *SALT.lock().unwrap_or_else(PoisonError::into_inner) = Some((date.to_string(), salt.clone()));
+    *SALT.lock_anyway() = Some((date.to_string(), salt.clone()));
     Some(salt)
 }
 

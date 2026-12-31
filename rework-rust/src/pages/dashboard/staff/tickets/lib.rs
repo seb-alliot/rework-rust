@@ -14,9 +14,9 @@ mod transcripts;
 mod writes;
 
 pub use routes::routes;
-use runique::chrono_tz::Tz;
 use runique::{
     axum::{extract::rejection::PathRejection, http::Uri, response::Redirect},
+    chrono_tz::Tz,
     http::request::Request as Page,
     prelude::*,
     serde::de::DeserializeOwned,

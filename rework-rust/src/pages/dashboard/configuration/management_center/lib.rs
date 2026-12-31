@@ -152,5 +152,5 @@ pub async fn management_center(
 
 /// Why one of our routes refused, for a button.
 fn refusal(why: String) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &why)
+    Failure::wrong_saying(&why)
 }

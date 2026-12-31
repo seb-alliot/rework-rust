@@ -1,7 +1,12 @@
 //! The way in: a few settings ready to use, and whether the tiers have their
 //! roles.
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+};
 
 use super::tier_roles;
 use crate::{

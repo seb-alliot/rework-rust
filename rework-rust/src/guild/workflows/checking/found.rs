@@ -40,10 +40,7 @@ impl Place {
     }
 
     pub fn is_thread(&self) -> bool {
-        matches!(
-            self.kind,
-            kind::ANNOUNCEMENT_THREAD | kind::PUBLIC_THREAD | kind::PRIVATE_THREAD
-        )
+        kind::is_thread(self.kind)
     }
 
     /// Whether threads are opened in it, on a message or alone.

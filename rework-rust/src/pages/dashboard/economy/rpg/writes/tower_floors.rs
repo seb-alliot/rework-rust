@@ -37,7 +37,7 @@ pub(super) async fn save_floors(visit: &Visit, request: &Page, is_clan: bool) ->
     // Without a list the route takes every floor away: a file that can't be read must not.
     if !sent["floors"].is_array() {
         let why = text("save_failed");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let (engine, member, body) = (visit.engine(), visit.member.clone(), JsonBody(sent));
     if is_clan {

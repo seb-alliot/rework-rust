@@ -1,6 +1,5 @@
 //! The subscriptions of a member: when the next charge is, and how to end them.
-use runique::prelude::*;
-use runique::sea_orm::Select;
+use runique::{prelude::*, sea_orm::Select};
 
 use super::{LONGEST_BUTTON, Outcome, back_button, data_id, heading, paragraphs, refusal};
 use base_bot::told::after_write::tell_site;

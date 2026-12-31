@@ -15,7 +15,7 @@ mod routes;
 mod shown_form;
 pub mod submissions;
 
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use base_web::response::Failure;
 use entities_community_life::event::{self, EventStatus};
@@ -86,7 +86,7 @@ async fn form_of(db: &ADb, data_id: &str, form_id: &str) -> Result<form::Model, 
     search!(form::Entity => Id eq form_id, GuildId eq data_id)
         .first(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.custom_form_not_found"))
+        .ok_or_else(|| Failure::unknown("api.custom_form_not_found"))
 }
 
 #[derive(Serialize)]
@@ -241,8 +241,4 @@ pub async fn read_one(
         hierarchy: pole_of(&form, &poles),
     };
     Ok(Json(FormAnswer { form: shown }).into_response())
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
 }

@@ -1,6 +1,8 @@
 //! The settings as sent, each checked.
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::ActiveValue;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::ActiveValue,
+};
 
 use crate::{
     formulaires::{TicketSettings, support_hours},

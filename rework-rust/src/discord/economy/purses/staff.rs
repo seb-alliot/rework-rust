@@ -1,7 +1,6 @@
 //! `/remove-coins`, `/remove-item` and `/spawn-item`: what the staff corrects by hand.
 //! Nothing here counts as gained or spent.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     answers::{Answered, AtServer, Said},

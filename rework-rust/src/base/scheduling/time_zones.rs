@@ -1,6 +1,8 @@
 //! The time zones a server or a member may choose.
-use runique::chrono_tz::{TZ_VARIANTS, Tz};
-use runique::prelude::{LazyLock, serde_json::Value};
+use runique::{
+    chrono_tz::{TZ_VARIANTS, Tz},
+    prelude::{LazyLock, serde_json::Value},
+};
 
 /// The one of a server that chose none.
 pub const DEFAULT: &str = "Europe/Paris";

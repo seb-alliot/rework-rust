@@ -1,6 +1,8 @@
 //! What an ended listing gives back: the item to who sold it, the bid to who made it.
-use runique::prelude::*;
-use runique::sea_orm::{Condition, ExprTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, ExprTrait},
+};
 use sea_query::SimpleExpr;
 
 use base_database::db::now;

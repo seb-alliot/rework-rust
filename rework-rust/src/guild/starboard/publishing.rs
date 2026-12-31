@@ -3,9 +3,7 @@
 //! Reactions are counted by the bot, and by the dashboard when a message is let back: who
 //! posts first reserves the message on its row, so it is never posted twice.
 // Bot: starboardService.ts, `postHighlight` and `editHighlight`.
-use runique::chrono::TimeDelta;
-use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::Lang};
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::Condition, translation::Lang};
 
 use super::{
     board_copy, emojis, featuring, kept_settings::KeptSettings, overview::NEEDED_TO_VOTE,

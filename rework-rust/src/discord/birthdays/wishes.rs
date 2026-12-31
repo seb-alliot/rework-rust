@@ -1,6 +1,5 @@
 //! The button to wish a happy birthday: one wish for each member and announcement.
-use runique::prelude::*;
-use runique::sea_orm::TryInsertResult;
+use runique::{prelude::*, sea_orm::TryInsertResult};
 
 use super::{
     answers::{celebrating_server, tell},

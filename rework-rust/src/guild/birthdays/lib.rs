@@ -14,9 +14,11 @@ pub use answers::{
     BirthdaysAnswer, BirthdaysStats, ListedBirthday, ListedGift, ShownSettings, ShownSignup,
 };
 pub use routes::routes;
-use runique::chrono::{Datelike, Months, NaiveDate, NaiveTime};
-use runique::prelude::*;
-use runique::sea_orm::{Condition, QueryTrait};
+use runique::{
+    chrono::{Datelike, Months, NaiveDate, NaiveTime},
+    prelude::*,
+    sea_orm::{Condition, QueryTrait},
+};
 use sea_query::{Asterisk, Func};
 
 use base_database::db::now;

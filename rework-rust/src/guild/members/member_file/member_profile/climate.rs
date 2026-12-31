@@ -1,13 +1,11 @@
 //! The climate of a member's messages as Aegis measured it: how toxic, and
 //! which emotions. Everything is read from the daily counters, never from the
 //! messages themselves.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::DerivePartialModel};
 
-use super::{day_key, rounded, to_tenth};
+use super::to_tenth;
 use base_database::db::now;
-use base_writing::format::IsoDate;
+use base_writing::format::{IsoDate, day_key, rounded};
 use entities_protection::{aegis_detection as detection, aegis_member_daily_stat as daily};
 
 /// The latest detections shown.

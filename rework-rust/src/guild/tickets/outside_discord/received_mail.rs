@@ -1,5 +1,4 @@
 //! The mails that open a ticket or answer one.
-use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
     aliases::ADb,
     axum::{body::Bytes, http::HeaderMap},
@@ -7,17 +6,18 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{Condition, TransactionTrait},
 };
 
 use super::{
-    LONGEST_MESSAGE, LONGEST_SUBJECT, USUAL_SUBJECT, pattern, refused, said_by_asker, sent_body,
+    LONGEST_MESSAGE, LONGEST_SUBJECT, USUAL_SUBJECT, pattern, said_by_asker, sent_body,
     waits_for_staff,
-    web_form::{LONGEST_EMAIL, LONGEST_NAME, ServerInPath, is_server_id, new_token, too_many},
+    web_form::{LONGEST_EMAIL, LONGEST_NAME, ServerInPath, new_token, too_many},
 };
 use base_database::db::{now, short_id};
 use base_security::signed_links::is_same;
 use base_web::{limits::rate_limiter, request::VisitorIp, response::Failure};
-use base_writing::sent_values::cut_text;
+use base_writing::{format::is_discord_id, sent_values::cut_text};
 use entities_servers::guild;
 use entities_support::{
     ticket::{self, TicketStatus},
@@ -48,7 +48,10 @@ async fn check_relay(db: &ADb, guild_id: &str, given: &[u8]) -> Result<(), Failu
         .one(db)
         .await?;
     let Some((true, secret)) = server else {
-        return Err(refused(StatusCode::FORBIDDEN, "api.ticket_mail_off"));
+        return Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.ticket_mail_off",
+        ));
     };
     // Without a secret set, nobody gets in.
     let is_relay = secret
@@ -57,7 +60,7 @@ async fn check_relay(db: &ADb, guild_id: &str, given: &[u8]) -> Result<(), Failu
     if is_relay {
         return Ok(());
     }
-    Err(refused(
+    Err(Failure::because(
         StatusCode::UNAUTHORIZED,
         "api.ticket_mail_secret_invalid",
     ))
@@ -94,10 +97,7 @@ impl<'a> Mail<'a> {
             .trim();
         let content = cut_text(content, LONGEST_MESSAGE);
         if email.is_empty() || content.is_empty() {
-            return Err(refused(
-                StatusCode::BAD_REQUEST,
-                "api.ticket_mail_incomplete",
-            ));
+            return Err(Failure::wrong("api.ticket_mail_incomplete"));
         }
         Ok(Self {
             email,
@@ -160,11 +160,8 @@ pub async fn receive_mail(
     if !MAILS.is_allowed(&visitor.key()) {
         return Ok(too_many());
     }
-    if !is_server_id(&guild_id) {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.ticket_server_invalid",
-        ));
+    if !is_discord_id(&guild_id) {
+        return Err(Failure::wrong("api.ticket_server_invalid"));
     }
     let db = &engine.db;
     let given = headers

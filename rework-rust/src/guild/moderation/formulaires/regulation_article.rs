@@ -1,8 +1,13 @@
 //! `POST /dashboard/{guild_id}/regulation/articles/new` and
 //! `…/regulation/articles/{article_id}`: an article of the rules, new or not
 //! (`guild::moderation::regulation::article_changes`).
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use entities_servers::guild_regulation_article;
 use form_shared::{

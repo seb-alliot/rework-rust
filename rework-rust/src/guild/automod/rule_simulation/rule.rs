@@ -3,7 +3,7 @@
 use runique::{
     prelude::{serde_json::Value, *},
     regex::RegexBuilder,
-    translation::{t, tf},
+    translation::tf,
 };
 
 use base_web::response::Failure;
@@ -75,7 +75,7 @@ impl Rule {
             Some("keywords") => {
                 let keywords = list("keywords");
                 if keywords.is_empty() {
-                    return Err(refused(&t("api.sim_no_word")));
+                    return Err(Failure::wrong("api.sim_no_word"));
                 }
                 Self::Keywords {
                     keywords,
@@ -83,7 +83,7 @@ impl Rule {
                 }
             }
             Some("regex") => Self::Expression(expression(sent.get("pattern"))?),
-            _ => return Err(refused(&t("api.sim_rule_unknown"))),
+            _ => return Err(Failure::wrong("api.sim_rule_unknown")),
         })
     }
 
@@ -108,14 +108,17 @@ pub fn is_about_scams(sent: Option<&Value>) -> bool {
 fn expression(sent: Option<&Value>) -> Result<Regex, Failure> {
     let written = sent.and_then(Value::as_str).unwrap_or_default();
     if written.is_empty() {
-        return Err(refused(&t("api.sim_no_expression")));
+        return Err(Failure::wrong("api.sim_no_expression"));
     }
     if length(written) > LONGEST_PATTERN {
         let most = LONGEST_PATTERN.to_string();
-        return Err(refused(&tf("api.sim_expression_too_long", &[&most])));
+        return Err(Failure::wrong_saying(&tf(
+            "api.sim_expression_too_long",
+            &[&most],
+        )));
     }
     if NESTED.is_match(written) {
-        return Err(refused(&t("api.sim_expression_nested")));
+        return Err(Failure::wrong("api.sim_expression_nested"));
     }
     let read = RegexBuilder::new(written).case_insensitive(true).build();
     read.map_err(|error| {
@@ -123,7 +126,7 @@ fn expression(sent: Option<&Value>) -> Result<Regex, Failure> {
         let said = error.to_string();
         let why = said.lines().last().unwrap_or_default();
         let why = why.trim_start_matches("error: ");
-        refused(&tf("api.sim_expression_invalid", &[why]))
+        Failure::wrong_saying(&tf("api.sim_expression_invalid", &[why]))
     })
 }
 
@@ -132,8 +135,4 @@ fn listed(sent: Option<&Value>) -> Vec<String> {
     let items = items.filter_map(Value::as_str).map(str::trim);
     let items = items.filter(|item| !item.is_empty() && length(item) <= LONGEST_ITEM);
     items.take(MOST_ITEMS).map(str::to_lowercase).collect()
-}
-
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
 }

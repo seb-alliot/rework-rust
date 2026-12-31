@@ -83,7 +83,7 @@ async fn open(call: &Call, here: &TicketHere) -> Result<Access, Failure> {
 }
 
 fn refused(call: &Call, why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &said(call.lang, why))
+    Failure::wrong_saying(&said(call.lang, why))
 }
 
 /// The last messages of the ticket, the newest first.

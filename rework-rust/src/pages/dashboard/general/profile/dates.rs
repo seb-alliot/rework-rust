@@ -1,7 +1,5 @@
 //! Dates as `Profile.svelte` says them.
-use runique::chrono::Datelike;
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono::Datelike, chrono_tz::Tz, prelude::*};
 
 use tools::writing::translated_texts::{day, text, text_with};
 

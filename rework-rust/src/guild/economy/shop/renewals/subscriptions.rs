@@ -1,8 +1,10 @@
 //! The subscriptions: charged at the end of each period, kept a few days when the member
 //! can't pay, ended after.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, DatabaseTransaction},
+};
 
 use super::{
     Failure, Holder, ServerShop, ShopSubscriptionStatus, Subscription, grant, homes::is_on,

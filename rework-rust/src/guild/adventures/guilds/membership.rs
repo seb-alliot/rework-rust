@@ -1,6 +1,8 @@
 //! Joining a guild and leaving it.
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use super::{AmongGuilds, Fellow, capacity, held, missing};
 use entities_games::{

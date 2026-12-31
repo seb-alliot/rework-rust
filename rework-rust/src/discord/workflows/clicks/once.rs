@@ -1,7 +1,7 @@
 //! One click at a time: a second one doesn't start the automations again while they run.
 use std::{
     sync::{
-        Mutex, MutexGuard, PoisonError,
+        Mutex, MutexGuard,
         atomic::{AtomicU64, Ordering},
     },
     time::Instant,
@@ -10,6 +10,7 @@ use std::{
 use runique::prelude::{Duration, HashMap, LazyLock, tokio, tracing};
 
 use crate::launching::Run;
+use base_locks::LockAnyway;
 
 /// Past it, the run is believed stuck: the member may click again.
 const LONGEST_HELD: Duration = Duration::from_secs(120);
@@ -66,7 +67,7 @@ impl Drop for Turn {
 }
 
 fn under_way() -> MutexGuard<'static, HashMap<String, Held>> {
-    UNDER_WAY.lock().unwrap_or_else(PoisonError::into_inner)
+    UNDER_WAY.lock_anyway()
 }
 
 /// Does `work` unless `name` is under way, and waits for it for `longest` at the most: it

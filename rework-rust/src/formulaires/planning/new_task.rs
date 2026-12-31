@@ -1,14 +1,15 @@
 //! `POST /dashboard/{guild_id}/planning/new/task`: a task, with its day or left for
 //! later.
-use runique::chrono::NaiveDateTime;
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    chrono::NaiveDateTime,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
 
 use super::repetition::time_sent;
-use form_shared::sent_columns::as_typed;
-use form_shared::settings_parts::field_text;
+use form_shared::{sent_columns::as_typed, settings_parts::field_text};
 
 const FIELDS: [&str; 5] = ["title", "description", "priority", "dueDate", "assigneeId"];
 

@@ -7,10 +7,9 @@
 mod lines;
 mod summary;
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
-use runique::prelude::*;
-use runique::translation::Lang;
+use runique::{prelude::*, translation::Lang};
 
 pub use self::lines::clan_name;
 use base_database::data_server::data_server;
@@ -18,6 +17,7 @@ use base_discord::{
     requests::messages::{self, Message},
     server_content::channels,
 };
+use base_locks::LockAnyway;
 use entities_community_life::clan;
 use entities_servers::guild;
 
@@ -61,7 +61,7 @@ static WAITING: LazyLock<Mutex<HashMap<String, Waiting>>> = LazyLock::new(Mutex:
 /// Holds `movement` until its burst or its `group` leaves.
 pub fn queue(db: &ADb, guild_id: &str, movement: Movement, group: Option<&Group>) {
     let name = name_of(guild_id, group.map(|group| group.key.as_str()));
-    let mut waiting = WAITING.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut waiting = WAITING.lock_anyway();
     let next_turn = next_turn();
     let mut is_first = false;
     let burst = waiting.entry(name.clone()).or_insert_with(|| {
@@ -130,7 +130,7 @@ fn next_turn() -> u64 {
 
 /// Takes the burst `name` out; only the one of `turn`, when it is said.
 fn taken(name: &str, turn: Option<u64>) -> Option<Waiting> {
-    let mut waiting = WAITING.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut waiting = WAITING.lock_anyway();
     let burst = waiting.get(name)?;
     if turn.is_some_and(|turn| turn != burst.turn) {
         return None;

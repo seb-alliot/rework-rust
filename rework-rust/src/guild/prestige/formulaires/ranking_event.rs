@@ -1,7 +1,6 @@
 //! `POST /api/dashboard/guilds/{guild_id}/ranked/events`: a while during which
 //! points count more (`guild::prestige::events::add`, which gives `guild_id`).
-use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::t};
+use runique::{chrono::TimeDelta, prelude::*, translation::t};
 
 use base_database::db::now;
 use base_writing::{format::iso_date, sent_values::cut_text};

@@ -1,8 +1,7 @@
 //! `POST /seasons` and `PATCH /seasons/{season_id}`: plans a season, or changes one that
 //! isn't over. One whose start is already past opens at once.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     season_input::SeasonInput,
@@ -11,7 +10,10 @@ use super::{
 };
 use crate::{Right, enter_to_change};
 use base_database::{db::now, whole_row::whole_row};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_progression::{leveling_season as season, leveling_season::SeasonStatus};
 use guild_core::{access::Own, hold_server, network::data_server_of};
 
@@ -109,5 +111,5 @@ pub async fn change(
         season_opening::open(&engine, guild_id, &season.id).await?;
     }
     tell(&engine, guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

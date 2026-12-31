@@ -28,12 +28,8 @@ async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
     Err(Failure::refused(StatusCode::FORBIDDEN, &why))
 }
 
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
-}
-
 fn refused_about(why: &str, about: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &tf(why, &[about]))
+    Failure::wrong_saying(&tf(why, &[about]))
 }
 
 /// Whether the journals can go in the channel: one of the server, not a thread. The

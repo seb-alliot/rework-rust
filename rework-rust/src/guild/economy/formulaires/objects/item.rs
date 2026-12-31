@@ -9,7 +9,7 @@ use runique::{
 };
 
 use super::RARITIES;
-use crate::formulaires::{bad_request, wrong_saying};
+use crate::formulaires::bad_request;
 use base_web::response::Failure;
 use base_writing::sent_values::{clamped, number, text};
 use entities_games::rpg_item::{self, ActiveModel};
@@ -193,5 +193,8 @@ fn check_known(sent: &str, known: &[&str], why: &str) -> Result<(), Failure> {
     if known.contains(&sent) {
         return Ok(());
     }
-    Err(wrong_saying(&tf(why, &[sent, known.join(", ").as_str()])))
+    Err(Failure::wrong_saying(&tf(
+        why,
+        &[sent, known.join(", ").as_str()],
+    )))
 }

@@ -10,7 +10,10 @@ use runique::{
 };
 
 use super::{Asked, PATH, PROGRAMS, show};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     staff::answers::answer_of_write,
     visit::member_visit::{OwnVisit, Visit},
@@ -143,7 +146,7 @@ pub async fn remove(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response
 }
 
 fn tutoring_in(request: &Page) -> String {
-    request.get_path("view").unwrap_or_default().to_string()
+    request.part("view").to_string()
 }
 
 /// The address of a view; the home's name is empty.

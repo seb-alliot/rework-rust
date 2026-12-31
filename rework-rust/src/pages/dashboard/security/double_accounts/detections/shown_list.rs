@@ -1,6 +1,8 @@
 //! The list filtered, sorted and drawn.
-use runique::chrono::{DateTime, Utc};
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    prelude::*,
+};
 
 use super::detection::Detection;
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};

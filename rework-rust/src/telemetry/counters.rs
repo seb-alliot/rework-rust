@@ -2,7 +2,7 @@
 //! open tab sends some twice as often.
 use std::{
     mem,
-    sync::{Mutex, MutexGuard, OnceLock, PoisonError},
+    sync::{Mutex, MutexGuard, OnceLock},
 };
 
 use runique::prelude::*;
@@ -10,6 +10,7 @@ use sea_query::{Alias, OnConflict};
 
 use super::entry::{Entry, Key};
 use base_database::db::now;
+use base_locks::LockAnyway;
 use entities_settings::{
     dashboard_telemetry_daily_stat as stat, dashboard_telemetry_daily_stat::Column,
     dashboard_telemetry_visitor as visitor,
@@ -45,7 +46,7 @@ static WAITING: LazyLock<Mutex<Waiting>> = LazyLock::new(Mutex::default);
 static DB: OnceLock<ADb> = OnceLock::new();
 
 fn waiting() -> MutexGuard<'static, Waiting> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+    WAITING.lock_anyway()
 }
 
 pub fn add(db: &ADb, date: &str, entries: Vec<Entry>, visitor: Option<&str>) {

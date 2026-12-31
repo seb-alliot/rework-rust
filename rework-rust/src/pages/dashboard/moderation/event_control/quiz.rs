@@ -3,6 +3,7 @@
 use runique::prelude::*;
 
 use super::answer::{Event, Given, Question, Stats};
+use base_writing::format::letter_of;
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use tools::writing::translated_texts::{text, text_with};
 
@@ -107,11 +108,6 @@ struct Planned {
     is_asked: bool,
 }
 
-/// The letter an option goes by: A for the first.
-fn letter(place: usize) -> char {
-    ('A'..='Z').nth(place).unwrap_or('?')
-}
-
 /// `part` of `whole`, in percent.
 fn percent(part: usize, whole: usize) -> usize {
     (part * 200 + whole).checked_div(whole * 2).unwrap_or(0)
@@ -130,7 +126,7 @@ impl Shown {
             let count = chosen.count();
             let percent = percent(count, given.len());
             Choice {
-                letter: letter(place),
+                letter: letter_of(place),
                 label: label.to_string(),
                 is_right: right == Some(place),
                 percent,
@@ -173,7 +169,7 @@ fn ranking(event: &Event, given: &[Given], files: &MemberFiles) -> Vec<Ranked> {
             Some(answer) => {
                 let place = usize::try_from(answer.option_index).unwrap_or(usize::MAX);
                 let tone = if answer.is_correct { "right" } else { "wrong" };
-                (letter(place).to_string(), tone)
+                (letter_of(place).to_string(), tone)
             }
         };
         Ranked {

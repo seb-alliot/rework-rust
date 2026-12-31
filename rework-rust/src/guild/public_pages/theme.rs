@@ -1,8 +1,13 @@
 //! `/public-theme`: the look a server gives all its public pages. It is
 //! served as it is to visitors without an account: only the keys known stay,
 //! with values within bounds.
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::{axum::http::HeaderMap, prelude::*};
+use runique::{
+    axum::http::HeaderMap,
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+};
 
 use base_database::db::{create_or_change, read_column};
 use base_discord_people::identities;

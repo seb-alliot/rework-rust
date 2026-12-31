@@ -1,7 +1,5 @@
 //! The scheduled reports.
-use runique::chrono::Datelike;
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono::Datelike, chrono_tz::Tz, prelude::*};
 
 use super::{
     Recipients,

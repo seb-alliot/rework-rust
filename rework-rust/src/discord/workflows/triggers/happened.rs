@@ -5,6 +5,7 @@ use runique::prelude::{Utc, serde_json::Value, tracing};
 
 use crate::{effects::Around, reading};
 use base_discord::{requests::messages, server_content::server};
+use base_writing::format::rounded;
 use guild_workflows::{
     graph::catalog::{Family, label_of},
     values::{ChannelValue, MemberValue, MessageValue, RoleValue, as_number, as_text, number},
@@ -157,11 +158,6 @@ pub fn departed(id: String, tag: String, is_bot: bool) -> MemberValue {
         is_admin: None,
         role_count: None,
     }
-}
-
-/// As JavaScript rounds: a half goes up.
-pub fn rounded(number: f64) -> f64 {
-    (number + 0.5).floor()
 }
 
 fn now_ms() -> f64 {

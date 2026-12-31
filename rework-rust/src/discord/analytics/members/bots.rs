@@ -1,13 +1,14 @@
 //! Which accounts are bots: Discord rarely says it of someone who is only named. Those seen
 //! acting are remembered, and the TypeScript bot writes in Redis those of each server.
 use std::{
-    sync::{Mutex, PoisonError, RwLock},
+    sync::{Mutex, RwLock},
     time::Instant,
 };
 
 use runique::prelude::{AEngine, Duration, HashMap, HashSet, LazyLock};
 use twilight_model::gateway::{event::Event, payload::incoming::GuildCreate};
 
+use base_locks::{LockAnyway, ReadAnyway};
 use base_redis::member_directory;
 use discord_shared::module::Heard;
 
@@ -22,13 +23,13 @@ static NEXT_READING: LazyLock<Mutex<HashMap<String, Instant>>> = LazyLock::new(M
 
 pub fn remember(account: u64) {
     if !is_known(account) {
-        let mut bots = BOTS.write().unwrap_or_else(PoisonError::into_inner);
+        let mut bots = BOTS.write_anyway();
         bots.insert(account);
     }
 }
 
 fn is_known(account: u64) -> bool {
-    let bots = BOTS.read().unwrap_or_else(PoisonError::into_inner);
+    let bots = BOTS.read_anyway();
     bots.contains(&account)
 }
 
@@ -46,7 +47,7 @@ pub async fn is_one(engine: &AEngine, guild_id: &str, account: u64) -> bool {
         return false;
     }
     let ids = there.iter().filter_map(|id| id.parse::<u64>().ok());
-    let mut bots = BOTS.write().unwrap_or_else(PoisonError::into_inner);
+    let mut bots = BOTS.write_anyway();
     bots.extend(ids);
     bots.contains(&account)
 }
@@ -54,7 +55,7 @@ pub async fn is_one(engine: &AEngine, guild_id: &str, account: u64) -> bool {
 /// `true` for one caller, who reads them; the others go on with what is known.
 fn is_to_be_read(guild_id: &str) -> bool {
     {
-        let next = NEXT_READING.lock().unwrap_or_else(PoisonError::into_inner);
+        let next = NEXT_READING.lock_anyway();
         if next.get(guild_id).is_some_and(|at| *at > Instant::now()) {
             return false;
         }
@@ -64,7 +65,7 @@ fn is_to_be_read(guild_id: &str) -> bool {
 }
 
 fn read_again_in(guild_id: &str, period: Duration) {
-    let mut next = NEXT_READING.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut next = NEXT_READING.lock_anyway();
     next.insert(guild_id.to_string(), Instant::now() + period);
 }
 

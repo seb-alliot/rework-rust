@@ -1,7 +1,6 @@
 //! The sanction a table of the server gives to one more offence.
 // Bot: sanctionTableService.ts, `applyProgressiveSanction`.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use base_discord::rights::reach::BotReach;
 use entities_sanctions::{sanction, sanction_tier::SanctionType as Action};

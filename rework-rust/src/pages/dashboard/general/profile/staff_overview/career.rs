@@ -1,6 +1,5 @@
 //! The grades, the warnings and the absences.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use crate::{
     dates::day_or_dash,

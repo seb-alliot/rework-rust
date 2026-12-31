@@ -1,12 +1,17 @@
 //! `POST /economy/tower/clan` and `POST /economy/tower/clan/layout`: the
 //! settings of the tower of the clans, and the floors drawn for it.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use super::{clan, floors};
-use crate::{answer_of, enter, formulaires::towers::clan_tower, record_write, refused};
+use crate::{enter, formulaires::towers::clan_tower, record_write};
 use base_database::db::{create_or_change, now};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use entities_games::rpg_clan_tower_config::{ActiveModel, Column, Entity};
 use guild_core::access::InGuild;
 
@@ -21,14 +26,14 @@ pub async fn save_clan_tower(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(WRONG, "api.body_missing"));
+        return Err(Failure::because(WRONG, "api.body_missing"));
     }
     let before = search!(Entity => GuildId eq member.guild_id.clone())
         .first(db)
         .await?;
     let before = clan::Settings::of(before.as_ref());
     let Some(columns) = clan_tower::read(&body, &before) else {
-        return Err(refused(WRONG, "api.tower_milestones_order"));
+        return Err(Failure::because(WRONG, "api.tower_milestones_order"));
     };
     let row = ActiveModel {
         guild_id: Set(member.guild_id.clone()),
@@ -59,7 +64,7 @@ pub async fn draw(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(WRONG, "api.body_missing"));
+        return Err(Failure::because(WRONG, "api.body_missing"));
     }
     let sent = body.get("floors").and_then(Value::as_array);
     let sent = sent.map(Vec::as_slice).unwrap_or_default();

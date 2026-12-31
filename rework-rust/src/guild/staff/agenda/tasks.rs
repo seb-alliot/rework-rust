@@ -1,13 +1,17 @@
 //! `/api/dashboard/guilds/{guild_id}/tasks`: what the staff was given to do.
 use std::ops::RangeInclusive;
 
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::TransactionTrait,
+};
 
-use crate::{record_write, refused};
+use crate::record_write;
 use base_bot::told::live_updates::{self, tell_pages};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::{date, is_truthy};
 use entities_team::{
     staff_member, staff_task as task,
@@ -102,12 +106,9 @@ pub async fn add(
         sent.filter(|sent| !sent.is_empty())
     };
     let Some(title) = sent_text("title") else {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.staff_task_incomplete",
-        ));
+        return Err(Failure::wrong("api.staff_task_incomplete"));
     };
-    let of_wrong_kind = || refused(StatusCode::BAD_REQUEST, "api.task_value_invalid");
+    let of_wrong_kind = || Failure::wrong("api.task_value_invalid");
     let priority = match sent_text("priority") {
         Some(priority) => priority.parse().map_err(|_| of_wrong_kind())?,
         None => TaskPriority::Medium,
@@ -223,16 +224,12 @@ pub async fn change(
     let before = search!(task::Entity => Id eq task_id.as_str(), GuildId eq data_id)
         .first(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.task_not_found"))?;
-    let mut changes = changes_in(&sent)
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.task_value_invalid"))?;
+        .ok_or_else(|| Failure::unknown("api.task_not_found"))?;
+    let mut changes = changes_in(&sent).ok_or_else(|| Failure::wrong("api.task_value_invalid"))?;
     if let Set(Some(minutes)) = &changes.duration_minutes
         && !LENGTHS.contains(minutes)
     {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.task_duration_invalid",
-        ));
+        return Err(Failure::wrong("api.task_duration_invalid"));
     }
     if let Set(assignee_id) = &changes.assignee_id {
         let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
@@ -241,10 +238,7 @@ pub async fn change(
         .count(db)
         .await?;
         if in_staff == 0 {
-            return Err(refused(
-                StatusCode::BAD_REQUEST,
-                "api.list_assignee_not_staff",
-            ));
+            return Err(Failure::wrong("api.list_assignee_not_staff"));
         }
     }
     changes.id = Set(task_id);
@@ -280,11 +274,11 @@ pub async fn remove(
         .exec(db)
         .await?;
     if removed.rows_affected == 0 {
-        return Err(refused(StatusCode::NOT_FOUND, "api.task_not_found"));
+        return Err(Failure::unknown("api.task_not_found"));
     }
 
     let details = format!("Tâche {task_id} supprimée");
     record_write(&engine, &member, "Suppression tâche", &details).await;
     tell_pages(&member.guild_id, live_updates::PLANNING);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

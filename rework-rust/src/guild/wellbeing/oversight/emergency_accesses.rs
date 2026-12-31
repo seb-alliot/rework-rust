@@ -1,7 +1,6 @@
 //! `GET /wellbeing/break-glass-logs`: who opened the cases in an emergency, or
 //! asked to, and why.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use crate::Cell;
 use base_web::response::Failure;

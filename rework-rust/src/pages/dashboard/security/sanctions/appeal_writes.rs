@@ -26,7 +26,7 @@ fn reason(request: &Page) -> Option<&str> {
 }
 
 fn missing(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &text(why))
+    Failure::wrong_saying(&text(why))
 }
 
 /// `POST /security/sanctions/appeals/{appeal_id}/items/{item_id}`: the verdict on

@@ -1,21 +1,24 @@
 //! Changing a list, and removing it.
-use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     prelude::{serde_json::Value, *},
+    sea_orm::ActiveValue::Unchanged,
     translation::tf,
 };
 
 use super::{
-    LONGEST_DESCRIPTION, ListInPath, answer_of, answer_ok,
+    LONGEST_DESCRIPTION, ListInPath,
     new_list::{LONGEST_KEY, free_key},
-    note, refused,
+    note,
     rights::{Board, Doing},
     sent, shown,
 };
 use crate::sent::{LONGEST_NAME, non_empty_text};
 use base_bot::told::live_updates;
 use base_database::db::now;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of, done},
+};
 use entities_team::doing_list as list;
 use guild_core::access::Own;
 
@@ -41,7 +44,7 @@ pub async fn change(
         let wanted = wanted.to_uppercase();
         let key = free_key(db, &board.data_id, &wanted, Some(&board.list.id))
             .await?
-            .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_key_invalid"))?;
+            .ok_or_else(|| Failure::wrong("api.list_key_invalid"))?;
         if key != wanted {
             let why = tf("api.list_key_taken", &[wanted]);
             return Err(Failure::refused(StatusCode::CONFLICT, &why));
@@ -89,10 +92,10 @@ pub async fn remove(
     let details = format!("« {} ».", board.list.name);
     note(db, &member, "Suppression liste de suivi", &details).await;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
-    Ok(answer_ok())
+    Ok(done())
 }
 
 pub(super) fn name_in(body: &Value) -> Result<String, Failure> {
     non_empty_text(body.get("name"), LONGEST_NAME)
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_name_missing"))
+        .ok_or_else(|| Failure::wrong("api.list_name_missing"))
 }

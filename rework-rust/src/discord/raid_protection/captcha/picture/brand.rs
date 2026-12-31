@@ -7,7 +7,7 @@ use base_discord::{
     server_content::server::{self, Server},
 };
 use base_discord_people::identities::still_icon_of;
-use discord_automod::message_filters::short_memory::ShortMemory;
+use base_memory::short_memory::ShortMemory;
 
 /// How wide the icon is drawn.
 pub const ICON: u32 = 76;

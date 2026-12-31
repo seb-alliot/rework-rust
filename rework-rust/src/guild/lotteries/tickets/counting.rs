@@ -1,7 +1,6 @@
 //! Tickets that count for the draw, bought or accepted by the staff: within the limits of
 //! the lottery and of the member, while the lottery is held.
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 use sea_query::OnConflict;
 
 use super::{Refusal, Stopped};

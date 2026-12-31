@@ -1,6 +1,5 @@
 //! The sheet of a member, by its sections.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{MESSAGES, PROFILE, RELATIONS, SECTIONS, SUMMARY};
 use crate::{

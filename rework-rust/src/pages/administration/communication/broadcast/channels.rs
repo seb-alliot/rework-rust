@@ -6,6 +6,7 @@ use runique::prelude::*;
 
 use super::answers::{Channel, Server, Servers, Source};
 use administration_frame::{figures::discord_image, searched_list::ListTools};
+use base_writing::sent_values::Filled;
 use tools::writing::translated_texts::text;
 
 /// The channels others can follow, as Discord numbers them.
@@ -66,7 +67,7 @@ impl Choice {
     /// `#général · Accueil`
     fn of(channel: &Channel) -> Self {
         let name = &channel.name;
-        let category = channel.category.as_deref().filter(|name| !name.is_empty());
+        let category = channel.category.filled();
         Self {
             id: channel.id.clone(),
             name: match category {

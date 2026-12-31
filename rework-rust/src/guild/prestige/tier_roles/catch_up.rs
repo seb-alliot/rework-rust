@@ -3,7 +3,7 @@
 //!
 //! How far it is is kept here, and what it did for an hour after its end.
 use std::{
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
     time::Instant,
 };
 
@@ -19,6 +19,7 @@ use base_discord::{
     rights::{permissions::MANAGE_ROLES, reach::BotReach},
     server_content::server,
 };
+use base_locks::LockAnyway;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::is_truthy;
 use entities_progression::ranked_member::{Column, Entity};
@@ -45,7 +46,7 @@ struct Job {
 static JOBS: LazyLock<Mutex<HashMap<String, Job>>> = LazyLock::new(Mutex::default);
 
 fn jobs() -> MutexGuard<'static, HashMap<String, Job>> {
-    let mut jobs = JOBS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut jobs = JOBS.lock_anyway();
     jobs.retain(|_, job| job.ended_at.is_none_or(|at| at.elapsed() <= KEPT));
     jobs
 }

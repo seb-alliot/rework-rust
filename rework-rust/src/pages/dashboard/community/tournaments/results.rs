@@ -1,7 +1,6 @@
 //! The matches to play, whose result is entered with one click, and what was
 //! entered so far.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     answer::{Board, Change, History, Match, MatchKind, Registered},

@@ -1,15 +1,14 @@
 //! What the other servers of the instance decided about the member: their sanctions, and
 //! the accounts they linked to theirs.
 // Bot: crossServerSanctionService.ts; crossServerLinkService.ts.
-use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, sea_orm::Condition, translation::t};
 
 use super::About;
 use crate::double_accounts::evidence::cross_server::{self, MOST_SHOWN, Partner};
 use base_discord_people::identities::of_servers;
 use base_writing::{
     format::IsoDate,
-    sent_values::{cut_text, length},
+    sent_values::{Filled, cut_text, length},
 };
 use entities_sanctions::{
     linked_account as link,
@@ -217,8 +216,7 @@ pub(super) async fn links(about: About<'_>) -> Result<Links, DbErr> {
             status: link.status.db_value(),
             reason: link
                 .reason
-                .as_deref()
-                .filter(|reason| !reason.is_empty())
+                .filled()
                 .map(|reason| shortened(reason, LONGEST_LINK_REASON)),
             linked_at: IsoDate(link.linked_at),
         });

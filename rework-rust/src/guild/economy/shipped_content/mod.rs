@@ -3,8 +3,11 @@
 //! database misses is written: what is already there stays as it is.
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use runique::prelude::{serde_json::Value, *};
-use runique::{serde::de::DeserializeOwned, tokio::sync::Mutex};
+use runique::{
+    prelude::{serde_json::Value, *},
+    serde::de::DeserializeOwned,
+    tokio::sync::Mutex,
+};
 
 use crate::creatures::shipped_monsters;
 use entities_games::{rpg_adventure_event as event, rpg_item as item, rpg_recipe as recipe};

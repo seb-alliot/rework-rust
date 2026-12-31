@@ -1,10 +1,9 @@
 //! `PATCH /fun`: the channels and the rules of the games. A riddle that starts, or
 //! moves to another channel, is posted there.
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::{ActiveValue, DatabaseTransaction, TransactionTrait};
 use runique::{
-    prelude::*,
-    translation::{Lang, t},
+    prelude::{serde_json::Value, *},
+    sea_orm::{ActiveValue, DatabaseTransaction, TransactionTrait},
+    translation::Lang,
 };
 
 use super::{
@@ -13,18 +12,14 @@ use super::{
 use crate::formulaires::FunSettings;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::sent_values::is_truthy;
+use base_writing::sent_values::{Filled, is_truthy};
 use entities_community_life::fun_game_state as state;
 use entities_servers::guild as server_row;
 use form_shared::why_refused;
 use guild_core::{access::InGuild, language::spoken_on, network::data_server};
 
-fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
-}
-
 fn unknown_server() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.guild_not_found"))
+    Failure::unknown("api.guild_not_found")
 }
 
 /// The settings sent, the others left as they are. `funEnabled` isn't read:
@@ -34,12 +29,12 @@ fn changes_in(sent: &Value) -> Result<server_row::ActiveModel, Failure> {
         None => Ok(NotSet),
         Some(Value::Null) => Ok(Set(None)),
         Some(Value::String(id)) => Ok(Set(Some(id.clone()))),
-        Some(_) => Err(bad_request("api.payload_invalid")),
+        Some(_) => Err(Failure::wrong("api.payload_invalid")),
     };
     let punitive_mode = match sent.get("funPunitiveMode") {
         None => NotSet,
         Some(Value::Bool(is_on)) => Set(*is_on),
-        Some(_) => return Err(bad_request("api.payload_invalid")),
+        Some(_) => return Err(Failure::wrong("api.payload_invalid")),
     };
     // Anything but a number leaves the reward as it is.
     let reward = |name: &str| match sent.get(name).and_then(Value::as_f64) {
@@ -66,7 +61,7 @@ fn changes_in(sent: &Value) -> Result<server_row::ActiveModel, Failure> {
 
 /// What is really there: the bot takes an empty text for none.
 fn named(text: &Option<String>) -> Option<&str> {
-    text.as_deref().filter(|text| !text.is_empty())
+    text.filled()
 }
 
 /// The server as it is before a change, and the one that holds its games.
@@ -166,7 +161,7 @@ pub async fn save_settings(
     let db = &engine.db;
     enter(db, &member).await?;
     if !is_truthy(&sent) {
-        return Err(bad_request("api.body_missing"));
+        return Err(Failure::wrong("api.body_missing"));
     }
     let changes = changes_in(&sent)?;
     let before = Before::of(db, &member).await?;

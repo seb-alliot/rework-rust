@@ -3,7 +3,7 @@
 use runique::{
     aliases::ADb,
     prelude::{
-        serde_json::{Map, Value, json},
+        serde_json::{Map, Value},
         *,
     },
     translation::t,
@@ -12,7 +12,10 @@ use runique::{
 use super::security_verification::{DOUBLE_ACCOUNTS, SECURITY_VERIFICATION};
 use base_database::db::{read_column, set_if_present};
 use base_redis::{asked_of_bot::ask, shared_with_bot::forget_server_at_once};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::cut_text;
 use entities_servers::guild;
 use guild_core::{
@@ -36,10 +39,10 @@ pub async fn send(
 ) -> Result<Response, Failure> {
     let Value::Object(sent) = sent else {
         let why = t("api.payload_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     change(&engine, &member, &sent).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Whether saving `sent` turns the word statistics on.

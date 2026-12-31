@@ -1,7 +1,6 @@
 //! `POST /staff/hierarchies/separators/apply`: the role that separates each
 //! pole from the others, put just above its highest grade.
-use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::Lang};
+use runique::{prelude::*, sea_orm::Condition, translation::Lang};
 
 use crate::enter;
 use base_discord::{
@@ -10,8 +9,7 @@ use base_discord::{
     rights::permissions::MANAGE_ROLES,
     server_content::{roles, server},
 };
-use base_redis::server_language;
-use base_redis::shared_with_bot::forget_server_at_once;
+use base_redis::{server_language, shared_with_bot::forget_server_at_once};
 use base_web::response::Failure;
 use entities_team::{
     staff_hierarchy as pole,
@@ -117,7 +115,7 @@ pub(super) async fn apply_on(
     if !bot.is_some_and(|bot| server.grants(bot, MANAGE_ROLES)) {
         // The dashboard reads this one in French, as the bot wrote it.
         let why = Lang::from("fr").get("bot.x9_staffsep_err_perm");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     let chosen = server_language::chosen(engine, guild_id).await;

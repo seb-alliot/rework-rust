@@ -1,17 +1,9 @@
 //! What the bot tells an author alone.
 use runique::prelude::tracing;
 
-use super::{Place, said_with};
-use base_discord::{
-    requests::messages::{self, Message},
-    server_content::server,
-};
-
-pub(super) async fn server_name(guild_id: &str) -> String {
-    let server = server::server(guild_id).await.ok();
-    let server = server.as_deref().and_then(Option::as_ref);
-    server.map_or_else(String::new, |server| server.name.clone())
-}
+use super::Place;
+use base_discord::requests::messages::{self, Message};
+use base_writing::bot_texts::said_with;
 
 /// Who takes no private message isn't told.
 pub(super) async fn tell(place: Place<'_>, user_id: &str, told: String, server: &str) {

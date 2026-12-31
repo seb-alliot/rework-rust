@@ -3,7 +3,6 @@
 use runique::{chrono::NaiveDateTime, translation::Lang};
 
 use base_discord::server_content::emojis::Emojis;
-use base_writing::sent_values::{cut_text, length};
 
 pub struct Ink {
     pub lang: Lang,
@@ -28,20 +27,6 @@ impl Ink {
     pub fn icon(&self, name: &str) -> String {
         self.emojis.draw(&format!(":{name}:"))
     }
-}
-
-/// `text`, in `longest` characters at the most.
-pub fn cut(text: &str, longest: usize) -> String {
-    if length(text) <= longest {
-        text.to_string()
-    } else {
-        format!("{}...", cut_text(text, longest - 3))
-    }
-}
-
-/// On one line.
-pub fn flat(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// How long ago, or in how long.

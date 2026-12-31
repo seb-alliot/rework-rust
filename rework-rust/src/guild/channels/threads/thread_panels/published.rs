@@ -10,7 +10,7 @@ use runique::{
 
 use super::{
     ActiveModel, Doing, Entity, JOURNAL, Model, ShownThreadPanelStats, USUAL_COLOUR,
-    check_channels, enter, refusal_message, refused, sent_panel::panel_in, shown,
+    check_channels, enter, refusal_message, sent_panel::panel_in, shown,
 };
 use crate::threads::thread_rows;
 use base_discord::{
@@ -21,7 +21,10 @@ use base_discord::{
     server_content::server::{self, kind},
 };
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_channels::panel_thread as thread;
 use guild_core::{
     access::{InGuild, Own},
@@ -97,7 +100,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     enter(&engine.db, &member, Doing::Removing).await?;
     remove_panel(&engine, &member, &id).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Writes the panel `id` whole, and its message when it has one. The caller holds its
@@ -228,7 +231,7 @@ async fn changed(
 async fn write_message(db: &ADb, panel: &Model) -> Result<String, Failure> {
     let buttons = panel.buttons.as_array().filter(|each| !each.is_empty());
     let Some(buttons) = buttons else {
-        return Err(refused(&t("api.thread_panel_without_button")));
+        return Err(Failure::wrong("api.thread_panel_without_button"));
     };
     let server = server::server(&panel.guild_id).await?;
     let channel = (*server)
@@ -241,7 +244,7 @@ async fn write_message(db: &ADb, panel: &Model) -> Result<String, Failure> {
         )
     });
     if !takes_messages {
-        return Err(refused(&t("api.thread_panel_channel_gone")));
+        return Err(Failure::wrong("api.thread_panel_channel_gone"));
     }
 
     let colour = panel.color.trim_start_matches('#');

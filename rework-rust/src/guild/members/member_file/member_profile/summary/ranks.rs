@@ -1,6 +1,5 @@
 //! Where a member stands on the server, by their XP and by their money.
-use runique::prelude::*;
-use runique::sea_orm::QueryTrait;
+use runique::{prelude::*, sea_orm::QueryTrait};
 use sea_query::ExprTrait;
 
 use base_database::data_server::data_server_of;

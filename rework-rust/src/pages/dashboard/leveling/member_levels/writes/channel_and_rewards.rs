@@ -22,7 +22,10 @@ use crate::{
     },
 };
 use base_bot::relay::Refusal;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_core::access::Own;
 use guild_leveling::{
@@ -175,7 +178,7 @@ pub async fn remove_reward(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let reward = request.get_path("reward_id").unwrap_or_default();
+    let reward = request.part("reward_id");
     let removed = read_answer_or_why::<Value>(async {
         role_rewards::remove(
             visit.engine(),

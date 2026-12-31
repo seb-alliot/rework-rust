@@ -1,7 +1,9 @@
 //! `GET /ranked/members/{user_id}`: where a member stands in the ranking, and
 //! how their points moved over a month.
-use runique::chrono::{TimeDelta, Utc};
-use runique::prelude::*;
+use runique::{
+    chrono::{TimeDelta, Utc},
+    prelude::*,
+};
 
 use super::{
     Doing, enter,
@@ -9,8 +11,7 @@ use super::{
     ladder::{self, Tier},
     leaderboard::{Named, PICTURE, flames, named},
 };
-use base_database::db::now;
-use base_database::ranked_settings;
+use base_database::{db::now, ranked_settings};
 use base_discord_people::identities::{self, Identity};
 use base_web::response::Failure;
 use base_writing::format::iso_date;

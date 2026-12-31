@@ -1,8 +1,9 @@
 //! `GET /wellbeing/status`: whether the server has a cell, and what the member
 //! may do there. The page opens on it.
-use runique::chrono::TimeDelta;
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::{
+    chrono::TimeDelta,
+    prelude::{Serialize, *},
+};
 
 use super::Cell;
 use crate::setup::customization::{Customization, Labeled, board_columns};

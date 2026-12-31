@@ -62,7 +62,7 @@ async fn send(
     let nothing = StrMap::default();
     let sent = request.prisme.checked_data().unwrap_or(&nothing);
     if let Some(why) = form.refusal(sent) {
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &text(why)));
+        return Err(Failure::wrong_saying(&text(why)));
     }
     let message_id = guild_embed_builder::send(engine, &visit.member, &form.body(sent)).await?;
     let said = if form.is_edit() {

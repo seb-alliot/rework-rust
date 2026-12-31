@@ -1,7 +1,6 @@
 //! Who a call invites: lines of the staff, written for someone who has none yet.
 // Bot: staffLeadershipService.ts, `resolveInviteeCUIDs`.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use base_database::db::now;
 use base_writing::format::is_discord_id;

@@ -1,6 +1,5 @@
 //! The events, by state.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{PATH, kinds::KINDS};
 use tools::{

@@ -2,8 +2,10 @@
 use std::time::Duration;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
-use runique::prelude::serde_json::Value;
-use runique::prelude::tracing;
+use runique::{
+    axum::body::Bytes,
+    prelude::{serde_json::Value, tracing},
+};
 
 use base_discord::{
     requests::{api::HTTP, attached_files::AttachedFile},
@@ -24,7 +26,7 @@ const DISCORD_FILES: [&str; 2] = [
 pub(super) struct Picture {
     /// `image/png` and the like.
     kind: String,
-    content: Vec<u8>,
+    content: Bytes,
 }
 
 impl Picture {
@@ -50,7 +52,7 @@ pub(super) async fn picture_at(address: &str) -> Option<Picture> {
     }
     let kind = answer.headers().get("content-type")?;
     let kind = kind.to_str().ok()?.to_string();
-    let content = answer.bytes().await.ok()?.to_vec();
+    let content = answer.bytes().await.ok()?;
     Some(Picture { kind, content })
 }
 

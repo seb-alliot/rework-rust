@@ -3,15 +3,23 @@
 mod answers;
 
 pub use answers::{InstancesAnswer, ListedOrphan, ShownBan, ShownInstance};
-use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::t};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::Condition,
+    translation::t,
+};
 use sea_query::OnConflict;
 
 use base_database::{db::now, whole_row::whole_row};
-use base_web::{request::JsonBody, response::Failure};
-use base_writing::format::iso_date;
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
+use base_writing::{format::iso_date, sent_values::Filled};
 use bot_administrators::{Admin, Decision};
 use entities_kotbo_admin::{
     authorized_instance as allowed, banned_instance as ban, bot_instance_stats as instance,
@@ -34,11 +42,11 @@ async fn known(db: &ADb, client_id: &str) -> Result<Option<instance::Model>, DbE
 
 /// What an instance told about itself; an empty text says nothing.
 fn told_text(told: &Option<String>) -> Option<&str> {
-    told.as_deref().filter(|told| !told.is_empty())
+    told.filled()
 }
 
 fn not_found(why: &str) -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t(why))
+    Failure::unknown(why)
 }
 
 /// `GET /api/admin/instances`: the latest to report first. A banned one stops
@@ -130,7 +138,7 @@ pub async fn ban(
     let mode = body.get("mode").and_then(Value::as_str);
     let Some(mode) = mode.filter(|mode| ["SHUTDOWN", "DISABLE_FEATURES"].contains(mode)) else {
         let why = t("api.instance_ban_mode_missing");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let reason = body.get("reason").and_then(Value::as_str);
     let instance = known(db, &client_id).await?;
@@ -169,7 +177,7 @@ pub async fn ban(
         })),
     };
     admin.log(db, decision).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `POST /api/admin/instances/{client_id}/unban`: lifts the bans on the bot
@@ -213,7 +221,7 @@ pub async fn unban(
         metadata: None,
     };
     admin.log(db, decision).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `POST /api/admin/instances/{client_id}/authorize`: lets it run. It must
@@ -256,7 +264,7 @@ pub async fn authorize(
         metadata: None,
     };
     admin.log(db, decision).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `POST /api/admin/instances/{client_id}/revoke`: takes that back.
@@ -288,5 +296,5 @@ pub async fn revoke(
         metadata: None,
     };
     admin.log(db, decision).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

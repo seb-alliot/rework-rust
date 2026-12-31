@@ -1,11 +1,11 @@
 //! The reactions: a vote under a message, or under its copy on the starboard, and those
 //! taken off.
 // Bot: starboardService.ts, `handleStarboardReaction` and `handleStarboardReactionPurge`.
-use twilight_model::{channel::message::EmojiReactionType, gateway::event::Event};
+use twilight_model::gateway::event::Event;
 
 use super::{recounts::count_soon, threads};
 use base_discord::Refusal;
-use discord_shared::{failures::Failed, module::Heard};
+use discord_shared::{failures::Failed, module::Heard, reaction_emojis::key_of};
 use guild_starboard::{kept_settings::KeptSettings, recount::source_of};
 
 pub async fn follow(heard: &Heard) -> Result<(), Failed> {
@@ -27,7 +27,8 @@ pub async fn follow(heard: &Heard) -> Result<(), Failed> {
         _ => return Ok(()),
     };
     let engine = &heard.engine;
-    let Some(settings) = KeptSettings::read(engine, guild_id).await? else {
+    let settings = KeptSettings::lately(engine, guild_id).await?;
+    let Some(settings) = settings.as_ref() else {
         return Ok(());
     };
     let Some(board_id) = settings.board_id() else {
@@ -57,12 +58,4 @@ pub async fn follow(heard: &Heard) -> Result<(), Failed> {
     }
     count_soon(engine, guild_id, channel_id, message_id);
     Ok(())
-}
-
-/// The emoji as the settings keep it.
-fn key_of(emoji: &EmojiReactionType) -> String {
-    match emoji {
-        EmojiReactionType::Custom { id, .. } => id.to_string(),
-        EmojiReactionType::Unicode { name } => name.clone(),
-    }
 }

@@ -12,6 +12,7 @@ doctest = false
 [dependencies]
 base_bot.workspace = true
 base_discord_people.workspace = true
+base_locks.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 form_shared.workspace = true

@@ -10,7 +10,10 @@ use base_discord::{
     },
     server_content::emojis::PartialEmoji,
 };
-use base_writing::{format::is_hex_color, sent_values::cut_text};
+use base_writing::{
+    format::is_hex_color,
+    sent_values::{Filled, cut_text},
+};
 use discord_shared::language::said;
 use entities_servers::{
     welcome_menu_page::Model as Page, welcome_thread_config::Model as Settings,
@@ -72,7 +75,7 @@ pub fn rows_of(settings: &Settings, pages: &[Page], lang: Lang) -> Vec<Component
 }
 
 fn choice(page: &Page) -> Choice {
-    let summary = page.summary.as_deref().filter(|text| !text.is_empty());
+    let summary = page.summary.filled();
     Choice {
         label: cut_text(&page.label, LONGEST_CHOICE).to_string(),
         value: page.id.clone(),
@@ -84,7 +87,7 @@ fn choice(page: &Page) -> Choice {
 
 fn button(page: &Page) -> Button {
     let label = cut_text(&page.label, LONGEST_BUTTON);
-    let link = page.link_url.as_deref().filter(|url| !url.is_empty());
+    let link = page.link_url.filled();
     let button = match (page.action_type.as_str(), link) {
         // Discord opens it by itself: the bot isn't told.
         ("LINK", Some(url)) => Button::link(url, label),

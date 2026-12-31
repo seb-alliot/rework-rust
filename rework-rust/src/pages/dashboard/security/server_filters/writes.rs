@@ -2,7 +2,7 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{TAB, filters_form, rules::targets, show};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     security::{answers::show_page_again, filter_tabs::filter_page},
     visit::member_visit::{OwnVisit, Visit},
@@ -107,7 +107,7 @@ pub async fn remove_rule(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let rule_id = request.get_path("rule_id").unwrap_or_default();
+    let rule_id = request.part("rule_id");
     let removed = match check_action(&request).await {
         Ok(()) => file_rules::remove(&engine, &visit.member, rule_id).await,
         Err(why) => Err(why),

@@ -3,6 +3,7 @@
 use runique::prelude::*;
 
 use super::create;
+use base_database::server_part::ServerPart;
 use base_discord::requests::messages::{
     Embed, Message,
     components::{Button, Component, Style},
@@ -124,7 +125,7 @@ pub async fn still_wanted(call: &ComponentCall) -> Result<(), Failed> {
         return Ok(());
     };
     write_over(call, "tkb_opening").await?;
-    let Some(settings) = TicketSettings::of(&call.engine.db, guild_id).await? else {
+    let Some(settings) = TicketSettings::of_server(&call.engine.db, guild_id).await? else {
         return write_over(call, "y3_ticket_no_config").await;
     };
     let wanted = Wanted {

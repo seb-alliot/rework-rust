@@ -1,9 +1,13 @@
 //! What became of the events sent to a webhook.
 use std::borrow::Cow;
 
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::Condition,
+};
 
 use super::{
     failure_texts,

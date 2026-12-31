@@ -1,8 +1,10 @@
 //! The home page opened by a member: what it reads of the server.
-use runique::chrono_tz::Tz;
-use runique::prelude::{
-    serde_json::{self, Value, json},
-    *,
+use runique::{
+    chrono_tz::Tz,
+    prelude::{
+        serde_json::{self, Value, json},
+        *,
+    },
 };
 
 use super::{Asked, blocks, layout, studio::summary};

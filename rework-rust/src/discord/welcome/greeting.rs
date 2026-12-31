@@ -1,5 +1,5 @@
 //! The welcome message, in the layout the server chose.
-use runique::prelude::tracing;
+use runique::{axum::body::Bytes, prelude::tracing};
 
 use super::{kept_messages, newcomer::Newcomer, texts};
 use base_bot::told::welcome::{self, Card, Counts};
@@ -73,7 +73,7 @@ pub async fn greet(
         settings,
         user_id,
         text: &text,
-        card: card.as_deref(),
+        card: card.map(Bytes::from),
         buttons: link_buttons::read(&settings.welcome_buttons),
     };
     let mut posted = post_or_why(channel_id, &greeting.message(true)).await;
@@ -104,7 +104,7 @@ struct Greeting<'a> {
     settings: &'a Settings,
     user_id: &'a str,
     text: &'a str,
-    card: Option<&'a [u8]>,
+    card: Option<Bytes>,
     buttons: Vec<LinkButton>,
 }
 
@@ -119,7 +119,7 @@ impl Greeting<'_> {
         };
         let row = self.row(has_emojis);
         let text = (!self.text.is_empty()).then(|| self.text.to_string());
-        let picture = self.card.map(|_| format!("attachment://{CARD}"));
+        let picture = self.card.as_ref().map(|_| format!("attachment://{CARD}"));
         let mut message = match self.settings.welcome_layout.as_str() {
             "V2" => {
                 let parts = text
@@ -156,10 +156,12 @@ impl Greeting<'_> {
             }
             .with_components(row.into_iter().collect()),
         };
-        message.files.extend(self.card.map(|card| AttachedFile {
-            name: CARD.to_string(),
-            content: card.to_vec(),
-        }));
+        message
+            .files
+            .extend(self.card.clone().map(|content| AttachedFile {
+                name: CARD.to_string(),
+                content,
+            }));
         message
     }
 

@@ -1,15 +1,15 @@
 //! The clans and their members as they are now: how active each one is, and who
 //! can't leave.
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use super::{
     Asked,
     activity::{Activity, Basis, measure},
     departures::{Candidate, Stays},
     records::{in_open_bets, points_of, seasons},
-    refused,
 };
 use crate::seasons::SeasonState;
+use base_database::server_part::ServerPart;
 use base_discord::server_content::server::{Member, ask_members, read_again};
 use base_discord_people::{identities::avatar_of, present_members::usual_picture};
 use base_web::response::Failure;
@@ -110,12 +110,12 @@ pub async fn read(
     data_id: &str,
     asked: &Asked,
 ) -> Result<Snapshot, Failure> {
-    let failed = |key: &str| Failure::refused(StatusCode::INTERNAL_SERVER_ERROR, &t(key));
-    let state = SeasonState::read(db, guild_id).await?;
-    let state = state.ok_or_else(|| refused("api.server_not_found"))?;
+    let failed = |key: &str| Failure::because(StatusCode::INTERNAL_SERVER_ERROR, key);
+    let state = SeasonState::of_server(db, guild_id).await?;
+    let state = state.ok_or_else(|| Failure::wrong("api.server_not_found"))?;
     let mut clans = clans_of(db, data_id).await?;
     if clans.len() < 2 {
-        return Err(refused("api.clan_rebalance_needs_two"));
+        return Err(Failure::wrong("api.clan_rebalance_needs_two"));
     }
     let server = read_again(guild_id).await.ok();
     let server = server.as_deref().and_then(Option::as_ref);

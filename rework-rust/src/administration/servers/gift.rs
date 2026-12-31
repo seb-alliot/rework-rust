@@ -1,12 +1,14 @@
 //! `POST /api/admin/guilds/{guild_id}/billing/gift`: a plan offered to a
 //! server for a while. It isn't a subscription: nothing renews it, and the
 //! server goes back to the free plan by itself.
-use runique::chrono::{Local, Months, TimeDelta};
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
 use runique::{
-    prelude::*,
+    chrono::{Local, Months, TimeDelta},
+    prelude::{
+        Serialize,
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
     translation::{t, tf},
 };
 
@@ -157,7 +159,7 @@ pub async fn give(
     Path(path): Path<GuildInPath>,
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
-    let refused = |why: String| Failure::refused(StatusCode::BAD_REQUEST, &why);
+    let refused = |why: String| Failure::wrong_saying(&why);
     let db = &engine.db;
     let asked = body.get("plan").and_then(Value::as_str);
     let asked = asked.unwrap_or_default().to_uppercase();

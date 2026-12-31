@@ -2,15 +2,14 @@
 use std::collections::HashMap;
 
 use reqwest::Url;
-use runique::prelude::serde_json::Value;
-use runique::translation::t;
 use runique::{
     axum::{
         body::{Body, Bytes},
         extract::FromRequest,
         http,
     },
-    prelude::*,
+    prelude::{serde_json::Value, *},
+    translation::t,
 };
 
 use super::{custom_domain, response::json_error};
@@ -185,4 +184,21 @@ pub fn text_asked<'a>(asked: &'a HashMap<String, String>, name: &str) -> Option<
         .get(name)
         .map(String::as_str)
         .filter(|sent| !sent.is_empty())
+}
+
+/// What the address of a page names: `{id}` in its route.
+pub trait InAddress {
+    /// Empty when the route has no such part.
+    fn part(&self, name: &str) -> &str;
+
+    /// [`Self::part`], to be written in another address.
+    fn encoded_part(&self, name: &str) -> String {
+        runique::urlencoding::encode(self.part(name)).into_owned()
+    }
+}
+
+impl InAddress for runique::http::request::Request {
+    fn part(&self, name: &str) -> &str {
+        self.get_path(name).unwrap_or_default()
+    }
 }

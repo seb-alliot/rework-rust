@@ -21,7 +21,6 @@ pub mod transparency;
 pub mod transparency_channel;
 
 pub use routes::routes;
-use std::collections::BTreeMap;
 
 use runique::prelude::*;
 
@@ -36,11 +35,6 @@ pub const RAID_PROTECTION: &str = "raid_protection";
 
 /// The most rows a list shows.
 const MOST_LISTED: u64 = 100;
-
-/// `{ name: value }`, for the routes that answer with a single thing.
-fn answer_of(name: &str, value: impl Serialize) -> Response {
-    Json(BTreeMap::from([(name, value)])).into_response()
-}
 
 /// Refuses a server where the module is off, and a member the section doesn't
 /// let do this. An administrator does everything.

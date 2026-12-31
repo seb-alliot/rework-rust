@@ -21,7 +21,7 @@ use base_auth::{session::Session, signed_in::SignedIn};
 use base_web::{
     limits::rate_limiter,
     request::{GuildInPath, JsonBody, VisitorIp},
-    response::Failure,
+    response::{Failure, done},
 };
 use base_writing::sent_values::text;
 use guild_core::public_page::{admit, known_id};
@@ -42,7 +42,7 @@ pub(super) async fn open_rules(db: &ADb, guild_id: &str) -> Result<ServerRules, 
 }
 
 fn signed_in(member: Option<Arc<Session>>, why: &str) -> Result<Arc<Session>, Failure> {
-    member.ok_or_else(|| Failure::refused(StatusCode::UNAUTHORIZED, &t(why)))
+    member.ok_or_else(|| Failure::because(StatusCode::UNAUTHORIZED, why))
 }
 
 fn session_of(member: Result<SignedIn, Response>) -> Option<Arc<Session>> {
@@ -82,7 +82,7 @@ pub async fn send_answer(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     take_answer(&engine.db, guild_id, &visitor, session_of(member), &body).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Takes the appeal a visitor sent, and gives its identifier.
@@ -114,7 +114,7 @@ pub async fn take_answer(
     let response = text(body.get("response"));
     if response.is_empty() {
         let why = t("api.appeal_answer_missing");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     more_info::answer(db, &guild_id, &session.user_id, response).await
 }

@@ -5,8 +5,7 @@
 //! Nothing here fails for its caller: without the right to create events, the module
 //! lives without its own.
 // Bot: mirrorEvent.ts and mirrorEventPlan.ts.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use base_database::db::now;
 use base_discord::{

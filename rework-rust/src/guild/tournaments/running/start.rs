@@ -1,11 +1,10 @@
 //! `POST …/start`: the sign-ups close and the seeds are set, in their order, drawn at
 //! once or drawn live.
-use runique::chrono::TimeDelta;
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    chrono::TimeDelta,
+    prelude::{serde_json::Value, *},
+    sea_orm::TransactionTrait,
 };
-use runique::sea_orm::TransactionTrait;
 
 use crate::{
     TournamentInPath,
@@ -19,7 +18,10 @@ use crate::{
 use base_bot::told::business_events::{BusinessEvent, announce};
 use base_database::{db::now, places::numbered};
 use base_security::crypto::shuffled;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_community_life::{
     tournament::{ActiveModel, Column, Entity, Model},
     tournament_entrant as entrant,
@@ -147,5 +149,5 @@ pub async fn start(
     announce(guild_id, &event);
     let details = format!("« {} »{}", tournament.title, seeding.told());
     note(&engine, &member, "Lancement d'un tournoi", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

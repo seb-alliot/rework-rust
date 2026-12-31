@@ -19,7 +19,7 @@ use base_writing::{
 use entities_protection::tag_automod_rule;
 use form_shared::{
     leave_labels_to_page, sent_in_camel_case,
-    settings_parts::{field_text, is_saved},
+    settings_parts::{CheckedFields, field_text, is_saved},
 };
 
 const LONGEST_SERVER_NAME: usize = 100;
@@ -99,37 +99,32 @@ impl TagRule {
 
     /// Whether it gives a role without saying which.
     pub fn lacks_role(&self) -> bool {
-        self.text("action") == "ROLE" && self.text("role_id").is_empty()
+        self.text_of("action") == "ROLE" && self.text_of("role_id").is_empty()
     }
 
     /// The regular expression it holds, for the bot to check: it is the one that runs it.
     pub fn regex(&self) -> Option<String> {
-        let is_regex = self.text("target_type") != SERVER && self.text("match_mode") == REGEX;
-        is_regex.then(|| self.text("pattern"))
+        let is_regex = self.text_of("target_type") != SERVER && self.text_of("match_mode") == REGEX;
+        is_regex.then(|| self.text_of("pattern"))
     }
 
     /// The rule as the members are tried against before it is saved. Refused when its
     /// regular expression can't be read.
     pub fn draft(&self) -> Result<Draft, Failure> {
-        let aim = if self.text("target_type") == SERVER {
-            Some(Aim::Server(self.text("target_guild_id")))
+        let aim = if self.text_of("target_type") == SERVER {
+            Some(Aim::Server(self.text_of("target_guild_id")))
         } else {
-            Aim::at_text(&self.text("pattern"), &self.text("match_mode"))
+            Aim::at_text(&self.text_of("pattern"), &self.text_of("match_mode"))
         };
         let Some(aim) = aim else {
             let why = t("api.tag_rule_regex_invalid");
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+            return Err(Failure::wrong_saying(&why));
         };
         Ok(Draft {
-            name: self.text("name"),
+            name: self.text_of("name"),
             aim,
-            action: known_action(&self.text("action")),
+            action: known_action(&self.text_of("action")),
         })
-    }
-
-    /// What the text field `name` holds, once checked.
-    pub fn text(&self, name: &str) -> String {
-        self.cleaned(name).unwrap_or_default()
     }
 }
 
@@ -205,8 +200,8 @@ impl RuniqueForm for TagRule {
     /// The tags the rule is about: those of a server, or those a text matches.
     async fn clean(&mut self) -> Result<(), StrMap> {
         let refused = |name: &str, why: String| Err(StrMap::from([(name.to_string(), why)]));
-        if self.text("target_type") == SERVER {
-            if !is_discord_id(&self.text("target_guild_id")) {
+        if self.text_of("target_type") == SERVER {
+            if !is_discord_id(&self.text_of("target_guild_id")) {
                 let why = t("api.tag_rule_server_invalid").into_owned();
                 return refused("target_guild_id", why);
             }
@@ -214,12 +209,12 @@ impl RuniqueForm for TagRule {
             return Ok(());
         }
 
-        let pattern = self.text("pattern");
+        let pattern = self.text_of("pattern");
         if pattern.is_empty() {
             let why = t("api.tag_rule_pattern_missing").into_owned();
             return refused("pattern", why);
         }
-        let is_regex = self.text("match_mode") == REGEX;
+        let is_regex = self.text_of("match_mode") == REGEX;
         let longest = if is_regex { LONGEST_REGEX } else { LONGEST_TAG };
         if length(&pattern) > longest {
             let why = tf("api.tag_rule_pattern_too_long", &[longest]);

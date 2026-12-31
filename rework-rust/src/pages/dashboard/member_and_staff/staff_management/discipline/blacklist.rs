@@ -1,11 +1,11 @@
 //! Who can't come back in the staff, why, and until when.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use crate::staff_management::{
     Staff,
     dates::{from_now, precisely},
 };
+use base_writing::sent_values::Filled;
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use tools::writing::translated_texts::text_with;
 
@@ -36,7 +36,7 @@ impl Blacklist {
     pub fn of(staff: &Staff, files: &MemberFiles, zone: &Tz) -> Self {
         let rows = staff.members.iter().filter_map(|member| {
             let entry = member.blacklist_entries.first()?;
-            let username = member.username.as_deref().filter(|name| !name.is_empty());
+            let username = member.username.filled();
             Some(Row {
                 member: files.show(
                     &member.user_id,

@@ -1,6 +1,5 @@
 //! `/api/user/*`, as the bot answers them.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use super::{
     access,

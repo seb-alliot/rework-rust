@@ -1,6 +1,5 @@
 //! `/give-coins` and `/give-item`: what members give each other.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     answers::{Answered, AtServer, Said},

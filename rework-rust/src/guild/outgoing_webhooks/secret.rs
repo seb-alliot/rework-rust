@@ -2,7 +2,6 @@
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
-    translation::t,
 };
 
 use super::{WebhookInPath, check_admin, find, not_found, note};
@@ -29,7 +28,7 @@ pub async fn reveal(db: &ADb, member: &InGuild, id: &str) -> Result<String, Fail
     let webhook = find(db, &member.guild_id, id).await?;
     let Some(secret) = secret_box::open(&webhook.secret) else {
         return Err(if secret_box::is_available() {
-            Failure::refused(StatusCode::CONFLICT, &t("api.webhook_secret_unreadable"))
+            Failure::because(StatusCode::CONFLICT, "api.webhook_secret_unreadable")
         } else {
             no_encryption()
         });
@@ -88,8 +87,8 @@ pub(super) fn new_secret() -> Result<(String, String), Failure> {
 }
 
 fn no_encryption() -> Failure {
-    Failure::refused(
+    Failure::because(
         StatusCode::SERVICE_UNAVAILABLE,
-        &t("api.encryption_unavailable"),
+        "api.encryption_unavailable",
     )
 }

@@ -1,8 +1,7 @@
 //! What the bot answers about the menus of roles.
 use std::collections::HashMap;
 
-use runique::prelude::serde_json::Value as Json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value as Json, *};
 
 /// `GET …/reaction-roles`.
 #[derive(Deserialize, Default)]

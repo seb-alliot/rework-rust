@@ -1,9 +1,11 @@
 //! The first message of a ticket, written again as the ticket goes on.
-use runique::prelude::{
-    serde_json::{Value, json},
-    tracing,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        tracing,
+    },
+    translation::Lang,
 };
-use runique::translation::Lang;
 
 use super::{Actor, buttons::staff_buttons, said_with, ticket_channel::messages_of_bot};
 use crate::records::journal::{self, message_footer};

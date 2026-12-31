@@ -1,6 +1,8 @@
 //! Taking an item apart: half of what its recipe asks comes back.
-use runique::prelude::*;
-use runique::sea_orm::{Condition, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, TransactionTrait},
+};
 
 use super::parting::Parting;
 use entities_games::{

@@ -1,7 +1,9 @@
 //! What the end of a season does to the prestige ranking: it is written down, and each
 //! member goes on with a share of their points.
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use super::{
     change_settings::spread,
@@ -9,8 +11,7 @@ use super::{
     ladder::{self, Tier},
     tier_roles::catch_up::{self, Started},
 };
-use base_database::db::now;
-use base_database::ranked_settings;
+use base_database::{db::now, ranked_settings};
 use base_redis::shared_with_bot::forget_key;
 use base_web::response::Failure;
 use entities_progression::{ranked_member as ranked, ranked_season_entry as archived};

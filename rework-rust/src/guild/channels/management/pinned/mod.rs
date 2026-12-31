@@ -24,7 +24,10 @@ use crate::threads::auto_threads::{Doing, enter};
 use base_database::db::create_or_change;
 use base_discord::server_content::server;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::text;
 use entities_channels::sticky_message::{ActiveModel, Column, Entity, Model};
 use guild_core::{
@@ -93,7 +96,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     enter(&engine.db, &member, Doing::Removing).await?;
     remove_from(&engine, &member, &channel_id).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `POST /channels-management/sticky/{channel_id}/repost`

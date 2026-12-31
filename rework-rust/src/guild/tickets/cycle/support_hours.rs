@@ -1,8 +1,11 @@
 //! When the support of a server answers, as its members read it: Discord shows each
 //! hour in the timezone of who reads.
 // Bot: ticketSupportHours.ts.
-use runique::chrono::{Datelike, NaiveTime, TimeDelta, TimeZone};
-use runique::{prelude::*, translation::Lang};
+use runique::{
+    chrono::{Datelike, NaiveTime, TimeDelta, TimeZone},
+    prelude::*,
+    translation::Lang,
+};
 
 use super::{replaced, said, said_with};
 use crate::{formulaires::slots_in, setup::settings::TicketSettings};

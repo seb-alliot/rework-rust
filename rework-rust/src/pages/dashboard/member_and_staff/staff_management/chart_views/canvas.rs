@@ -11,6 +11,7 @@ use super::{
     chart::{Schema, SchemaPole},
 };
 use crate::staff_management::{Staff, as_json, grades_and_poles::organisation::PoleLook, here};
+use base_writing::sent_values::Filled;
 use tools::writing::translated_texts::{text, text_with};
 
 pub(super) const CARD_WIDTH: f64 = 200.0;
@@ -149,7 +150,7 @@ impl Board {
 impl BoardCard {
     fn of(pole: &SchemaPole, Spot { x, y }: Spot) -> Self {
         let count = pole.member_count.to_string();
-        let color = pole.color.as_deref().filter(|color| !color.is_empty());
+        let color = pole.color.filled();
         Self {
             id: pole.id.clone(),
             name: pole.name.clone(),

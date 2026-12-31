@@ -1,7 +1,6 @@
 //! The entrants and the board of tournaments, read together whatever their
 //! number.
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use super::board::{
     self, Board, Entrant, Stored,

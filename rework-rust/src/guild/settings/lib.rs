@@ -10,9 +10,9 @@ mod own_settings;
 mod routes;
 pub mod sections;
 
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, sea_orm::TransactionTrait, translation::t};
 
+use base_database::server_part::ServerPart;
 use base_discord::{DiscordError, server_content::server};
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{
@@ -53,7 +53,7 @@ pub async fn save_settings(
             &t("api.choice_not_on_server"),
         ));
     }
-    let Some(before) = lock::Rules::read(&engine.db, guild_id).await? else {
+    let Some(before) = lock::Rules::of_server(&engine.db, guild_id).await? else {
         return Ok(not_found());
     };
     if changes.message_template.is_some() || changes.sidebar_favorites.is_some() {

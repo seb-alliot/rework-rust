@@ -7,7 +7,6 @@ use runique::{
     },
 };
 
-use super::refused;
 use crate::LOGS;
 use base_database::{
     db::{create_or_change, set_if_present},
@@ -42,7 +41,7 @@ pub async fn save(db: &ADb, member: &InGuild, sent: &Value) -> Result<Model, Fai
         return Err(admins_only());
     }
     if !sent.is_object() {
-        return Err(refused("api.body_missing"));
+        return Err(Failure::wrong("api.body_missing"));
     }
     let switch = |name: &str| set_if_present(sent.get(name).and_then(Value::as_bool));
     let days = number(sent.get("retentionDays").filter(|days| days.is_number()));
@@ -59,7 +58,7 @@ pub async fn save(db: &ADb, member: &InGuild, sent: &Value) -> Result<Model, Fai
         ..Default::default()
     };
     if !changes.is_changed() {
-        return Err(refused("api.nothing_to_update"));
+        return Err(Failure::wrong("api.nothing_to_update"));
     }
     let row = ActiveModel {
         guild_id: Set(guild_id.to_string()),

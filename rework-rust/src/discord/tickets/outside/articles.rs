@@ -7,7 +7,7 @@ use crate::{
     answers,
     ticket_here::{TicketHere, is_admin},
 };
-use base_database::{data_server::data_server_of, db::now};
+use base_database::{data_server::data_server_of, db::now, server_part::ServerPart};
 use base_discord::requests::messages::{Embed, Message};
 use base_writing::{format::without_accents, sent_values::cut_text};
 use discord_shared::{
@@ -97,7 +97,7 @@ async fn home_of_staff(call: &Call, guild_id: &str) -> Result<Option<String>, Db
         let here = here.filter(|here| here.is_staff(call));
         return Ok(here.map(|here| finding::home_of(&here.ticket).to_string()));
     }
-    let Some(settings) = TicketSettings::of(db, guild_id).await? else {
+    let Some(settings) = TicketSettings::of_server(db, guild_id).await? else {
         return Ok(None);
     };
     let roles = access_roles(&settings, None, None);

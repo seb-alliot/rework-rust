@@ -1,8 +1,6 @@
 //! `GET /auto-thread/panels`: the panels, how many threads each one opened,
 //! and the tags of the forums their buttons may post in.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{Serialize, serde_json::Value, *};
 
 use crate::threads::auto_threads::{Doing, enter};
 use base_database::whole_row::whole_row;

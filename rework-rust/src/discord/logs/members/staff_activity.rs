@@ -1,10 +1,6 @@
 //! How much each member of the staff writes and talks, day by day (`recordStaffActivity`).
 //! Added up in memory, and written every minute.
-use std::{
-    mem,
-    ops::AddAssign,
-    sync::{Mutex, PoisonError},
-};
+use std::{mem, ops::AddAssign, sync::Mutex};
 
 use runique::{
     chrono::NaiveTime,
@@ -13,7 +9,8 @@ use runique::{
 };
 use sea_query::OnConflict;
 
-use base_database::{data_server::data_servers_of, db::now};
+use base_database::{data_server::data_servers_of, db::now, in_lots::InLots};
+use base_locks::LockAnyway;
 use discord_shared::counts::adding_up::sum;
 use entities_team::{staff_activity as activity, staff_member as staff};
 
@@ -42,14 +39,14 @@ pub fn add(guild: u64, member: u64, messages: i32, minutes: i32) {
     if messages == 0 && minutes == 0 {
         return;
     }
-    let mut waiting = WAITING.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut waiting = WAITING.lock_anyway();
     let worked = Worked { messages, minutes };
     *waiting.entry((guild, member, now().date())).or_default() += worked;
 }
 
 pub async fn write_waiting(db: &ADb) {
     let counts = {
-        let mut waiting = WAITING.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut waiting = WAITING.lock_anyway();
         mem::take(&mut *waiting)
     };
     if counts.is_empty() {
@@ -57,7 +54,7 @@ pub async fn write_waiting(db: &ADb) {
     }
     if let Err(error) = write(db, &counts).await {
         tracing::warn!(%error, "activité du staff non enregistrée, nouvel essai à venir");
-        let mut waiting = WAITING.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut waiting = WAITING.lock_anyway();
         for (key, worked) in counts {
             *waiting.entry(key).or_default() += worked;
         }
@@ -96,8 +93,8 @@ async fn write(db: &ADb, counts: &Counts) -> Result<(), DbErr> {
     }
     let rows: Vec<activity::ActiveModel> = lines.into_iter().map(row).collect();
     let transaction = db.begin().await?;
-    for some in rows.chunks(LINES) {
-        activity::Entity::insert_many(some.to_vec())
+    for some in rows.in_lots(LINES) {
+        activity::Entity::insert_many(some)
             .on_conflict(more_of_the_day())
             .exec_without_returning(&transaction)
             .await?;

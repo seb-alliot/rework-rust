@@ -1,7 +1,9 @@
 //! Who came by this invitation.
-use runique::chrono::{DateTime, Utc};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use super::Opened;
 use crate::saved::Join;

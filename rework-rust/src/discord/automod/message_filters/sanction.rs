@@ -8,10 +8,7 @@ use runique::{
 };
 
 use super::posted::Posted;
-use crate::{
-    admin_lock::notices::{field, red},
-    failed,
-};
+use crate::admin_lock::notices::{field, red};
 use base_discord::{
     requests::messages::{Mentions, Message},
     server_content::channels,
@@ -82,7 +79,7 @@ pub async fn give(
     } else {
         Deed::TimeOut { lasts: TIMEOUT }
     };
-    let bot = Person::bot().await.map_err(failed)?;
+    let bot = Person::bot().await?;
     let order = Order {
         guild_id,
         target: &Person::from(posted.author),
@@ -92,7 +89,7 @@ pub async fn give(
         evidence_links: &links,
         reach: Reach::Everywhere,
     };
-    apply(db, order, deed).await.map_err(failed)?;
+    apply(db, order, deed).await?;
     Ok(())
 }
 

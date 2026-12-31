@@ -5,13 +5,12 @@ mod new_card;
 mod pinned_element;
 mod sent_fields;
 
-use runique::prelude::*;
-use runique::sea_orm::ActiveValue::Unchanged;
+use runique::{prelude::*, sea_orm::ActiveValue::Unchanged};
 
-use super::{Board, Doing, answer_ok};
+use super::{Board, Doing};
 use base_bot::told::live_updates;
 use base_database::places::numbered;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_team::doing_list_item as card;
 use guild_core::access::Own;
 
@@ -87,5 +86,5 @@ pub async fn remove(
     let card_id = board.card_id(db, &path.item_id).await?;
     card::Entity::delete_by_id(card_id).exec(db).await?;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
-    Ok(answer_ok())
+    Ok(done())
 }

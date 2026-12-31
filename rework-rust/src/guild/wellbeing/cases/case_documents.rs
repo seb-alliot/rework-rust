@@ -1,9 +1,9 @@
 //! `/wellbeing/cases/{case_id}/attachments`: documents of Google Drive. Their link alone
 //! is kept, sealed: who opens the file is settled in Drive.
 use reqwest::Url;
-use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::*,
+    sea_orm::TransactionTrait,
     translation::{Lang, tf},
 };
 
@@ -12,7 +12,7 @@ use super::{
     case_record::{add_events, context, locked, mark_case_active},
     whole_case::case_answer,
 };
-use crate::{Cell, refused, sealed};
+use crate::{Cell, sealed};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, text};
 use entities_support::wellbeing_case_attachment::{ActiveModel, Column, Entity};
@@ -61,14 +61,11 @@ pub async fn add(
             "api.wellbeing_documents_full",
             &[&MOST_DOCUMENTS.to_string()],
         );
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let link = cut_text(text(sent.get("url")), LONGEST_LINK);
     if !is_drive_link(link) {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.wellbeing_document_link_refused",
-        ));
+        return Err(Failure::wrong("api.wellbeing_document_link_refused"));
     }
     let label = cut_text(text(sent.get("label")), LONGEST_LABEL);
     // Kept in the case, whatever the language of who reads it: in French, as the bot does.
@@ -104,7 +101,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let cell = Cell::enter_as_team(db, member).await?;
-    let no_document = || refused(StatusCode::NOT_FOUND, "api.wellbeing_document_not_found");
+    let no_document = || Failure::unknown("api.wellbeing_document_not_found");
 
     let transaction = db.begin().await?;
     // A case they may not know of has no document either.

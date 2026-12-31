@@ -4,17 +4,13 @@
 // `releaseDeletedPoleRole`.
 use runique::prelude::*;
 
-use crate::refused;
 use base_discord::{
     DiscordError,
     members::roles,
-    rights::{
-        permissions::{ADMINISTRATOR, MANAGE_ROLES},
-        reach::BotReach,
-    },
+    rights::{permissions::MANAGE_ROLES, reach::BotReach},
     server_content::{
         role_changes::{self, RoleSettings},
-        server::{self, Server},
+        server,
     },
 };
 use base_web::response::Failure;
@@ -22,6 +18,7 @@ use base_writing::{format::is_hex_color, sent_values::cut_text};
 use entities_team::{
     staff_hierarchy as pole, staff_member, staff_member_hierarchy_grade as pole_grade,
 };
+use guild_progression::levels::reward_roles::is_given_by_itself;
 use guild_staff_file::Team;
 
 const REASON: &str = "Rôle de pôle staff";
@@ -35,7 +32,7 @@ pub(super) async fn create(
     name: &str,
     color: Option<&str>,
 ) -> Result<String, Failure> {
-    let bad_request = |why: &str| refused(StatusCode::BAD_REQUEST, why);
+    let bad_request = |why: &str| Failure::wrong(why);
     let reach = match BotReach::on(guild_id).await {
         Ok(reach) => reach,
         Err(DiscordError::Refused(404)) => {
@@ -65,15 +62,6 @@ pub(super) async fn undo(guild_id: &str, role_id: &str) {
     if let Err(error) = role_changes::remove(guild_id, role_id, REASON).await {
         tracing::warn!(%error, role_id, "rôle de pôle créé en trop");
     }
-}
-
-/// Whether an automatic gift may give the role `role_id`: never the administrators',
-/// nor the one everybody has.
-pub(super) fn is_harmless(server: &Server, role_id: &str) -> bool {
-    server
-        .roles
-        .iter()
-        .any(|role| role.id == role_id && !server.is_everyone(role) && !role.grants(ADMINISTRATOR))
 }
 
 /// A member of a pole: their line, their account and since when they are suspended.
@@ -180,7 +168,7 @@ async fn follow_change(team: &Team, changed: &ChangedPole) -> Result<(), Failure
     let own_role = changed
         .role
         .as_deref()
-        .filter(|role| changed.is_on && !role.is_empty() && is_harmless(&server, role));
+        .filter(|role| changed.is_on && !role.is_empty() && is_given_by_itself(&server, role));
     let candidates: Vec<&str> = [changed.role_before.as_deref(), changed.role.as_deref()]
         .into_iter()
         .flatten()

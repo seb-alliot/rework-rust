@@ -1,6 +1,5 @@
 //! The settings of the count.
-use runique::sea_orm::ConnectionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, sea_orm::ConnectionTrait, translation::t};
 
 use super::{Doing, JOURNAL, enter};
 use crate::formulaires::GhostMembersSettings;
@@ -130,7 +129,7 @@ pub async fn configure(
     let changes = GhostMembersSettings::read(&body);
     if !changes.is_changed() {
         let why = t("api.ghost_settings_empty");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let settings = save(db, &data_id, changes).await?;
 

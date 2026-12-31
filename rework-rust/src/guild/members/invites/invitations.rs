@@ -1,14 +1,15 @@
 //! `/api/dashboard/guilds/{guild_id}/invitations`: the invite links of a server, who may no longer make any, and whom each one brought.
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::TransactionTrait,
+    translation::t,
+};
 
 use base_database::whole_row::whole_row;
 use base_discord_people::identities::{name_and_picture, of_members, once_each};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use base_writing::format::{IsoDate, is_discord_id};
 use entities_measures::{
     guild_invite as link, member_invite as arrival, suspended_inviter as suspended,
@@ -193,7 +194,7 @@ pub async fn restore_inviter(
     }
     if !is_discord_id(&user_id) {
         let why = t("api.member_identifier_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     let transaction = db.begin().await?;
@@ -224,5 +225,5 @@ pub async fn restore_inviter(
     };
     journal::note(db, &member, entry).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

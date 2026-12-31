@@ -1,9 +1,8 @@
 //! What the page sends of a season, checked by the rules the bot has for its own tools
 //! (`@kotbo/shared`, `seasons/config.ts`).
-use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::Value;
 use runique::{
-    prelude::*,
+    chrono::TimeDelta,
+    prelude::{serde_json::Value, *},
     translation::{current_lang, t},
 };
 

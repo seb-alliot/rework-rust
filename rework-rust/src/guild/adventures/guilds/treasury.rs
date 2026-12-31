@@ -1,6 +1,5 @@
 //! The coins the members give to their guild. Each is also a point of experience for it.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 use sea_query::ExprTrait;
 
 use super::Fellow;

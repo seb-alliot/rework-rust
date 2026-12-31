@@ -1,6 +1,5 @@
 //! Who the ten first are, and how high they climbed the tower.
-use runique::prelude::*;
-use runique::sea_orm::QueryTrait;
+use runique::{prelude::*, sea_orm::QueryTrait};
 use sea_query::ExprTrait;
 
 use super::Kind;

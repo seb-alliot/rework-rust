@@ -1,6 +1,6 @@
 //! What Discord says of the bot's own place in voice, while it is there or on its way.
 use std::sync::{
-    Mutex, MutexGuard, PoisonError,
+    Mutex, MutexGuard,
     atomic::{AtomicBool, Ordering},
 };
 
@@ -20,6 +20,7 @@ use twilight_model::{
 };
 
 use super::NoVoice;
+use base_locks::LockAnyway;
 
 /// For who speaks to end what they began.
 const LONGEST_END: Duration = Duration::from_secs(5);
@@ -69,7 +70,7 @@ static STAYS: LazyLock<Mutex<Stays>> = LazyLock::new(Mutex::default);
 static IS_STOPPING: AtomicBool = AtomicBool::new(false);
 
 fn stays() -> MutexGuard<'static, Stays> {
-    STAYS.lock().unwrap_or_else(PoisonError::into_inner)
+    STAYS.lock_anyway()
 }
 
 /// To call before Discord is asked for the channel: its answer would be missed.

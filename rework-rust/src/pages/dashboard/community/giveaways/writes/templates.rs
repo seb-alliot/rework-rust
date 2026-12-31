@@ -15,7 +15,10 @@ use super::{
     settings::look_of_the_bot,
 };
 use crate::saved::Templates;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     community::bot_deeds::refused_by,
     visit::member_visit::{OwnVisit, Visit},
@@ -48,10 +51,7 @@ pub async fn change_template(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request
-        .get_path("template_id")
-        .unwrap_or_default()
-        .to_string();
+    let id = request.part("template_id").to_string();
     let written = keep_template(&engine, &visit, &request, Some(&id)).await?;
     let written = written.map(|_| vec![TEMPLATE_CHANGED]);
     let said = text("giv_tpl_success_update");
@@ -65,7 +65,7 @@ pub async fn remove_template(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("template_id").unwrap_or_default();
+    let id = request.part("template_id");
     let written = read_answer_or_why::<IgnoredAny>(async {
         let named = path_with("template_id", id)?;
         templates::remove(visit.engine(), Own(visit.member.clone()), named).await

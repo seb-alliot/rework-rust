@@ -1,17 +1,19 @@
 //! `POST /wellbeing/cases/{case_id}/purge-request` and `/purge`: a case of the bin erased
 //! before its time. One person asks, another agrees.
 use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::{ModelTrait, TransactionTrait};
+
+use runique::{
+    prelude::*,
+    sea_orm::{ModelTrait, TransactionTrait},
+};
 
 use super::{
     CaseInPath,
     case_record::{add_events, locked_whole},
 };
-use crate::{Cell, Place, refused};
+use crate::{Cell, Place};
 use base_database::db::now;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_support::wellbeing_case as case;
 use guild_core::access::Own;
 
@@ -38,7 +40,7 @@ pub async fn ask(
     let case = locked_whole(&transaction, &cell, &case_id, Place::Bin).await?;
     // One under way isn't replaced: someone agrees, or its time runs out.
     if is_asked(&case) && case.purge_requested_at.is_some_and(is_waiting) {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::CONFLICT,
             "api.wellbeing_purge_already_asked",
         ));
@@ -59,7 +61,7 @@ pub async fn ask(
     );
     cell.noted(&engine, "Sécurité", ACTION, &details).await;
     cell.tell_case_change(db, "proposé à l'effacement définitif", Vec::new());
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 fn is_asked(case: &case::Model) -> bool {
@@ -79,11 +81,11 @@ pub async fn erase(
 
     let transaction = db.begin().await?;
     let case = locked_whole(&transaction, &cell, &case_id, Place::Bin).await?;
-    let conflict = |why| refused(StatusCode::CONFLICT, why);
+    let conflict = |why| Failure::because(StatusCode::CONFLICT, why);
     let asked_at = case.purge_requested_at.filter(|_| is_asked(&case));
     let asked_at = asked_at.ok_or_else(|| conflict("api.wellbeing_purge_not_asked"))?;
     if case.purge_requested_by_id.as_deref() == Some(cell.user_id()) {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::FORBIDDEN,
             "api.wellbeing_purge_by_another",
         ));
@@ -102,5 +104,5 @@ pub async fn erase(
     );
     cell.noted(&engine, "Sécurité", ACTION, &details).await;
     cell.tell_case_change(db, "effacé définitivement", Vec::new());
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

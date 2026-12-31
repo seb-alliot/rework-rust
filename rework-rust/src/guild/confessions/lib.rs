@@ -13,7 +13,7 @@ pub use answers::{ConfessionsAnswer, ListedConfession, ListedReveal, SavedSettin
 pub use routes::routes;
 use runique::{prelude::*, translation::t};
 
-use base_database::data_server::data_server;
+use base_database::{data_server::data_server, server_part::ServerPart};
 use base_discord_people::identities;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
@@ -123,7 +123,7 @@ pub async fn read(
     let data_id = data_server(db, guild_id).await;
 
     let (config, (told, replies), reveals) = tokio::try_join!(
-        Settings::read(db, guild_id),
+        Settings::of_server(db, guild_id),
         async {
             let told = last_confessions(db, &data_id).await?;
             let replies = replies_of(db, &told).await?;

@@ -12,7 +12,7 @@ use runique::{
     axum::extract::rejection::QueryRejection, http::request::Request as Page, prelude::*,
 };
 
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use base_writing::format::is_discord_id;
 use dashboard_frame::{
     security::{
@@ -132,7 +132,7 @@ pub async fn remove_rule(
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
     let here = filter_page(visit.guild_id(), TAB);
-    let rule = path_with("id", request.get_path("rule_id").unwrap_or_default())?;
+    let rule = path_with("id", request.part("rule_id"))?;
     let removed = match check_action(&request).await {
         Ok(()) => emoji_bans::remove(visit.engine(), Own(visit.member.clone()), rule).await,
         Err(why) => Err(why),

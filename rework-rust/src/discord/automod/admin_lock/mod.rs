@@ -16,7 +16,6 @@ mod windows;
 use runique::prelude::tracing;
 use twilight_model::gateway::event::Event;
 
-use crate::refused;
 use base_discord::server_content::server;
 use discord_shared::{failures::Failed, module::Heard};
 use insisting::insisting;
@@ -36,7 +35,7 @@ pub async fn on_entry(heard: &Heard) -> Result<(), Failed> {
         return Ok(());
     }
     // What the lock does is written there too.
-    if insisting(server::bot_id).await.map_err(refused)? == actor_id {
+    if insisting(server::bot_id).await? == actor_id {
         return Ok(());
     }
     let db = &heard.engine.db;

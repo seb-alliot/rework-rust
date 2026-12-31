@@ -1,6 +1,6 @@
 //! What the page of the quests changes: its form, and the buttons of its list.
-use runique::chrono::NaiveDateTime;
 use runique::{
+    chrono::NaiveDateTime,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
@@ -16,7 +16,10 @@ use super::{
     },
     read, show,
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use base_writing::format::iso_date;
 use dashboard_frame::{
     economy::page_writes::{
@@ -65,7 +68,7 @@ pub async fn save(
             }
             match completed(sent) {
                 Ok(quest) => keep(&visit, id, quest).await,
-                Err(why) => Err(Failure::refused(StatusCode::BAD_REQUEST, &text(why))),
+                Err(why) => Err(Failure::wrong_saying(&text(why))),
             }
         }
         Err(failure) => Err(failure),
@@ -135,7 +138,7 @@ pub async fn act_on_quest(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("quest_id").unwrap_or_default();
+    let id = request.part("quest_id");
     let (done, said) = match request.get_path("deed") {
         Some(state @ ("on" | "off")) => {
             let changed = keep(&visit, id, json!({ "enabled": state == "on" })).await;

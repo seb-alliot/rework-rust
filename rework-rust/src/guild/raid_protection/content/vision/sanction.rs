@@ -1,7 +1,6 @@
 //! What a refused picture costs its author.
 // Bot: visionService.ts, `sanctionFor`, `decideVisionReview`.
-use runique::chrono::TimeDelta;
-use runique::{aliases::ADb, prelude::*, translation::Lang};
+use runique::{aliases::ADb, chrono::TimeDelta, prelude::*, translation::Lang};
 
 use crate::settings;
 use base_database::{data_server::data_server_of, db::now};

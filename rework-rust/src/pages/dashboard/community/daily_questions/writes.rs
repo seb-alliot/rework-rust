@@ -5,7 +5,7 @@ use runique::{
 };
 
 use super::{PATH, show};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     communication::answers::written_by,
     visit::{member_visit::Visit, opened_page::OpenedPage},
@@ -36,10 +36,7 @@ pub async fn change_series(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request
-        .get_path("series_id")
-        .unwrap_or_default()
-        .to_string();
+    let id = request.part("series_id").to_string();
     let written = match request.get_path("deed") {
         Some("save") => save_series(&engine, &visit, &request, Some(&id)).await,
         Some("ask") => {
@@ -60,7 +57,7 @@ pub async fn act_on_question(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("question_id").unwrap_or_default();
+    let id = request.part("question_id");
     let named = path_with("question_id", id)?;
     let (bot, member) = (visit.engine(), visit.member.clone());
     let written = match request.get_path("deed") {

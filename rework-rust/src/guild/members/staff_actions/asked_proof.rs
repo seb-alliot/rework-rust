@@ -1,8 +1,11 @@
 //! A proof of identity asked from the file of a member: silenced until they give it.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
-use super::{Acting, JOURNAL, refused};
+use super::{Acting, JOURNAL};
+use base_database::server_part::ServerPart;
 use base_discord::requests::messages::tell;
 use base_web::response::Failure;
 use entities_protection::security_verification::VerificationLevel;
@@ -22,10 +25,7 @@ pub(super) async fn ask(acting: &Acting<'_>) -> Result<Value, Failure> {
     let guild_id = member.guild_id.as_str();
     let target = acting.present("api.member_action_absent")?;
     if !acting.reach().await?.may_time_out(target) {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.member_action_timeout_refused",
-        ));
+        return Err(Failure::wrong("api.member_action_timeout_refused"));
     }
     let server = (*acting.checked.server).as_ref();
     let server_name = server.map_or(guild_id, |server| server.name.as_str());
@@ -52,7 +52,7 @@ pub(super) async fn ask(acting: &Acting<'_>) -> Result<Value, Failure> {
             false
         });
 
-    let is_written = match Wording::of(db, guild_id).await? {
+    let is_written = match Wording::of_server(db, guild_id).await? {
         Some(wording) => {
             let message = wording.message(server_name, &link_of(&asked), None, lang);
             let sent_from = said(lang, "y3_patch_sent_from", &[("server", server_name)]);

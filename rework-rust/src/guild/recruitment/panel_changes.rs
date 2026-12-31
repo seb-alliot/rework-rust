@@ -1,12 +1,20 @@
 //! `…/recruitment/panels`: posting a panel, changing it, taking it away.
 // Bot: recruitmentPanelService.ts, `saveRecruitmentPanel` and `deleteRecruitmentPanel`.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use crate::status_panels::ShownPanel;
 use base_discord::{requests::messages, server_content::channels::is_of_server};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::cut_text;
 use entities_questionnaires::{custom_form as form, recruitment_panel as panel};
 use guild_core::access::{InGuild, Own};
@@ -38,7 +46,7 @@ impl Sent {
             let text = body.get(name).and_then(Value::as_str);
             text.map(str::trim).unwrap_or_default()
         };
-        let wrong = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+        let wrong = |why: &str| Failure::wrong(why);
         let title = cut_text(text("title"), LONGEST_TITLE);
         if title.is_empty() {
             return Err(wrong("api.recruitment_panel_title_missing"));
@@ -159,7 +167,7 @@ pub async fn remove(
     panel::Entity::delete_by_id(panel_id).exec(db).await?;
     take_away(&gone).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Removes the message of the panel; one Discord keeps is only logged.

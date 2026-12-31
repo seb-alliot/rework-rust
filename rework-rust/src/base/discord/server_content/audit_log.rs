@@ -1,6 +1,8 @@
 //! The journal Discord keeps of who did what on a server.
-use runique::chrono::TimeDelta;
-use runique::prelude::{Deserialize, Utc};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{Deserialize, Utc},
+};
 
 use crate::{
     DiscordError,

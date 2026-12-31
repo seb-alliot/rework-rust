@@ -1,9 +1,9 @@
 //! Sanctions, reports, ban appeals, linked accounts and security checks.
 use std::borrow::Cow;
 
-use runique::sea_orm::DerivePartialModel;
 use runique::{
     prelude::*,
+    sea_orm::DerivePartialModel,
     translation::{t, tf},
 };
 

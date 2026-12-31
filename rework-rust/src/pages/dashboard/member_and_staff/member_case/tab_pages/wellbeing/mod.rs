@@ -4,8 +4,7 @@
 mod bot_answers;
 mod opened_part;
 
-use runique::chrono_tz::Tz;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{chrono_tz::Tz, http::request::Request as Page, prelude::*};
 
 use crate::member_case::{Case, PATH, WELLBEING};
 use base_writing::format::is_discord_id;

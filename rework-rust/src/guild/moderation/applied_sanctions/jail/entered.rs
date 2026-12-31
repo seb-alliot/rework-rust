@@ -1,8 +1,5 @@
 //! Putting a member in quarantine.
-use runique::{
-    prelude::*,
-    translation::{Lang, t},
-};
+use runique::{prelude::*, translation::Lang};
 use sea_query::OnConflict;
 
 use super::{Settings, Source, nickname, of_member, settings_of, setup};
@@ -33,7 +30,7 @@ pub(crate) async fn imprison(
     entry: Entry<'_>,
     lang: Lang,
 ) -> Result<(), Failure> {
-    let refused = |key: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(key));
+    let refused = |key: &str| Failure::wrong(key);
     let settings = settings_of(db, guild_id).await?;
     let Some(role_id) = settings.role_id.as_deref() else {
         return Err(refused("api.jail_not_set_up"));
@@ -43,10 +40,7 @@ pub(crate) async fn imprison(
         return Err(refused("api.jail_not_set_up"));
     }
     let Some(member) = server::ask_member(guild_id, user_id).await? else {
-        return Err(Failure::refused(
-            StatusCode::NOT_FOUND,
-            &t("api.member_not_on_server"),
-        ));
+        return Err(Failure::unknown("api.member_not_on_server"));
     };
     // Before anything: Discord would refuse in words nobody reads, or the member would
     // lose their roles without getting this one.

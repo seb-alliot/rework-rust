@@ -1,6 +1,5 @@
 //! The titles the players collect (`rpgTitleService.ts`): the first one is worn at once.
-use runique::prelude::*;
-use runique::sea_orm::TryInsertResult;
+use runique::{prelude::*, sea_orm::TryInsertResult};
 
 use super::Character;
 use crate::refusals::{Refusal, Stopped};

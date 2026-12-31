@@ -7,12 +7,15 @@ use runique::prelude::{
 use super::{
     DASHBOARD, UpdateInPath,
     announcement::{Poll, count_votes, is_closed, sent_announcement},
-    refused,
 };
 use base_auth::signed_in::SignedIn;
 use base_database::db::now;
 use base_discord::server_content::server;
-use base_web::{limits::rate_limiter, request::JsonBody, response::Failure};
+use base_web::{
+    limits::rate_limiter,
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{
     format::is_discord_id,
     sent_values::{length, text},
@@ -43,9 +46,9 @@ pub async fn vote(
                 .as_ref()
                 .is_some_and(|it| !it.is_empty())
         })
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.poll_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.poll_not_found"))?;
     if is_closed(&update) {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.poll_closed"));
+        return Err(Failure::wrong("api.poll_closed"));
     }
     let options = update.poll_options.as_ref().map_or(0, Vec::len);
     let option = body
@@ -53,7 +56,7 @@ pub async fn vote(
         .and_then(Value::as_f64)
         .filter(|index| index.fract() == 0.0 && (0.0..options as f64).contains(index))
         .map(|index| index as i32)
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.poll_option_invalid"))?;
+        .ok_or_else(|| Failure::wrong("api.poll_option_invalid"))?;
 
     let written = vote::ActiveModel {
         broadcast_id: Set(update.id.clone()),
@@ -102,13 +105,13 @@ pub async fn leave_feedback(
                 .as_ref()
                 .is_some_and(|it| !it.is_empty())
         })
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.feedback_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.feedback_not_found"))?;
     if is_closed(&update) {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.feedback_closed"));
+        return Err(Failure::wrong("api.feedback_closed"));
     }
     let content = text(body.get("content"));
     if !FEEDBACK_LENGTHS.contains(&length(content)) {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.feedback_length"));
+        return Err(Failure::wrong("api.feedback_length"));
     }
 
     feedback::ActiveModel {
@@ -120,7 +123,7 @@ pub async fn leave_feedback(
     }
     .insert(&engine.db)
     .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// The server the member answers from. The results are counted by server: one
@@ -140,7 +143,7 @@ fn check_pace(user_id: &str) -> Result<(), Failure> {
     if ANSWERS.is_allowed(user_id) {
         Ok(())
     } else {
-        Err(refused(
+        Err(Failure::because(
             StatusCode::TOO_MANY_REQUESTS,
             "api.too_many_requests_moment",
         ))

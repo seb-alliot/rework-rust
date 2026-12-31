@@ -1,8 +1,10 @@
 //! Two accounts that look like one member's, left for the staff to decide: the pending
 //! links of the page.
 // Bot: altAccountService.ts, `proposeLink`.
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::ConnectionTrait;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::ConnectionTrait,
+};
 
 use super::pairing::Pair;
 use base_database::db::now;

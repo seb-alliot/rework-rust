@@ -1,8 +1,10 @@
 //! Changes the report of a sanction already written.
 use std::collections::BTreeSet;
 
-use runique::sea_orm::{Condition, DerivePartialModel, TransactionTrait};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel, TransactionTrait},
+};
 
 use super::evidence_files::moderating;
 use crate::applied_sanctions::duration_label;
@@ -67,7 +69,7 @@ pub async fn change(
 ) -> Result<(), Failure> {
     let db = &engine.db;
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
-    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let refused = |status, why: &str| Failure::because(status, why);
     let report = search!(Entity => Id eq id, GuildId eq data_id.as_str())
         .first(db)
         .await?

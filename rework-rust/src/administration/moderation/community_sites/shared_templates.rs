@@ -1,13 +1,16 @@
 //! The templates of the gallery, reported or hidden.
-use runique::prelude::Serialize;
 use runique::prelude::{
+    Serialize,
     serde_json::{Value, json},
     *,
 };
 
 use super::refused;
 use base_auth::signed_in::SignedIn;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::format::iso_date;
 use bot_administrators::{Decision, enter, log};
 use entities_websites::site_template as template;
@@ -111,5 +114,5 @@ pub async fn hide_template(
         metadata: Some(json!({ "templateId": template_id })),
     };
     log(db.clone(), &session, decision);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

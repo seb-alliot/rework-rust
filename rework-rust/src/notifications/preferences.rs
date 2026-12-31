@@ -1,7 +1,6 @@
 //! `/api/dashboard/notifications/preferences`: where each family of
 //! notifications reaches the member, on all their servers.
-use runique::prelude::*;
-use runique::translation::t;
+use runique::{prelude::*, translation::t};
 use sea_query::OnConflict;
 
 use super::{CATEGORIES, is_category};

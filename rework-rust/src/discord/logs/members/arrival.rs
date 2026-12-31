@@ -4,7 +4,7 @@ use runique::{prelude::*, translation::Lang};
 use twilight_model::gateway::event::Event;
 
 use super::{
-    days, described, double_accounts, first_fields,
+    days, double_accounts, first_fields,
     invitations::{Invite, rules, used_by_newcomer},
     inviter_named, profiles, text,
 };
@@ -16,7 +16,9 @@ use base_bot::told::business_events::{BusinessEvent, announce};
 use base_database::db::now;
 use base_discord::{requests::messages::Embed, server_content::server::Member};
 use base_writing::format::{created_at_of_id, iso_date};
-use discord_shared::{failures::Failed, language::said_with, module::Heard};
+use discord_shared::{
+    described::AsDescribed, failures::Failed, language::said_with, module::Heard,
+};
 use entities_measures::member_invite::{ActiveModel, Entity};
 
 const ARRIVED: u32 = 0x2a_9d8f;
@@ -28,7 +30,7 @@ pub async fn on_arrival(heard: &Heard) -> Result<(), Failed> {
     let (Event::MemberAdd(add), Some(guild_id)) = (&heard.event, &heard.guild_id) else {
         return Ok(());
     };
-    let Some(member) = described::<Member>(&add.member) else {
+    let Some(member) = add.member.as_described::<Member>() else {
         return Ok(());
     };
     let db = &heard.engine.db;

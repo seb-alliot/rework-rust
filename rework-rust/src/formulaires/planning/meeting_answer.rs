@@ -5,8 +5,7 @@ use runique::prelude::{
     *,
 };
 
-use form_shared::sent_columns::as_typed;
-use form_shared::settings_parts::field_text;
+use form_shared::{sent_columns::as_typed, settings_parts::field_text};
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]

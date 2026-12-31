@@ -1,9 +1,9 @@
 //! `POST …/reopen`, `POST …/cancel` and `DELETE /tournaments/{tournament_id}`: the matches
 //! that were to come won't be played as they are, and their bets are given back.
-use runique::sea_orm::{Condition, QueryTrait, TransactionTrait};
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::json, *},
+    prelude::*,
+    sea_orm::{Condition, QueryTrait, TransactionTrait},
 };
 
 use crate::{
@@ -14,17 +14,13 @@ use crate::{
     refused,
 };
 use base_database::db::now;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_community_life::{
     tournament::{ActiveModel, Column, Entity, Model},
     tournament_bet as bet, tournament_entrant as entrant, tournament_match_slot as slot,
     tournament_result as result, tournament_result_change as change, tournament_vote as vote,
 };
 use guild_core::{access::Own, features::sections};
-
-fn done() -> Response {
-    Json(json!({ "ok": true })).into_response()
-}
 
 /// `POST …/reopen`: every result is erased and members sign up again; one that was never
 /// published is a draft again.

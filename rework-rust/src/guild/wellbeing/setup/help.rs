@@ -1,17 +1,25 @@
 //! What links the cell to the members: the resources it gives, the messages
 //! that worry it, and the texts of its message in a channel.
 use reqwest::Url;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::{prelude::*, translation::Lang};
+use runique::{
+    prelude::{
+        Serialize,
+        serde_json::{Map, Value, json},
+        *,
+    },
+    translation::Lang,
+};
 use std::borrow::Cow;
 
 use super::customization::{objects, trimmed};
-use crate::{Cell, refused};
+use crate::Cell;
 use base_database::db::now;
 use base_discord_people::identities;
 use base_redis::server_language;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::format::IsoDate;
 use entities_support::{wellbeing_config as config, wellbeing_distress_signal as signal};
 use guild_core::{
@@ -216,16 +224,13 @@ pub async fn dismiss_signal(
         .exec(db)
         .await?;
     if dismissed.rows_affected == 0 {
-        return Err(refused(
-            StatusCode::NOT_FOUND,
-            "api.wellbeing_signal_not_found",
-        ));
+        return Err(Failure::unknown("api.wellbeing_signal_not_found"));
     }
 
     let action = "Signal Cellule de suivi";
     let details = "Signal de détresse écarté.";
     cell.noted(&engine, "Manuel", action, details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 #[derive(Serialize)]

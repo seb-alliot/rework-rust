@@ -122,7 +122,7 @@ pub async fn change_rules(
     let answer = match done {
         Ok(answer) => answer,
         Err(why) => {
-            let failure = Failure::refused(StatusCode::BAD_REQUEST, &why);
+            let failure = Failure::wrong_saying(&why);
             return Ok(back_to_threads(&visit, &request, &asked, failure).await);
         }
     };
@@ -147,7 +147,7 @@ async fn replace_rules(
     let mut settings = sent_settings(request).await?;
     let Some(Value::Array(rules)) = settings.remove("namingRules") else {
         let why = text("api_err_tv_payload_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     rows::put_all_rules(engine, visit, id, rules).await
 }
@@ -205,7 +205,7 @@ async fn add_panel(
     let panel = JsonBody(Value::Object(settings));
     let added = thread_panels::add(visit.engine(), Own(visit.member.clone()), panel);
     let answer = read_long_answer_or_say::<Value>(added).await;
-    let answer = answer.map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &why))?;
+    let answer = answer.map_err(|why| Failure::wrong_saying(&why))?;
     Ok((id_in(&answer, "panel"), None))
 }
 

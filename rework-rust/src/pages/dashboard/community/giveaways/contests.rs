@@ -1,6 +1,5 @@
 //! The contests of the server, running or over.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::saved::Contest;
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};

@@ -75,11 +75,3 @@ fn installs_and_customers(joins: i64, paid: i64) -> String {
     let joins = count_of(joins, "cns_an_installs");
     format!("{joins} · {}", count_of(paid, "cns_an_customers"))
 }
-
-/// `reddit` as `Reddit`.
-fn capitalized(name: &str) -> String {
-    let mut letters = name.chars();
-    letters.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(letters).collect()
-    })
-}

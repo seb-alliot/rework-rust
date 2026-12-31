@@ -59,7 +59,7 @@ pub(super) async fn show_page_again(
 }
 
 fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &text(why))
+    Failure::wrong_saying(&text(why))
 }
 
 fn told(refusal: Refusal) -> Failure {

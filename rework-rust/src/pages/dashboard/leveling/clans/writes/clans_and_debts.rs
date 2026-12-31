@@ -10,7 +10,10 @@ use runique::{
 use super::{LIVE_PARTS, bad_request, show_page_again, told};
 use crate::{PART, PATH, Tab, answer::Overview, points, read_overview};
 use base_bot::relay::Refusal;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_clans::{
     changes, debts,
@@ -122,7 +125,7 @@ pub async fn save_clan(
         "generalChannelId": filled("general_channel_id"),
         "leaderRoleId": filled("leader_role_id"),
     }));
-    let id = request.get_path("clan_id").unwrap_or_default();
+    let id = request.part("clan_id");
     let own = Own(visit.member.clone());
     let (written, said) = if id == "new" {
         let created = changes::create(visit.engine(), own, clan);
@@ -144,7 +147,7 @@ pub async fn remove_clan(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("clan_id").unwrap_or_default();
+    let id = request.part("clan_id");
     let removed = read_answer_or_why::<Value>(async {
         let own = Own(visit.member.clone());
         changes::remove(visit.engine(), own, path_with("clan_id", id)?).await
@@ -243,7 +246,7 @@ pub async fn clear_debt(
         Ok(form) => form.into_form(),
         Err(form) => return Ok(refused(&request, why_refused(form.forms()), &here).await),
     };
-    let debtor = request.get_path("user_id").unwrap_or_default();
+    let debtor = request.part("user_id");
     let asked = if form.takes_stakes_of(debtor) {
         "/debts?engaged=1"
     } else {

@@ -1,6 +1,5 @@
 //! The recipes in use on a server.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use entities_games::{
     rpg_item::{Entity as Items, Model as Item},

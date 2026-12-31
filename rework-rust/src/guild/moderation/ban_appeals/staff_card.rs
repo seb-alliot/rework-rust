@@ -17,7 +17,7 @@ use base_discord::{
     },
     server_content::emojis::PartialEmoji,
 };
-use base_writing::sent_values::{cut_text, length};
+use base_writing::sent_values::{Filled, cut_text, length};
 use entities_sanctions::{
     ban_appeal::Model,
     ban_appeal_sanction::{AppealItemOutcome, Model as Contested},
@@ -47,7 +47,7 @@ fn block(name: &str, value: &str, longest: usize) -> String {
 }
 
 fn filled(value: &Option<String>) -> Option<&str> {
-    value.as_deref().filter(|value| !value.is_empty())
+    value.filled()
 }
 
 // Made by hand: an `ActionCard` holds no menu of choices above its buttons.

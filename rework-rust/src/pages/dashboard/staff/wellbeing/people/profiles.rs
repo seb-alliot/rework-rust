@@ -1,8 +1,7 @@
 //! The people the cell follows, one page each: who has a file of notes, cases,
 //! or both. A file is read one person at a time, since its route writes down who
 //! opened which. A report without anyone named stays with the cases.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 use std::collections::{HashSet, hash_map::Entry};
 
 use crate::{

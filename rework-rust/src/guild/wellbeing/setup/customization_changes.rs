@@ -1,13 +1,17 @@
 //! `PUT /wellbeing/customization`, its `/import` and `/board-columns`: what the
 //! cell names itself, saved.
-use runique::prelude::serde_json::{self, Value, json};
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{
+    prelude::{
+        serde_json::{self, Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+};
 
 use super::customization::{
     Customization, Labeled, categories, columns, crisis_steps, note_templates, tags, task_plans,
 };
-use crate::{Cell, cases::network_cases::servers_around, refused};
+use crate::{Cell, cases::network_cases::servers_around};
 use base_database::db::now;
 use base_discord::server_content::server;
 use base_web::{request::JsonBody, response::Failure};
@@ -19,10 +23,6 @@ use entities_support::{wellbeing_case as case, wellbeing_config as config};
 use guild_core::access::Own;
 
 const ACTION: &str = "Réglages Cellule de suivi";
-
-fn bad_request(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
-}
 
 /// What the cell sets, in the order of its page.
 #[derive(Clone, Copy)]
@@ -157,7 +157,7 @@ pub async fn save_customization(
         .filter_map(|kind| Some((kind, kind.checked(sent.get(kind.name())?))))
         .collect();
     if changes.is_empty() {
-        return Err(bad_request("api.wellbeing_no_setting_sent"));
+        return Err(Failure::wrong("api.wellbeing_no_setting_sent"));
     }
     save(&engine, &cell, changes, "").await
 }
@@ -178,9 +178,12 @@ pub async fn import(
         .filter(config::Column::GuildId.in_subquery(servers_around(cell.guild_id())))
         .one(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.wellbeing_not_in_network"))?;
+        .ok_or_else(|| Failure::unknown("api.wellbeing_not_in_network"))?;
     if !source.enabled || !source.network_pool {
-        return Err(refused(StatusCode::FORBIDDEN, "api.wellbeing_not_shared"));
+        return Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.wellbeing_not_shared",
+        ));
     }
     let asked: Vec<&str> = strings_in(sent.get("kinds").unwrap_or(&Value::Null)).collect();
     let changes: Vec<(Kind, Value)> = Kind::ALL
@@ -189,7 +192,7 @@ pub async fn import(
         .map(|kind| (kind, kind.checked(kind.saved_in(&source))))
         .collect();
     if changes.is_empty() {
-        return Err(bad_request("api.wellbeing_no_setting_chosen"));
+        return Err(Failure::wrong("api.wellbeing_no_setting_chosen"));
     }
 
     let server = server::server(source_id).await.ok();

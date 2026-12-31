@@ -109,7 +109,7 @@ pub async fn read_embedded(
     request: Request,
 ) -> Result<Response, Failure> {
     slow_down(&visitor)?;
-    let refused = |key| Failure::refused(StatusCode::BAD_REQUEST, &t(key));
+    let refused = Failure::wrong;
     if asked.url.is_empty() {
         return Err(refused("api.link_preview_url_missing"));
     }

@@ -1,15 +1,17 @@
 //! The channels that may hold a ticket of another bot, and what a batch of them holds.
 use std::collections::HashSet;
 
-use runique::prelude::Serialize;
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::Condition,
+};
 
 use super::{
     inspection::{inspect, parent_of},
     recognition::looks_like_ticket,
 };
 use crate::{cycle::NotDone, setup::settings::TicketSettings};
+use base_database::server_part::ServerPart;
 use base_discord::server_content::{
     server::{self, Channel, Server, kind},
     threads,
@@ -136,7 +138,7 @@ async fn taken(db: &ADb, guild_id: &str, data_id: &str) -> Result<HashSet<String
         .columns([channel, thread])
         .into_tuple::<Place>()
         .all(db);
-    let (places, settings) = tokio::try_join!(places, TicketSettings::of(db, guild_id))?;
+    let (places, settings) = tokio::try_join!(places, TicketSettings::of_server(db, guild_id))?;
     let mut taken: HashSet<String> = places
         .into_iter()
         .flat_map(|(channel, thread)| [channel, thread])

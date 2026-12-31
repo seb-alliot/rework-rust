@@ -10,7 +10,7 @@ use runique::{
 
 use super::{Asked, PATH, form::NewRow, roles, show, texts::TEXTS};
 use base_discord::server_content::server;
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
 use guild_reaction_roles::{
     formulaires::{RoleMenu, free_button},
@@ -52,11 +52,11 @@ pub async fn change_menu(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let deed = request.get_path("deed").unwrap_or_default();
+    let deed = request.part("deed");
     if deed != "change" {
         check_action(&request).await?;
     }
-    let id = request.get_path("menu_id").unwrap_or_default();
+    let id = request.part("menu_id");
     let member = &visit.member;
     let (written, said, notified) = match deed {
         "change" => {

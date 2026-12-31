@@ -31,6 +31,7 @@ use runique::prelude::{serde_json::Value, *};
 use base_discord::server_content::server::{self, Server};
 use base_redis::shared_with_bot::{keep_text, kept_text};
 use base_web::response::{Failure, json_text, written};
+use base_writing::format::rounded;
 use entering::{
     ANALYTICS, Asked, enter, enter_paid_analysis, enter_to_configure, enter_to_read,
     enter_to_write, is_on_free_plan, paid_plan_only,
@@ -139,9 +140,4 @@ fn discord_ids(sent: Option<&Value>, most: usize) -> Vec<String> {
     }
     ids.truncate(most);
     ids
-}
-
-/// The whole number nearest to `number`, a half going up as in JavaScript.
-fn rounded(number: f64) -> f64 {
-    (number + 0.5).floor()
 }

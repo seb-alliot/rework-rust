@@ -1,9 +1,9 @@
 //! The shop of the game: what is sold, bought and paid (`economyService.ts`,
 //! `economyPolicy.ts`).
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 
 use crate::guilds::village;
+use base_database::server_part::ServerPart;
 use entities_games::{
     rpg_item::{Column as Item, Entity as Items, Model as ItemRow},
     rpg_profile::Model as Player,
@@ -38,7 +38,7 @@ pub struct Payers {
 impl Payers {
     pub async fn of(player: &impl Playing) -> Result<Self, DbErr> {
         let (db, guild_id) = (player.db(), player.guild_id());
-        let clans = ServerClans::read(db, guild_id).await?;
+        let clans = ServerClans::of_server(db, guild_id).await?;
         let settings = player.settings();
         Ok(Self {
             levels: is_running(db, guild_id, LEVELING).await?,

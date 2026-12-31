@@ -1,7 +1,12 @@
 //! `POST /dashboard/{guild_id}/tutoring/{view}/logs`: what an apprentice did
 //! (`guild::tutoring::tutoring_changes::add_log`).
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use base_writing::sent_values::cut_text;
 use entities_team::tutoring_log;

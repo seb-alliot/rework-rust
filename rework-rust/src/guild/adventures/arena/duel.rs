@@ -1,7 +1,9 @@
 //! A duel, played in one go and written at once: the energy, the wait, both ratings and the
 //! reward, all of them or none.
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait},
+};
 use sea_query::ExprTrait;
 
 use super::{

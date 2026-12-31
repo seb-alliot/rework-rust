@@ -11,6 +11,7 @@ doctest = false
 
 [dependencies]
 base_web.workspace = true
+base_writing.workspace = true
 dashboard_frame.workspace = true
 forms_planning.workspace = true
 guild_absences.workspace = true

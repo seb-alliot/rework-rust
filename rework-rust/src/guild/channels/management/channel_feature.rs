@@ -1,13 +1,15 @@
 //! `PATCH /channels-management/by-channel/{channel_id}`: what the bot does in a
 //! channel, turned on or off.
-use runique::prelude::{serde_json::json, *};
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use crate::threads::auto_threads::{self, Doing, enter};
 use base_database::db::now;
 use base_discord::server_content::channels;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use entities_servers::guild::{ActiveModel, Column, Entity};
 use forms_channels_management::one_channel::channel_feature::{
     AUTO_THREAD, OF_ONE_CHANNEL, UNLOGGED,
@@ -33,7 +35,7 @@ pub async fn change(
     let feature = body["feature"].as_str().unwrap_or_default();
     let is_on = body["enabled"].as_bool() == Some(true);
     switch_feature(&engine, &member, &channel_id, feature, is_on).await?;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// Turns the feature on or off in the channel.

@@ -1,14 +1,12 @@
 //! The automatic answers of a server, kept ready: they are tried on every message.
-use std::{
-    sync::{Mutex, PoisonError},
-    time::Instant,
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::{DerivePartialModel, ExprTrait},
 };
-
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::{DerivePartialModel, ExprTrait};
 
 use crate::auto_response_writes::{LONGEST_PATTERN, PATTERN};
 use base_database::{data_server::data_server, db::now};
+use base_memory::short_memory::{Recalled, ShortMemory};
 use base_redis::shared_with_bot::{forget_key, keep, kept_as};
 use base_writing::staff_patterns::Pattern;
 use entities_automations::auto_response::{Column, Entity};
@@ -16,7 +14,6 @@ use entities_automations::auto_response::{Column, Entity};
 const ON_MESSAGES: &str = "MESSAGE";
 /// How long they are believed without asking Redis again.
 const FRESH_FOR: Duration = Duration::from_secs(10);
-const FORGOTTEN_AFTER: Duration = Duration::from_secs(600);
 /// How long Redis keeps them, in seconds, when nobody says they changed.
 const KEPT_FOR: u64 = 300;
 /// How much of a text a pattern is tried on.
@@ -106,50 +103,27 @@ impl<'a> Text<'a> {
     }
 }
 
-struct Known {
-    rules: Arc<[Rule]>,
-    read_at: Instant,
-}
-
 /// The rules on messages, by server.
-static KNOWN: LazyLock<Mutex<HashMap<String, Known>>> = LazyLock::new(Mutex::default);
+static KNOWN: LazyLock<ShortMemory<[Rule]>> = LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 /// The rules on the messages of the server, the oldest first, up to ten seconds late. A
 /// server without any is known as such too.
 pub async fn on_messages(engine: &AEngine, guild_id: &str) -> Result<Arc<[Rule]>, DbErr> {
-    let before = {
-        let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
-        let before = known.get_mut(guild_id);
-        match before {
-            Some(before) if before.read_at.elapsed() <= FRESH_FOR => {
-                return Ok(before.rules.clone());
-            }
-            // Read again by this message only: the others go on with what was known.
-            Some(before) => {
-                before.read_at = Instant::now();
-                Some(before.rules.clone())
-            }
-            None => None,
-        }
+    let before = match KNOWN.recall_or_due(guild_id) {
+        Recalled::Fresh(rules) => return Ok(rules),
+        Recalled::Due(before) => before,
     };
     let settings = read(engine, guild_id).await?;
     let is_same = |rules: &Arc<[Rule]>| {
         let known = rules.iter().map(|rule| &rule.settings);
         Iterator::eq(known, &settings)
     };
-    let rules = match before {
+    let rules: Arc<[Rule]> = match before {
         // Their patterns are ready already.
         Some(rules) if is_same(&rules) => rules,
         _ => settings.into_iter().map(Rule::new).collect(),
     };
-    let kept = Known {
-        rules: rules.clone(),
-        read_at: Instant::now(),
-    };
-    let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
-    known.retain(|_, known| known.read_at.elapsed() < FORGOTTEN_AFTER);
-    known.insert(guild_id.to_string(), kept);
-    Ok(rules)
+    Ok(KNOWN.keep(guild_id, rules))
 }
 
 /// As Redis keeps them, else as the database says.

@@ -1,7 +1,6 @@
 //! `…/recruitment/panels`: the Discord messages listing which positions are
 //! open, with a button to apply.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use base_web::response::Failure;
 use base_writing::format::IsoDate;

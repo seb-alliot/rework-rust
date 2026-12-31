@@ -3,16 +3,18 @@
 mod answers;
 
 pub use answers::{LevelAnswer, LevelsAnswer, ShownLevel};
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::{ActiveValue, TransactionTrait};
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::{serde_json::Value, *},
+    sea_orm::{ActiveValue, TransactionTrait},
+};
 use sea_query::CaseStatement;
 
-use crate::{enter, formulaires::ClearanceLevel, record_write, refused};
+use crate::{enter, formulaires::ClearanceLevel, record_write};
 use base_database::db::now;
 use base_web::{
     request::JsonBody,
-    response::{Failure, refused_by_rule},
+    response::{Failure, done, refused_by_rule},
 };
 use base_writing::{
     format::IsoDate,
@@ -58,19 +60,14 @@ pub async fn read(
     Ok(Json(LevelsAnswer { levels }).into_response())
 }
 
-fn bad_request(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
-}
-
 fn not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.clearance_level_not_found")
+    Failure::unknown("api.clearance_level_not_found")
 }
 
 /// The name a level is given.
 fn name_in(sent: Option<&Value>) -> Result<String, Failure> {
     let name = text(sent);
-    ClearanceLevel::check_name(name)
-        .map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &why))?;
+    ClearanceLevel::check_name(name).map_err(|why| Failure::wrong_saying(&why))?;
     Ok(name.to_string())
 }
 
@@ -100,7 +97,7 @@ pub(crate) async fn level_to_give(
     data_id: &str,
     sent: &Value,
 ) -> Result<Option<String>, Failure> {
-    let unknown = || bad_request("bot.x9_clearance_err_not_found");
+    let unknown = || Failure::wrong("bot.x9_clearance_err_not_found");
     match sent {
         Value::Null => Ok(None),
         Value::String(id) if id.is_empty() => Ok(None),
@@ -290,5 +287,5 @@ pub async fn remove(
     let details = format!("Niveau supprimé : {name}");
     let action = "Suppression niveau d'habilitation";
     record_write(&engine, &member, action, &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

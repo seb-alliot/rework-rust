@@ -10,7 +10,10 @@ use runique::{
 use super::{PATH, accepted, failure_with_text, own_address};
 use crate::kept_layouts::LayoutsPart;
 use base_auth::signed_in::SignedIn;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     communication::answers::written_by,
     visit::{
@@ -106,7 +109,7 @@ pub async fn import_shared(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let token = request.get_path("token").unwrap_or_default();
+    let token = request.part("token");
     let written = async {
         check_action(&request).await?;
         let member = SignedIn(visit.member.session.clone());
@@ -145,8 +148,8 @@ pub async fn act_on_layout(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request.get_path("preset_id").unwrap_or_default();
-    let (said, failed) = match request.get_path("deed").unwrap_or_default() {
+    let id = request.part("preset_id");
+    let (said, failed) = match request.part("deed") {
         "apply" => ("home_preset_applied", "home_preset_apply_error"),
         // Said by the script, once the link is copied.
         "share" => ("", "home_share_error"),

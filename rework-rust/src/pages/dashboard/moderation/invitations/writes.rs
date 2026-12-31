@@ -6,7 +6,7 @@ use runique::{
 
 use super::{Asked, address_of, is_invite_code, show, tab_named};
 
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     moderation::answers::from_bot,
     visit::member_visit::{OwnVisit, Visit},
@@ -50,7 +50,7 @@ pub async fn change_link(
         check_action(&request).await?;
     }
     let (tab, mut asked) = page_asked(asked);
-    let code = request.get_path("code").unwrap_or_default().to_string();
+    let code = request.part("code").to_string();
     if !is_invite_code(&code) {
         return Ok(StatusCode::NOT_FOUND.into_response());
     }
@@ -115,7 +115,7 @@ pub async fn change_inviter(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let (tab, asked) = page_asked(asked);
-    let user_id = request.get_path("user_id").unwrap_or_default().to_string();
+    let user_id = request.part("user_id").to_string();
     let changed = match request.get_path("change") {
         Some("purge") => purges::purge_inviter(&engine, &visit.member, &user_id)
             .await

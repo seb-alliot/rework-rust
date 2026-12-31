@@ -5,8 +5,7 @@ mod curve;
 mod queue_and_subjects;
 mod staff_table;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::PATH;
 pub use bot_answers::Stats;

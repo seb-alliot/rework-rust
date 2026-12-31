@@ -8,11 +8,11 @@ mod health;
 mod messages;
 mod settings;
 
-use runique::chrono::{TimeDelta, Utc};
-use runique::sea_orm::Condition;
 use runique::{
     aliases::ADb,
+    chrono::{TimeDelta, Utc},
     prelude::{serde_json::Value, *},
+    sea_orm::Condition,
     translation::t,
 };
 
@@ -92,7 +92,7 @@ pub async fn read(
     enter_to_read(db, &member, &mut asked).await?;
     if !is_discord_id(&channel_id) {
         let why = t("api.channel_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let guild_id = member.guild_id.as_str();
     let days = days_asked(&asked, "days", 30, 7, 90);

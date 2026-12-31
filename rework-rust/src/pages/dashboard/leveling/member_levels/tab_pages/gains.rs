@@ -1,6 +1,8 @@
 //! What earns XP, and what doesn't.
-use runique::prelude::serde_json::json;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::{serde_json::json, *},
+};
 
 use super::boosts::Boosts;
 use crate::{

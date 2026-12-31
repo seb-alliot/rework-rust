@@ -8,7 +8,6 @@ use runique::{
     translation::{t, tf},
 };
 
-use super::bad_request;
 use base_web::response::Failure;
 use base_writing::{format::is_discord_id, sent_values::whole_in};
 use entities_progression::reputation_config::{self, ActiveModel};
@@ -114,11 +113,12 @@ fn excluded(sent: &Value, named: &str) -> Result<Vec<String>, Failure> {
             .map(|id| id.as_str().filter(|id| is_discord_id(id)))
             .collect::<Option<Vec<&str>>>()
     });
-    let ids = ids.ok_or_else(|| bad_request(&tf("api.reputation_ids_invalid", &[&named])))?;
+    let ids =
+        ids.ok_or_else(|| Failure::wrong_saying(&tf("api.reputation_ids_invalid", &[&named])))?;
     let ids = once_each(ids.into_iter().map(str::to_string));
     if ids.len() > MOST_EXCLUDED {
         let most = MOST_EXCLUDED.to_string();
-        return Err(bad_request(&tf(
+        return Err(Failure::wrong_saying(&tf(
             "api.reputation_ids_too_many",
             &[&named, &most],
         )));
@@ -148,7 +148,7 @@ fn emojis(sent: &Value) -> Result<Vec<String>, Failure> {
             .map(Value::as_str)
             .collect::<Option<Vec<&str>>>()
     });
-    let sent = sent.ok_or_else(|| bad_request(&t("api.reputation_emojis_not_list")))?;
+    let sent = sent.ok_or_else(|| Failure::wrong("api.reputation_emojis_not_list"))?;
     let keys = sent
         .into_iter()
         .map(emoji_key)
@@ -158,11 +158,14 @@ fn emojis(sent: &Value) -> Result<Vec<String>, Failure> {
         .iter()
         .any(|key| !is_discord_id(key) && key.chars().count() > LONGEST_EMOJI)
     {
-        return Err(bad_request(&t("api.reputation_emoji_invalid")));
+        return Err(Failure::wrong("api.reputation_emoji_invalid"));
     }
     if keys.len() > MOST_EMOJIS {
         let most = MOST_EMOJIS.to_string();
-        return Err(bad_request(&tf("api.reputation_emojis_too_many", &[&most])));
+        return Err(Failure::wrong_saying(&tf(
+            "api.reputation_emojis_too_many",
+            &[&most],
+        )));
     }
     Ok(keys)
 }
@@ -181,7 +184,7 @@ impl ReputationSettings {
                 let (least, most) = (limits.start().to_string(), limits.end().to_string());
                 let named = t(named).into_owned();
                 let why = tf("api.reputation_number_invalid", &[&named, &least, &most]);
-                return Err(bad_request(&why));
+                return Err(Failure::wrong_saying(&why));
             };
             write(&mut row, value);
         }
@@ -195,7 +198,7 @@ impl ReputationSettings {
         }
         if let Some(is_on) = sent.get("reactionEnabled") {
             let is_on = is_on.as_bool();
-            let is_on = is_on.ok_or_else(|| bad_request(&t("api.reputation_reaction_invalid")))?;
+            let is_on = is_on.ok_or_else(|| Failure::wrong("api.reputation_reaction_invalid"))?;
             row.reaction_enabled = Set(is_on);
         }
         if let Some(sent) = sent.get("reactionEmojis") {

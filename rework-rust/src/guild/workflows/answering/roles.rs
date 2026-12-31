@@ -3,6 +3,7 @@ use runique::prelude::tracing;
 
 use super::rules::RuleSettings;
 use base_discord::{DiscordError, members::roles, server_content::server};
+use base_writing::sent_values::Filled;
 use guild_progression::levels::reward_roles::is_given_by_itself;
 
 /// Gives and takes the roles of the rule; what fails is only logged.
@@ -20,7 +21,7 @@ pub async fn change(guild_id: &str, user_id: &str, rule: &RuleSettings) {
 }
 
 fn chosen(role_id: &Option<String>) -> Option<&str> {
-    role_id.as_deref().filter(|id| !id.is_empty())
+    role_id.filled()
 }
 
 /// Never a role that makes an administrator, whoever wrote the rule.

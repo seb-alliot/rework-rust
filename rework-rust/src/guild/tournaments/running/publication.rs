@@ -1,5 +1,5 @@
 //! `POST …/publish`: the message members sign up with is posted, and the tournament opens.
-use runique::prelude::{serde_json::json, *};
+use runique::prelude::*;
 
 use crate::{
     TournamentInPath,
@@ -9,7 +9,8 @@ use crate::{
     refused,
 };
 use base_database::db::now;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
+use base_writing::sent_values::Filled;
 use entities_community_life::tournament::{ActiveModel, Column, Entity};
 use guild_core::access::Own;
 
@@ -31,7 +32,7 @@ pub async fn publish(
     }
     check_start(tournament.scheduled_at)?;
     let bad_request = |code: &str| refused(StatusCode::BAD_REQUEST, code);
-    let channel_id = tournament.channel_id.as_deref().filter(|id| !id.is_empty());
+    let channel_id = tournament.channel_id.filled();
     let channel_id = channel_id.ok_or_else(|| bad_request("tournament_no_channel"))?;
     let message_id = on_discord::post(db, guild_id, channel_id, &tournament).await?;
     let message_id = message_id.ok_or_else(|| bad_request("tournament_channel_unavailable"))?;
@@ -56,5 +57,5 @@ pub async fn publish(
     planned_event::follow_aside(&engine, guild_id, &tournament.id);
     let details = format!("« {} »", tournament.title);
     record_write(&engine, &member, "Publication d'un tournoi", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

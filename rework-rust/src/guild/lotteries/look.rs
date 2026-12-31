@@ -3,8 +3,7 @@
 use runique::prelude::{Serialize, serde_json::Value};
 
 use crate::stored::Wrong;
-use base_writing::format::is_hex_color;
-use base_writing::sent_values::length;
+use base_writing::{format::is_hex_color, sent_values::length};
 
 const LONGEST_BUTTON_LABEL: usize = 80;
 const LONGEST_BUTTON_EMOJI: usize = 64;

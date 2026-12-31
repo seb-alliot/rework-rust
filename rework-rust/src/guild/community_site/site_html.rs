@@ -1,8 +1,10 @@
 //! What the pages of a site are made of: its icons, dates, counts and pictures,
 //! as the bot draws them (`siteHtml.ts`, `blockContext.ts`).
-use runique::chrono::{DateTime, Datelike, NaiveDateTime};
-use runique::chrono_tz::{Europe::Paris, Tz};
-use runique::translation::Lang;
+use runique::{
+    chrono::{DateTime, Datelike, NaiveDateTime},
+    chrono_tz::{Europe::Paris, Tz},
+    translation::Lang,
+};
 
 use base_writing::{
     format::{grouped_number, iso_date},

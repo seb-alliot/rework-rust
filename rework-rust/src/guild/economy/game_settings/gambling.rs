@@ -1,12 +1,17 @@
 //! `/economy/gambling`: which gambling games are open. A game is a command of
 //! the bot, turned on or off in the rules of command access.
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::t,
+};
 use std::collections::BTreeMap;
 
-use crate::{answer_of, command_rules, enter, note};
+use crate::{command_rules, enter, note};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use guild_core::access::InGuild;
 
 const GAMES: [&str; 4] = ["dice", "roulette", "rps", "guess"];
@@ -46,7 +51,7 @@ pub async fn save_gambling(
         .filter(|games| games.is_object() || games.is_array());
     let Some(sent) = sent else {
         let why = t("api.gambling_games_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let mut rules = command_rules::of_server(db, &member.guild_id).await?;
 

@@ -2,21 +2,24 @@
 //! to it) and its links to other cards of the server.
 mod card_links;
 
-use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::Value, *},
+    sea_orm::ActiveValue::Unchanged,
 };
 
 use super::{
-    Board, Doing, answer_of, answer_ok,
+    Board, Doing,
     cards::CardInPath,
-    name_of, refused,
+    name_of,
     sent::non_empty_text,
     shown::{self, COMMENT},
 };
 use base_bot::told::live_updates;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of, done},
+};
 use entities_team::doing_list_event as event;
 use guild_core::access::{InGuild, Own};
 
@@ -90,7 +93,7 @@ pub async fn change_comment(
     let board = Board::open(db, &member, &path.list_id, Doing::Writing).await?;
     let comment = comment_at(db, &board, &path).await?;
     if comment.actor_id != member.session.user_id {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::FORBIDDEN,
             "api.list_comment_author_edit",
         ));
@@ -118,14 +121,14 @@ pub async fn remove_comment(
     let comment = comment_at(db, &board, &path).await?;
     let wrote_it = comment.actor_id == member.session.user_id;
     if !wrote_it && !board.rights.may_remove_any_comment() {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::FORBIDDEN,
             "api.list_comment_author_delete",
         ));
     }
     event::Entity::delete_by_id(comment.id).exec(db).await?;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
-    Ok(answer_ok())
+    Ok(done())
 }
 
 /// The comment the path names, on its card.
@@ -138,10 +141,10 @@ async fn comment_at(
     search!(event::Entity => Id eq path.event_id.as_str(), ItemId eq card_id, Kind eq COMMENT)
         .first(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.list_comment_not_found"))
+        .ok_or_else(|| Failure::unknown("api.list_comment_not_found"))
 }
 
 fn comment_in(body: &Value) -> Result<String, Failure> {
     non_empty_text(body.get("body"), LONGEST_COMMENT)
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_comment_empty"))
+        .ok_or_else(|| Failure::wrong("api.list_comment_empty"))
 }

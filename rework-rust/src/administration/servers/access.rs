@@ -1,9 +1,8 @@
 //! How long a server is open: extending it by hand.
-use runique::chrono::{Local, TimeDelta};
-use runique::prelude::serde_json::json;
-use runique::sea_orm::TransactionTrait;
 use runique::{
-    prelude::*,
+    chrono::{Local, TimeDelta},
+    prelude::{serde_json::json, *},
+    sea_orm::TransactionTrait,
     translation::{t, tf},
 };
 
@@ -150,7 +149,7 @@ pub async fn extend(
             let kind = sent.as_str().unwrap_or_default().to_uppercase();
             if ![PERMANENT, "TRIAL", "SUBSCRIPTION"].contains(&kind.as_str()) {
                 let why = t("api.access_type_invalid");
-                return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+                return Err(Failure::wrong_saying(&why));
             }
             Some(kind)
         }

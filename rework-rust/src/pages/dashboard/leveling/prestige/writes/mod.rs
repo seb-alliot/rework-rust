@@ -5,8 +5,6 @@ mod points;
 mod tab;
 mod tier_roles;
 
-use runique::prelude::*;
-
 use base_bot::relay::Refusal;
 use base_web::response::Failure;
 use tools::{answers::refusal_texts, writing::translated_texts::text};
@@ -18,7 +16,7 @@ pub use tier_roles::{change_roles, link_role, read_sync};
 
 /// What the page says of an event, whatever the reason.
 fn not_saved() -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &text("prg_save_error"))
+    Failure::wrong_saying(&text("prg_save_error"))
 }
 
 fn told(refusal: Refusal) -> Failure {

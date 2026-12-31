@@ -2,9 +2,7 @@
 //! staff decides.
 // Bot: reportService.ts, `createMemberReport`, `applyPreventiveTimeout`;
 // reportIncidentPolicy.ts, `pickIncidentToMerge`.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::TransactionTrait};
 
 use base_database::db::now;
 use base_discord::server_content::server::{self, Member};

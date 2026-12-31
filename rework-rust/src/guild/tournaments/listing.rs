@@ -1,8 +1,6 @@
 //! `GET /tournaments`: the latest tournaments of the server, how far those
 //! under way are, and who won the others.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{Serialize, serde_json::Value, *};
 
 use super::{
     TOURNAMENTS,

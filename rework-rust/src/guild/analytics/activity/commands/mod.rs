@@ -6,16 +6,16 @@ pub use answers::{
     CommandUseCount, DayOfCommands, ListedCommandUse, ListedCommandUser, ShownCommands,
     ShownCommandsTotals,
 };
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 use sea_query::Func;
 
 use crate::{
     Asked, enter_paid_analysis, identities_of, kept_or_read,
     reading::periods::{Range, day_of_key, days_between, each_day, key},
-    rounded, share, small_curve, to_keep,
+    share, small_curve, to_keep,
 };
 use base_web::response::Failure;
+use base_writing::format::rounded;
 use entities_measures::{
     command_usage_daily_stat::{Column, Entity},
     dashboard_command_usage as older,

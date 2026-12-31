@@ -24,7 +24,6 @@ base_web.workspace = true
 base_writing.workspace = true
 entities_measures.workspace = true
 entities_questionnaires.workspace = true
-entities_servers.workspace = true
 entities_support.workspace = true
 entities_websites.workspace = true
 form_shared.workspace = true

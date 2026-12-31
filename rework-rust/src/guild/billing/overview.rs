@@ -1,7 +1,9 @@
 //! `GET /api/dashboard/billing/overview`: every server the account pays for, and what
 //! they cost each month. The amounts are those of the catalogue: a discount doesn't show.
-use runique::prelude::*;
-use runique::sea_orm::{Condition, DerivePartialModel};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel},
+};
 
 use super::{
     is_alive,

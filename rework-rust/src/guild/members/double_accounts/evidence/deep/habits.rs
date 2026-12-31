@@ -1,7 +1,9 @@
 //! How an account writes: its usual words, its rhythm, its hours, who it talks to.
 // Bot: dc/behavioralProfile.ts.
-use runique::chrono::{Datelike, Timelike};
-use runique::prelude::*;
+use runique::{
+    chrono::{Datelike, Timelike},
+    prelude::*,
+};
 
 use base_writing::{format::without_accents, sent_values::length};
 use entities_measures::message_log::{Column, Entity};

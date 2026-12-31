@@ -1,22 +1,28 @@
 //! `POST /economy/dungeons`, `PATCH` and `DELETE
 //! /economy/dungeons/{dungeon_id}`: the dungeons a server builds out of the
 //! bosses of its bestiary.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
+};
 
 use super::dungeon_settlement;
 use crate::{
-    answer_of,
     creatures::known_monsters::{Bestiary, Creature},
     enter,
     formulaires::Dungeon,
     game_settings::{rules, settings},
-    record_write, refused, refused_by_bot, refused_by_form,
+    record_write, refused_by_bot, refused_by_form,
     rewards::reward_checks::{check_items, check_role, check_titles, named},
 };
 use base_database::whole_row::whole_row;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::sent_values::text;
 use entities_games::rpg_dungeon::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server_of};
@@ -111,7 +117,7 @@ pub async fn save_dungeon(
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let bestiary = Bestiary::<Creature>::complete(db, &data_id).await?;
     if body.is_null() {
-        return Err(refused(WRONG, "api.body_missing"));
+        return Err(Failure::because(WRONG, "api.body_missing"));
     }
     let columns = read(db, &member, &data_id, &bestiary, &body).await?;
 
@@ -175,7 +181,7 @@ pub async fn switch(
     let db = &engine.db;
     enter(db, &member).await?;
     let Some(is_open) = body.get("enabled").and_then(Value::as_bool) else {
-        return Err(refused(WRONG, "api.game_switch_missing"));
+        return Err(Failure::because(WRONG, "api.game_switch_missing"));
     };
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
     find(db, &member, &data_id, &dungeon_id).await?;

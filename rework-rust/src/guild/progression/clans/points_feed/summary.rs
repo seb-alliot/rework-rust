@@ -2,8 +2,7 @@
 //! total, then each origin and its members. What doesn't fit is counted.
 use std::cmp::Reverse;
 
-use runique::prelude::*;
-use runique::translation::Lang;
+use runique::{prelude::*, translation::Lang};
 
 use super::{
     Movement,

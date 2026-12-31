@@ -2,7 +2,7 @@
 //! picture posted is compared with all of them.
 // Bot: visionService.ts, `loadGuildCatalog`, `loadGlobalEntries`.
 use std::{
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
     time::Instant,
 };
 
@@ -14,6 +14,7 @@ use runique::{
 
 use super::{BLOCKED, fingerprint::Fingerprint, seed, windows};
 use base_database::data_server::data_server;
+use base_locks::LockAnyway;
 use entities_protection::{scam_image_hash as image, vision_list as list};
 
 const FRESH_FOR: Duration = Duration::from_secs(5 * 60);
@@ -95,7 +96,7 @@ struct Known {
 static KNOWN: LazyLock<Mutex<Known>> = LazyLock::new(Mutex::default);
 
 fn known() -> MutexGuard<'static, Known> {
-    KNOWN.lock().unwrap_or_else(PoisonError::into_inner)
+    KNOWN.lock_anyway()
 }
 
 fn is_fresh<T>((_, since): &Read<T>) -> bool {

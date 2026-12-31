@@ -8,6 +8,7 @@ use administration_frame::{
     figures::{Tile, discord_image},
     visit::Visit,
 };
+use base_writing::format::is_loose_id;
 use tools::writing::{
     kept_texts::kept_texts,
     translated_texts::{Texts, number, text, text_with},
@@ -123,16 +124,11 @@ struct Line {
     count: String,
 }
 
-/// As the bot accepts it.
-fn is_user_id(id: &str) -> bool {
-    (5..=25).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_digit())
-}
-
 pub async fn gdpr_export(Query(asked): Query<Asked>, visit: Visit) -> Response {
     let asked = asked.user.trim().to_string();
     let (person, failure) = if asked.is_empty() {
         (None, None)
-    } else if is_user_id(&asked) {
+    } else if is_loose_id(&asked) {
         let address = format!("/api/admin/gdpr/{asked}/preview");
         match visit.ask_bot_or_say::<Preview>(&address).await {
             Ok(preview) => (Some(Person::of(preview)), None),

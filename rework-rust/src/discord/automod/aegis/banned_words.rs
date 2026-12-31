@@ -2,7 +2,7 @@
 // Bot: bannedWordsService.ts, `loadBannedWords`, `containsBannedWord`.
 use runique::{prelude::*, sea_orm::Condition};
 
-use crate::message_filters::short_memory::ShortMemory;
+use base_memory::short_memory::ShortMemory;
 use base_writing::sent_values::length;
 use entities_protection::banned_word::{Column, Entity};
 use guild_core::network::data_server;
@@ -19,10 +19,7 @@ static BETWEEN: LazyLock<Regex> =
 
 /// Whether `text` has one of the words of the server, or of those of every server.
 pub async fn are_in(db: &ADb, guild_id: &str, text: &str) -> Result<bool, DbErr> {
-    let words = match WORDS.recall(guild_id) {
-        Some(words) => words,
-        None => WORDS.keep(guild_id, read(db, guild_id).await?),
-    };
+    let words = WORDS.recent(guild_id, read(db, guild_id)).await?;
     let text = text.to_lowercase();
     let alone: HashSet<&str> = BETWEEN.split(&text).collect();
     Ok(words

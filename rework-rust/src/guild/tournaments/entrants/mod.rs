@@ -8,12 +8,12 @@ pub use additions::{add, add_several};
 pub use changes::{change, order, remove, withdraw};
 pub use teams::{add_player, remove_player};
 
-use runique::sea_orm::{DatabaseTransaction, SqlErr};
 use runique::{
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{DatabaseTransaction, SqlErr},
     translation::t,
 };
 
@@ -111,8 +111,4 @@ async fn followed(
 ) {
     note(engine, member, action, details).await;
     on_discord::changed(engine, &member.guild_id, tournament).await;
-}
-
-fn done() -> Response {
-    Json(json!({ "ok": true })).into_response()
 }

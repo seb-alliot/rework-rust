@@ -10,7 +10,10 @@ use crate::{
         server_choices,
     },
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use form_shared::role_access::RoleAccess;
 use guild_core::notifications::feature_settings;
 use guild_settings::sections;
@@ -162,7 +165,7 @@ fn rights(values: [bool; RIGHTS.len()]) -> Vec<Right> {
 /// `POST /dashboard/{guild_id}/role-rights/{section}/save`. For
 /// administrators, as `Visit` asks of a write.
 pub async fn save(visit: Visit, request: Page) -> Response {
-    let section = request.get_path("section").unwrap_or_default();
+    let section = request.part("section");
     let written = async {
         let body = sent_form_values::<RoleAccess>(&request).await?;
         let section = path_with("key", section)?;

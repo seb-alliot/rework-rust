@@ -1,17 +1,18 @@
 //! `/marketplace/settings`: what the members may sell, and on what terms.
-use runique::prelude::*;
-use runique::sea_orm::ActiveValue::Unchanged;
+use runique::{prelude::*, sea_orm::ActiveValue::Unchanged};
 
 use super::{JOURNAL, MODULE, TradedItem, check_right, enter, refused, traded_items};
 use crate::{
-    answer_of,
     formulaires::{MarketRules, SentRules, market_rules as rules},
     game_settings::settings::of_server,
     rewards::reward_checks::items_of,
 };
 use base_discord::server_content::channels;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use entities_games::{
     economy_config::{ActiveModel, Entity, Model},
     rpg_item,

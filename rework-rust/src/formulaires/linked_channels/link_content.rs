@@ -1,7 +1,9 @@
 //! `POST /dashboard/{guild_id}/channel-links/{link_id}`: the name of a link, and what
 //! goes from one channel to the others.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use entities_channels::channel_link_group;
 use form_shared::{

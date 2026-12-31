@@ -9,7 +9,7 @@ mod signals;
 mod tables;
 mod writing;
 
-use std::sync::{Mutex, MutexGuard, Once, PoisonError};
+use std::sync::{Mutex, MutexGuard, Once};
 
 use runique::{chrono::Timelike, prelude::*, tokio::sync::Notify};
 use twilight_model::util::Timestamp;
@@ -38,6 +38,7 @@ use crate::{
         turns::EndedTurn,
     },
 };
+use base_locks::LockAnyway;
 
 const PERIOD: Duration = Duration::from_secs(60);
 /// Past these, they are written without waiting for the minute.
@@ -252,7 +253,7 @@ impl Waiting {
 static WAITING: LazyLock<Mutex<Waiting>> = LazyLock::new(Mutex::default);
 
 fn waiting() -> MutexGuard<'static, Waiting> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+    WAITING.lock_anyway()
 }
 
 /// Counts what `add` says, in one go. To call once the server was found to agree.

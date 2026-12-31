@@ -20,8 +20,6 @@ mod targets;
 
 use runique::{aliases::AEngine, translation::Lang};
 
-use base_writing::format::filled;
-
 pub use removal::{Removal, remove};
 pub use replies::reply;
 pub use replies_switch::set_replies_open;
@@ -39,17 +37,6 @@ pub struct Place<'a> {
     pub guild_id: &'a str,
     /// The language of the server.
     pub lang: Lang,
-}
-
-fn said(lang: Lang, name: &str) -> String {
-    lang.get(&format!("bot.{name}")).into_owned()
-}
-
-/// [`said`], each `{key}` replaced by its value.
-fn said_with(lang: Lang, name: &str, values: &[(&str, &str)]) -> String {
-    values.iter().fold(said(lang, name), |said, (key, value)| {
-        filled(said, key, value)
-    })
 }
 
 fn message_url(guild_id: &str, channel_id: &str, message_id: &str) -> String {

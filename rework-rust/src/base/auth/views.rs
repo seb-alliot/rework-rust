@@ -1,12 +1,12 @@
 //! `/api/auth/*` and `/api/config`, as the bot answers them.
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use runique::translation::t;
 use runique::{
     axum::{body::Body, http},
     prelude::*,
     security::csrf::CsrfToken,
     sha2::Digest,
     tower_sessions::Session as BrowserSession,
+    translation::t,
 };
 
 use super::{

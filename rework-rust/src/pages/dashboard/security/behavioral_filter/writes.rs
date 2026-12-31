@@ -2,7 +2,7 @@
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Content, TAB, is_pending_only, show};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     security::{answers::show_page_again, filter_tabs::filter_page},
     visit::member_visit::{OwnVisit, Visit},
@@ -62,7 +62,7 @@ pub async fn judge_detection(
     let page = filter_page(visit.guild_id(), TAB);
     let sent = request.prisme.checked_data();
     let is_spam = sent.is_some_and(|sent| sent.get("is_spam").is_some_and(|is| is == "true"));
-    let sample = request.get_path("sample_id").unwrap_or_default();
+    let sample = request.part("sample_id");
     let judged = match check_action(&request).await {
         Ok(()) => sample_decisions::judge(&engine, &visit.member, sample, is_spam).await,
         Err(why) => Err(why),

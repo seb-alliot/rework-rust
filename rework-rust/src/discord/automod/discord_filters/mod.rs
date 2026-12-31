@@ -12,10 +12,7 @@ mod rules;
 use twilight_model::{gateway::event::Event, guild::auto_moderation::AutoModerationActionType};
 
 use self::reposts::Repost;
-use crate::{
-    message_filters::{posted::announce, settings::filters_of},
-    refused,
-};
+use crate::message_filters::{posted::announce, settings::filters_of};
 use discord_shared::{failures::Failed, module::Heard};
 use guild_core::language;
 use guild_moderation::bot_texts::said;
@@ -28,7 +25,7 @@ pub async fn on_execution(heard: &Heard) -> Result<(), Failed> {
     };
     let engine = &heard.engine;
     let rule = rules::read(guild_id, &execution.rule_id.to_string()).await;
-    let rule = rule.map_err(refused)?;
+    let rule = rule?;
     let Some(rule) = (*rule).as_ref() else {
         return Ok(());
     };

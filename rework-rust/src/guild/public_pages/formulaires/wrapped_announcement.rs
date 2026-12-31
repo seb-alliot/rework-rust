@@ -1,18 +1,15 @@
 //! `POST /dashboard/{guild_id}/public-pages/wrapped`: whether the bot announces
 //! the Wrapped, and in which channel.
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use base_database::db::create_or_change;
 use entities_wrapped_recaps::wrapped_announcement;
+use form_shared::dashboard_text;
 
 #[form(schema = wrapped_announcement, fields = [enabled, channel_id])]
 pub struct WrappedAnnouncement;
 
 const CHANNEL: &str = "channel_id";
-
-fn text(name: &str) -> String {
-    t(&format!("dashboard.{name}")).into_owned()
-}
 
 impl WrappedAnnouncement {
     pub const NAME: &'static str = "wrapped_announcement";
@@ -50,9 +47,13 @@ impl RuniqueForm for WrappedAnnouncement {
     fn customize(form: &mut Forms) {
         form.field_label("enabled", "")
             .field_required("enabled", false)
-            .field_attr("enabled", "aria-label", &text("wr_announce_toggle"));
+            .field_attr(
+                "enabled",
+                "aria-label",
+                &dashboard_text("wr_announce_toggle"),
+            );
         form.field(&ChoiceField::new(CHANNEL));
-        let automatic = text("wr_announce_channel_auto");
+        let automatic = dashboard_text("wr_announce_channel_auto");
         form.field_placeholder(CHANNEL, &automatic)
             .field_attr(CHANNEL, "data-searchable-select", "")
             .field_attr(CHANNEL, "data-clearable", "")

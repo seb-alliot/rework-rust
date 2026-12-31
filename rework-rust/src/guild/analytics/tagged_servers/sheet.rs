@@ -1,8 +1,11 @@
 //! `GET /analytics/servers/{server_id}`: the sheet of a server whose tag is
 //! worn here. Who it is, who wears its tag, its emojis used here.
-use runique::chrono::TimeDelta;
-use runique::sea_orm::{Condition, DerivePartialModel};
-use runique::{prelude::*, translation::t};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel},
+    translation::t,
+};
 use sea_query::{Asterisk, Func};
 
 use super::{
@@ -11,10 +14,10 @@ use super::{
     described::{badge_address, described},
     public_profile::{ShownProfile, profile_of},
 };
-use crate::{Asked, discord_server, enter_to_read, kept_if, kept_or_read, rounded, share};
+use crate::{Asked, discord_server, enter_to_read, kept_if, kept_or_read, share};
 use base_database::db::now;
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::{iso_date, rounded};
 use entities_servers::member_profile as profile;
 use guild_core::{access::InGuild, network::data_server};
 

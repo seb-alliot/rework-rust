@@ -1,7 +1,5 @@
 //! The role as `components/role_sheet/overview.html` takes it.
-use runique::chrono::Datelike;
-use runique::chrono_tz::Tz;
-use runique::{prelude::*, translation::current_lang};
+use runique::{chrono::Datelike, chrono_tz::Tz, prelude::*, translation::current_lang};
 
 use super::{
     LOGS, MEMBERS, ROLES_PAGE,

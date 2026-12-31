@@ -1,11 +1,10 @@
 //! The deleted sanctions, kept a while and brought back.
-use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    translation::t,
+    sea_orm::TransactionTrait,
 };
 
 use super::archive_and_removal::note;
@@ -107,7 +106,7 @@ fn row_in(snapshot: &Value) -> Option<sanction::ActiveModel> {
 pub async fn restore(engine: &AEngine, member: &InGuild, id: &str) -> Result<String, Failure> {
     let db = &engine.db;
     let data_id = data_server_of(db, &member.guild_id, sanction::Entity).await;
-    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let refused = |status, why: &str| Failure::because(status, why);
     let transaction = db.begin().await?;
     // Held until it is marked: asked twice at once, it is only restored once.
     let deletion = search!(deletion::Entity => Id eq id, GuildId eq data_id.as_str())

@@ -1,7 +1,7 @@
 //! A message posted again without what is refused, under the name and the picture of its
 //! author.
 // Bot: censorService.ts.
-use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use runique::{
     aliases::ADb,
@@ -9,7 +9,6 @@ use runique::{
 };
 
 use super::masks::{Span, masked};
-use crate::message_filters::short_memory::ShortMemory;
 use base_discord::{
     DiscordError, Refusal,
     requests::{
@@ -22,6 +21,8 @@ use base_discord::{
     server_content::server::{self, Member, Server, bot_id, kind},
 };
 use base_discord_people::identities::any_avatar_of;
+use base_locks::LockAnyway;
+use base_memory::short_memory::ShortMemory;
 use base_writing::sent_values::cut_text;
 use guild_core::language;
 use guild_moderation::bot_texts::said;
@@ -79,7 +80,7 @@ impl Repost {
 }
 
 fn gathered() -> MutexGuard<'static, HashMap<String, Repost>> {
-    GATHERED.lock().unwrap_or_else(PoisonError::into_inner)
+    GATHERED.lock_anyway()
 }
 
 /// Posts it in a moment, with what the other rules hide in the same message.
@@ -230,7 +231,7 @@ async fn downloaded(files: &[Attached]) -> Vec<AttachedFile> {
         match content.await {
             Ok(content) => downloaded.push(AttachedFile {
                 name: file.name.clone(),
-                content: content.to_vec(),
+                content,
             }),
             Err(error) => {
                 let error = error.without_url();

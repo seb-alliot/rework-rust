@@ -12,15 +12,14 @@ pub mod scenarios;
 pub mod sessions;
 
 pub use routes::routes;
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t};
+use runique::prelude::{serde_json::Value, *};
 use scenarios::ShownScenario;
 use sea_query::OnConflict;
 
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
-use base_writing::format::IsoDate;
+use base_writing::format::{IsoDate, is_loose_id};
 use entities_team::{simulation_config as config, simulation_scenario as scenario};
 use guild_core::{access::InGuild, journal, network::data_server};
 
@@ -94,7 +93,7 @@ pub async fn configure(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     if body.is_null() {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.body_missing"));
+        return Err(Failure::wrong("api.body_missing"));
     }
     let data_id = data_server(db, &member.guild_id).await;
     let mut changed = config::ActiveModel {
@@ -114,7 +113,7 @@ pub async fn configure(
             changed.test_channel_id = Set(None);
             columns.push(config::Column::TestChannelId);
         }
-        Some(Value::String(channel_id)) if is_id(channel_id) => {
+        Some(Value::String(channel_id)) if is_loose_id(channel_id) => {
             changed.test_channel_id = Set(Some(channel_id.clone()));
             columns.push(config::Column::TestChannelId);
         }
@@ -130,7 +129,7 @@ pub async fn configure(
         let roles = roles
             .iter()
             .filter_map(Value::as_str)
-            .filter(|role_id| is_id(role_id))
+            .filter(|role_id| is_loose_id(role_id))
             .take(MOST_TRAINEE_ROLES)
             .map(String::from)
             .collect();
@@ -138,7 +137,7 @@ pub async fn configure(
         columns.push(config::Column::TraineeRoleIds);
     }
     if columns.len() == 1 {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.nothing_to_update"));
+        return Err(Failure::wrong("api.nothing_to_update"));
     }
 
     let settings = config::Entity::insert(changed)
@@ -155,11 +154,6 @@ pub async fn configure(
     note(db, &member, "Mise à jour simulateur", &details).await;
     let config = (&settings).into();
     Ok(Json(SavedSettings { config }).into_response())
-}
-
-/// A Discord identifier, as the bot accepts them here.
-fn is_id(text: &str) -> bool {
-    (5..=25).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_digit())
 }
 
 /// The settings of the simulator.
@@ -187,10 +181,6 @@ impl<'a> From<&'a config::Model> for Settings<'a> {
             updated_at: IsoDate(settings.updated_at),
         }
     }
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
 }
 
 /// Writes in the server's journal. What was done stays done without it.

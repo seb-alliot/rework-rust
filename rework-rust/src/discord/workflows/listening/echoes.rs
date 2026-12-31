@@ -7,10 +7,11 @@
 //! told through Redis instead: `base_redis::role_echoes`.
 // Bot: roleEcho.ts, nicknameEcho.ts.
 use std::{
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
     time::Instant,
 };
 
+use base_locks::LockAnyway;
 use runique::prelude::{Duration, HashMap, LazyLock};
 
 const KEPT_FOR: Duration = Duration::from_secs(30);
@@ -40,7 +41,7 @@ struct Awaited {
 static AWAITED: LazyLock<Mutex<HashMap<String, Awaited>>> = LazyLock::new(Mutex::default);
 
 fn awaited() -> MutexGuard<'static, HashMap<String, Awaited>> {
-    AWAITED.lock().unwrap_or_else(PoisonError::into_inner)
+    AWAITED.lock_anyway()
 }
 
 fn role_key(guild_id: &str, user_id: &str, role_id: &str, change: Change) -> String {

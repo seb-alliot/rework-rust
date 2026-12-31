@@ -1,7 +1,7 @@
 //! How the billing writes a price, a day and the state of a subscription.
-use runique::chrono::Datelike;
-use runique::chrono_tz::Tz;
 use runique::{
+    chrono::Datelike,
+    chrono_tz::Tz,
     prelude::{DateTime, Serialize, Utc},
     translation::current_lang,
 };

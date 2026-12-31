@@ -1,7 +1,6 @@
 //! The journal of the tickets: what the staff does to one, told in the channel
 //! the server chose for it.
-use runique::chrono::SecondsFormat;
-use runique::{prelude::*, translation::Lang};
+use runique::{chrono::SecondsFormat, prelude::*, translation::Lang};
 
 pub use super::journal_events::Event;
 use crate::cycle::{Actor, finding::home_of};

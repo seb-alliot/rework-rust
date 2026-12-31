@@ -1,7 +1,9 @@
 //! An event written in its form.
-use runique::chrono::SecondsFormat;
-use runique::chrono_tz::Tz;
-use runique::prelude::{serde_json::Value, *};
+use runique::{
+    chrono::SecondsFormat,
+    chrono_tz::Tz,
+    prelude::{serde_json::Value, *},
+};
 
 use super::{
     ADVENT, ANNOUNCED_IN, BEST_OF, CHANNEL, COMPLETION_ROLE, CUSTOM, DESCRIPTION, EMBED, END,

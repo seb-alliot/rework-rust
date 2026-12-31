@@ -7,10 +7,8 @@ use super::{
     trend_lines::{Fit, Observation, usual_gap, week_shape},
     weekday_of,
 };
-use crate::{
-    reading::periods::{key, moved},
-    rounded,
-};
+use crate::reading::periods::{key, moved};
+use base_writing::format::rounded;
 
 const DAYS_AHEAD: i32 = 7;
 /// Below, nothing tells an odd day from a usual one.

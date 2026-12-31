@@ -1,7 +1,6 @@
 //! `/guess`: a number to find in seven tries. It costs nothing, but counts as one of the
 //! games of the day: found by halves, it would give coins without end.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::proposals::Proposals;
 use crate::purses::answers::{Answered, Said};

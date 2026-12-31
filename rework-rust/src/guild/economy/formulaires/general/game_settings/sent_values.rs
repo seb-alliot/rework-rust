@@ -7,7 +7,7 @@ use runique::{
 };
 
 use super::{ANNOUNCES, FIRST_KILL_ANNOUNCES, REWARD, TEAM_MODES};
-use crate::{formulaires::wrong_saying, game_settings::rules};
+use crate::game_settings::rules;
 use base_database::db::set_if_present;
 use base_web::response::Failure;
 use base_writing::sent_values::clamped;
@@ -31,7 +31,7 @@ impl<'a> Fields<'a> {
         let Some(value) = self.0.get(name) else {
             return Ok(None);
         };
-        let wrong = || wrong_saying(&tf("api.game_setting_invalid", &[name]));
+        let wrong = || Failure::wrong_saying(&tf("api.game_setting_invalid", &[name]));
         reading(value).map(Some).ok_or_else(wrong)
     }
 

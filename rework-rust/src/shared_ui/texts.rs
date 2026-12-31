@@ -5,8 +5,9 @@ use runique::{
     translation::current_lang,
 };
 
+use base_writing::format::day_of;
 use tools::writing::{
-    clock::{read_day, short_day},
+    clock::short_day,
     translated_texts::{decimal, filled, text as said},
 };
 
@@ -34,7 +35,7 @@ pub fn number(kwargs: Kwargs, _: &State) -> TeraResult<String> {
 /// `kotbo_day(day="2026-12-21")`: `21 déc.` or `Dec 21`; what isn't a day stays as it is.
 pub fn day(kwargs: Kwargs, _: &State) -> TeraResult<String> {
     let written = kwargs.must_get::<String>("day")?;
-    Ok(read_day(&written).map_or(written, short_day))
+    Ok(day_of(&written).map_or(written, short_day))
 }
 
 /// `kotbo_lang()`: `fr` or `en`, for the scripts that write dates.

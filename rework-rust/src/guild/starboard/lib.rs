@@ -21,11 +21,10 @@ mod votes;
 pub mod withdrawal;
 
 pub use routes::routes;
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use base_discord_people::identities;
-use base_writing::format::iso_date;
+use base_writing::{format::iso_date, sent_values::Filled};
 use entities_progression::starboard_entry::Model;
 
 /// The module, and its section.
@@ -57,7 +56,7 @@ pub struct ShownEntry<'a> {
 
 /// An identifier that was really written.
 fn written(id: &Option<String>) -> Option<&str> {
-    id.as_deref().filter(|id| !id.is_empty())
+    id.filled()
 }
 
 /// The messages as the dashboard reads them.

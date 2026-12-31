@@ -10,5 +10,6 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
+base_locks.workspace = true
 runique.workspace = true
 serde.workspace = true

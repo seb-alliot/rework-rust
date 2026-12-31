@@ -17,6 +17,7 @@ mod reactions;
 mod security_audit;
 mod server_tag;
 mod structure;
+mod texts;
 mod transcripts;
 mod voice;
 mod waiting_lines;

@@ -12,7 +12,7 @@ use runique::{
 };
 
 use super::raid_spells::{RaidSpell, SPELLS};
-use crate::formulaires::{bad_request, general::role_playing::KEPT, wrong_saying};
+use crate::formulaires::{bad_request, general::role_playing::KEPT};
 use base_web::response::Failure;
 use base_writing::sent_values::{clamped, cut_text, length, text};
 use entities_games::rpg_raid_boss::{self, ActiveModel};
@@ -70,7 +70,7 @@ impl RaidBoss {
             return Err(bad_request("api.raid_boss_name_missing"));
         }
         if length(name) > LONGEST_NAME {
-            return Err(wrong_saying(&tf(
+            return Err(Failure::wrong_saying(&tf(
                 "api.raid_boss_name_too_long",
                 &[LONGEST_NAME],
             )));
@@ -115,7 +115,7 @@ fn sent_spells(sent: Option<&Value>) -> Result<Vec<&'static RaidSpell<&'static s
         .as_array()
         .ok_or_else(|| bad_request("api.raid_spells_invalid"))?;
     if sent.len() > MOST_SPELLS {
-        return Err(wrong_saying(&tf(
+        return Err(Failure::wrong_saying(&tf(
             "api.raid_too_many_spells",
             &[MOST_SPELLS],
         )));
@@ -125,10 +125,13 @@ fn sent_spells(sent: Option<&Value>) -> Result<Vec<&'static RaidSpell<&'static s
     for (place, id) in ids.iter().enumerate() {
         let Some(spell) = spell_named(id) else {
             let id = if id.is_empty() { "?" } else { *id };
-            return Err(wrong_saying(&tf("api.raid_spell_unknown", &[id])));
+            return Err(Failure::wrong_saying(&tf("api.raid_spell_unknown", &[id])));
         };
         if ids[..place].contains(id) {
-            return Err(wrong_saying(&tf("api.raid_spell_twice", &[spell.name])));
+            return Err(Failure::wrong_saying(&tf(
+                "api.raid_spell_twice",
+                &[spell.name],
+            )));
         }
         spells.push(spell);
     }

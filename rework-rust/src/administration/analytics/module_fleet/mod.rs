@@ -7,8 +7,9 @@ use std::collections::BTreeMap;
 
 use runique::prelude::*;
 
-use super::{Admin, Asked, UtcDays, kept_or_read, percent, rounded};
+use super::{Admin, Asked, UtcDays, kept_or_read, percent};
 use base_web::response::Failure;
+use base_writing::format::rounded;
 use entities_measures::module_usage_stat as usage;
 use entities_servers::guild;
 use guild_core::modules::{self, MODULES};

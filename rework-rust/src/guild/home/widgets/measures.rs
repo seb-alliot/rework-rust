@@ -1,7 +1,9 @@
 //! What is measured day after day: the health score of the server, its boosts
 //! and the tone of its messages.
-use runique::chrono::TimeDelta;
-use runique::prelude::{serde_json::Value, *};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{serde_json::Value, *},
+};
 
 use super::{Reading, Section, WINDOW_DAYS, percent, server_state::counted};
 use base_database::db::read_column;

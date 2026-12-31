@@ -1,7 +1,7 @@
 //! `GET /api/public/sanction-evidence/{file_id}/access?share=`: a link to the
 //! evidence of a sanction, for who may read the sanctions of its server and
 //! for who holds a link they share for a week.
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use super::evidence_files::{FileInPath, SANCTIONS, is_file_id, signed};
 use base_auth::signed_in::SignedIn;
@@ -56,7 +56,7 @@ pub async fn read(
     signed_in: Result<SignedIn, Response>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let refused = |status, key| Failure::refused(status, &t(key));
+    let refused = |status, key| Failure::because(status, key);
     if !is_file_id(&file_id) {
         let key = "api.evidence_file_id_invalid";
         return Err(refused(StatusCode::BAD_REQUEST, key));

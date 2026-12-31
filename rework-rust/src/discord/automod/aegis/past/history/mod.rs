@@ -13,13 +13,10 @@ use runique::prelude::*;
 
 use self::kept::{State, forget_first_range, load, move_on, save};
 use super::{PAGE, Reading, channels::readable};
-use crate::{
-    aegis::{
-        api::{self, Models},
-        queue::{self, Purpose},
-        settings::{self, Settings},
-    },
-    refused,
+use crate::aegis::{
+    api::{self, Models},
+    queue::{self, Purpose},
+    settings::{self, Settings},
 };
 use base_discord::{
     DiscordError,
@@ -108,7 +105,7 @@ async fn read_range(
     (from, to): (i64, i64),
     state: &mut State,
 ) -> Result<bool, Failed> {
-    let server = server::server(guild_id).await.map_err(refused)?;
+    let server = server::server(guild_id).await?;
     let Some(server) = (*server).as_ref() else {
         return Ok(false);
     };
@@ -136,7 +133,7 @@ async fn read_range(
                     tracing::warn!(%error, guild_id, channel_id, "salon illisible, ignoré");
                     break;
                 }
-                Err(error) => return Err(refused(error)),
+                Err(error) => return Err(error.into()),
             };
             for message in &page {
                 if written_at(&message.id).is_none_or(|at| at < from) {

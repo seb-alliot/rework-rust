@@ -1,8 +1,7 @@
 //! `POST /dashboard/{guild_id}/clans/seasons`: when the season starts and ends. By hand:
 //! each instant is written as a day, a time and the zone of the browser, none of which
 //! is a column. `guild::clans::settings::save_settings` saves both.
-use runique::chrono::NaiveTime;
-use runique::prelude::*;
+use runique::{chrono::NaiveTime, prelude::*};
 
 use form_shared::settings_parts::field_text;
 

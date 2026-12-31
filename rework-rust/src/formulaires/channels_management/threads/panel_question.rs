@@ -1,6 +1,7 @@
 //! `POST …/auto-thread/panels/{panel_id}/buttons/{button_id}/questions/{question_id}`: a
 //! question of the form a button opens; the address names its button. By hand: the bot
 //! keeps the questions with their button.
+use form_shared::settings_parts::CheckedFields;
 use runique::{
     prelude::{
         serde_json::{Value, json},
@@ -30,16 +31,12 @@ const USUAL_LONGEST_ANSWER: i64 = 1000;
 impl PanelQuestion {
     pub const NAME: &'static str = "panel_question";
 
-    fn text(&self, name: &str) -> String {
-        self.cleaned(name).unwrap_or_default()
-    }
-
     /// The question, as the bot keeps it.
     pub fn body(&self) -> Value {
         json!({
-            LABEL: self.text(LABEL),
-            HINT: self.text(HINT),
-            STYLE: self.text(STYLE),
+            LABEL: self.text_of(LABEL),
+            HINT: self.text_of(HINT),
+            STYLE: self.text_of(STYLE),
             REQUIRED: self.cleaned::<bool>(REQUIRED).unwrap_or_default(),
             LONGEST: self.cleaned::<i64>(LONGEST).unwrap_or(USUAL_LONGEST_ANSWER),
         })

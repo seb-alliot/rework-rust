@@ -3,8 +3,10 @@
 mod buying;
 mod payable;
 
-use runique::chrono::{Datelike, Days};
-use runique::prelude::{serde_json::Value, *};
+use runique::{
+    chrono::{Datelike, Days},
+    prelude::{serde_json::Value, *},
+};
 
 pub use self::buying::{buy_reward, buy_upgrade};
 use super::climbs::{Climbing, Milestone, PlayedTower, day_of, upgrade_levels};

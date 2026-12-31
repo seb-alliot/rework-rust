@@ -1,7 +1,9 @@
 //! The period a reading covers, and the parts it is cut in.
-use runique::chrono::{Datelike, Days, Months, NaiveDate, NaiveTime, TimeDelta, TimeZone};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{Datelike, Days, Months, NaiveDate, NaiveTime, TimeDelta, TimeZone},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use super::Instant;
 use base_writing::sent_values::date_in;

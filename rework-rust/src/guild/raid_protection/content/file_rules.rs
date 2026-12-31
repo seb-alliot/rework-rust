@@ -8,11 +8,14 @@ use runique::{
     translation::{t, tf},
 };
 
-use crate::{Doing, answer_of, enter};
+use crate::{Doing, enter};
 use base_database::{db::create_or_change, whole_row::whole_row};
 use base_discord::server_content::server::{self, kind};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::{format::strings_in, sent_values::text};
 use entities_protection::file_filter_rule::{ActiveModel, Column, Entity, Model};
 use forms_file_filters::{
@@ -129,7 +132,7 @@ pub async fn save_rule(
     };
     let Some(is_category) = target else {
         let why = t("api.file_rule_channel_not_found");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let ruled: Vec<String> = search!(Entity => GuildId eq data_id.as_str())
         .into_select()

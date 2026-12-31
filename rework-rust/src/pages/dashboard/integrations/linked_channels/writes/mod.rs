@@ -5,7 +5,7 @@ mod members;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Answer, LinkedChannelsPage, NAME, PART, PATH, WINDOW_TEXTS, load};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use tools::{
     forms::htmx_forms::{is_from_htmx, refused, saved_form, why_refused, with_failure_message},
@@ -30,7 +30,7 @@ async fn sent_form<F: RuniqueForm>(request: &Page, name: &'static str) -> Result
 
 /// The link of the address.
 fn link_of(visit: &Visit, request: &Page) -> Path<(String, String)> {
-    let id = request.get_path("link_id").unwrap_or_default();
+    let id = request.part("link_id");
     Path((visit.guild_id().to_string(), id.to_string()))
 }
 

@@ -19,7 +19,10 @@ use crate::{
     records::journal,
     setup::settings::TicketSettings,
 };
-use base_database::db::{now, short_id};
+use base_database::{
+    db::{now, short_id},
+    server_part::ServerPart,
+};
 use base_discord::{
     requests::messages::{self, Message},
     server_content::{
@@ -27,7 +30,7 @@ use base_discord::{
         server::{Channel, Server, User, ask_user},
     },
 };
-use base_writing::sent_values::cut_text;
+use base_writing::sent_values::{Filled, cut_text};
 use entities_support::ticket::{ActiveModel, Model, TicketStatus};
 
 /// The channels taken over at once.
@@ -53,7 +56,7 @@ pub(super) async fn take(
     wanted: &Wanted,
 ) -> Result<(usize, Vec<String>), NotDone> {
     let db = &engine.db;
-    let settings = TicketSettings::of(db, guild_id).await?;
+    let settings = TicketSettings::of_server(db, guild_id).await?;
     let missing = || NotDone::Failed("serveur sans réglages".to_string());
     let taking = Taking {
         engine,
@@ -175,7 +178,7 @@ impl Taking<'_> {
         let category_id = category_of(server, channel);
         let types = PanelType::all(self.settings, self.lang);
         let of_category = |kind: &&PanelType| {
-            let of_type = kind.category_id.as_deref().filter(|id| !id.is_empty());
+            let of_type = kind.category_id.filled();
             of_type.is_some() && of_type == category_id
         };
         let kind = types.iter().find(of_category);

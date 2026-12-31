@@ -1,6 +1,8 @@
 //! What the bot records of the server's messages, and for how long.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use super::check_write;
 use base_bot::told::after_write::{MESSAGE_RECORDING, tell_bot_about};
@@ -111,10 +113,7 @@ async fn change(engine: &AEngine, guild_id: &str, sent: &Value) -> Result<Record
         .filter(|channels| channels.is_array())
         .map(|channels| strings_in(channels).map(str::to_string).collect::<Vec<_>>());
     if enabled.is_none() && remembers.is_none() && days.is_none() && ignored.is_none() {
-        return Err(Failure::refused(
-            StatusCode::BAD_REQUEST,
-            &t("api.no_valid_field"),
-        ));
+        return Err(Failure::wrong("api.no_valid_field"));
     }
     let changes = guild::ActiveModel {
         message_logging_enabled: set_if_present(enabled),

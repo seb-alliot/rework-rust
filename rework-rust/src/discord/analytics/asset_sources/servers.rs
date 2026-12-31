@@ -1,6 +1,6 @@
 //! What the servers of the bot own, as Discord tells it when the bot connects and at each
 //! change.
-use std::sync::{PoisonError, RwLock};
+use std::sync::RwLock;
 
 use runique::prelude::*;
 use twilight_model::{
@@ -12,6 +12,7 @@ use base_discord::{
     requests::recent::{Recent, STALE_TTL},
     server_content::previews,
 };
+use base_locks::ReadAnyway;
 use discord_shared::module::Heard;
 
 #[derive(Clone)]
@@ -42,13 +43,13 @@ static ASKED: LazyLock<Recent<Option<Server>>> =
 
 /// The server if it is one of the bot, as last heard of.
 pub fn known(id: u64) -> Option<Server> {
-    let servers = SERVERS.read().unwrap_or_else(PoisonError::into_inner);
+    let servers = SERVERS.read_anyway();
     servers.get(&id).cloned()
 }
 
 /// The server of the bot that owns the emoji.
 pub fn owner_of_emoji(id: &str) -> Option<Server> {
-    let servers = SERVERS.read().unwrap_or_else(PoisonError::into_inner);
+    let servers = SERVERS.read_anyway();
     servers
         .values()
         .find(|server| server.has_emoji(id))
@@ -104,13 +105,13 @@ fn emojis(emojis: &[Emoji]) -> Arc<HashSet<u64>> {
 }
 
 fn keep(server: Server) {
-    let mut servers = SERVERS.write().unwrap_or_else(PoisonError::into_inner);
+    let mut servers = SERVERS.write_anyway();
     servers.insert(server.id, server);
 }
 
 /// Changes what is known of the server; one never read will be when it is needed.
 fn change(id: u64, change: impl FnOnce(&mut Server)) {
-    let mut servers = SERVERS.write().unwrap_or_else(PoisonError::into_inner);
+    let mut servers = SERVERS.write_anyway();
     if let Some(server) = servers.get_mut(&id) {
         change(server);
     }
@@ -131,7 +132,7 @@ pub fn on_change(heard: &Heard) {
         }
         // Still a server of the bot when Discord only can't show it for now.
         Event::GuildDelete(left) if left.unavailable != Some(true) => {
-            let mut servers = SERVERS.write().unwrap_or_else(PoisonError::into_inner);
+            let mut servers = SERVERS.write_anyway();
             servers.remove(&left.id.get());
         }
         Event::GuildUpdate(update) => {

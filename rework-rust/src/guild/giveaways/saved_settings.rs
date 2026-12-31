@@ -1,16 +1,24 @@
 //! `/giveaways/config/presets`: the configurations of the draws saved under
 //! a name, which the page applies again in one click.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Map;
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
-use runique::{db::sql_dialect::like_pattern, prelude::*, translation::t};
+use runique::{
+    db::sql_dialect::like_pattern,
+    prelude::{
+        Serialize,
+        serde_json::{Map, Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+    translation::t,
+};
 
 use super::{Doing, appearance, enter, note, settings};
 use crate::formulaires::SavedConfiguration;
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::format::iso_date;
 use entities_community_life::giveaway_config_preset::{ActiveModel, Column, Entity, Model};
 use guild_core::{
@@ -68,23 +76,17 @@ pub async fn read(
     Ok(Json(PresetsAnswer { presets: saved }).into_response())
 }
 
-/// The bot answers 400 to whatever keeps a saved configuration from being
-/// changed, the database included.
-fn refused(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(key))
-}
-
 /// The name sent, checked.
 fn name_in(body: &Value) -> Result<&str, Failure> {
     if !body.is_object() && !body.is_array() {
-        return Err(refused("api.request_body_invalid"));
+        return Err(Failure::wrong("api.request_body_invalid"));
     }
     SavedConfiguration::name_in(body)
 }
 
 fn not_added(cause: DbErr) -> Failure {
     tracing::error!(error = %cause, "sauvegarde de configuration giveaway non créée");
-    refused("api.giveaway_saved_settings_not_added")
+    Failure::wrong("api.giveaway_saved_settings_not_added")
 }
 
 #[derive(Serialize)]
@@ -124,7 +126,7 @@ pub async fn add(
         .await
         .map_err(not_added)?;
     if same_name > 0 {
-        return Err(refused("api.giveaway_saved_settings_name_taken"));
+        return Err(Failure::wrong("api.giveaway_saved_settings_name_taken"));
     }
 
     let saved = ActiveModel {
@@ -148,7 +150,7 @@ pub async fn add(
 
 fn not_changed(cause: DbErr) -> Failure {
     tracing::error!(error = %cause, "sauvegarde de configuration giveaway non modifiée");
-    refused("api.giveaway_saved_settings_not_changed")
+    Failure::wrong("api.giveaway_saved_settings_not_changed")
 }
 
 #[derive(Serialize)]
@@ -186,7 +188,7 @@ pub async fn change(
         .await
         .map_err(not_changed)?;
     if known.is_none() {
-        return Err(refused("api.giveaway_saved_settings_missing"));
+        return Err(Failure::wrong("api.giveaway_saved_settings_missing"));
     }
     let same_name = of_server()
         .filter(Column::Name.ilike(like_pattern("", name, "")))
@@ -195,7 +197,7 @@ pub async fn change(
         .await
         .map_err(not_changed)?;
     if same_name > 0 {
-        return Err(refused("api.giveaway_saved_settings_name_taken"));
+        return Err(Failure::wrong("api.giveaway_saved_settings_name_taken"));
     }
 
     let mut changed = ActiveModel {
@@ -236,5 +238,5 @@ pub async fn remove(
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }

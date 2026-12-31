@@ -1,8 +1,7 @@
 //! Whether a ticket may be brought back: how many times, how soon, and for a member with how
 //! many others.
 // Bot: ticketLifecycleService.ts, `checkRestoreEligibility`.
-use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::Lang};
+use runique::{chrono::TimeDelta, prelude::*, translation::Lang};
 
 use super::{
     super::{

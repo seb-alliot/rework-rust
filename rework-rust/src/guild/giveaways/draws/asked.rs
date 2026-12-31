@@ -6,7 +6,7 @@ use runique::{
         serde_json::{Map, Value},
         *,
     },
-    translation::{Lang, t, tf},
+    translation::{Lang, tf},
 };
 
 use crate::{
@@ -27,10 +27,6 @@ const REWARD: RangeInclusive<i32> = 0..=1_000_000;
 const LONGEST_PRIZE: usize = 200;
 const LONGEST_DESCRIPTION: usize = 2000;
 const LONGEST_ITEM_ID: usize = 100;
-
-pub(super) fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
 
 /// What a draw is started with.
 pub struct Asked<'a> {
@@ -67,10 +63,10 @@ impl<'a> Asked<'a> {
             is_number("winnerCount"),
             is_number("durationMinutes"),
         ) else {
-            return Err(bad_request(&t("api.giveaway_fields_missing")));
+            return Err(Failure::wrong("api.giveaway_fields_missing"));
         };
         if !is_discord_id(channel_id) {
-            return Err(bad_request(&t("api.discord_channel_invalid")));
+            return Err(Failure::wrong("api.discord_channel_invalid"));
         }
         let conditions = match sent.get("conditions") {
             None | Some(Value::Null) => None,
@@ -80,7 +76,7 @@ impl<'a> Asked<'a> {
                 (_, refused) => {
                     let refused = [refused.to_string()];
                     let why = tf("api.giveaway_conditions_refused", &[&refused[0]]);
-                    return Err(bad_request(&why));
+                    return Err(Failure::wrong_saying(&why));
                 }
             },
         };
@@ -114,7 +110,7 @@ impl<'a> Asked<'a> {
     /// The same within the limits of a draw, or why it can't start, in the language of
     /// the server.
     pub(super) fn checked(mut self, lang: Lang) -> Result<Self, Failure> {
-        let wrong = |key: &str| Err(bad_request(&lang.get(key)));
+        let wrong = |key: &str| Err(Failure::wrong_saying(&lang.get(key)));
         self.prize = self.prize.trim();
         if self.prize.is_empty() || length(self.prize) > LONGEST_PRIZE {
             return wrong("bot.gvw_err_prize");

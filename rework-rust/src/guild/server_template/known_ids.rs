@@ -1,9 +1,9 @@
 //! `server_template_refs`: what Kotbo already made on the server or was shown there, by
 //! its key in the plan. It is what keeps a channel from being made twice.
-use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::Value, *},
+    sea_orm::TransactionTrait,
 };
 
 use entities_servers::guild::{ActiveModel, Column, Entity};

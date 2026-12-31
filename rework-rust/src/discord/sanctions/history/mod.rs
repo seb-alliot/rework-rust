@@ -2,7 +2,7 @@
 //! minutes, for who asked.
 pub mod shown;
 
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::{
     prelude::{ADb, Duration, HashMap, LazyLock, tokio, tracing},
@@ -22,6 +22,7 @@ use discord_shared::{
 use guild_moderation::{applied_sanctions::Person, bot_texts::said};
 
 use self::shown::Page;
+use base_locks::LockAnyway;
 
 pub const PAGES: &str = "sanction:list:";
 const PREVIOUS: &str = "sanction:list:prev";
@@ -47,7 +48,7 @@ struct Opened {
 static OPENED: LazyLock<Mutex<HashMap<String, Opened>>> = LazyLock::new(Mutex::default);
 
 fn opened() -> MutexGuard<'static, HashMap<String, Opened>> {
-    OPENED.lock().unwrap_or_else(PoisonError::into_inner)
+    OPENED.lock_anyway()
 }
 
 fn opened_as(message_id: &str) -> Option<Opened> {

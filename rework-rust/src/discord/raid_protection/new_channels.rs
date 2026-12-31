@@ -2,7 +2,6 @@
 // Bot: events/raidProtection.ts, `ChannelCreate`.
 use twilight_model::gateway::event::Event;
 
-use crate::failed;
 use discord_shared::{failures::Failed, module::Heard};
 use guild_moderation::applied_sanctions::jail::setup::close_new;
 
@@ -11,5 +10,5 @@ pub async fn on_creation(heard: &Heard) -> Result<(), Failed> {
         return Ok(());
     };
     let closed = close_new(&heard.engine.db, guild_id, &made.id.to_string()).await;
-    closed.map_err(failed)
+    closed.map_err(Failed::from)
 }

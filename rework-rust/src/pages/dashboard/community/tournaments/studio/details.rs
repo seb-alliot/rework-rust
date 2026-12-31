@@ -1,8 +1,7 @@
 //! What a tournament is, beside its format: its texts, its channel, who may
 //! enter and who picks the winners. Once it runs, only the texts and the roles
 //! that enter the results change; the API checks what it is sent.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     super::{

@@ -4,19 +4,19 @@ mod sources_and_ages;
 
 use std::collections::BTreeMap;
 
-use runique::chrono::{Datelike, TimeZone, Timelike};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, ExprTrait, QueryTrait};
+use runique::{
+    chrono::{Datelike, TimeZone, Timelike},
+    chrono_tz::Tz,
+    prelude::*,
+    sea_orm::{Condition, ExprTrait, QueryTrait},
+};
 
 use super::{Reading, days_ago, key_days_ago, percent};
-use crate::{
-    reading::{
-        periods::day_of_key,
-        quarters::{quarter_of, start_of_quarter},
-    },
-    rounded,
+use crate::reading::{
+    periods::day_of_key,
+    quarters::{quarter_of, start_of_quarter},
 };
+use base_writing::format::rounded;
 use entities_measures::guild_daily_stat as day;
 use entities_sanctions::{
     ban_hygiene_record as ban,

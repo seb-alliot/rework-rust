@@ -1,6 +1,5 @@
 //! How toxic AegisAI finds a text.
-use std::sync::{Mutex, PoisonError};
-use std::time::Instant;
+use std::{sync::Mutex, time::Instant};
 
 use reqwest::Client;
 use runique::{
@@ -8,6 +7,7 @@ use runique::{
     prelude::{serde_json::json, *},
 };
 
+use base_locks::LockAnyway;
 use base_settings::text as setting;
 use base_writing::sent_values::cut_text;
 use entities_protection::aegis_config as config;
@@ -49,12 +49,12 @@ struct Failures {
 static FAILED: LazyLock<Mutex<Failures>> = LazyLock::new(Mutex::default);
 
 fn is_left_alone() -> bool {
-    let failed = FAILED.lock().unwrap_or_else(PoisonError::into_inner);
+    let failed = FAILED.lock_anyway();
     failed.until.is_some_and(|until| Instant::now() < until)
 }
 
 fn count(succeeded: bool) {
-    let mut failed = FAILED.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut failed = FAILED.lock_anyway();
     failed.in_a_row = if succeeded { 0 } else { failed.in_a_row + 1 };
     if failed.in_a_row >= FAILURES {
         *failed = Failures {

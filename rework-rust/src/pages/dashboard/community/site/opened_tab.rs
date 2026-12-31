@@ -1,6 +1,5 @@
 //! Reads the tab opened, and the gallery when it is asked for.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::Asked;
 use crate::{

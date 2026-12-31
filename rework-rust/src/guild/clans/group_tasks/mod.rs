@@ -40,7 +40,7 @@ fn busy(under_way: &Progress) -> Failure {
         String::new()
     };
     let why = tf("api.clan_task_busy", &[&what, &how_far]);
-    Failure::refused(StatusCode::BAD_REQUEST, &why)
+    Failure::wrong_saying(&why)
 }
 
 /// A task the pages of the server follow.

@@ -1,9 +1,11 @@
 //! The journal of the runs.
 use std::collections::HashMap;
 
-use runique::chrono::{DateTime, Utc};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use super::catalog::{CATALOG, catalog_text};
 use tools::{

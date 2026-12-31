@@ -1,8 +1,12 @@
 //! `GET /announcement`: the messages of arrival, departure and boost.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::sea_query::OnConflict;
+use runique::{
+    prelude::{
+        Serialize,
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::sea_query::OnConflict,
+};
 
 use super::enter;
 use base_database::db::read_column;

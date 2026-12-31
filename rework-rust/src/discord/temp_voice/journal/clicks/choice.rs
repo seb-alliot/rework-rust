@@ -9,6 +9,7 @@ use crate::{
     panel::menus::chosen_rights,
     texts::panel,
 };
+use base_writing::format::mentions;
 
 /// The choices of the menu of one's own settings.
 const OWN_SETTINGS: [&str; 3] = ["save", "apply", "forget"];
@@ -72,11 +73,6 @@ fn value_of(asked: &Asked<'_>, lang: Lang) -> Option<String> {
 pub fn titles(rights: impl Iterator<Item = StaffRight>, lang: Lang) -> String {
     let titles: Vec<String> = rights.map(|right| right.title(lang)).collect();
     titles.join(", ")
-}
-
-pub fn mentions(member_ids: &[String]) -> String {
-    let mentions: Vec<String> = member_ids.iter().map(|id| format!("<@{id}>")).collect();
-    mentions.join(", ")
 }
 
 /// The member the name of the component carries.

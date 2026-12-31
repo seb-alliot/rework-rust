@@ -9,8 +9,7 @@ mod components;
 mod lone_message;
 mod shown_message;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::discord_text::pieces_named;
 use crate::writing::translated_texts::number;
@@ -19,6 +18,7 @@ use attachments::{
     Embed, Media, ShownFile, attachment_key, embed_of, emoji_of, file_of, kind_of, sticker_of,
 };
 use authors::{ShownAuthor, author_of};
+use base_writing::sent_values::Filled;
 use components::{kind, part_of};
 use shown_message::{Reply, long_date, moment};
 
@@ -284,7 +284,7 @@ pub fn searched_text(message: &ApiMessage) -> String {
     let mut searched = message.content.clone();
     let embeds = message.embeds.iter();
     for part in embeds.flat_map(|embed| [&embed.title, &embed.description]) {
-        let Some(part) = part.as_deref().filter(|part| !part.is_empty()) else {
+        let Some(part) = part.filled() else {
             continue;
         };
         if !searched.is_empty() {

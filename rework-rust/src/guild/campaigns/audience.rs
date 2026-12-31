@@ -2,9 +2,9 @@
 //! saved. An aim that keeps nobody, or the whole server, is seen before it is sent.
 use std::collections::HashSet;
 
-use runique::chrono::TimeDelta;
 use runique::{
     aliases::ADb,
+    chrono::TimeDelta,
     prelude::{
         serde_json::{Value, json},
         *,

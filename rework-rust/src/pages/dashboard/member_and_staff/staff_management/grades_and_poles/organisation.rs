@@ -2,8 +2,7 @@
 //! and who may move whom.
 use std::collections::HashSet;
 
-use runique::prelude::serde_json;
-use runique::prelude::*;
+use runique::prelude::{serde_json, *};
 
 use crate::staff_management::{answer::Member, as_json};
 use dashboard_frame::visit::member_visit::Visit;

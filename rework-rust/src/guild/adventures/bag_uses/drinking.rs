@@ -2,8 +2,10 @@
 //! is off, a member without a clan or no raid under way would cost it for nothing.
 use std::slice;
 
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait},
+};
 
 use super::raid_assaults;
 use crate::shops::Payers;

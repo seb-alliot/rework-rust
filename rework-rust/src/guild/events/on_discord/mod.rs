@@ -7,8 +7,7 @@ pub(crate) mod planned_event;
 pub(crate) mod quiz_message;
 pub(crate) mod seasons;
 
-use runique::chrono::SecondsFormat;
-use runique::prelude::*;
+use runique::{chrono::SecondsFormat, prelude::*};
 
 use base_discord::{
     DiscordError,

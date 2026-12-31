@@ -1,15 +1,16 @@
 //! `GET /analytics/boosts?days=`: the boosts of the server, who gives them now,
 //! who stopped, and how they moved day by day.
-use runique::chrono::{TimeDelta, Utc};
-use runique::prelude::*;
+use runique::{
+    chrono::{TimeDelta, Utc},
+    prelude::*,
+};
 
 use crate::{
     Asked, discord_server, enter_to_read, kept_if, kept_or_read,
     reading::periods::{days_asked, each_day, key, moved},
-    rounded,
 };
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::{iso_date, rounded};
 use entities_progression::{boost_event as event, guild_boost_snapshot as snapshot};
 use entities_servers::member_profile as profile;
 use guild_core::{access::InGuild, network::data_server};

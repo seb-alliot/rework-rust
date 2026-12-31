@@ -1,8 +1,10 @@
 //! One action on a climb, or its end asked for (`actTowerRun`, `abandonTowerRun`).
 use std::ops::ControlFlow;
 
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 use sea_query::ExprTrait;
 
 use super::{

@@ -1,7 +1,5 @@
 //! The cooldowns under way.
-use runique::chrono::TimeDelta;
-use runique::sea_orm::TryInsertResult;
-use runique::{aliases::ADb, prelude::*};
+use runique::{aliases::ADb, chrono::TimeDelta, prelude::*, sea_orm::TryInsertResult};
 
 use base_database::db::now;
 use entities_automations::workflow_cooldown::{ActiveModel, Column, Entity};

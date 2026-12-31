@@ -1,7 +1,9 @@
 //! A message leaving the starboard, for one of these reasons, which the automations are
 //! told: `STAFF`, `GUARD`, `BELOW_THRESHOLD`, `SOURCE_DELETED`.
-use runique::prelude::*;
-use runique::sea_orm::{Condition, UpdateMany};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, UpdateMany},
+};
 
 use super::written;
 use base_bot::told::{

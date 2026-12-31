@@ -1,8 +1,9 @@
 //! `GET /staff/hierarchies`: the poles of the staff, each with its grades
 //! and its members.
-use runique::prelude::Serialize;
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::DerivePartialModel,
+};
 
 use super::roles::ShownGrade;
 use crate::enter;

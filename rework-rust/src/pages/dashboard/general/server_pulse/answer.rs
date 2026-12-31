@@ -1,7 +1,6 @@
 //! What is answered about the server's health: `/pulse`, `/predictions` and
 //! the alert rules on the score.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 /// `/pulse`.
 #[derive(Deserialize)]

@@ -1,10 +1,9 @@
 //! `POST /economy/monsters/import`: the monsters of a file, written by
 //! `bestiary_export`. A monster already there under the same name is
 //! replaced, the others stay.
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::{DerivePartialModel, Iterable};
 use runique::{
-    prelude::*,
+    prelude::{serde_json::Value, *},
+    sea_orm::{DerivePartialModel, Iterable},
     translation::{t, tf},
 };
 use sea_query::OnConflict;
@@ -13,7 +12,7 @@ use super::known_monsters::{Bestiary, Listed};
 use crate::{
     enter,
     formulaires::{Monster, SentMonster},
-    record_write, refused,
+    record_write,
     rewards::reward_checks::items_of,
 };
 use base_web::{request::JsonBody, response::Failure};
@@ -57,9 +56,9 @@ fn read(body: &Value) -> Result<Vec<SentMonster>, Failure> {
     let list = body.as_array();
     let list = list
         .or_else(|| body.get("monsters")?.as_array())
-        .ok_or_else(|| refused(WRONG, "api.bestiary_file_invalid"))?;
+        .ok_or_else(|| Failure::because(WRONG, "api.bestiary_file_invalid"))?;
     if list.is_empty() {
-        return Err(refused(WRONG, "api.bestiary_file_empty"));
+        return Err(Failure::because(WRONG, "api.bestiary_file_empty"));
     }
     if list.len() > MOST_MONSTERS {
         return Err(invalid(&tf("api.bestiary_file_too_long", &[MOST_MONSTERS])));
@@ -103,7 +102,7 @@ pub async fn import_bestiary(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(WRONG, "api.body_missing"));
+        return Err(Failure::because(WRONG, "api.body_missing"));
     }
     let monsters = read(&body)?;
     let data_id = data_server_of(db, &member.guild_id, Entity).await;

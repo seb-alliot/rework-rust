@@ -37,7 +37,7 @@ use crate::{
     turns,
 };
 
-fn is_there(guild_id: &str, channel_id: &str, member_id: &str) -> bool {
+pub fn is_there(guild_id: &str, channel_id: &str, member_id: &str) -> bool {
     voice::place_of(guild_id, member_id).as_deref() == Some(channel_id)
 }
 

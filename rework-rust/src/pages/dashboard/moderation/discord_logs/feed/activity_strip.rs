@@ -1,6 +1,8 @@
 //! The strip above the list: how much happened, and the period to pick.
-use runique::chrono::{Datelike, TimeDelta};
-use runique::prelude::*;
+use runique::{
+    chrono::{Datelike, TimeDelta},
+    prelude::*,
+};
 
 use super::{
     PATH,

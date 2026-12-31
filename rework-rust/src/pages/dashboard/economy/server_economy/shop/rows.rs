@@ -6,6 +6,7 @@ use super::{
     bot_answers::{Code, Item, Kind, Offer, Order, Role, Status},
     forms::{USUAL_PERIOD, switched},
 };
+use base_writing::sent_values::Filled;
 use tools::writing::translated_texts::{day, day_and_time, number, text, text_with};
 
 #[derive(Serialize)]
@@ -203,7 +204,7 @@ impl<'a> Reader<'a> {
             id: &order.id,
             title: format!("{} · {price}", order.offer_name),
             people: self.people(order),
-            note: order.note.as_deref().filter(|note| !note.is_empty()),
+            note: order.note.filled(),
             decide: format!("{}/orders/{}", self.address, order.id),
             refund: text_with(
                 "ste_shop_refuse_desc",

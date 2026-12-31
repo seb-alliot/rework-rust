@@ -1,9 +1,6 @@
 //! The two buttons under a doubtful picture: it is refused from now on, or harmless.
 // Bot: interactionHandler.ts, `vision_confirm` and `vision_dismiss`.
-use crate::{
-    cards::{self, Decision},
-    failed,
-};
+use crate::cards::{self, Decision};
 use base_discord::requests::messages::Message;
 use discord_shared::{
     calls::ComponentCall,
@@ -39,7 +36,7 @@ async fn decide(call: &ComponentCall, prefix: &str, is_refused: bool) -> Result<
     call.answer_later_privately().await?;
     let (db, user_id) = (&call.engine.db, call.user_id.as_str());
     let settled = settle(db, guild_id, user_id, review_id, is_refused).await;
-    let sanction = match settled.map_err(failed)? {
+    let sanction = match settled? {
         Settled::Done { sanction, .. } => sanction,
         Settled::Unknown => return refuse(call, "x9_vision_err_review_not_found").await,
         Settled::AlreadyHandled => return refuse(call, "x9_vision_err_already_handled").await,

@@ -1,15 +1,20 @@
 //! Adding a clan, changing it and removing it. Nobody's roles move at that
 //! moment: the bot reads the clans again each time it needs them.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        Serialize,
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use super::{enter, record_write};
 use base_database::{db::short_id, whole_row::whole_row};
 use base_discord::server_content::server::{Server, ask_server, server};
 use base_web::{
     request::JsonBody,
-    response::{Failure, refused_by_rule},
+    response::{Failure, refused_by_rule, succeeded},
 };
 use entities_community_life::clan;
 use guild_core::access::Own;
@@ -17,10 +22,6 @@ use guild_core::access::Own;
 #[derive(Deserialize)]
 pub struct ClanInPath {
     clan_id: String,
-}
-
-fn bad_request(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(key))
 }
 
 /// No clan of the server has this identifier.
@@ -35,12 +36,12 @@ fn sent_clan(body: &Value) -> Result<(clan::ActiveModel, String), Failure> {
         let text = body.get(name).and_then(Value::as_str);
         text.filter(|text| !text.is_empty())
             .map(str::to_string)
-            .ok_or_else(|| bad_request("api.clan_name_or_role_missing"))
+            .ok_or_else(|| Failure::wrong("api.clan_name_or_role_missing"))
     };
     let optional = |name: &str| match body.get(name) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(text)) => Ok(Some(text.clone())),
-        Some(_) => Err(bad_request("api.payload_invalid")),
+        Some(_) => Err(Failure::wrong("api.payload_invalid")),
     };
     let role_id = required("roleId")?;
     let row = clan::ActiveModel {
@@ -108,12 +109,12 @@ pub async fn create(
     let data_id = enter(db, &member, |rights| rights.can_configure).await?;
     let (mut row, role_id) = sent_clan(&body)?;
     match has_role(&member.guild_id, &role_id).await {
-        None => return Err(bad_request("api.clan_server_not_on_discord")),
-        Some(false) => return Err(bad_request("api.clan_role_not_on_server")),
+        None => return Err(Failure::wrong("api.clan_server_not_on_discord")),
+        Some(false) => return Err(Failure::wrong("api.clan_role_not_on_server")),
         Some(true) => {}
     }
     if is_role_taken(db, &role_id, None).await? {
-        return Err(bad_request("api.clan_role_already_assigned"));
+        return Err(Failure::wrong("api.clan_role_already_assigned"));
     }
     row.id = Set(short_id());
     row.guild_id = Set(data_id);
@@ -136,14 +137,14 @@ pub async fn change(
     let data_id = enter(db, &member, |rights| rights.can_configure).await?;
     let (mut row, role_id) = sent_clan(&body)?;
     if has_role(&member.guild_id, &role_id).await == Some(false) {
-        return Err(bad_request("api.clan_role_not_on_discord"));
+        return Err(Failure::wrong("api.clan_role_not_on_discord"));
     }
     let (is_taken, known) = tokio::join!(
         is_role_taken(db, &role_id, Some(&clan_id)),
         clan_of(db, &data_id, &clan_id),
     );
     if is_taken? {
-        return Err(bad_request("api.clan_role_already_given"));
+        return Err(Failure::wrong("api.clan_role_already_given"));
     }
     known?;
     row.id = Set(clan_id);
@@ -179,5 +180,5 @@ pub async fn remove(
     }
     let details = format!("Clan \"{name}\" supprimé.");
     record_write(&engine, &member, "Suppression de clan", &details).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }

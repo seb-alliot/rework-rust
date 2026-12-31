@@ -1,12 +1,17 @@
 //! The pages as the console lists them: their texts stay in the database, but
 //! for the drafts, whose list says what they lack, and for the page opened.
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::{
-    Condition,
-    sea_query::{CaseStatement, Expr, extension::postgres::PgExpr},
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::{
+        Condition,
+        sea_query::{CaseStatement, Expr, extension::postgres::PgExpr},
+    },
 };
 
-use super::{FeaturePagesAnswer, import, site_build, text::Content, text::name_in};
+use super::{
+    FeaturePagesAnswer, import, site_build,
+    text::{Content, name_in},
+};
 use base_web::response::Failure;
 use base_writing::format::iso_date;
 use bot_administrators::Admin;

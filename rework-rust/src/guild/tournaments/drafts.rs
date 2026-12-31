@@ -1,10 +1,12 @@
 //! `POST /tournaments`: a tournament nobody sees yet, and what is checked of the settings
 //! of any.
-use runique::chrono::NaiveDateTime;
-use runique::prelude::serde_json::{Value, json};
 use runique::{
+    chrono::NaiveDateTime,
     http::request::Request as Page,
-    prelude::*,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
     translation::{t, tf},
 };
 

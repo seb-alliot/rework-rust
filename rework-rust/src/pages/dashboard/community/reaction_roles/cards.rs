@@ -5,6 +5,7 @@ use super::{
     rules::{self, Known},
     saved::{Menu, MenuOption},
 };
+use base_writing::sent_values::Filled;
 use tools::{
     page::page_links::query_of,
     writing::translated_texts::{number, text, text_with},
@@ -133,7 +134,7 @@ fn rows_of(buttons: Vec<Button>) -> Vec<Vec<Button>> {
 fn role_line(button: &MenuOption, usual: Option<&str>, mode: &str, known: &Known) -> RoleLine {
     let role = button.role_id.as_deref().unwrap_or_default();
     let count = known.counts.get(role).copied();
-    let own = button.mode.as_deref().filter(|own| !own.is_empty());
+    let own = button.mode.filled();
     let differs = own.is_some() && own != usual && mode != rules::EXCLUSIVE;
     RoleLine {
         name: known.role_name(role),

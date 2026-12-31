@@ -1,6 +1,8 @@
 //! The instants a summary covers, as the bot's `/analytics` reads them.
-use runique::chrono::{DateTime, Days, NaiveDateTime, NaiveTime, SubsecRound, Utc};
-use runique::prelude::{StatusCode, serde_json::Value};
+use runique::{
+    chrono::{DateTime, Days, NaiveDateTime, NaiveTime, SubsecRound, Utc},
+    prelude::{StatusCode, serde_json::Value},
+};
 
 use super::super::Asked;
 use crate::reading::periods::{day_of_key, key, leading_whole_number, text_asked};

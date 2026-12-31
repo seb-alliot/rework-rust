@@ -1,6 +1,5 @@
 //! Crafting an item: its materials and its coins against one copy of it.
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 
 use super::recipes::Recipes;
 use crate::{bag_uses::contents, catalog::loots::Loots, fights::creatures::Prey};

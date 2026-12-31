@@ -1,13 +1,15 @@
 //! Adding words, and merging those written twice.
-use runique::prelude::Serialize;
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        Serialize,
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{ConnectionTrait, TransactionTrait},
 };
-use runique::sea_orm::{ConnectionTrait, TransactionTrait};
 use sea_query::CaseStatement;
 
-use super::{TARGET, category_in, listed, normalised, refused};
+use super::{TARGET, category_in, listed, normalised};
 use base_database::{db::now, whole_row::whole_row};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::text;
@@ -74,11 +76,11 @@ pub async fn save(
         .and_then(Value::as_array)
         .is_none_or(Vec::is_empty);
     if is_empty {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.global_words_missing"));
+        return Err(Failure::wrong("api.global_words_missing"));
     }
     let entries = entries_in(&body);
     if entries.is_empty() {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.global_words_invalid"));
+        return Err(Failure::wrong("api.global_words_invalid"));
     }
 
     let transaction = db.begin().await?;

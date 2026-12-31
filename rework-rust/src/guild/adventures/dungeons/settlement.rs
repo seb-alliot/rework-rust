@@ -1,7 +1,6 @@
 //! What going out of a dungeon pays: the loot of the bosses, and the chest once the last
 //! floor fell. A defeat pays nothing.
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 
 use super::loot::{Loot, Stack};
 use crate::fights::first_victory::Prize;

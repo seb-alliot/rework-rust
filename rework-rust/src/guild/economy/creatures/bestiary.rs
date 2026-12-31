@@ -3,24 +3,21 @@
 //!
 //! The shipped monsters belong to no server. A server changing one writes
 //! its own under the same name, which hides the original.
-use runique::chrono::TimeDelta;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::{
+    chrono::TimeDelta,
+    prelude::{Serialize, serde_json::json, *},
+};
 
 use super::known_monsters::Bestiary;
 use crate::{
     WithRow, enter,
     formulaires::drops_in,
-    game_settings::{
-        difficulty_scale::{STATISTICS, rounded},
-        settings,
-    },
+    game_settings::{difficulty_scale::STATISTICS, settings},
 };
 use base_database::{db::now, whole_row::whole_row};
 use base_discord_people::present_members::{Known, known_members};
 use base_web::response::Failure;
-use base_writing::format::iso_date;
+use base_writing::format::{iso_date, rounded};
 use entities_games::{
     rpg_battle as battle,
     rpg_monster::{Entity, Model},

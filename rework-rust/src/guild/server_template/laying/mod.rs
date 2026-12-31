@@ -15,9 +15,9 @@ mod trap;
 mod voice;
 mod welcome;
 
-use runique::sea_orm::DerivePartialModel;
 use runique::{
     prelude::{serde_json::Value, *},
+    sea_orm::DerivePartialModel,
     translation::{Lang, t, tf},
 };
 

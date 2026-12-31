@@ -1,6 +1,6 @@
 //! What becomes of a message no configuration accepts: its author is told, and it may be
 //! removed after a while. A restart meanwhile leaves both where they are.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use runique::{
     prelude::{
@@ -18,6 +18,7 @@ use base_discord::{
     rights::permissions::{MANAGE_MESSAGES, SEND_MESSAGES},
     server_content::server::Member,
 };
+use base_locks::LockAnyway;
 use base_writing::sent_values::cut_text;
 use guild_channels::threads::auto_threads::applied::{AutoThread, Configuration};
 use guild_core::language;
@@ -38,7 +39,7 @@ pub async fn is_warning(message: &MessageCreate, message_id: &str) -> bool {
         return false;
     };
     let warning = {
-        let warnings = WARNINGS.lock().unwrap_or_else(PoisonError::into_inner);
+        let warnings = WARNINGS.lock_anyway();
         warnings.get(&answered.to_string()).cloned()
     };
     match warning {
@@ -111,7 +112,7 @@ async fn warn(received: &Received<'_>, chosen: &Configuration) -> Option<String>
     let warning = Warning::default();
     let mut held = warning.lock().await;
     {
-        let mut warnings = WARNINGS.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut warnings = WARNINGS.lock_anyway();
         warnings.insert(message_id.clone(), warning.clone());
     }
     match messages::post_written(channel_id, answer).await {
@@ -128,7 +129,7 @@ async fn warn(received: &Received<'_>, chosen: &Configuration) -> Option<String>
 }
 
 fn forget(message_id: &str) {
-    let mut warnings = WARNINGS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut warnings = WARNINGS.lock_anyway();
     warnings.remove(message_id);
 }
 

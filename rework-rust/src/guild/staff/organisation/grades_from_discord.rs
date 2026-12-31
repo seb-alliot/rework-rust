@@ -3,9 +3,11 @@
 //! minute at most, together with the bot, which does the same.
 mod written_grades;
 
-use runique::prelude::serde_json::json;
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, tokio::task::JoinSet};
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::TransactionTrait,
+    tokio::task::JoinSet,
+};
 
 use base_database::{data_server::data_server_of, db::read_column};
 use base_discord::{
@@ -13,8 +15,10 @@ use base_discord::{
     requests::recent::Recent,
     server_content::server::{self, Member},
 };
-use base_redis::connection::shared_redis;
-use base_redis::shared_with_bot::{keep, kept};
+use base_redis::{
+    connection::shared_redis,
+    shared_with_bot::{keep, kept},
+};
 use entities_servers::guild;
 use entities_team::{
     staff_member, staff_member_hierarchy_grade as pole_grade, staff_role as grade,

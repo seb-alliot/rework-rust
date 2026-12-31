@@ -1,6 +1,5 @@
 //! `/roulette`: one chance in six to lose the stake, and some health with it.
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 
 use super::Wager;
 use crate::purses::answers::{Answered, Said};

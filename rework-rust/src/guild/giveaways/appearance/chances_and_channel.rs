@@ -1,6 +1,8 @@
 //! The extra chances of the roles, the channel, and the settings kept.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Map, Value, json};
+use runique::prelude::{
+    Serialize,
+    serde_json::{Map, Value, json},
+};
 
 use super::usable_appearance;
 use base_writing::{

@@ -2,8 +2,10 @@
 //! a newcomer, and the tests of several versions.
 use std::collections::HashMap;
 
-use runique::chrono::{DateTime, Utc};
-use runique::prelude::{serde_json::Value, *};
+use runique::{
+    chrono::{DateTime, Utc},
+    prelude::{serde_json::Value, *},
+};
 
 /// `/announcement`.
 #[derive(Deserialize)]

@@ -1,12 +1,14 @@
 //! The contests kept ready under a name, and the settings saved under one.
-use runique::chrono_tz::Tz;
-use runique::prelude::serde_json::Value as Json;
-use runique::prelude::*;
+use runique::{
+    chrono_tz::Tz,
+    prelude::{serde_json::Value as Json, *},
+};
 
 use super::{
     contests::channel_name,
     saved::{Preset, Template},
 };
+use base_writing::sent_values::Filled;
 use guild_giveaways::formulaires::LOOK;
 use tools::{
     forms::form_choices::Choice,
@@ -86,8 +88,7 @@ pub fn rows(templates: &[Json], channels: &[Choice], of_the_bot: &Json) -> Vec<R
             ),
             channel: template
                 .channel_id
-                .as_deref()
-                .filter(|id| !id.is_empty())
+                .filled()
                 .map(|id| channel_name(id, channels)),
             ignores_bonuses: template.ignore_bonuses.unwrap_or(false),
             look: look_of(&saved["styleOverrides"], of_the_bot),

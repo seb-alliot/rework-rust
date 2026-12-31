@@ -18,7 +18,6 @@ base_settings.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 entities_questionnaires.workspace = true
-entities_servers.workspace = true
 entities_team.workspace = true
 guild_core.workspace = true
 

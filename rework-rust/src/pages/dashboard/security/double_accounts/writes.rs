@@ -11,7 +11,7 @@ use super::{
     settings::{gather_linked_sanctions, linked_sanction_switches},
     show,
 };
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     security::answers::show_page_again,
     visit::member_visit::{OwnVisit, Visit},
@@ -37,13 +37,13 @@ pub async fn change_link(
     request: Page,
 ) -> Result<Response, Failure> {
     let (db, member) = (&engine.db, &visit.member);
-    let change = request.get_path("change").unwrap_or_default().to_string();
+    let change = request.part("change").to_string();
     match change.as_str() {
         "confirm" | "reject" => double_accounts::check_link_decision(db, member).await?,
         "remove" => double_accounts::check_link_removal(db, member).await?,
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     }
-    let id = request.get_path("link_id").unwrap_or_default().to_string();
+    let id = request.part("link_id").to_string();
     let (written, said) = match (check_action(&request).await, change.as_str()) {
         (Err(why), _) => (Err(why), ""),
         (Ok(()), "remove") => (
@@ -70,8 +70,8 @@ pub async fn decide_detection(
 ) -> Result<Response, Failure> {
     let member = &visit.member;
     double_accounts::check_detection_decision(&engine.db, member).await?;
-    let decision = request.get_path("decision").unwrap_or_default().to_string();
-    let id = request.get_path("user_id").unwrap_or_default().to_string();
+    let decision = request.part("decision").to_string();
+    let id = request.part("user_id").to_string();
     let written = match (check_action(&request).await, decision.as_str()) {
         (Err(why), _) => Err(why),
         (Ok(()), "link") => {

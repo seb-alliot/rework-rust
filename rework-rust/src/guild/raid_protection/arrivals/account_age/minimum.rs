@@ -1,6 +1,9 @@
 //! How old an account must be to join.
-use runique::chrono::{Months, TimeDelta};
-use runique::{prelude::*, translation::Lang};
+use runique::{
+    chrono::{Months, TimeDelta},
+    prelude::*,
+    translation::Lang,
+};
 
 use entities_protection::raid_protection_config::Model;
 use guild_moderation::bot_texts::said;

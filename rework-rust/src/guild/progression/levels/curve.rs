@@ -1,6 +1,8 @@
 //! The curve of the levels: how much XP each one asks, as `@kotbo/shared`
 //! (`leveling/curve.ts`).
 
+use base_writing::format::rounded;
+
 /// No level is counted beyond this one, whatever the XP.
 const HIGHEST_LEVEL: i64 = 1000;
 
@@ -16,11 +18,6 @@ pub struct Curve {
 /// `sent` within its limits, `usual` when it isn't a number.
 fn number_within(sent: Option<f64>, usual: f64, lowest: f64, highest: f64) -> f64 {
     sent.map_or(usual, |sent| sent.clamp(lowest, highest))
-}
-
-/// Rounds as JavaScript does: a half goes up.
-fn rounded(number: f64) -> f64 {
-    (number + 0.5).floor()
 }
 
 impl Default for Curve {

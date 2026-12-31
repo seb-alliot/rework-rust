@@ -1,14 +1,15 @@
 //! A reply to a confession, under a mask, in the thread of its message.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, DatabaseTransaction};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{Condition, DatabaseTransaction},
+};
 
 use super::{
     Place, message_url, number_lock,
-    private_messages::{server_name, tell},
+    private_messages::tell,
     reply_thread::{post_in, thread_of},
     rules::{NotSent, accepted, filter_words, masks},
-    said, said_with,
     shown::{self, Entry, State, journal},
     targets::Target,
 };
@@ -18,6 +19,8 @@ use base_database::{
     db::{now, short_id},
 };
 use base_discord::{DiscordError, requests::messages};
+use base_discord_people::identities::server_name;
+use base_writing::bot_texts::{said, said_with};
 use entities_community_life::{
     confession,
     confession_reply::{ActiveModel, Column, Entity, Model},

@@ -11,6 +11,7 @@ use crate::{
     saved::{Asset, Site, SiteState},
     themes::{self, MODES, Palette, THEMES},
 };
+use base_writing::sent_values::Filled;
 use tools::writing::translated_texts::text;
 
 /// The label of each theme.
@@ -229,8 +230,7 @@ pub(super) fn current_look<'a>(state: &'a SiteState, site: &'a Site) -> Look<'a>
             name,
             tagline: site
                 .tagline
-                .as_deref()
-                .filter(|tagline| !tagline.is_empty())
+                .filled()
                 .map_or_else(|| text("ste_preview_text").into(), Cow::Borrowed),
             discord_logo: from_discord(false),
             discord_banner: from_discord(true),
@@ -241,7 +241,7 @@ pub(super) fn current_look<'a>(state: &'a SiteState, site: &'a Site) -> Look<'a>
 
 /// The name of the site, else of the server, else its address.
 fn shown_name<'a>(site: &'a Site, server: Option<&'a str>) -> &'a str {
-    let own = site.name.as_deref().filter(|name| !name.is_empty());
+    let own = site.name.filled();
     own.or(server.filter(|name| !name.is_empty()))
         .unwrap_or(&site.slug)
 }

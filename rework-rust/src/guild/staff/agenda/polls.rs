@@ -1,14 +1,17 @@
 //! `/staff/polls`: what the staff votes on. Reading, voting and closing;
 //! `new_poll` opens one.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
+
 use runique::prelude::*;
 use sea_query::OnConflict;
 
-use crate::{enter, record_write, refused};
+use crate::{enter, record_write};
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{format::IsoDate, sent_values::text};
 use entities_team::{
     staff_member, staff_poll as poll, staff_poll::PollStatus, staff_poll_option as option,
@@ -238,7 +241,7 @@ pub async fn cast_vote(
     let poll_id = text(sent.get("pollId"));
     let option_id = text(sent.get("optionId"));
     if poll_id.is_empty() || option_id.is_empty() {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.poll_vote_incomplete"));
+        return Err(Failure::wrong("api.poll_vote_incomplete"));
     }
     let data_id = data_server(db, &member.guild_id).await;
     let staff_data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
@@ -255,19 +258,22 @@ pub async fn cast_vote(
     let voter = staff_line(db, &staff_data_id, &member.session.user_id);
     let (voter, asked, offered) = tokio::try_join!(voter, asked, offered)?;
     let Some(voter) = voter else {
-        return Err(refused(StatusCode::FORBIDDEN, "api.poll_voter_not_staff"));
+        return Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.poll_voter_not_staff",
+        ));
     };
     let Some((status, closes_at)) = asked else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.poll_not_found"));
+        return Err(Failure::unknown("api.poll_not_found"));
     };
     if status != PollStatus::Open {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.poll_closed"));
+        return Err(Failure::wrong("api.poll_closed"));
     }
     if closes_at.is_some_and(|end| end <= now()) {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.poll_expired"));
+        return Err(Failure::wrong("api.poll_expired"));
     }
     if offered == 0 {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.poll_option_unknown"));
+        return Err(Failure::wrong("api.poll_option_unknown"));
     }
 
     let cast = vote::Entity::insert(vote::ActiveModel {
@@ -318,10 +324,10 @@ pub async fn close(
         .exec(db)
         .await?;
     if closed.rows_affected == 0 {
-        return Err(refused(StatusCode::NOT_FOUND, "api.poll_not_found"));
+        return Err(Failure::unknown("api.poll_not_found"));
     }
 
     let details = format!("Sondage clôturé: {poll_id}");
     record_write(&engine, &member, "Clôture sondage staff", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

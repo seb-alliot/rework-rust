@@ -1,7 +1,12 @@
 //! `/tickets/signature`: what the member who reads it signs their answers
 //! with, and whether the bot posts them under their name.
-use runique::prelude::serde_json::{Value, json};
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+};
 
 use crate::{enter, formulaires::Signature};
 use base_database::db::create_or_change;

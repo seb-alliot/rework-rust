@@ -4,7 +4,6 @@
 mod sent_settings;
 mod settings_in_force;
 
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     aliases::ADb,
     http::request::Request as Page,
@@ -12,12 +11,13 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{DatabaseTransaction, TransactionTrait},
     translation::{t, tf},
 };
 
 use super::{CLANS, LEVELING, record_write};
 use crate::formulaires::ClansSettings;
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_web::{request::JsonBody, response::Failure};
 use entities_servers::guild;
 use form_shared::{first_refusal, save_in_row};
@@ -34,10 +34,6 @@ const ENABLED: &str = "clansEnabled";
 
 /// All that the page of the levels sets: the bonus of the winners.
 const SET_BY_LEVELING: [&str; 2] = ["clanRewardXpBoost", "clanRewardXpBoostRate"];
-
-fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
 
 /// Whether something else than the bonus of the winners is sent.
 fn goes_beyond_leveling(sent: &Value) -> bool {
@@ -94,7 +90,7 @@ async fn held_stakes(
 }
 
 fn unknown_server() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.guild_not_found"))
+    Failure::unknown("api.guild_not_found")
 }
 
 /// Tells the journal and the bot.
@@ -129,10 +125,10 @@ pub async fn save_sent(
     save_in_row(sent.forms_mut(), ClansSettings::NAME, "id", guild_id);
     let form = match ValidationForm::try_form(sent, request).await {
         Ok(form) => form,
-        Err(form) => return Err(bad_request(&first_refusal(form.forms()))),
+        Err(form) => return Err(Failure::wrong_saying(&first_refusal(form.forms()))),
     };
     if let Err(form) = Box::pin(form.save(&transaction)).await {
-        return Err(bad_request(&first_refusal(form.forms())));
+        return Err(Failure::wrong_saying(&first_refusal(form.forms())));
     }
     let saved = held(&transaction, guild_id).await?;
     transaction.commit().await?;
@@ -158,17 +154,14 @@ pub async fn save_settings(
         Some(Value::Bool(enabled)) => Some(*enabled),
         Some(_) => {
             let why = tf("api.clan_setting_not_a_switch", &[ENABLED]);
-            return Err(bad_request(&why));
+            return Err(Failure::wrong_saying(&why));
         }
     };
     if !changes.is_changed() && enabled.is_none() {
-        return Err(bad_request(&t("api.no_valid_data_to_update")));
+        return Err(Failure::wrong("api.no_valid_data_to_update"));
     }
     if let Some(enabled) = enabled {
-        let current: Option<ServerClans> = guild::Entity::find_by_id(guild_id)
-            .into_partial_model()
-            .one(db)
-            .await?;
+        let current = ServerClans::of_server(db, guild_id).await?;
         let current = current.ok_or_else(unknown_server)?;
         check_season(&changes, &current)?;
         // Only when it changes: the page sends the switch at each save.

@@ -1,9 +1,10 @@
 //! `PATCH /wellbeing/cases/{case_id}`: how a case goes on. Only the fields sent change,
 //! and each change is a line of its history.
-use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{
+    chrono::TimeDelta,
+    prelude::{serde_json::Value, *},
+    sea_orm::TransactionTrait,
+};
 
 use super::{
     CaseInPath,
@@ -12,14 +13,14 @@ use super::{
     whole_case::case_answer,
 };
 use crate::{
-    CLOSED, Cell, Place, listed, refused,
+    CLOSED, Cell, Place, listed,
     setup::customization::{Labeled, board_columns, tags_of},
 };
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
     format::{is_discord_id, iso_date, strings_in},
-    sent_values::{cut_text, date_in, text},
+    sent_values::{Filled, cut_text, date_in, text},
 };
 use entities_support::wellbeing_case as case;
 use guild_core::access::Own;
@@ -61,10 +62,6 @@ pub(super) fn known_tags(cell: &Cell, sent: Option<&Value>) -> Vec<String> {
     tags
 }
 
-fn bad_request(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
-}
-
 /// `{ status?, severity?, assigneeId?, reviewAt?, closedReason?, stage?, tagIds? }`.
 pub async fn change(
     Extension(engine): Extension<AEngine>,
@@ -85,10 +82,10 @@ pub async fn change(
     let transaction = db.begin().await?;
     let before = locked_whole(&transaction, &cell, &case_id, Place::Desk).await?;
     if !is_follower {
-        return Err(bad_request("api.wellbeing_assignee_not_in_cell"));
+        return Err(Failure::wrong("api.wellbeing_assignee_not_in_cell"));
     }
     if assignee.is_some_and(|id| !id.is_empty() && before.subject_user_id.as_deref() == Some(id)) {
-        return Err(bad_request("api.wellbeing_task_assignee_is_subject"));
+        return Err(Failure::wrong("api.wellbeing_task_assignee_is_subject"));
     }
 
     let (mut changes, lines) = changes_of(&cell, &before, assignee, &sent)?;
@@ -202,16 +199,16 @@ fn stage_after(
     status: &str,
     columns: &[Labeled<'_>],
 ) -> Result<Option<Option<String>>, Failure> {
-    let current = before.stage.as_deref().filter(|stage| !stage.is_empty());
+    let current = before.stage.filled();
     let asked = sent.map(|stage| cut_text(text(Some(stage)), 32));
     match asked {
         // Closed, a case leaves its column.
         None if status != CLOSED => Ok(None),
         None | Some("") => Ok(current.map(|_| None)),
         Some(id) if label_of(columns, id).is_none() => {
-            Err(bad_request("api.wellbeing_column_gone"))
+            Err(Failure::wrong("api.wellbeing_column_gone"))
         }
-        Some(_) if status == CLOSED => Err(bad_request("api.wellbeing_case_closed_no_stage")),
+        Some(_) if status == CLOSED => Err(Failure::wrong("api.wellbeing_case_closed_no_stage")),
         Some(id) => Ok((current != Some(id)).then(|| Some(id.to_owned()))),
     }
 }

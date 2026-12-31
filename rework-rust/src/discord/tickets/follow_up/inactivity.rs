@@ -1,6 +1,6 @@
 //! Reminding a member of a ticket where nobody has written for long.
 // Bot: ticketService.ts, `checkTicketInactivity`.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::{chrono::TimeDelta, prelude::*, sea_orm::Condition, translation::Lang};
 
@@ -17,6 +17,7 @@ use base_discord::{
     },
     server_content::{channels::Found, server},
 };
+use base_locks::LockAnyway;
 use base_writing::format::{created_at_of_id, filled};
 use discord_shared::language::{said, said_with};
 use entities_servers::guild;
@@ -32,7 +33,7 @@ use guild_tickets::{
 static OUT_OF_REACH: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Mutex::default);
 
 fn out_of_reach() -> MutexGuard<'static, HashSet<String>> {
-    OUT_OF_REACH.lock().unwrap_or_else(PoisonError::into_inner)
+    OUT_OF_REACH.lock_anyway()
 }
 
 fn log_out_of_reach(ticket: &Model, channel_id: &str, why: &str) {

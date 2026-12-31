@@ -1,17 +1,22 @@
 //! Creating a form, changing it and removing it.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{ConnectionTrait, QueryTrait, TransactionTrait},
 };
-use runique::sea_orm::{ConnectionTrait, QueryTrait, TransactionTrait};
 
 use super::{
-    Doing, FOR_GOOGLE, FormInPath, MOST_ON_FREE_PLAN, NAMED_ON_FREE_PLAN, ShownForm, answer_ok,
-    api_keys, enter, form_of, refused, templates,
+    Doing, FOR_GOOGLE, FormInPath, MOST_ON_FREE_PLAN, NAMED_ON_FREE_PLAN, ShownForm, api_keys,
+    enter, form_of, templates,
 };
 use base_database::db::{now, short_id};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_questionnaires::{custom_form, recruitment_form as form};
 use guild_core::{access::Own, free_plan, hold_server};
 
@@ -28,20 +33,16 @@ pub async fn create(
         .get("name")
         .and_then(Value::as_str)
         .filter(|name| !name.is_empty())
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.recruitment_form_name_missing"))?;
-    let structure = structure_in(&body).ok_or_else(|| {
-        refused(
-            StatusCode::BAD_REQUEST,
-            "api.recruitment_form_structure_missing",
-        )
-    })?;
+        .ok_or_else(|| Failure::wrong("api.recruitment_form_name_missing"))?;
+    let structure = structure_in(&body)
+        .ok_or_else(|| Failure::wrong("api.recruitment_form_structure_missing"))?;
     let description = body.get("description").and_then(Value::as_str);
     let (author, on_free_plan) = tokio::try_join!(
         api_keys::author(db, &member.guild_id, &member.session.user_id),
         free_plan::is_on(db, &member.guild_id),
     )?;
-    let author =
-        author.ok_or_else(|| refused(StatusCode::FORBIDDEN, "api.recruitment_form_no_staff"))?;
+    let author = author
+        .ok_or_else(|| Failure::because(StatusCode::FORBIDDEN, "api.recruitment_form_no_staff"))?;
 
     let transaction = db.begin().await?;
     // The server is held meanwhile: two requests at once could pass the limit
@@ -99,7 +100,7 @@ pub async fn change(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Writing).await?;
-    let invalid = || refused(StatusCode::BAD_REQUEST, "api.recruitment_form_invalid");
+    let invalid = || Failure::wrong("api.recruitment_form_invalid");
     let mut changed = form::ActiveModel {
         updated_at: Set(now()),
         ..Default::default()
@@ -131,7 +132,7 @@ pub async fn change(
         .exec(db)
         .await?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(answer_ok())
+    Ok(done())
 }
 
 /// `DELETE /recruitment/forms/{form_id}`: its key goes with it. The answers
@@ -163,7 +164,7 @@ pub async fn remove(
     }
     transaction.commit().await?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(answer_ok())
+    Ok(done())
 }
 
 /// The structure of the form to create: the one of the template asked for, or

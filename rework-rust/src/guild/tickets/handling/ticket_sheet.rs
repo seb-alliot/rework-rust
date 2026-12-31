@@ -1,7 +1,6 @@
 //! `GET /tickets/{ticket_id}`: one ticket, and what was said in it. While it
 //! goes on its channel is read; once closed, its transcript.
-use runique::prelude::*;
-use runique::prelude::{Serialize, serde_json::Value};
+use runique::prelude::{Serialize, serde_json::Value, *};
 
 use super::{
     live_conversation::{self, Conversation},

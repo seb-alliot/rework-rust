@@ -1,7 +1,6 @@
 //! The fish book: the species of the server, those the player caught, and the tiers they
 //! finish.
-use runique::prelude::*;
-use runique::sea_orm::QueryTrait;
+use runique::{prelude::*, sea_orm::QueryTrait};
 
 use super::Waters;
 use entities_games::{

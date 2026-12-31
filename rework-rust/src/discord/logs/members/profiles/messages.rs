@@ -2,7 +2,7 @@
 //! most: until then, the messages are counted in memory.
 use std::{
     mem,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
     time::Instant,
 };
 
@@ -10,9 +10,11 @@ use runique::prelude::{serde_json::json, *};
 use twilight_model::channel::Message;
 
 use super::{ActiveModel, Added, of_member, save, tell_counted};
-use crate::members::described;
+
 use base_database::db::now;
 use base_discord::server_content::server::Member;
+use base_locks::LockAnyway;
+use discord_shared::described::AsDescribed;
 use entities_servers::member_profile::{Column, Entity};
 use guild_core::network::data_server;
 
@@ -30,7 +32,7 @@ struct Waiting {
 static WAITING: LazyLock<Mutex<Waiting>> = LazyLock::new(Mutex::default);
 
 fn waiting() -> MutexGuard<'static, Waiting> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+    WAITING.lock_anyway()
 }
 
 pub async fn note(db: &ADb, guild: u64, message: &Message) {
@@ -74,12 +76,13 @@ fn due(key: Key) -> Option<i32> {
 
 fn writer(message: &Message) -> Option<Member> {
     let member = message.member.as_ref();
-    described(&json!({
+    json!({
         "nick": member.and_then(|member| member.nick.as_ref()),
         "avatar": member.and_then(|member| member.avatar.as_ref()),
         "roles": [],
         "user": &message.author,
-    }))
+    })
+    .as_described()
 }
 
 /// Writes what still waits. Who has no profile yet isn't counted; who left meanwhile stays

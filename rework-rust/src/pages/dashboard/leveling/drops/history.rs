@@ -1,7 +1,5 @@
 //! The drops that fell, the latest first, and who claimed one of them.
-use runique::chrono::SecondsFormat;
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono::SecondsFormat, chrono_tz::Tz, prelude::*};
 
 use super::{
     kind_form::{SHOWN, kind_name, mode_name},

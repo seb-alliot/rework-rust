@@ -4,12 +4,13 @@ mod log_entries;
 
 use runique::translation::Lang;
 
-use super::{Target, said, said_with};
+use super::Target;
 use base_discord::requests::messages::{
     Message,
     action_card::{MenuAction, MenuGroup},
     components::{Button, Component, Style},
 };
+use base_writing::bot_texts::{said, said_with};
 use entities_community_life::{confession, confession_reply as reply};
 
 pub(super) use log_entries::{Entry, Report, State, journal, staff_line};

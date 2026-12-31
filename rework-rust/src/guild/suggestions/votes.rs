@@ -1,7 +1,11 @@
 //! A vote for a suggestion or against it, and what follows: its message drawn again, and
 //! pinned once enough members want it.
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
-use runique::{aliases::ADb, prelude::*, translation::Lang};
+use runique::{
+    aliases::ADb,
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
+    translation::Lang,
+};
 
 use super::{
     decisions::tell_changed,

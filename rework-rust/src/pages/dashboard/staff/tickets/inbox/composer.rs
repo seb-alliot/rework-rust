@@ -5,8 +5,9 @@ use runique::prelude::*;
 use super::{
     DISCORD_IMAGES, Reader,
     bot_answers::{Detail, Macros, ReplyProfile},
-    wording::{default_avatar, initial},
+    wording::default_avatar,
 };
+use base_writing::{format::initial, sent_values::Filled};
 use dashboard_frame::visit::member_visit::Visit;
 use guild_tickets as tickets;
 use tools::{
@@ -64,7 +65,7 @@ impl Composer {
             None => default_avatar(&me.user_id),
         };
         let user = format!("<@{}>", ticket.user_id);
-        let channel = detail.channel_id.as_deref().filter(|id| !id.is_empty());
+        let channel = detail.channel_id.filled();
         let channel = channel.map(|id| format!("<#{id}>")).unwrap_or_default();
         let variables = [
             ("{user}", user.as_str()),

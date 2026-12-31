@@ -3,10 +3,15 @@
 //! The same failure comes back at every message: they are read by group (same
 //! text, same source), then one by one inside a group. A group is named by one
 //! of its lines, its text being too long for an address.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::{Condition, Order};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        Serialize,
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{Condition, Order},
+    translation::t,
+};
 
 use base_database::whole_row::whole_row;
 use base_web::response::Failure;

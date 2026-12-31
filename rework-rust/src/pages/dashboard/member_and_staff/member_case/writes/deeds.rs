@@ -12,7 +12,10 @@ use super::{
     opened_case::{Place, Said, unknown},
 };
 use crate::member_case::Tab;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     community::bot_deeds::done_by,
     moderation::answers::from_bot,
@@ -198,7 +201,7 @@ pub async fn unlink_account(
     let Some(place) = Place::of(&visit, &request) else {
         return Ok(unknown());
     };
-    let account = request.get_path("account_id").unwrap_or_default();
+    let account = request.part("account_id");
     let written = match check_action(&request).await {
         Err(why) => Err(why),
         Ok(()) => read_answer_or_why::<Value>(async {

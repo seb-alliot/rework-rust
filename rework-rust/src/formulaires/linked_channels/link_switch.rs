@@ -1,7 +1,9 @@
 //! `POST /dashboard/{guild_id}/channel-links/{link_id}/switch` and
 //! `…/members/{member_id}/enabled`: turns a link, or one of its channels, on or off.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use form_shared::settings_parts::{ON, field_text, toggle};
 

@@ -3,8 +3,7 @@
 //! `SanctionReportView.svelte` and the form of `Sanctions.svelte`.
 mod shown_report;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     evidence,

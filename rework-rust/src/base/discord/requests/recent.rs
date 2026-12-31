@@ -1,7 +1,7 @@
 //! Discord's answers, kept for a moment: it limits how often it can be asked.
 use std::{
     collections::HashMap,
-    sync::{Arc, Mutex as StdMutex, PoisonError},
+    sync::{Arc, Mutex as StdMutex},
     time::{Duration, Instant},
 };
 
@@ -11,6 +11,7 @@ use runique::{
 };
 
 use crate::DiscordError;
+use base_locks::LockAnyway;
 
 /// How long an older answer still serves when Discord doesn't give a new one.
 pub const STALE_TTL: Duration = Duration::from_secs(600);
@@ -167,7 +168,7 @@ impl<T> Recent<T> {
     /// Like `kept`, and whether it should be asked again by now.
     pub fn kept_and_due(&self, key: &str) -> Option<(Arc<T>, bool)> {
         let slot = {
-            let slots = self.slots.lock().unwrap_or_else(PoisonError::into_inner);
+            let slots = self.slots.lock_anyway();
             Arc::clone(slots.get(key)?)
         };
         let slot = slot.try_lock().ok()?;
@@ -197,7 +198,7 @@ impl<T> Recent<T> {
     }
 
     fn slot(&self, key: &str) -> Slot<T> {
-        let mut slots = self.slots.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut slots = self.slots.lock_anyway();
         // The key is only copied for a new slot.
         if let Some(slot) = slots.get(key) {
             return Arc::clone(slot);

@@ -3,7 +3,7 @@
 mod remembered;
 pub mod topics;
 
-use std::sync::{LazyLock, Mutex, PoisonError};
+use std::sync::{LazyLock, Mutex};
 
 use runique::prelude::Duration;
 
@@ -12,6 +12,7 @@ use super::{
     api::{self, Models, Notes, Unscored},
     text::{fingerprint, parts},
 };
+use base_locks::LockAnyway;
 
 const FRESH_FOR: Duration = Duration::from_secs(600);
 const MOST_KEPT: usize = 5000;
@@ -34,7 +35,7 @@ pub async fn score(
     // A text scored without being shared must not pass for shared.
     let name = format!("{saves}:{toxicity}:{emotion}:{}", fingerprint(text));
     let known = {
-        let scored = SCORED.lock().unwrap_or_else(PoisonError::into_inner);
+        let scored = SCORED.lock_anyway();
         scored.recall(&name)
     };
     if let Some(known) = known {
@@ -55,7 +56,7 @@ pub async fn score(
         }
     }
     let notes = worst.unwrap_or_default();
-    let mut scored = SCORED.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut scored = SCORED.lock_anyway();
     scored.keep(name, notes);
     Ok(notes)
 }

@@ -1,9 +1,9 @@
 //! `/rep check`: the points of a member, their rank, and what they may still give today.
-use twilight_model::user::User;
 
 use base_discord::{requests::messages::components::Component, server_content::emojis::Emojis};
-use base_discord_people::identities::{IMAGES, image_format, usual_avatar};
+
 use discord_shared::{
+    account_picture::AccountPicture,
     calls::CommandCall,
     failures::Failed,
     language::said,
@@ -34,7 +34,7 @@ pub async fn check(call: &CommandCall, guild_id: &str) -> Result<(), Failed> {
     let panel = Panel {
         color: PRIMARY,
         title: format!("{} {reputation} · <@{user_id}>", emojis.draw(":star:")),
-        picture: Some(picture_of(user, &user_id)),
+        picture: Some(user.picture()),
         parts: vec![
             Component::separator(true),
             Component::text(lines.join("\n")),
@@ -42,14 +42,4 @@ pub async fn check(call: &CommandCall, guild_id: &str) -> Result<(), Failed> {
         footer: reputation,
     };
     call.answer(&panel.drawn(&emojis)).await
-}
-
-/// The picture of the account, not the one chosen for the server.
-fn picture_of(user: &User, user_id: &str) -> String {
-    let Some(hash) = &user.avatar else {
-        return usual_avatar(user_id);
-    };
-    let hash = hash.to_string();
-    let kind = image_format(&hash);
-    format!("{IMAGES}/avatars/{user_id}/{hash}.{kind}")
 }

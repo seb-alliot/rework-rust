@@ -43,7 +43,7 @@ pub async fn try_out(
     enter(db, member).await?;
     let Some(kind) = EVENT_TYPES.into_iter().find(|kind| *kind == event_type) else {
         let why = t("api.log_event_kind_unknown");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     if server::server(guild_id).await?.is_none() {
         let why = t("api.server_not_found");

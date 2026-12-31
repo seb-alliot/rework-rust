@@ -2,7 +2,7 @@
 //! while the member and the role may be on another.
 use runique::prelude::*;
 
-use base_discord::{DiscordError, rights::reach::BotReach, server_content::server};
+use base_discord::{DiscordError, rights::reach::home_of_role, server_content::server};
 use guild_birthdays::sharing::servers_of;
 
 /// `first`, then the other servers that use the shop of `data_id`.
@@ -10,22 +10,6 @@ pub async fn homes_of(db: &ADb, first: &str, data_id: &str) -> Result<Vec<String
     let sharing = servers_of(db, data_id).await?;
     let others = sharing.into_iter().filter(|id| id != first);
     Ok([first.to_string()].into_iter().chain(others).collect())
-}
-
-/// The one that has the role; `None` once the role is gone.
-pub async fn home_of_role<'a>(
-    servers: &'a [String],
-    role_id: &str,
-) -> Result<Option<&'a str>, DiscordError> {
-    for guild_id in servers {
-        match BotReach::with_roles(guild_id, &[role_id]).await {
-            Ok(reach) if reach.knows(role_id) => return Ok(Some(guild_id)),
-            // The bot isn't there.
-            Ok(_) | Err(DiscordError::Refused(404)) => {}
-            Err(error) => return Err(error),
-        }
-    }
-    Ok(None)
 }
 
 /// The one the member is on, which has the role when there is one to give.

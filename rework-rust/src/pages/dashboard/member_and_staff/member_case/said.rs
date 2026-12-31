@@ -1,8 +1,6 @@
 //! How the file writes what it knows: durations, languages, what each kind of
 //! sanction looks like.
-use runique::chrono::Datelike;
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono::Datelike, chrono_tz::Tz, prelude::*};
 
 use page_sanctions::labels::duration_label;
 use tools::writing::{

@@ -9,20 +9,13 @@ mod role_switch;
 mod snapshot;
 
 pub use launch::launch;
-use runique::{
-    prelude::{serde_json::Value, *},
-    translation::t,
-};
+use runique::prelude::{serde_json::Value, *};
 
 use crate::enter;
 use base_web::{request::JsonBody, response::Failure};
 use departures::{Mode, Stays};
 use guild_core::access::Own;
 use snapshot::{ShownMember, Snapshot};
-
-fn refused(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(key))
-}
 
 /// What the page asks for.
 struct Asked {
@@ -67,10 +60,10 @@ impl Asked {
             .filter(|id| self.target_ids.iter().any(|target| target == id))
             .collect();
         if targets.is_empty() {
-            return Err(refused("api.clan_rebalance_no_target"));
+            return Err(Failure::wrong("api.clan_rebalance_no_target"));
         }
         if targets.len() >= snapshot.clans.len() {
-            return Err(refused("api.clan_rebalance_no_giver"));
+            return Err(Failure::wrong("api.clan_rebalance_no_giver"));
         }
         Ok(targets)
     }

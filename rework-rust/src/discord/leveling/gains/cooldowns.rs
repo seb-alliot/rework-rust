@@ -1,10 +1,11 @@
 //! How long a member waits between two gains. Kept in memory, as in the TypeScript bot: a
 //! restart only gives one gain sooner.
 use std::{
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
     time::Instant,
 };
 
+use base_locks::LockAnyway;
 use runique::prelude::{Duration, HashMap};
 
 /// The waits already over are forgotten each time this many more were begun.
@@ -22,7 +23,7 @@ pub struct Cooldowns(Mutex<Waits>);
 
 impl Cooldowns {
     fn waits(&self) -> MutexGuard<'_, Waits> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.0.lock_anyway()
     }
 
     pub fn is_over(&self, key: &str) -> bool {

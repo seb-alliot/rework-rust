@@ -10,7 +10,7 @@ use base_discord::requests::messages::{
     Embed, Message,
     components::{Button, Component, Style},
 };
-use base_writing::sent_values::cut_text;
+use base_writing::sent_values::{Filled, cut_text};
 use entities_community_life::giveaway::Model;
 
 // What Discord takes.
@@ -71,7 +71,7 @@ fn favoured_roles(look: &Look) -> String {
 }
 
 fn own_text(draw: &Model) -> String {
-    let text = draw.description.as_deref().filter(|text| !text.is_empty());
+    let text = draw.description.filled();
     text.map_or_else(String::new, |text| format!("{text}\n\n"))
 }
 

@@ -10,8 +10,7 @@ mod ranking;
 mod risk;
 mod social;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{Servers, linked_accounts};
 use base_database::data_server::data_server_of;

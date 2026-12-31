@@ -8,8 +8,8 @@ use super::{
     queue::Job,
     settings::Settings,
 };
-use crate::message_filters::short_memory::ShortMemory;
 use base_database::db::now;
+use base_memory::short_memory::ShortMemory;
 use entities_support::ticket::{ActiveModel, Column, Entity, TicketStatus};
 use guild_core::network::data_server_of;
 

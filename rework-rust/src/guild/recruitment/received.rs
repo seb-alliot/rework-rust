@@ -1,9 +1,11 @@
 //! `POST …/recruitment/candidatures`: an application a Google form sends, with the key of
 //! the form instead of a session.
-use runique::prelude::serde_json::{Value, json};
 use runique::{
     axum::http::{HeaderMap, header},
-    prelude::*,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
     translation::t,
 };
 

@@ -1,10 +1,11 @@
 //! Members who write too fast.
 use std::{
     collections::VecDeque,
-    sync::{LazyLock, Mutex, PoisonError},
+    sync::{LazyLock, Mutex},
     time::Instant,
 };
 
+use base_locks::LockAnyway;
 use runique::prelude::{Duration, HashMap};
 
 /// Past this many members, those who went silent are forgotten.
@@ -32,7 +33,7 @@ static WRITERS: LazyLock<Mutex<HashMap<String, Writer>>> = LazyLock::new(Mutex::
 /// Counts a message of the member; tells whether it is one too many.
 pub fn is_too_fast(guild_id: &str, user_id: &str, most: i32, seconds: i32) -> bool {
     let window = Duration::from_secs(u64::try_from(seconds).unwrap_or(0));
-    let mut writers = WRITERS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut writers = WRITERS.lock_anyway();
     if writers.len() >= MOST_KEPT {
         writers.retain(|_, writer| {
             writer.forget_old();

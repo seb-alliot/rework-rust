@@ -7,6 +7,7 @@ mod settings;
 
 use runique::prelude::*;
 
+use base_writing::sent_values::Filled;
 use tools::writing::translated_texts::text;
 
 pub use addresses::SavedPayload;
@@ -73,7 +74,7 @@ impl Options {
                     .filter(|channel| channel.kind != "voice")
                     .map(|channel| Choice {
                         id: channel.id.clone(),
-                        name: match category.name.as_deref().filter(|name| !name.is_empty()) {
+                        name: match category.name.filled() {
                             Some(category) => format!("#{} · {category}", channel.name),
                             None => format!("#{}", channel.name),
                         },

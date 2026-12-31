@@ -1,7 +1,6 @@
 //! A click on an offer: its tickets are paid and count at once, or are asked of the staff
 //! when they are paid outside Discord.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     Clicker, Refusal, Stopped, asking,

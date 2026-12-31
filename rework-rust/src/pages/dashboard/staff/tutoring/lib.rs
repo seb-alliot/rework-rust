@@ -19,7 +19,7 @@ use self::{
     period::PeriodView,
     programs::{Programs, ProgramsRead},
 };
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use choices::{Choice, Targets};
 use dashboard_frame::{
     layout::{page_frame, page_module::PageModule},
@@ -83,7 +83,7 @@ pub async fn tutoring(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let view = request.get_path("view").unwrap_or_default().to_string();
+    let view = request.part("view").to_string();
     show(&engine, &visit, request, &view, &asked).await
 }
 

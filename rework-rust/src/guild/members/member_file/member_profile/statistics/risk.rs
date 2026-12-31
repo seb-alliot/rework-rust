@@ -2,14 +2,17 @@
 //! them, their past sanctions and whether they keep being sanctioned.
 use std::collections::BTreeMap;
 
-use runique::chrono::{Datelike, Months, NaiveDate, TimeDelta};
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{
+    chrono::{Datelike, Months, NaiveDate, TimeDelta},
+    prelude::*,
+    sea_orm::Condition,
+};
 use sea_query::{Asterisk, Expr, ExprTrait, Func};
 
 use super::Rules;
-use crate::member_file::member_profile::{rounded, to_tenth};
+use crate::member_file::member_profile::to_tenth;
 use base_database::db::now;
+use base_writing::format::rounded;
 use entities_sanctions::sanction::{Column, Entity, SanctionType};
 
 /// A warning of this weight is a reminder: it stays in the member's history

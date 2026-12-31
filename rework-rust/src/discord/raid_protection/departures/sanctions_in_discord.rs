@@ -1,8 +1,7 @@
 //! The bans and the kicks given in Discord itself: what the member leaves behind goes away
 //! as after a sanction of the bot, which cleans up by itself.
 // Bot: sanctionCleanupService.ts, `cleanupAfterDiscordAction`.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use base_discord::{
     DiscordError,

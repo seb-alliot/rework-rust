@@ -1,15 +1,12 @@
 //! The fields of a card a request changes.
-use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::Value, *},
+    sea_orm::ActiveValue::Unchanged,
 };
 
 use super::{DEEPEST, LONGEST_DESCRIPTION, new_card::parent_in};
-use crate::{
-    refused,
-    sent::{self, CARD_KINDS, LONGEST_TITLE, PRIORITIES, known_value, non_empty_text},
-};
+use crate::sent::{self, CARD_KINDS, LONGEST_TITLE, PRIORITIES, known_value, non_empty_text};
 use base_web::response::Failure;
 use entities_team::{doing_list as list, doing_list_item as card};
 
@@ -21,7 +18,7 @@ pub(super) async fn changes_in(
     card: &card::Model,
     body: &Value,
 ) -> Result<(card::ActiveModel, Vec<&'static str>), Failure> {
-    let invalid = |why: &str| refused(StatusCode::BAD_REQUEST, why);
+    let invalid = |why: &str| Failure::wrong(why);
     let mut changes = card::ActiveModel {
         id: Unchanged(card.id.clone()),
         ..Default::default()

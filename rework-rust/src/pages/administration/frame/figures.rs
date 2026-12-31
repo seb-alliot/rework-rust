@@ -1,7 +1,6 @@
 //! How the console writes its numbers, and what several of its pages draw of
 //! them: a tile, a ranking in bars.
-use runique::chrono_tz::Tz;
-use runique::{prelude::*, translation::current_lang};
+use runique::{chrono_tz::Tz, prelude::*, translation::current_lang};
 
 use tools::{
     people::initial_avatars::DISCORD_IMAGES,

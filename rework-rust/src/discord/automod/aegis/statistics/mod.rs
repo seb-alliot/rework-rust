@@ -7,13 +7,12 @@ mod tables;
 
 use std::{
     mem,
-    sync::{Mutex, MutexGuard, Once, PoisonError},
+    sync::{Mutex, MutexGuard, Once},
 };
 
 use runique::{
     chrono::Timelike,
     prelude::*,
-    sea_orm::SqlErr,
     tokio::sync::{Mutex as Turn, Notify},
 };
 
@@ -23,6 +22,8 @@ use super::{
     queue::Job,
     settings::Settings,
 };
+use base_database::db::is_of_a_server_gone;
+use base_locks::LockAnyway;
 
 const PERIOD: Duration = Duration::from_secs(60);
 /// The most lines in one query.
@@ -49,7 +50,7 @@ static IS_FULL: Notify = Notify::const_new();
 static TURN: Turn<()> = Turn::const_new(());
 
 fn waiting() -> MutexGuard<'static, Waiting> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+    WAITING.lock_anyway()
 }
 
 fn count(engine: &AEngine, add: impl FnOnce(&mut Waiting)) {
@@ -193,13 +194,6 @@ async fn insert<T: Counts>(db: &ADb, lines: &[(T::Key, T)]) -> Result<(), DbErr>
         .exec_without_returning(db)
         .await?;
     Ok(())
-}
-
-fn is_of_a_server_gone(error: &DbErr) -> bool {
-    matches!(
-        error.sql_err(),
-        Some(SqlErr::ForeignKeyConstraintViolation(_))
-    )
 }
 
 /// Adds the lines to what was counted since.

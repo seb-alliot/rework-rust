@@ -71,6 +71,7 @@ base_database = { path = "src/base/database" }
 base_discord = { path = "src/base/discord" }
 base_discord_people = { path = "src/base/discord_people" }
 base_images = { path = "src/base/images" }
+base_locks = { path = "src/base/locks" }
 base_memory = { path = "src/base/memory" }
 base_redis = { path = "src/base/redis" }
 base_scheduling = { path = "src/base/scheduling" }

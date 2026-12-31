@@ -109,10 +109,7 @@ async fn vote(visit: &Visit, request: &Page) -> Result<Value, Failure> {
     let polls = Polls::read(visit).await.polls;
     let poll = polls.into_iter().find(|poll| poll.id == id);
     let (Some((answer, slot)), Some(poll)) = (given, poll) else {
-        return Err(Failure::refused(
-            StatusCode::BAD_REQUEST,
-            &text("save_failed"),
-        ));
+        return Err(Failure::wrong_saying(&text("save_failed")));
     };
     let [yes, maybe] = poll.answers_with(&visit.member.session.user_id, slot, answer);
     let body = JsonBody(json!({ "yes": yes, "maybe": maybe }));

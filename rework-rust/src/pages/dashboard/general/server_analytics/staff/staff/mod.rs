@@ -5,6 +5,7 @@ mod ticket_desk;
 
 use runique::prelude::*;
 
+use base_writing::sent_values::Filled;
 use bot_answers::Legacy;
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use server_analytics_frame::{
@@ -133,11 +134,7 @@ pub async fn performance(ask: &Ask<'_>, members: &MemberFiles<'_>) -> Option<Per
             .iter()
             .map(|performer| {
                 let username = performer.username.clone().unwrap_or_default();
-                let shown = performer
-                    .display_name
-                    .as_deref()
-                    .filter(|name| !name.is_empty())
-                    .unwrap_or(&username);
+                let shown = performer.display_name.filled().unwrap_or(&username);
                 PerformanceRow {
                     member: members.show(
                         &performer.user_id,

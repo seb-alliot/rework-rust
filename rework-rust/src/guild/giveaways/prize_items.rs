@@ -1,9 +1,10 @@
 //! `GET /giveaways/items`: the items of the game a draw may give. The page
 //! of the economy lists them too, behind its own right: who runs the draws
 //! without touching the game still has to pick one.
-use runique::prelude::Serialize;
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::Condition,
+};
 
 use super::{Doing, enter};
 use base_web::response::Failure;

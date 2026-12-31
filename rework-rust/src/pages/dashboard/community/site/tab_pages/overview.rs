@@ -1,8 +1,7 @@
 //! The overview of the site, as `SiteOverview.svelte`: whether it is online,
 //! its address, how much it holds, the pages left to take up again, and the
 //! member's own card on the team page.
-use runique::chrono_tz::Tz;
-use runique::prelude::Serialize;
+use runique::{chrono_tz::Tz, prelude::Serialize};
 
 use super::traffic::Traffic;
 use crate::saved::{PageSummary, SiteState, StaffProfile};

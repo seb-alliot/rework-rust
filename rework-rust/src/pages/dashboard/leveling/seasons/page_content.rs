@@ -1,6 +1,5 @@
 //! What the page shows of what is asked.
-use runique::chrono_tz::Tz;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{chrono_tz::Tz, http::request::Request as Page, prelude::*};
 
 use super::{
     Asked, ECONOMY, MODULE, PART, PATH, Reader, TEMPLATE,

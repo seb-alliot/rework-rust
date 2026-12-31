@@ -1,8 +1,8 @@
 //! Who reads, and the names they may see.
-use runique::sea_orm::DerivePartialModel;
 use runique::{
     aliases::ADb,
     prelude::{Serialize, *},
+    sea_orm::DerivePartialModel,
     tokio::task::JoinSet,
     translation::tf,
 };

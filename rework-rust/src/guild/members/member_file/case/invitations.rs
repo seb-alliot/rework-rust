@@ -1,6 +1,5 @@
 //! How the member came, and what their own invitations brought.
-use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::tf};
+use runique::{prelude::*, sea_orm::Condition, translation::tf};
 use sea_query::{ExprTrait, Func};
 
 use super::{About, logs::Written};

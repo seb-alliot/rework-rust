@@ -1,7 +1,6 @@
 //! What the signals weigh together, out of 100.
 // Bot: dc/scoring.ts.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use super::signals::{Family, Signal, family_of};
 use entities_protection::dc_signal_weight::{Column, Entity};

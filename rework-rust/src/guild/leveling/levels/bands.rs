@@ -1,7 +1,6 @@
 //! The band of experience of each level, for a query that finds the level of
 //! every member at once.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 use sea_query::{ExprTrait, Func};
 
 use entities_progression::member_level::{Column, Entity};

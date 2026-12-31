@@ -1,8 +1,7 @@
 //! `POST /dashboard/{guild_id}/alerts`: who opens the dashboard, where the bot
 //! raises its alerts and what it reports
 //! (`pages::dashboard::configuration::alert_settings`).
-use runique::prelude::*;
-use runique::sea_orm::ActiveValue::Unchanged;
+use runique::{prelude::*, sea_orm::ActiveValue::Unchanged};
 
 use base_writing::format::discord_id_in;
 use entities_settings::dashboard_settings;

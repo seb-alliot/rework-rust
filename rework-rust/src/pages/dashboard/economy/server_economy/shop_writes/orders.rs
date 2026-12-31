@@ -9,7 +9,10 @@ use runique::{
 
 use super::changed;
 use crate::writes::{Then, answer};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     economy::page_writes::{Said, sent_form_values},
     visit::member_visit::{OwnVisit, Visit},
@@ -51,7 +54,7 @@ async fn decide(
     reason: Value,
 ) -> Result<(), Failure> {
     let member = Own(visit.member.clone());
-    let order = path_with("order_id", request.get_path("order_id").unwrap_or_default())?;
+    let order = path_with("order_id", request.part("order_id"))?;
     let body = JsonBody(json!({ "approve": approves, "reason": reason }));
     let decided = changed(orders::decide(visit.engine(), member, order, body));
     decided.await.map(drop)

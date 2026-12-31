@@ -24,7 +24,10 @@ use runique::sea_orm::{QueryTrait, TransactionTrait};
 
 use super::thread_rows;
 use base_database::{db::now, places::numbered};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::cut_text;
 use configurations::{
     MOST_IN_CHANNEL, ShownConfig, all_configurations, changed, find_configuration, not_found,
@@ -140,7 +143,7 @@ pub async fn reorder(
         ordered.len() == known.len() && known.iter().all(|id| ordered.contains(&id.as_str()));
     if !is_whole {
         let why = t("api.auto_thread_order_incomplete");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     let places: Vec<(&str, i32)> = ordered.into_iter().zip(0..).collect();
@@ -196,7 +199,7 @@ pub async fn duplicate(
         .await?;
     if places.len() >= MOST_IN_CHANNEL {
         let why = t("api.auto_thread_channel_full");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let last = places.into_iter().max();
     let name = format!("{} (copie)", original.name);
@@ -262,7 +265,7 @@ pub async fn remove(
         channel_id: Some(&removed.channel_id),
     };
     journal::note(db, &member, entry).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Turns the configurations of a channel on or off, from the view by channel. One

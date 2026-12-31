@@ -10,7 +10,10 @@ use runique::{
 };
 
 use super::{PATH, Step, StepFields, WINDOW_TEXTS, show};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     communication::answers::written_by,
     visit::{
@@ -84,10 +87,7 @@ pub async fn change_campaign(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request
-        .get_path("campaign_id")
-        .unwrap_or_default()
-        .to_string();
+    let id = request.part("campaign_id").to_string();
     let (written, said) = match request.get_path("deed") {
         Some("save") => (save(&engine, &visit, &request, &id).await, "camp_updated"),
         Some("launch") => (

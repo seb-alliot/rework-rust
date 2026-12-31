@@ -3,10 +3,8 @@
 //! own sanction.
 pub mod other_servers;
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
 use runique::{
-    prelude::*,
+    prelude::{Serialize, serde_json::Value, *},
     translation::{t, tf},
 };
 
@@ -18,7 +16,10 @@ use crate::formulaires::{NewEmojiBan, emoji_ban as rules};
 use base_bot::told::after_write::{self, tell_bot};
 use base_database::db::create_or_change;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{
     format::iso_date,
     sent_values::{cut_text, number},
@@ -146,7 +147,7 @@ pub async fn add(
     let db = &engine.db;
     check_write(db, &member).await?;
 
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, why);
+    let refused = |why: &str| Failure::wrong_saying(why);
     if !body.is_object() {
         return Err(refused(&t("api.payload_invalid")));
     }
@@ -195,7 +196,7 @@ pub async fn save_ban(
     let Some(rule) = put(engine, &member.guild_id, user_id, rule).await? else {
         let most = MOST_RULES.to_string();
         let why = tf("api.emoji_ban_too_many", &[most.as_str()]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let name = rule.name.as_deref().unwrap_or(&rule.key);
     let entry = journal::Entry {
@@ -294,5 +295,5 @@ pub async fn remove(
         channel_id: None,
     };
     journal::note(db, &member, entry).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

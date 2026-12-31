@@ -1,7 +1,7 @@
 //! What the member may do in a list.
 use runique::prelude::*;
 
-use super::{LISTS, refused};
+use super::LISTS;
 use base_web::response::Failure;
 use entities_team::{doing_list as list, doing_list_item as card};
 use guild_core::{
@@ -54,7 +54,10 @@ impl ListRights {
         } else if doing == Doing::Reading {
             Err(sections::closed(LISTS))
         } else {
-            Err(refused(StatusCode::FORBIDDEN, "api.list_write_closed"))
+            Err(Failure::because(
+                StatusCode::FORBIDDEN,
+                "api.list_write_closed",
+            ))
         }
     }
 
@@ -84,7 +87,7 @@ impl Board {
         let list = search!(list::Entity => Id eq list_id, GuildId eq data_id.as_str())
             .first(db)
             .await?
-            .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.list_not_found"))?;
+            .ok_or_else(|| Failure::unknown("api.list_not_found"))?;
         Ok(Self {
             rights,
             data_id,
@@ -122,5 +125,5 @@ impl Board {
 }
 
 fn card_not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.list_card_not_found")
+    Failure::unknown("api.list_card_not_found")
 }

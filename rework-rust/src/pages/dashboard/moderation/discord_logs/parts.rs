@@ -12,7 +12,7 @@ use super::{
     },
     show_part,
 };
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::Visit;
 use tools::{forms::htmx_forms::is_from_htmx, page::page_links::link_to};
 
@@ -61,7 +61,7 @@ pub async fn entry_detail(
     request: Page,
 ) -> Result<Response, Failure> {
     let asked: Asked = request.query().unwrap_or_default();
-    let id = request.get_path("entry_id").unwrap_or_default().to_string();
+    let id = request.part("entry_id").to_string();
     let address = asked.address(None);
     if !is_from_htmx(&request.headers) {
         let page = address.to(visit.guild_id(), PATH, &[("entry", &id)]);

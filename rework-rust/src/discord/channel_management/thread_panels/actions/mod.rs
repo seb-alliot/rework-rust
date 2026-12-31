@@ -6,7 +6,8 @@ mod state;
 
 use runique::{prelude::tracing, translation::Lang};
 
-use super::{Here, either, journal, mentions};
+use super::{Here, either, journal};
+use base_writing::format::mentions;
 use discord_shared::{failures::Failed, language::said_with};
 use guild_channels::threads::thread_panels::applied::{AppliedPanel, PanelButton};
 

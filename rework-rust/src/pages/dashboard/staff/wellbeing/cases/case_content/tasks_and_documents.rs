@@ -1,6 +1,5 @@
 //! What is planned for a case, and its documents.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use crate::saved::{Attachment, Task};
 use tools::writing::translated_texts::{day, text_with};

@@ -1,7 +1,9 @@
 //! Those who fell in a plain climb: their best piece waits in the room for the first who
 //! wins it.
-use runique::chrono::TimeDelta;
-use runique::prelude::{serde_json::Value, *};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{serde_json::Value, *},
+};
 
 use super::Mode;
 use base_database::db::now;

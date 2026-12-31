@@ -1,8 +1,10 @@
 //! How a reminder comes back: every day, every week or every month, at the hour the
 //! clocks of the server showed the first time (`reminderRepeat.ts`).
-use runique::chrono::{Days, Months, TimeZone, Timelike};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{Days, Months, TimeZone, Timelike},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use base_database::db::read_column;
 use base_scheduling::{calendar::instant_at, time_zones::zone_of};

@@ -1,14 +1,16 @@
 //! `…/staff-server/{link_id}/mappings`: which Discord role of the staff
 //! server stands for which role of the community's.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::t,
+};
 
 use super::{enter_to_configure, enter_to_remove, own_link, shown_link::ShownMapping};
 use base_discord::server_content::server::server;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{
     request::JsonBody,
-    response::{Failure, refused_by_rule},
+    response::{Failure, done, refused_by_rule},
 };
 use entities_team::staff_server_role_mapping as mapping;
 use guild_core::access::Own;
@@ -49,7 +51,7 @@ pub async fn add(
     )?;
     if !main_known || !staff_known {
         let why = t("api.staff_link_role_not_found");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let mapping = mapping::ActiveModel {
         link_id: Set(link_id),
@@ -92,5 +94,5 @@ pub async fn remove(
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

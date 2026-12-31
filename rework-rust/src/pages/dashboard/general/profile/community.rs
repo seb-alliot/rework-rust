@@ -1,7 +1,6 @@
 //! The member as the server knows them: what they wrote, when they came, the
 //! events they took part in.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     dates::{day_or_dash, last_seen, time_since},

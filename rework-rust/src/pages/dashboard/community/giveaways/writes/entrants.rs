@@ -5,7 +5,7 @@ use runique::{
 };
 
 use crate::{PATH, show};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     community::bot_deeds::done_by,
     visit::{member_visit::OwnVisit, opened_page::OpenedPage},
@@ -25,8 +25,8 @@ pub async fn change_entrant(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let contest_id = request.get_path("contest_id").unwrap_or_default();
-    let user_id = request.get_path("user_id").unwrap_or_default();
+    let contest_id = request.part("contest_id");
+    let user_id = request.part("user_id");
     let (shared, member) = (visit.engine(), Own(visit.member.clone()));
     let named = || path_with("user_id", user_id);
     let written = match request.get_path("deed") {

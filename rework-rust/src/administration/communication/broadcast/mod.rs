@@ -4,13 +4,17 @@ pub mod media;
 mod shown_picture;
 pub mod templates;
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    translation::t,
+};
 
 use base_database::{db::now, whole_row::whole_row};
 use base_discord::server_content::emojis;
-use base_web::{request::non_empty, response::Failure};
+use base_web::{
+    request::non_empty,
+    response::{Failure, done},
+};
 use bot_administrators::{Admin, Decision};
 use entities_kotbo_admin::{broadcast_delivery as delivery, broadcast_log as announcement};
 
@@ -114,7 +118,7 @@ pub async fn cancel(
         metadata: None,
     };
     admin.log(db, decision).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `DELETE /api/admin/broadcast/{announcement_id}`: takes it off the history,
@@ -127,5 +131,5 @@ pub async fn remove(
     announcement::Entity::delete_by_id(announcement_id)
         .exec(&engine.db)
         .await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

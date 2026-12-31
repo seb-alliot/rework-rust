@@ -1,15 +1,16 @@
 //! `PUT /wellbeing/config`: the owner says who is in the cell, who directs it, and how it
 //! works. Those it told until now and those it tells from now on all learn of it.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use super::{
     closing,
     settings::config_answer,
     settings_in_words::{described, moved},
 };
-use crate::{Cell, alerts, closed, listed, people::note_expiry, refused};
+use crate::{Cell, alerts, closed, listed, people::note_expiry};
 use base_database::db::create_or_change;
 use base_discord::server_content::{channels, server};
 use base_discord_people::identities;
@@ -135,10 +136,7 @@ fn changes_of(
     let had_someone = !kept_users.is_empty() || !kept_roles.is_empty();
     // It would close the cell at once, without saying so.
     if is_active && had_someone && users_after.is_empty() && roles_after.is_empty() {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.wellbeing_not_emptied",
-        ));
+        return Err(Failure::wrong("api.wellbeing_not_emptied"));
     }
     // Who stands in for the others is named in the cell, and stops when they leave it.
     let backup = match sent.get("backupUserId") {

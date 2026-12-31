@@ -1,12 +1,14 @@
 //! `/leveling/rewards`: the role a member gets on reaching a level. They
 //! belong to the server itself, even inside a network.
-use runique::prelude::serde_json::json;
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use crate::{LEVELING, Right, enter_to_change};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use entities_progression::level_role_reward::{ActiveModel, Column, Entity};
 use guild_core::{access::Own, hold_server};
 
@@ -29,10 +31,6 @@ pub struct AddedReward {
     pub role_id: String,
 }
 
-fn refused(status: StatusCode, why: &'static str) -> Failure {
-    Failure::refused(status, &t(why))
-}
-
 /// `POST /leveling/rewards`: `{ level, roleId }`. A level gives one role.
 pub async fn add(
     Extension(engine): Extension<AEngine>,
@@ -51,10 +49,7 @@ pub async fn add(
         .and_then(|role| role.as_str())
         .filter(|role| !role.is_empty());
     let (Some(level), Some(role_id)) = (level, role_id) else {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.level_reward_incomplete",
-        ));
+        return Err(Failure::wrong("api.level_reward_incomplete"));
     };
 
     let transaction = db.begin().await?;
@@ -65,7 +60,10 @@ pub async fn add(
         .count(&transaction)
         .await?;
     if taken > 0 {
-        return Err(refused(StatusCode::CONFLICT, "api.level_reward_taken"));
+        return Err(Failure::because(
+            StatusCode::CONFLICT,
+            "api.level_reward_taken",
+        ));
     }
     let reward = ActiveModel {
         guild_id: Set(member.guild_id.clone()),
@@ -102,8 +100,8 @@ pub async fn remove(
         .exec(db)
         .await?;
     if removed.rows_affected == 0 {
-        return Err(refused(StatusCode::NOT_FOUND, "api.level_reward_not_found"));
+        return Err(Failure::unknown("api.level_reward_not_found"));
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }

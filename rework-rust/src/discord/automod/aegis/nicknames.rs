@@ -1,6 +1,6 @@
 //! The names the members show: when they arrive, and when they change it.
 // Bot: aegis.module.ts, `checkNickname`, `onMemberUpdate`.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use runique::prelude::*;
 use twilight_model::gateway::event::Event;
@@ -12,9 +12,10 @@ use super::{
     settings,
     text::{excerpt, fingerprint, prepare},
 };
-use crate::refused;
+
 use base_discord::server_content::server::{self, Member};
-use discord_shared::{failures::Failed, module::Heard};
+use base_locks::LockAnyway;
+use discord_shared::{described::AsDescribed, failures::Failed, module::Heard};
 use entities_protection::aegis_detection::Entity;
 
 const LONGEST_EXCERPT: usize = 100;
@@ -27,7 +28,7 @@ static LAST_NAMES: LazyLock<Mutex<HashMap<(String, String), String>>> =
 
 /// Remembers the name; gives the one the member had.
 fn replace_name(guild_id: &str, user_id: &str, name: &str) -> Option<String> {
-    let mut names = LAST_NAMES.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut names = LAST_NAMES.lock_anyway();
     let key = (guild_id.to_string(), user_id.to_string());
     if names.len() >= MOST_KEPT && !names.contains_key(&key) {
         names.clear();
@@ -35,19 +36,13 @@ fn replace_name(guild_id: &str, user_id: &str, name: &str) -> Option<String> {
     names.insert(key, fingerprint(name))
 }
 
-/// The member as described everywhere else.
-fn described<T: Serialize>(member: &T) -> Option<Member> {
-    let described = serde_json::to_value(member).ok()?;
-    serde_json::from_value(described).ok()
-}
-
 pub async fn on_member(heard: &Heard) -> Result<(), Failed> {
     let Some(guild_id) = heard.guild_id.as_deref() else {
         return Ok(());
     };
-    let (member, is_arrival) = match &heard.event {
-        Event::MemberAdd(arrival) if !arrival.user.bot => (described(&arrival.member), true),
-        Event::MemberUpdate(update) if !update.user.bot => (described(&**update), false),
+    let (member, is_arrival): (Option<Member>, _) = match &heard.event {
+        Event::MemberAdd(arrival) if !arrival.user.bot => (arrival.member.as_described(), true),
+        Event::MemberUpdate(update) if !update.user.bot => (update.as_described(), false),
         _ => return Ok(()),
     };
     let Some(member) = member else {
@@ -78,7 +73,7 @@ pub async fn on_member(heard: &Heard) -> Result<(), Failed> {
     let Some(text) = prepare(name) else {
         return Ok(());
     };
-    let server = server::server(guild_id).await.map_err(refused)?;
+    let server = server::server(guild_id).await?;
     let Some(server) = (*server).as_ref() else {
         return Ok(());
     };

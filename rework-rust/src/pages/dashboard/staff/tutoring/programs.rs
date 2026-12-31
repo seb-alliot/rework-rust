@@ -7,6 +7,7 @@ use super::{
     Asked, Choice, PATH, Targets,
     answer::{Candidates, ConfigAnswer, Item, Items},
 };
+use base_writing::sent_values::Filled;
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_tutoring as tutoring;
 use tools::{
@@ -174,7 +175,7 @@ impl<'a> Row<'a> {
     fn of(item: &'a Item, candidates: &Candidates, here: &str) -> Self {
         Self {
             title: &item.title,
-            description: item.description.as_deref().filter(|text| !text.is_empty()),
+            description: item.description.filled(),
             target: target_of(item, candidates),
             menu_id: format!("tu-item-{}", item.id),
             menu_label: text_with("tu_item_options", &[("title", &item.title)]),
@@ -254,7 +255,7 @@ fn target_of(item: &Item, candidates: &Candidates) -> String {
         .iter()
         .find(|each| Some(&each.id) == item.hierarchy_id.as_ref())
         .map(|each| each.name.as_str());
-    let grade = item.grade.as_deref().filter(|grade| !grade.is_empty());
+    let grade = item.grade.filled();
     match (hierarchy, grade) {
         (Some(hierarchy), Some(grade)) => format!("{hierarchy} · {grade}"),
         (Some(only), None) | (None, Some(only)) => only.to_string(),

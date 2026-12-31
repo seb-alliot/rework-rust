@@ -1,8 +1,8 @@
 //! What the journal says of the member.
-use runique::sea_orm::Condition;
 use runique::{
     prelude::*,
     regex::{RegexBuilder, escape},
+    sea_orm::Condition,
 };
 
 use base_writing::format::IsoDate;

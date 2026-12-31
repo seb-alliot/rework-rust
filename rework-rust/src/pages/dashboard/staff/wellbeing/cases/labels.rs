@@ -1,10 +1,10 @@
 //! How the cell names what a case is: its status, how serious it is, why it
 //! was closed, and its category, the cell's own or a usual one.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 use std::borrow::Cow;
 
 use crate::saved::{Customization, Event};
+use base_writing::sent_values::Filled;
 use tools::writing::translated_texts::{day, text, text_with};
 
 pub const STATUSES: [&str; 3] = ["OPEN", "MONITORING", "CLOSED"];
@@ -125,7 +125,7 @@ pub fn severity_tone(code: &str) -> &'static str {
 /// What an entry of a case's history says was done.
 pub fn event(event: &Event, zone: &Tz) -> String {
     let from = event.from_value.as_deref();
-    let to = event.to_value.as_deref().filter(|value| !value.is_empty());
+    let to = event.to_value.filled();
     let count = event.to_value.as_deref().unwrap_or("0");
     match (event.kind.as_str(), to) {
         ("CREATED", Some("DISCORD")) => text("wb_ev_created_discord"),

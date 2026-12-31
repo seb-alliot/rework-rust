@@ -1,8 +1,7 @@
 //! `PUT /wellbeing/cases/{case_id}/network-referent`: a case entrusted to someone of
 //! another cell of the network. `POST /wellbeing/network/cases/{case_id}/notes`: what they
 //! write on it, from their own server.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     CaseInPath,
@@ -12,16 +11,12 @@ use super::{
     network_referents::pool,
     whole_case::case_answer,
 };
-use crate::{Cell, Place, alerts, check_session, refused};
+use crate::{Cell, Place, alerts, check_session};
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::sent_values::{cut_text, text};
 use entities_support::{wellbeing_case as case, wellbeing_config as config};
 use guild_core::access::Own;
-
-fn bad_request(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
-}
 
 /// `{ userId, guildId }`, the server being the one whose cell they are in; nobody without
 /// `userId`.
@@ -46,13 +41,13 @@ pub async fn entrust(
     let before = locked_whole(&transaction, &cell, &case_id, Place::Desk).await?;
     if let Some(user_id) = user_id {
         let guild_id =
-            guild_id.ok_or_else(|| bad_request("api.wellbeing_network_server_missing"))?;
-        let shared = shared.ok_or_else(|| bad_request("api.wellbeing_network_not_shared"))?;
+            guild_id.ok_or_else(|| Failure::wrong("api.wellbeing_network_server_missing"))?;
+        let shared = shared.ok_or_else(|| Failure::wrong("api.wellbeing_network_not_shared"))?;
         if before.subject_user_id.as_deref() == Some(user_id) {
-            return Err(bad_request("api.wellbeing_task_assignee_is_subject"));
+            return Err(Failure::wrong("api.wellbeing_task_assignee_is_subject"));
         }
         if !shared.iter().any(|one| one.is(user_id, guild_id)) {
-            return Err(bad_request("api.wellbeing_network_not_member"));
+            return Err(Failure::wrong("api.wellbeing_network_not_member"));
         }
     }
     let known = (
@@ -123,10 +118,7 @@ pub async fn add_note(
         .one(&transaction)
         .await?;
     let Some(assignee) = still_theirs else {
-        return Err(refused(
-            StatusCode::NOT_FOUND,
-            "api.wellbeing_case_not_shared",
-        ));
+        return Err(Failure::unknown("api.wellbeing_case_not_shared"));
     };
     let from = Some(FROM_NETWORK);
     let note = write_note(&transaction, &cell, &case_id, content, from).await?;

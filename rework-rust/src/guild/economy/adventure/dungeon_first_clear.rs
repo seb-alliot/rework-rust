@@ -1,11 +1,10 @@
 //! `DELETE /economy/dungeons/{dungeon_id}/first-clear`: forgets who finished a
 //! dungeon first, for the next one to win the prize. The first keeps theirs.
-use runique::prelude::*;
-use runique::sea_orm::ActiveValue::Unchanged;
+use runique::{prelude::*, sea_orm::ActiveValue::Unchanged};
 
-use crate::{answer_of, enter, record_write};
+use crate::{enter, record_write};
 use base_database::db::read_column;
-use base_web::response::Failure;
+use base_web::response::{Failure, answer_of};
 use entities_games::rpg_dungeon::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, language, network::data_server_of};
 

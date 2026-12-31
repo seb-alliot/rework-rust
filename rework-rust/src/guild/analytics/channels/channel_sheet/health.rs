@@ -1,12 +1,11 @@
 //! Whether the channel is alive, by the limits the server chose, and the alerts
 //! raised about it.
-use runique::prelude::*;
-use runique::sea_orm::ActiveEnum;
+use runique::{prelude::*, sea_orm::ActiveEnum};
 
 use super::{Reading, activity::Totals};
-use crate::rounded;
+
 use base_database::data_server::data_server;
-use base_writing::format::IsoDate;
+use base_writing::format::{IsoDate, rounded};
 use entities_channels::{channel_health_alert as alert, channel_health_config as config};
 
 const ALERTS_SHOWN: u64 = 10;

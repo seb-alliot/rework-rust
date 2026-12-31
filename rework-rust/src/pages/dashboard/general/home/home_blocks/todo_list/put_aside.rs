@@ -1,6 +1,8 @@
 //! What the member put aside, and until when.
-use runique::chrono::{SubsecRound, TimeDelta};
-use runique::prelude::*;
+use runique::{
+    chrono::{SubsecRound, TimeDelta},
+    prelude::*,
+};
 
 use super::{HomeTasks, Task};
 use crate::writes::TODO_FORM;

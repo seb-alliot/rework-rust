@@ -1,7 +1,6 @@
 //! A member of the staff as the directory and their file show them, with what
 //! may be done to them.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::directory::View;
 use crate::staff_management::{

@@ -1,12 +1,6 @@
 //! `POST /analytics/share`: the short report of the page, posted by the bot in a
 //! channel for an administrator of the dashboard.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
-};
+use runique::prelude::{serde_json::Value, *};
 
 use crate::enter;
 use base_discord::{
@@ -18,7 +12,10 @@ use base_discord::{
     server_content::{channels, server},
 };
 use base_security::node_base64::bytes_in;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{message_parts::in_parts, sent_values::length};
 use guild_core::access::Own;
 
@@ -34,7 +31,7 @@ pub async fn share(
     Own(member): Own,
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
-    let refused = |status, key: &str| Failure::refused(status, &t(key));
+    let refused = |status, key: &str| Failure::because(status, key);
     if !member.access.can_manage_settings() {
         return Err(refused(StatusCode::FORBIDDEN, "api.admins_only"));
     }
@@ -75,7 +72,7 @@ pub async fn share(
             .and_then(|picture| picture.strip_prefix(PICTURE))
             .map(|picture| AttachedFile {
                 name: "rapport.png".to_string(),
-                content: bytes_in(picture),
+                content: bytes_in(picture).into(),
             });
         let message = Message {
             files: files.into_iter().collect(),
@@ -83,5 +80,5 @@ pub async fn share(
         };
         messages::post(channel_id, &message.notifying(Mentions::Closed)).await?;
     }
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

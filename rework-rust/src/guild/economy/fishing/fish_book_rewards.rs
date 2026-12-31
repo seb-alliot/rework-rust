@@ -4,13 +4,16 @@ use runique::prelude::*;
 
 use super::fish::BOOK;
 use crate::{
-    answer_of, enter,
+    enter,
     formulaires::FishBookReward,
-    record_write, refused,
+    record_write,
     rewards::reward_checks::{check_items, check_role, check_titles, named},
 };
 use base_database::db::create_or_change;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use entities_games::rpg_fish_book_reward::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server_of};
 
@@ -25,7 +28,7 @@ fn check_known(tier: &str) -> Result<(), Failure> {
     if BOOK.iter().any(|(known, ..)| *known == tier) {
         Ok(())
     } else {
-        Err(refused(WRONG, "api.game_fish_step_unknown"))
+        Err(Failure::because(WRONG, "api.game_fish_step_unknown"))
     }
 }
 
@@ -51,7 +54,7 @@ pub async fn write(
     enter(db, &member).await?;
     check_known(&tier)?;
     if body.is_null() {
-        return Err(refused(WRONG, "api.body_missing"));
+        return Err(Failure::because(WRONG, "api.body_missing"));
     }
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let columns = FishBookReward::read(&body);

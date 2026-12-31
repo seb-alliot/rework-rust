@@ -2,8 +2,7 @@
 //! each member, and the mean of their scores.
 //!
 //! The dashboard makes them in Rust: `new_evaluations.rs`.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use base_web::response::Failure;
 use base_writing::format::IsoDate;

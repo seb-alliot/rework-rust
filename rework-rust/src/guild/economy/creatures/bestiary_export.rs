@@ -3,8 +3,7 @@
 //!
 //! The shipped monsters belong to no server. A server changing one writes
 //! its own under the same name, which hides the original.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use super::known_monsters::Bestiary;
 use crate::{

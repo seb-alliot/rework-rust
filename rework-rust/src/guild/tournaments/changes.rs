@@ -1,13 +1,13 @@
 //! `PATCH /tournaments/{tournament_id}`: its settings and its format. Everything moves
 //! until it starts; after, only its texts, its places and the matches picked by hand do:
 //! another format would change what the results mean.
-use runique::sea_orm::{ExprTrait, QueryTrait};
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{self, Value, json},
         *,
     },
+    sea_orm::{ExprTrait, QueryTrait},
 };
 
 use super::{
@@ -19,7 +19,10 @@ use super::{
     refused, waiting_list,
 };
 use base_database::db::now;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::format::iso_date;
 use entities_community_life::{
     tournament::{Column, Entity, Model},
@@ -174,5 +177,5 @@ pub async fn save(
     changed(&engine, guild_id, &current).await;
     let details = format!("« {title} » ({})", current.status);
     note(&engine, &member, "Modification d'un tournoi", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

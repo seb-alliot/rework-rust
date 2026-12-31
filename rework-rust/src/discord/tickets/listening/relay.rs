@@ -165,7 +165,7 @@ async fn downloaded(files: &[Attachment]) -> Result<Vec<AttachedFile>, Failed> {
         })?;
         downloaded.push(AttachedFile {
             name: file.filename.clone(),
-            content: content.to_vec(),
+            content,
         });
     }
     Ok(downloaded)

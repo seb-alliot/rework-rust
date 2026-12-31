@@ -1,18 +1,26 @@
 //! `/api/dashboard/guilds/{guild_id}/api-keys`: the keys a member of the
 //! staff made to reach the server from outside.
 //! Only its SHA-256 is kept: the key itself is given once, when it is made.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        Serialize,
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+};
 
 use crate::{
     formulaires::{NewApiKey, usual_name},
-    line_named, record_write, refused,
+    line_named, record_write,
 };
 use base_database::db::now;
 use base_security::crypto::{hex, random_bytes, sha256_hex};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::format::IsoDate;
 use entities_team::{api_key, staff_member};
 use form_shared::sent_columns::checked;
@@ -130,11 +138,11 @@ async fn make(
     // A key acts in the name of who made it: only the staff makes one.
     let staff_id = line_named(db, &data_id, &member.session.user_id)
         .await?
-        .ok_or_else(|| refused(StatusCode::FORBIDDEN, "api.absence_not_in_staff"))?;
-    let permissions = NewApiKey::permissions_in(permissions)
-        .map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &why))?;
+        .ok_or_else(|| Failure::because(StatusCode::FORBIDDEN, "api.absence_not_in_staff"))?;
+    let permissions =
+        NewApiKey::permissions_in(permissions).map_err(|why| Failure::wrong_saying(&why))?;
     let secret = random_bytes::<32>().ok_or_else(|| {
-        refused(
+        Failure::because(
             StatusCode::INTERNAL_SERVER_ERROR,
             "api.recruitment_key_unavailable",
         )
@@ -201,14 +209,17 @@ pub async fn revoke(
     .one(db)
     .await?
     else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.api_key_not_found"));
+        return Err(Failure::unknown("api.api_key_not_found"));
     };
     let data_id = data_server_of(db, &member.guild_id, staff_member::Entity).await;
     let staff_id = line_named(db, &data_id, &member.session.user_id).await?;
     let is_allowed =
         staff_id.is_some_and(|id| id == made_by || member.access.can_manage_settings());
     if !is_allowed {
-        return Err(refused(StatusCode::FORBIDDEN, "api.api_key_not_yours"));
+        return Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.api_key_not_yours",
+        ));
     }
     let revoked = api_key::ActiveModel {
         id: Set(key_id.clone()),
@@ -219,5 +230,5 @@ pub async fn revoke(
 
     let details = format!("Clé API supprimée: {key_id}");
     record_write(&engine, &member, "Suppression clé API", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

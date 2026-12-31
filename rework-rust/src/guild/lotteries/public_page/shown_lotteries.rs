@@ -1,9 +1,11 @@
 //! The lotteries as their page shows them.
 use std::borrow::Cow;
 
-use runique::prelude::Serialize;
-use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::Condition,
+    translation::tf,
+};
 
 use crate::{
     LOTTERY,

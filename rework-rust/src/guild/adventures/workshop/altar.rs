@@ -1,10 +1,12 @@
 //! The altar: scrolls put on the gear worn, and enchantments taken off it. A scroll that
 //! fails is lost with its coins (`rpgEnchantService.ts`).
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::DatabaseTransaction,
 };
-use runique::sea_orm::DatabaseTransaction;
 
 use super::{
     enchantments::{self, Enchantment, capacity},

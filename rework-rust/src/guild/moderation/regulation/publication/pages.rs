@@ -5,7 +5,7 @@ use runique::{prelude::tracing, translation::Lang};
 
 use crate::bot_texts::said;
 use base_discord::requests::messages::Embed;
-use base_writing::sent_values::cut_text;
+use base_writing::sent_values::{cut_text, length};
 
 /// Discord refuses a message whose texts exceed 4000 characters all together: room is
 /// kept for the title and the foot.
@@ -33,11 +33,6 @@ type Field = (String, String, bool);
 struct Page {
     fields: Vec<Field>,
     length: usize,
-}
-
-/// As Discord counts them.
-fn length(text: &str) -> usize {
-    text.encode_utf16().count()
 }
 
 /// `published_at` in seconds.

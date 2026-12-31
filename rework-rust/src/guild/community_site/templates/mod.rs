@@ -3,8 +3,10 @@
 mod official;
 pub mod writing;
 
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::Condition;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::Condition,
+};
 
 use super::{SiteMember, document::normalized};
 use base_web::{request::non_empty, response::Failure};

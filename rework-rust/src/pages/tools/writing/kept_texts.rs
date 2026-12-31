@@ -2,12 +2,13 @@
 //! every page that shows them.
 use std::{
     collections::HashMap,
-    sync::{LazyLock, PoisonError, RwLock},
+    sync::{LazyLock, RwLock},
 };
 
 use runique::translation::{Lang, current_lang};
 
 use super::translated_texts::{Texts, text, texts};
+use base_locks::ReadAnyway;
 
 /// Where a list is in the program, how long it is, and the language. Two lists are never
 /// at the same place: neither is empty.
@@ -38,12 +39,12 @@ pub(crate) fn kept(
     read: impl FnOnce() -> Texts,
 ) -> &'static Texts {
     let key = (address, length, current_lang());
-    let known = KEPT.read().unwrap_or_else(PoisonError::into_inner);
+    let known = KEPT.read_anyway();
     if let Some(texts) = known.get(&key) {
         return texts;
     }
     drop(known);
-    let mut known = KEPT.write().unwrap_or_else(PoisonError::into_inner);
+    let mut known = KEPT.write_anyway();
     known
         .entry(key)
         .or_insert_with(|| Box::leak(Box::new(read())))

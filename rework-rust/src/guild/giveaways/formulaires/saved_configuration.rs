@@ -78,7 +78,7 @@ impl SavedConfiguration {
         let name = text(sent.get("name"));
         if name.is_empty() || length(name) > LONGEST_NAME {
             let why = t("api.giveaway_saved_settings_name_invalid");
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+            return Err(Failure::wrong_saying(&why));
         }
         Ok(name)
     }

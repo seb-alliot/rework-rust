@@ -2,13 +2,13 @@
 //! server. They belong to the server itself, even inside a network. `published_panels`
 //! posts them and writes them again.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
+
 use runique::prelude::*;
 
-use crate::{enter, refused};
+use crate::enter;
 use base_discord::requests::api;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use base_writing::format::IsoDate;
 use entities_team::staff_list_panel::{Column, Entity, Model};
 use guild_core::access::InGuild;
@@ -87,7 +87,7 @@ pub async fn remove(
     .await?
     else {
         let why = "bot.x9_stafflist_err_panel_not_found";
-        return Err(refused(StatusCode::NOT_FOUND, why));
+        return Err(Failure::unknown(why));
     };
     if let Some(message_id) = message_id {
         let message = format!("/channels/{channel_id}/messages/{message_id}");
@@ -99,5 +99,5 @@ pub async fn remove(
     Entity::delete_by_id(panel_id).exec(db).await?;
 
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

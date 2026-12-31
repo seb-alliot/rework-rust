@@ -1,8 +1,10 @@
 //! What the staff does on the players from Discord: setting a number of a character
 //! (`adminSetStats` of `economyService.ts`), and dropping a prize for the first who takes
 //! it (`rpg_drop_claim:` of `interactionHandler.ts`).
-use runique::prelude::{serde_json::json, *};
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
+};
 
 use entities_games::rpg_drop::{ActiveModel, Column, Entity, Model as DroppedPrize};
 use guild_economy::formulaires::PlayerStatistics;

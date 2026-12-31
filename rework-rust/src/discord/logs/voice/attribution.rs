@@ -2,7 +2,7 @@
 //! entries name no target: Discord adds what a moderator does to the same one, whose count
 //! grows. So a name is only given when a single moderator acted, as many times as there
 //! were members moved. Nothing proves either that a member acted alone.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use runique::{chrono::TimeDelta, prelude::*, tokio::sync::Mutex as Turn};
 use twilight_model::guild::audit_log::AuditLogEventType::{MemberDisconnect, MemberMove};
@@ -10,6 +10,7 @@ use twilight_model::guild::audit_log::AuditLogEventType::{MemberDisconnect, Memb
 use base_bot::told::voice_intents::VoiceAct;
 use base_database::db::now;
 use base_discord::{DiscordError, requests::api::as_bot, server_content::server::bot_id};
+use base_locks::LockAnyway;
 use base_writing::format::created_at_of_id;
 
 /// Older and never seen, nothing tells what an entry counted since.
@@ -24,7 +25,7 @@ type Readings = HashMap<(u64, u16), Arc<Turn<Counts>>>;
 static READINGS: LazyLock<Mutex<Readings>> = LazyLock::new(Mutex::default);
 
 fn reading(guild: u64, act: VoiceAct) -> Arc<Turn<Counts>> {
-    let mut readings = READINGS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut readings = READINGS.lock_anyway();
     let key = (guild, number(act));
     readings.entry(key).or_default().clone()
 }

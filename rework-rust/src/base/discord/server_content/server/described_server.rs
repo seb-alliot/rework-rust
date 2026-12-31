@@ -6,7 +6,11 @@ use runique::{
     serde::de::IgnoredAny,
 };
 
-use super::{super::channels::Rule, described_member::Member, kind};
+use super::{
+    super::channels::{Rule, RulesOfChannel},
+    described_member::Member,
+    kind,
+};
 use crate::rights::permissions::{self, ADMINISTRATOR, VIEW_CHANNEL};
 
 #[derive(Deserialize)]
@@ -152,10 +156,7 @@ impl Channel {
     }
 
     pub fn is_thread(&self) -> bool {
-        matches!(
-            self.kind,
-            kind::ANNOUNCEMENT_THREAD | kind::PUBLIC_THREAD | kind::PRIVATE_THREAD
-        )
+        kind::is_thread(self.kind)
     }
 
     /// The roles and the members the rules of the channel give `needed`: Discord doesn't
@@ -179,10 +180,7 @@ impl Channel {
 
     /// What the channel allows and denies to a role or a member.
     pub fn rule_of(&self, id: &str) -> (u128, u128) {
-        self.permission_overwrites
-            .iter()
-            .find(|rule| rule.id == id)
-            .map_or((0, 0), |rule| (rule.allow, rule.deny))
+        self.permission_overwrites.rule_of(id)
     }
 }
 

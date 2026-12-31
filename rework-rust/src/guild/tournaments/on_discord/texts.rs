@@ -1,8 +1,10 @@
 //! What the message of a tournament says of its format, and its long lists.
 use runique::translation::Lang;
 
-use crate::board::phases::{MOST_ENTRANTS, Phase, Rules};
-use crate::board::swiss_rounds;
+use crate::board::{
+    phases::{MOST_ENTRANTS, Phase, Rules},
+    swiss_rounds,
+};
 use base_writing::sent_values::{cut_text, length};
 
 /// What a list takes of the message.

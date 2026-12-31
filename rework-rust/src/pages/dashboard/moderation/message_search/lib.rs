@@ -15,7 +15,7 @@ use runique::{
 };
 
 use asked::Asked;
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     layout::page_frame,
     visit::{
@@ -99,7 +99,7 @@ pub async fn delete_message(
     request: Page,
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
-    let id = request.get_path("message_log_id").unwrap_or_default();
+    let id = request.part("message_log_id");
     let deleted = match check_action(&request).await {
         Ok(()) => message_logs::delete(&engine, &visit.member, id).await,
         refusal => refusal,

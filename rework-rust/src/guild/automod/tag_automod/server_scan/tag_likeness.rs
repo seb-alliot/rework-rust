@@ -4,6 +4,7 @@
 use runique::prelude::*;
 use unicode_normalization::UnicodeNormalization;
 
+use base_writing::sent_values::Filled;
 use entities_protection::tag_automod_rule::Model as Rule;
 
 /// The lists of tags Kotbo keeps, by what they stand for.
@@ -37,7 +38,7 @@ impl Aim {
         match rule.target_type.as_str() {
             "SERVER" => rule.target_guild_id.clone().map(Self::Server),
             "TEXT" => {
-                let pattern = rule.pattern.as_deref().filter(|text| !text.is_empty())?;
+                let pattern = rule.pattern.filled()?;
                 let aim = Self::at_text(pattern, &rule.match_mode);
                 if aim.is_none() {
                     tracing::warn!(rule_id = %rule.id, "expression régulière d'une règle de tag illisible");

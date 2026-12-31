@@ -1,6 +1,11 @@
 //! What the bot answers about the levels.
-use runique::prelude::serde_json::{Map, Value};
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::{
+        serde_json::{Map, Value},
+        *,
+    },
+};
 
 use super::level_curve::{Gains, LevelCurve, USUAL};
 use form_shared::settings_parts::ON;

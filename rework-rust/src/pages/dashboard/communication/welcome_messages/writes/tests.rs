@@ -14,7 +14,10 @@ use crate::{
     experiments::{VariantFields, new_variant},
     texts,
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     communication::answers::written_by,
     visit::member_visit::{OwnVisit, Visit, render_page},
@@ -113,7 +116,7 @@ enum Deed {
 }
 
 async fn change_test(visit: &Visit, request: &Page, deed: Deed) -> Result<Value, Failure> {
-    let id = request.get_path("test_id").unwrap_or_default();
+    let id = request.part("test_id");
     let id = path_with("experiment_id", id)?;
     let member = Own(visit.member.clone());
     let engine = visit.engine();
@@ -131,9 +134,9 @@ async fn change_test(visit: &Visit, request: &Page, deed: Deed) -> Result<Value,
 
 async fn ship(visit: &Visit, request: &Page) -> Result<Value, Failure> {
     check_action(request).await?;
-    let id = request.get_path("test_id").unwrap_or_default();
+    let id = request.part("test_id");
     let id = path_with("experiment_id", id)?;
-    let version = request.get_path("version").unwrap_or_default();
+    let version = request.part("version");
     let sent = JsonBody(json!({ "variantKey": version }));
     let member = Own(visit.member.clone());
     written_by(welcome_experiments::ship(visit.engine(), member, id, sent)).await

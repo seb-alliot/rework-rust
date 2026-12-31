@@ -1,10 +1,11 @@
 //! The verdict on each arrival, kept for all those who ask for it.
 use std::{
     collections::HashMap,
-    sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError},
+    sync::{Arc, LazyLock, Mutex, MutexGuard},
     time::{Duration, Instant},
 };
 
+use base_locks::LockAnyway;
 use runique::tokio::sync::OnceCell;
 
 /// Longer than the welcome waits for an answer: asked again, the same arrival must not be
@@ -42,7 +43,7 @@ type Arrivals = HashMap<(String, String), Arrival>;
 static ARRIVALS: LazyLock<Mutex<Arrivals>> = LazyLock::new(Mutex::default);
 
 fn arrivals() -> MutexGuard<'static, Arrivals> {
-    ARRIVALS.lock().unwrap_or_else(PoisonError::into_inner)
+    ARRIVALS.lock_anyway()
 }
 
 /// The verdict on this arrival, for the caller to give when nobody did.

@@ -1,12 +1,14 @@
 //! `POST /api/site/{site_id}/report`: a visitor tells Kotbo's administrators
 //! that a site is a scam, illegal, hateful or passing for someone else.
 //! Neither an address nor an account is kept.
-use runique::chrono::Utc;
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::sea_orm::TransactionTrait;
 use runique::{
     axum::{body::Bytes, http::HeaderMap},
-    prelude::*,
+    chrono::Utc,
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
 };
 
 use super::{is_row_id, visitors::language};
@@ -74,7 +76,7 @@ pub async fn add(
     let reason = sent.get("reason").and_then(Value::as_str);
     let Some(reason) = reason.filter(|reason| REASONS.contains(reason)) else {
         let why = lang.get("api.site_report_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let page_id = Some(text("pageId", LONGEST_PAGE_ID)).filter(|id| is_row_id(id));
     let path = Some(text("path", LONGEST_PATH)).filter(|path| !path.is_empty());

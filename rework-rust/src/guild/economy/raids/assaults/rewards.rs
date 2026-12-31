@@ -1,8 +1,10 @@
 //! What a team earns for its raid, shared between those who struck (`rewardTeam`).
 use std::collections::BTreeSet;
 
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use super::teams::Reserve;
 use base_bot::told::business_events::{BusinessEvent, announce};

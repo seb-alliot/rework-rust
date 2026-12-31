@@ -28,7 +28,7 @@ pub async fn checked<F: RuniqueForm>(
     let mut fields = form.forms().fields().values();
     let first = fields.find_map(|field| field.error().cloned());
     Err(match first {
-        Some(why) => Failure::refused(StatusCode::BAD_REQUEST, &why),
+        Some(why) => Failure::wrong_saying(&why),
         None => why_refused(form.forms()),
     })
 }

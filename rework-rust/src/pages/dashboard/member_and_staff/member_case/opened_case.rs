@@ -1,6 +1,5 @@
 //! The file opened: what its page and its tab show.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{Asked, PATH, WELLBEING, trend};
 use crate::{

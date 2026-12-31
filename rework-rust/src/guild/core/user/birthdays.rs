@@ -1,11 +1,11 @@
 //! `/api/user/me/birthdays`: the date a member gave a server for their
 //! birthday. Nobody else can give it: the member is the one signed in.
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{DatabaseTransaction, TransactionTrait},
     translation::t,
 };
 
@@ -13,7 +13,10 @@ use super::member_space::{OfferedServer, offered, offered_among};
 use crate::network::data_server;
 use base_auth::signed_in::SignedIn;
 use base_database::db::{create_or_change, now, set_if_present};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::number;
 use entities_community_life::{birthday_config as settings, member_birthday as birthday};
 use entities_servers::member_profile as profile;
@@ -125,7 +128,7 @@ pub async fn save(
     }
     let Some((day, month)) = day_and_month(&sent) else {
         let why = t("api.birthday_date_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let agreed = sent.get("showInCalendar").and_then(Value::as_bool);
     let data_id = data_server(db, &guild_id).await;
@@ -185,5 +188,5 @@ pub async fn remove(
         draw_calendar_again(&transaction, &guild_id).await?;
     }
     transaction.commit().await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

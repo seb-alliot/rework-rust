@@ -1,8 +1,8 @@
 //! What the page of the lotteries changes: the routes of the lotteries write it, on Discord
 //! too.
-use runique::chrono::NaiveDateTime;
-use runique::chrono_tz::Tz;
 use runique::{
+    chrono::NaiveDateTime,
+    chrono_tz::Tz,
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
@@ -11,7 +11,10 @@ use runique::{
 };
 
 use super::{Asked, PATH, form::FIELD_TIME, show};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use base_writing::format::iso_date;
 use dashboard_frame::{
     economy::page_writes::{
@@ -110,8 +113,8 @@ pub async fn act_on_lottery(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("lottery_id").unwrap_or_default();
-    let deed = request.get_path("deed").unwrap_or_default();
+    let id = request.part("lottery_id");
+    let deed = request.part("deed");
     let lottery = path_with("lottery_id", id)?;
     let member = Own(visit.member.clone());
     let own = visit.engine();
@@ -148,8 +151,8 @@ pub async fn act_on_winner(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("lottery_id").unwrap_or_default();
-    let winner = request.get_path("winner_id").unwrap_or_default();
+    let id = request.part("lottery_id");
+    let winner = request.part("winner_id");
     let member = Own(visit.member.clone());
     let named = path_of(json!({ "lottery_id": id, "winner_id": winner }))?;
     let (done, said) = match request.get_path("deed") {
@@ -175,8 +178,8 @@ pub async fn act_on_request(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("lottery_id").unwrap_or_default();
-    let asked = request.get_path("request_id").unwrap_or_default();
+    let id = request.part("lottery_id");
+    let asked = request.part("request_id");
     let (decision, said) = match request.get_path("deed") {
         Some("accept") => ("accept", "api_ok_accept_lottery_request"),
         Some("reject") => ("reject", "api_ok_reject_lottery_request"),

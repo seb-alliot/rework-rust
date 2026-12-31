@@ -1,11 +1,8 @@
 //! How many times something happened lately, over several lengths of time at once.
 // Bot: utils/burstTracker.ts.
-use std::{
-    collections::VecDeque,
-    sync::{Mutex, PoisonError},
-    time::Instant,
-};
+use std::{collections::VecDeque, sync::Mutex, time::Instant};
 
+use base_locks::LockAnyway;
 use runique::prelude::{Duration, HashMap, LazyLock};
 
 /// Past that many names, those that are quiet are forgotten.
@@ -29,7 +26,7 @@ pub fn is_too_much(name: &str, windows: &[Window]) -> bool {
     let now = Instant::now();
     let longest = windows.iter().map(|window| window.lasts).max();
     let longest = longest.unwrap_or_default();
-    let mut seen = SEEN.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut seen = SEEN.lock_anyway();
     if seen.len() > MOST_KEPT {
         seen.retain(|_, seen| {
             let last = seen.times.back();

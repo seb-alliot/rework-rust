@@ -1,7 +1,6 @@
 //! What the staff is asked. Votes weigh; the results wait for the member's own,
 //! not to sway it.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     Asked, Staff, Tab, address,

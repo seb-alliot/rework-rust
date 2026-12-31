@@ -1,6 +1,5 @@
 //! The assaults a potion adds to the raid under way (`rpgRaidService.ts`).
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 
 use base_database::db::{create_or_change, now};
 use entities_games::{

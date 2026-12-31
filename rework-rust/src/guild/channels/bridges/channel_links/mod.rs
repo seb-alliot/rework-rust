@@ -15,13 +15,13 @@ pub mod server_invitations;
 mod topics;
 mod traffic;
 
-use runique::prelude::Serialize;
-use runique::sea_orm::QueryTrait;
 use runique::{
     prelude::{
+        Serialize,
         serde_json::{Value, json},
         *,
     },
+    sea_orm::QueryTrait,
     tokio::task::JoinSet,
 };
 

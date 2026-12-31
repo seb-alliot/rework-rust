@@ -1,8 +1,9 @@
 //! `POST /dashboard/{guild_id}/command-access?command=…`: who may use a command,
 //! and where.
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use super::rules::{self, Rule, discord_ids};
+use form_shared::{dashboard_text, settings_parts::CheckedFields};
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -17,10 +18,6 @@ const USERS: &str = "allowed_user_ids";
 const BLOCKED_USERS: &str = "blocked_user_ids";
 /// The value of the button that removes the rule.
 const CLEARS: &str = "clears";
-
-fn text(name: &str) -> String {
-    t(&format!("dashboard.{name}")).into_owned()
-}
 
 impl CommandRule {
     pub const NAME: &'static str = "command_rule";
@@ -73,10 +70,6 @@ impl CommandRule {
     fn ids(&self, name: &str) -> Vec<String> {
         discord_ids(self.text_of(name).split([',', '\n']))
     }
-
-    fn text_of(&self, name: &str) -> String {
-        self.cleaned(name).unwrap_or_default()
-    }
 }
 
 impl FormAccess for CommandRule {
@@ -86,11 +79,11 @@ impl FormAccess for CommandRule {
         for name in [ROLES, CHANNELS, BLOCKED_ROLES] {
             form.field(&ChoiceField::new(name).multiple());
         }
-        form.field_placeholder(ROLES, &text("commands_roles_all"))
+        form.field_placeholder(ROLES, &dashboard_text("commands_roles_all"))
             .field_attr(ROLES, "aria-describedby", "command-roles-help");
         for name in [USERS, BLOCKED_USERS] {
             form.field(&TextField::textarea(name).rows(3));
-            form.field_placeholder(name, &text("commands_ph_user_id"));
+            form.field_placeholder(name, &dashboard_text("commands_ph_user_id"));
         }
         form.field(&HiddenField::new(CLEARS));
     }

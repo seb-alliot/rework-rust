@@ -5,8 +5,7 @@ mod routes;
 use std::collections::HashMap;
 
 pub use routes::routes;
-use runique::chrono_tz::Tz;
-use runique::{http::request::Request as Page, prelude::*, success};
+use runique::{chrono_tz::Tz, http::request::Request as Page, prelude::*, success};
 
 use base_web::response::Failure;
 use dashboard_frame::{
@@ -157,7 +156,7 @@ pub async fn generate(
     let member = Own(visit.member.clone());
     let made = new_evaluations::generate(visit.engine(), member, PERIOD_DAYS);
     let Some(made) = read_long_answer::<Generated>(made).await else {
-        let failure = Failure::refused(StatusCode::BAD_REQUEST, &text("eval_generate_failed"));
+        let failure = Failure::wrong_saying(&text("eval_generate_failed"));
         return Ok(refused(&request, failure, &address).await);
     };
     let said = text_with("eval_generated", &[("count", &made.count.to_string())]);

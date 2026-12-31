@@ -1,7 +1,6 @@
 //! The two tabs of a staff file. It may be held by another server than the one
 //! shown: what completes it is read there.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     STAFF_ACTIVITY, STAFF_OVERVIEW,

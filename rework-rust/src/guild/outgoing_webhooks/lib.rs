@@ -12,9 +12,9 @@ mod sending;
 mod shown_webhook;
 mod webhook_writes;
 
-use runique::chrono::TimeDelta;
 use runique::{
     aliases::ADb,
+    chrono::TimeDelta,
     prelude::{
         serde_json::{Value, json},
         *,
@@ -167,7 +167,7 @@ async fn find(db: &ADb, guild_id: &str, id: &str) -> Result<Model, Failure> {
 }
 
 fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.webhook_not_found"))
+    Failure::unknown("api.webhook_not_found")
 }
 
 async fn find_delivery(
@@ -180,7 +180,7 @@ async fn find_delivery(
         log::find(db, &path.webhook_id, &path.delivery_id),
     );
     let (webhook, delivery) = (webhook?, delivery?);
-    let missing = || Failure::refused(StatusCode::NOT_FOUND, &t("api.webhook_delivery_not_found"));
+    let missing = || Failure::unknown("api.webhook_delivery_not_found");
     Ok((webhook, delivery.ok_or_else(missing)?))
 }
 
@@ -191,10 +191,6 @@ fn check_admin(member: &InGuild) -> Result<(), Failure> {
         let why = t("api.dashboard_admins_only");
         Err(Failure::refused(StatusCode::FORBIDDEN, &why))
     }
-}
-
-fn invalid(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
 }
 
 /// Writes in the server's journal. What was done stays done without it.

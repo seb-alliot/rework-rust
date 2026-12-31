@@ -1,11 +1,16 @@
 //! `POST /tutoring/periods/{period_id}/decision`: how a tutoring ends.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use super::{account_of, check_ongoing, coached, told};
 use crate::{
     note, settings,
-    tutoring_changes::{BY_TUTORING, LONGEST_TEXT, non_empty_text, refused},
+    tutoring_changes::{BY_TUTORING, LONGEST_TEXT, non_empty_text},
     tutoring_sheet::{TutoringInPath, answer},
 };
 use base_database::db::now;
@@ -35,7 +40,7 @@ pub(crate) async fn check_length(
         return Err(Failure::Refused(if_too_short, said));
     }
     if is_forced && !is_admin {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::FORBIDDEN,
             "api.tutoring_force_admins_only",
         ));
@@ -87,10 +92,7 @@ pub(crate) fn passed_sent(body: &Value) -> Result<bool, Failure> {
     match body.get("status").and_then(Value::as_str) {
         Some("PASSED") => Ok(true),
         Some("FAILED") => Ok(false),
-        _ => Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.tutoring_decision_unknown",
-        )),
+        _ => Err(Failure::wrong("api.tutoring_decision_unknown")),
     }
 }
 

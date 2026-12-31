@@ -28,10 +28,12 @@ use tools::{
     page::page_links::link_to,
 };
 
-pub use self::groups::choose_main_account;
-pub use self::writes::{
-    change_link, decide_detection, deploy_identity, keep_messages, save_identity, save_settings,
-    scan_members,
+pub use self::{
+    groups::choose_main_account,
+    writes::{
+        change_link, decide_detection, deploy_identity, keep_messages, save_identity,
+        save_settings, scan_members,
+    },
 };
 pub use routes::routes;
 

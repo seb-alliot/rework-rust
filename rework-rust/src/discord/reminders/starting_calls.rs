@@ -2,6 +2,7 @@
 use runique::prelude::*;
 
 use base_database::db::now;
+use base_writing::sent_values::Filled;
 use discord_shared::{
     failures::Failed,
     language::{said, said_with},
@@ -39,11 +40,7 @@ async fn announce_one(db: &ADb, call: &staff_call::Model, now: NaiveDateTime) ->
     }
     let lang = language::chosen(db, &call.guild_id).await;
     let mut message = said_with(lang, "ntf_call_started_body", &[("title", &call.title)]);
-    if let Some(channel_id) = call
-        .discord_channel_id
-        .as_deref()
-        .filter(|id| !id.is_empty())
-    {
+    if let Some(channel_id) = call.discord_channel_id.filled() {
         let channel = format!("<#{channel_id}>");
         let join = said_with(lang, "ntf_call_started_channel", &[("channel", &channel)]);
         message.push('\n');

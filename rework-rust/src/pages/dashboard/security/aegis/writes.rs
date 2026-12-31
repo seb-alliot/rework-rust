@@ -13,7 +13,7 @@ use super::{
     Answer, Asked, PATH, Scale, emotion_label, points, settings::offer, show, topic_label, zone_of,
 };
 use base_bot::presence;
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     security::answers::{from_bot, show_page_again},
     visit::member_visit::{OwnVisit, Visit},
@@ -117,7 +117,7 @@ pub async fn decide_detection(
         Verdict::Dismiss => "aegis_decided_dismiss",
         Verdict::Unslow => "aegis_decided_unslow",
     };
-    let detection = request.get_path("detection_id").unwrap_or_default();
+    let detection = request.part("detection_id");
     let asked = Asked::sent(&request);
     let page = asked.address(visit.guild_id());
     let decided = match check_action(&request).await {

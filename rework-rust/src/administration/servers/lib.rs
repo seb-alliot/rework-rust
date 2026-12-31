@@ -11,8 +11,7 @@ pub mod staff_servers;
 pub mod whitelabel;
 pub mod wrapped;
 
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t};
+use runique::prelude::{serde_json::Value, *};
 
 use base_web::{request::GuildInPath, response::Failure};
 use bot_administrators::{Admin, Decision, server_names};
@@ -21,7 +20,7 @@ pub use routes::routes;
 
 /// Refuses for a server the database doesn't know.
 fn unknown() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.server_not_registered"))
+    Failure::unknown("api.server_not_registered")
 }
 
 /// The server the path names, for one that must be known already.

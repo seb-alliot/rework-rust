@@ -12,7 +12,7 @@ use crate::{
     TICKETS,
     answers::{kept_out, tell, tell_text},
 };
-use base_database::data_server::data_server_of;
+use base_database::{data_server::data_server_of, server_part::ServerPart};
 use base_discord::{Refusal, server_content::server};
 use base_writing::{format::is_discord_id, sent_values::cut_text};
 use discord_shared::{
@@ -92,7 +92,7 @@ pub async fn offer(call: &Call, guild_id: &str, texts: &Texts) -> Result<(), Fai
         )
         .await;
     }
-    if TicketSettings::of(db, guild_id).await?.is_none() {
+    if TicketSettings::of_server(db, guild_id).await?.is_none() {
         return tell_text(call, "c7_ticket_open_err_guild_not_configured").await;
     }
     let data_id = data_server_of(db, guild_id, ticket::Entity).await;
@@ -126,7 +126,7 @@ pub async fn sent(call: &FormCall) -> Result<(), Failed> {
     let engine = &call.engine;
     let guild_id = call.custom_id.strip_prefix(SENT).unwrap_or_default();
     let lang = journal::spoken(engine, guild_id).await;
-    let Some(settings) = TicketSettings::of(&engine.db, guild_id).await? else {
+    let Some(settings) = TicketSettings::of_server(&engine.db, guild_id).await? else {
         return conclude(call, said(lang, "y3_ticket_server_not_configured")).await;
     };
     let written = |name: &str| call.text(name).unwrap_or_default();

@@ -14,7 +14,8 @@ use server_analytics_frame::{
 };
 use tools::{
     answers::route_answers::{query_in, read_answer},
-    {figures::tiles::KpiTile, writing::translated_texts::text},
+    figures::tiles::KpiTile,
+    writing::translated_texts::text,
 };
 
 /// What `components/analytics/traffic.html` shows.

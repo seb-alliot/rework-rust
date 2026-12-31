@@ -1,8 +1,10 @@
 //! The tags the members wear, as the bot writes them down, and what is kept of
 //! their servers.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, DerivePartialModel, ExprTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel, ExprTrait},
+};
 use sea_query::{Asterisk, Func, Order};
 
 use super::{described::KEPT_HOURS, kept_sheets::learn};

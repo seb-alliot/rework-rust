@@ -2,7 +2,7 @@
 use runique::{aliases::ADb, prelude::tracing, translation::Lang};
 
 use super::{caught::Caught, settings::Settings};
-use crate::refused;
+
 use base_discord::{
     DiscordError,
     rights::{permissions::CREATE_INVITES, reach::BotReach},
@@ -43,13 +43,10 @@ pub async fn send(
     }
     let guild_id = caught.guild_id.as_str();
     // Nobody is told that they were removed when the bot can't do it.
-    if !is_within_reach(guild_id, &caught.user_id, deed)
-        .await
-        .map_err(refused)?
-    {
+    if !is_within_reach(guild_id, &caught.user_id, deed).await? {
         return Ok(None);
     }
-    let found = server::server(guild_id).await.map_err(refused)?;
+    let found = server::server(guild_id).await?;
     let Some(server) = (*found).as_ref() else {
         return Ok(None);
     };

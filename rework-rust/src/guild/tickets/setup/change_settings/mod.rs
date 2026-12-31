@@ -5,7 +5,6 @@
 //! the bot answers.
 mod sent_settings;
 
-use runique::sea_orm::ActiveValue;
 use runique::{
     aliases::ADb,
     http::request::Request as Page,
@@ -13,6 +12,7 @@ use runique::{
         serde_json::{self, json},
         *,
     },
+    sea_orm::ActiveValue,
     translation::t,
 };
 
@@ -44,8 +44,8 @@ pub async fn change(
     enter_to_change(db, &member).await?;
 
     let sent = Sent(body);
-    let address = TicketSettings::address_in(text(sent.get("ticketWebSlug")))
-        .map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &t(why)))?;
+    let address =
+        TicketSettings::address_in(text(sent.get("ticketWebSlug"))).map_err(Failure::wrong)?;
     let secret = sent.get("ticketInboundEmailSecret");
     let secret = secret.map(|secret| TicketSettings::secret_in(text(Some(secret))));
     let takes_mails = sent.is_on("ticketInboundEmailEnabled");

@@ -1,12 +1,17 @@
 //! `/tutoring/items`: what a newcomer has to reach, for every tutoring or
 //! for those of one pole and grade.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::t,
+};
 
 use super::{Doing, enter, note, tutoring_changes::non_empty_text};
 use base_discord::{rights::bot_rights, server_content::server};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::format::{IsoDate, is_discord_id};
 use entities_team::{
     staff_hierarchy as pole,
@@ -111,7 +116,7 @@ async fn check_roles(guild_id: &str, role_ids: &[String]) -> Result<(), Failure>
         Ok(())
     } else {
         let why = t("api.tutoring_role_out_of_reach");
-        Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
+        Err(Failure::wrong_saying(&why))
     }
 }
 
@@ -143,12 +148,8 @@ pub async fn save_objective(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let data_id = enter(db, &member, Doing::Managing).await?;
-    let title = non_empty_text(body.get("title"), LONGEST_TITLE).ok_or_else(|| {
-        Failure::refused(
-            StatusCode::BAD_REQUEST,
-            &t("api.tutoring_objective_title_missing"),
-        )
-    })?;
+    let title = non_empty_text(body.get("title"), LONGEST_TITLE)
+        .ok_or_else(|| Failure::wrong("api.tutoring_objective_title_missing"))?;
     let category = match non_empty_text(body.get("category"), LONGEST_NAME) {
         Some(category) => category,
         None => {
@@ -238,5 +239,5 @@ pub async fn remove(
     let details = format!("« {title} ».");
     note(db, &member, "Objectif de tutorat supprimé", &details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

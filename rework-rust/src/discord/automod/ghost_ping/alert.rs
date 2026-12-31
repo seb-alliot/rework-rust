@@ -7,10 +7,7 @@ use super::{
     How,
     recent_mentions::{Mentioning, Targets},
 };
-use crate::{
-    admin_lock::notices::{field, red},
-    failed,
-};
+use crate::admin_lock::notices::{field, red};
 use base_discord::{
     requests::messages::{Mentions, Message, Page, history, post},
     server_content::server::Server,
@@ -110,9 +107,7 @@ pub async fn raise(
             duration_min: None,
             source: Source::Manual,
         };
-        by_filter::give(db, guild_id, (&target, None), chosen, &text(reason))
-            .await
-            .map_err(failed)?;
+        by_filter::give(db, guild_id, (&target, None), chosen, &text(reason)).await?;
     }
     Ok(())
 }

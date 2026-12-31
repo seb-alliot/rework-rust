@@ -1,14 +1,16 @@
 //! What the dashboard writes of the welcome thread: `PATCH /welcome-thread` for its
 //! settings, `PUT …/steps` for its messages and `PUT …/pages` for its menu.
-use runique::prelude::{
-    serde_json::{Map, Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+    translation::tf,
 };
-use runique::sea_orm::TransactionTrait;
-use runique::translation::tf;
 
 use super::{
-    bad_request, check_chosen, enter, sent_pages, sent_steps, thread,
+    check_chosen, enter, sent_pages, sent_steps, thread,
     thread_rows::{replace_pages, replace_steps},
 };
 use base_database::whole_row::{changed_row, whole_row};
@@ -54,7 +56,7 @@ pub async fn configure(
     let db = &engine.db;
     enter(db, &member, Doing::Writing).await?;
     if !is_truthy(&body) {
-        return Err(bad_request("api.body_missing"));
+        return Err(Failure::wrong("api.body_missing"));
     }
     let mut sent = match body {
         Value::Object(sent) => sent,
@@ -69,7 +71,8 @@ pub async fn configure(
     let saved = if sent.is_empty() {
         current
     } else {
-        let row = changed_row(&current, &sent).map_err(|_| bad_request("api.payload_invalid"))?;
+        let row =
+            changed_row(&current, &sent).map_err(|_| Failure::wrong("api.payload_invalid"))?;
         row.update(db).await?
     };
     let details = format!(
@@ -132,20 +135,20 @@ fn check_settings(sent: &mut Map<String, Value>) -> Result<(), Failure> {
         value.is_none_or(|value| choices.contains(value))
     };
     if !is_one_of("threadMode", &[json!("public"), json!("private")]) {
-        return Err(bad_request("api.welcome_thread_mode_invalid"));
+        return Err(Failure::wrong("api.welcome_thread_mode_invalid"));
     }
     if !is_one_of("menuStyle", &[json!("buttons"), json!("select")]) {
-        return Err(bad_request("api.welcome_thread_menu_style_invalid"));
+        return Err(Failure::wrong("api.welcome_thread_menu_style_invalid"));
     }
     let delays = [60, 1440, 4320, 10080].map(|minutes| json!(minutes));
     if !is_one_of("autoArchiveMinutes", &delays) {
-        return Err(bad_request("api.welcome_thread_archive_invalid"));
+        return Err(Failure::wrong("api.welcome_thread_archive_invalid"));
     }
     if let Some(hours) = sent.get_mut("inactivityDeleteHours") {
         let Some(whole) = whole_in(hours, &(LEAST_HOURS..=MOST_HOURS)) else {
             let limits = [LEAST_HOURS, MOST_HOURS];
             let why = tf("api.welcome_thread_inactivity_invalid", &limits);
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+            return Err(Failure::wrong_saying(&why));
         };
         *hours = json!(whole);
     }

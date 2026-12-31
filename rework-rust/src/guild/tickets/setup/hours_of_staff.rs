@@ -3,9 +3,11 @@
 // Bot: ticketSupportHours.ts, `slotsFromAvailability`.
 use std::collections::BTreeSet;
 
-use runique::chrono::{Datelike, NaiveTime, TimeDelta, TimeZone, Timelike};
-use runique::chrono_tz::Tz;
-use runique::prelude::{serde_json::json, *};
+use runique::{
+    chrono::{Datelike, NaiveTime, TimeDelta, TimeZone, Timelike},
+    chrono_tz::Tz,
+    prelude::{serde_json::json, *},
+};
 
 use super::change_settings::enter_to_change;
 use crate::formulaires::{Slot, slots_in};

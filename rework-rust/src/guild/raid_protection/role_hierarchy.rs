@@ -3,7 +3,7 @@
 // Bot: roleHierarchyService.ts, `analyzeRoleHierarchy`.
 use runique::{prelude::*, translation::t};
 
-use crate::{Doing, answer_of, enter};
+use crate::{Doing, enter};
 use base_discord::{
     rights::{
         permissions::{BAN_MEMBERS, KICK_MEMBERS, MANAGE_ROLES, MODERATE_MEMBERS},
@@ -12,7 +12,7 @@ use base_discord::{
     server_content::server::{self, Member, Role, Server},
 };
 use base_redis::role_sizes;
-use base_web::response::Failure;
+use base_web::response::{Failure, answer_of};
 use guild_core::access::{InGuild, Own};
 
 /// Discord gives a thousand members at a time: beyond, they are counted by role only.

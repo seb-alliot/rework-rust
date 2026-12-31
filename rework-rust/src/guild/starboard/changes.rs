@@ -1,13 +1,10 @@
 //! `PATCH /starboard`: what gets on the starboard, from how many votes and where it goes.
 //! A member just excluded loses the messages shown there.
-use runique::{
-    prelude::{serde_json::json, *},
-    translation::t,
-};
+use runique::prelude::{serde_json::json, *};
 
 use super::{
     STARBOARD, board_messages,
-    sent_settings::{bad_request, changes_in},
+    sent_settings::changes_in,
     settings::{shown_settings, tiers},
 };
 use base_bot::told::live_updates::{self, tell_pages};
@@ -35,11 +32,11 @@ pub async fn save(
         return Err(sections::admins_only());
     }
     if !(sent.is_object() || sent.is_array()) {
-        return Err(bad_request(&t("api.payload_invalid")));
+        return Err(Failure::wrong("api.payload_invalid"));
     }
     let mut changes = changes_in(&sent)?;
     if !changes.is_changed() {
-        return Err(bad_request(&t("api.bday_empty")));
+        return Err(Failure::wrong("api.bday_empty"));
     }
     let before = search!(Entity => GuildId eq guild_id).first(db).await?;
     changes.guild_id = Set(guild_id.to_string());

@@ -7,8 +7,10 @@ pub mod salvage;
 pub mod selling;
 pub mod wearing;
 
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
+};
 
 use entities_games::{
     rpg_inventory_item as owned,

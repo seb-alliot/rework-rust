@@ -7,10 +7,12 @@ mod sent_settings;
 
 use answers::settings_as_json;
 pub use answers::{Calibration, FiredSignal, ListedHistogram, ShownSpamPage, ShownSpamSettings};
-use runique::prelude::serde_json::{Map, Value};
-use runique::sea_orm::Condition;
 use runique::{
-    prelude::*,
+    prelude::{
+        serde_json::{Map, Value},
+        *,
+    },
+    sea_orm::Condition,
     translation::{t, tf},
 };
 use sea_query::extension::postgres::PgExpr;
@@ -114,7 +116,7 @@ pub async fn change(
         .is_sorted()
     {
         let why = t("api.spam_thresholds_out_of_order");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let saved = changed.update(&engine.db).await?;
 
@@ -143,7 +145,7 @@ fn public_message(sent: &Value) -> Result<Value, Failure> {
             "api.spam_public_message_too_long",
             &[LONGEST_PUBLIC_MESSAGE],
         );
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     Ok(Some(message).filter(|message| !message.is_empty()).into())
 }

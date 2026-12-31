@@ -6,10 +6,9 @@ mod interviews;
 mod steps;
 mod tutor;
 
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
 use runique::{
-    prelude::*,
+    prelude::{serde_json::Value, *},
+    sea_orm::TransactionTrait,
     translation::{Lang, t},
 };
 
@@ -17,7 +16,10 @@ use crate::candidatures::CandidatureInPath;
 use base_bot::told::business_events::{BusinessEvent, announce};
 use base_discord::server_content::server;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_questionnaires::{
     custom_form as form,
     recruitment_candidature::{self as candidature, CandidatureStatus},
@@ -33,10 +35,6 @@ use member_notifications::{
     sending::{Notice, Ways, send_or_log},
 };
 use steps::Steps;
-
-fn wrong(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
-}
 
 /// A text sent, `None` when it is left out or empty.
 fn text<'a>(sent: &'a Value, name: &str) -> Option<&'a str> {
@@ -94,7 +92,8 @@ pub async fn decide(
         Some("status_update") => decision.change_status(&sent).await?,
         Some("approve") => {
             let account = text(&sent, "discordUserId");
-            let account = account.ok_or_else(|| wrong("api.candidature_account_missing"))?;
+            let account =
+                account.ok_or_else(|| Failure::wrong("api.candidature_account_missing"))?;
             decision.approve(account).await?;
         }
         Some("reject") => decision.reject(reason).await?,
@@ -105,13 +104,13 @@ pub async fn decide(
         Some("oral_fail") => decision.fail(reason).await?,
         Some("assign_tutor") => {
             let tutor = text(&sent, "tutorUserId");
-            let tutor = tutor.ok_or_else(|| wrong("api.candidature_tutor_missing"))?;
+            let tutor = tutor.ok_or_else(|| Failure::wrong("api.candidature_tutor_missing"))?;
             decision.assign_tutor(tutor).await?;
         }
-        _ => return Err(wrong("api.candidature_action_unknown")),
+        _ => return Err(Failure::wrong("api.candidature_action_unknown")),
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 impl Decision<'_> {
@@ -183,7 +182,7 @@ impl Decision<'_> {
     async fn change_status(&self, sent: &Value) -> Result<(), Failure> {
         let status = sent.get("status").and_then(Value::as_str);
         let status: Option<CandidatureStatus> = status.and_then(|status| status.parse().ok());
-        let status = status.ok_or_else(|| wrong("api.candidature_status_unknown"))?;
+        let status = status.ok_or_else(|| Failure::wrong("api.candidature_status_unknown"))?;
         let becomes_accepted = status == CandidatureStatus::Approved;
         let notes = sent.get("notes").and_then(Value::as_str);
 

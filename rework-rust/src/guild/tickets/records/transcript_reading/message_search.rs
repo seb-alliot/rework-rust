@@ -1,7 +1,6 @@
 //! Searching the messages of the transcripts.
 use std::collections::HashMap;
 
-use runique::sea_orm::{Condition, ExprTrait, QueryTrait};
 use runique::{
     aliases::ADb,
     db::sql_dialect::like_pattern,
@@ -10,6 +9,7 @@ use runique::{
         serde_json::{Map, Value},
         *,
     },
+    sea_orm::{Condition, ExprTrait, QueryTrait},
 };
 
 use super::kept_conversation::{HTML_FORMAT, JSON_FORMAT, conversation};

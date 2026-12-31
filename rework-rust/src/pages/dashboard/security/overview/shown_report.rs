@@ -1,6 +1,5 @@
 //! The report as the page shows it.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     Asked,

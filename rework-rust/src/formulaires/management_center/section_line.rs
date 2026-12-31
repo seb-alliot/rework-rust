@@ -1,7 +1,9 @@
 //! `POST /dashboard/{guild_id}/management/section`: where the bot writes for one
 //! section of the dashboard, and the role it warns.
-use runique::prelude::{serde_json::json, *};
-use runique::sea_orm::ActiveValue::Unchanged;
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::ActiveValue::Unchanged,
+};
 
 use base_writing::format::discord_id_in;
 use entities_settings::dashboard_feature_config as section;

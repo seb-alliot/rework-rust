@@ -13,7 +13,7 @@ use runique::{
 use super::{PATH, roles, texts::ACTIVITY};
 use base_bot::relay::Refusal;
 use base_discord::server_content::server;
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
 use tools::{
     forms::{
@@ -219,7 +219,7 @@ pub async fn preview_rule(OwnVisit(visit): OwnVisit, request: Page) -> Result<Re
 /// `POST /reaction-roles/activity/{rule_id}/remove`
 pub async fn remove_rule(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
     check_token(&request)?;
-    let id = runique::urlencoding::encode(request.get_path("rule_id").unwrap_or_default());
+    let id = runique::urlencoding::encode(request.part("rule_id"));
     let path = format!("{}/{id}", api_of(&visit));
     let written = visit
         .send_to_bot_at(Method::DELETE, &path, &json!({}))

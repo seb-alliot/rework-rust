@@ -1,6 +1,5 @@
 //! The calls of the planning that start: who takes part is told once.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use base_database::db::now as this_instant;
 use entities_team::{

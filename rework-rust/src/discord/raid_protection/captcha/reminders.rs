@@ -7,7 +7,7 @@ use runique::{
 };
 
 use super::{Captcha, say_for};
-use crate::refused;
+
 use base_database::db::{now, read_column};
 use base_discord::{
     requests::messages::{Mentions, Message},
@@ -92,7 +92,7 @@ fn due_date(settings: &Settings, there: &(impl Datelike + Timelike)) -> Option<S
 
 /// Whether the role is notified by a message of the bot in this channel.
 async fn can_call(guild_id: &str, channel_id: &str, role_id: &str) -> Result<bool, Failed> {
-    let server = server::server(guild_id).await.map_err(refused)?;
+    let server = server::server(guild_id).await?;
     let Some(server) = (*server).as_ref() else {
         return Ok(false);
     };
@@ -100,11 +100,11 @@ async fn can_call(guild_id: &str, channel_id: &str, role_id: &str) -> Result<boo
         return Ok(false);
     };
     let channel = channels::to_write_in(guild_id, channel_id).await;
-    if channel.map_err(refused)?.is_none() {
+    if channel?.is_none() {
         return Ok(false);
     }
-    let bot_id = server::bot_id().await.map_err(refused)?;
-    let bot = server::member(guild_id, &bot_id).await.map_err(refused)?;
+    let bot_id = server::bot_id().await?;
+    let bot = server::member(guild_id, &bot_id).await?;
     let bot = (*bot).as_ref();
     let is_heard =
         role.mentionable || bot.is_some_and(|bot| server.allows(channel_id, bot, MENTION_EVERYONE));

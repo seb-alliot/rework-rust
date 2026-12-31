@@ -36,7 +36,10 @@ pub async fn send(captcha: &Captcha<'_>, session: &Session) -> Result<(), Failed
     } else {
         let content = picture::of_code(captcha, &session.code).await?;
         let name = "captcha.png".to_string();
-        vec![AttachedFile { name, content }]
+        vec![AttachedFile {
+            name,
+            content: content.into(),
+        }]
     };
     let message = Message {
         content: Some(format!("<@{}>", session.user_id)),

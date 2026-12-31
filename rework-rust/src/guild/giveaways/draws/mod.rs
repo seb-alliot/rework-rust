@@ -45,7 +45,6 @@ pub use starting::start;
 use runique::{
     prelude::*,
     tokio::sync::{Mutex, MutexGuard},
-    translation::t,
 };
 
 use super::{Doing, enter};
@@ -68,12 +67,8 @@ pub struct DrawInPath {
     giveaway_id: String,
 }
 
-fn refused(status: StatusCode, key: &str) -> Failure {
-    Failure::refused(status, &t(key))
-}
-
 fn missing() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.public_giveaway_not_found")
+    Failure::unknown("api.public_giveaway_not_found")
 }
 
 /// The draw named, for who may do that to the draws of the server; one of another

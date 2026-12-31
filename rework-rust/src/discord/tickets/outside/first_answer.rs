@@ -12,7 +12,7 @@ use runique::{
 
 use super::articles::count_one_more;
 use crate::TICKETS;
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_discord::requests::messages::{
     self, Embed, Mentions, Message,
     components::{Button, Component, Style},
@@ -94,7 +94,7 @@ async fn answer(engine: &AEngine, ticket: &Model) -> Result<(), Failure> {
         return Ok(());
     };
     let home = home_of(ticket);
-    let settings = TicketSettings::of(db, home).await?;
+    let settings = TicketSettings::of_server(db, home).await?;
     if !settings.is_some_and(|settings| settings.ticket_ai_auto_reply_enabled)
         || !claim(db, &ticket.id).await?
     {

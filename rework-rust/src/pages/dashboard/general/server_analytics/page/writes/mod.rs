@@ -10,7 +10,7 @@ mod views_and_notes;
 use runique::{http::request::Request as Page, prelude::*};
 
 use super::show;
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::{member_visit::Visit, opened_page::OpenedPage};
 use guild_core::access::Own;
 use server_analytics_frame::PATH;
@@ -48,7 +48,7 @@ impl Said {
 
 /// `{id}`, or another part of the address.
 fn named<'a>(request: &'a Page, name: &str) -> &'a str {
-    request.get_path(name).unwrap_or_default()
+    request.part(name)
 }
 
 fn own_address(visit: &Visit) -> Own {

@@ -1,7 +1,12 @@
 //! `POST /dashboard/{guild_id}/channel-links`: links a channel with those of other
 //! servers.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use form_shared::settings_parts::{ON, field_text, ids_sent, several_ids, toggle};
 

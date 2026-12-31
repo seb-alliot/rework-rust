@@ -28,7 +28,7 @@ impl BrandServer {
         db: &C,
         request: &Request,
     ) -> Result<bool, Failure> {
-        let missing = || Failure::refused(StatusCode::NOT_FOUND, &t("api.whitelabel_not_found"));
+        let missing = || Failure::unknown("api.whitelabel_not_found");
         let instance_id = request.get_path("instance_id").ok_or_else(missing)?;
         let changes = guild::ActiveModel {
             instance_id: Set(Some(instance_id.to_string())),

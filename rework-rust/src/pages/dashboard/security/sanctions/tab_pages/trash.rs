@@ -1,8 +1,10 @@
 //! The sanctions deleted, kept a while to be restored: `DeletedSanctions.svelte`,
 //! for the administrators alone.
-use runique::chrono::{DateTime, Utc};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use crate::labels::{duration_label, type_label};
 use dashboard_frame::visit::member_visit::Visit;

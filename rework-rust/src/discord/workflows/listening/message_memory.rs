@@ -1,10 +1,11 @@
 //! What the last messages of the members said: once one is changed or removed, Discord doesn't
 //! say it. Only kept where an automation listens to one or the other.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::LazyLock;
 use twilight_model::channel::Message;
 
+use base_locks::LockAnyway;
 use discord_shared::{calls::tag_of, recent_memory::RecentMemory};
 
 #[derive(Clone)]
@@ -29,7 +30,7 @@ type Memory = RecentMemory<Written>;
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
 fn memory() -> MutexGuard<'static, Memory> {
-    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
+    MEMORY.lock_anyway()
 }
 
 pub fn remember(message: &Message) {

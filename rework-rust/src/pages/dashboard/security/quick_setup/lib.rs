@@ -149,10 +149,7 @@ async fn apply_level(engine: &AEngine, visit: &Visit, request: &Page) -> Result<
     };
     let picked = form.level();
     let Some(level) = LEVELS.iter().find(|level| level.id == picked) else {
-        return Err(Failure::refused(
-            StatusCode::BAD_REQUEST,
-            &text("save_failed"),
-        ));
+        return Err(Failure::wrong_saying(&text("save_failed")));
     };
     let filters = level.filters.as_object().cloned().unwrap_or_default();
     let answer = automod::filter_changes::change(engine, &visit.member, filters).await?;

@@ -6,8 +6,7 @@ mod network_referent;
 mod tasks_and_documents;
 mod timeline;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use crate::{
     saved::{CaseItem, Customization, NetworkPool, ReporterMessage, Status, TeamMember},

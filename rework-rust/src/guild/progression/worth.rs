@@ -3,6 +3,7 @@
 use runique::prelude::*;
 
 use crate::game_rules;
+use base_writing::sent_values::Filled;
 use entities_games::{
     economy_config, rpg_guild_building as building, rpg_item as item, rpg_item_instance as copy,
     rpg_profile as player, rpg_skill_unlock as learnt, rpg_title as title,
@@ -66,7 +67,7 @@ fn worn(player: &player::Model) -> impl Iterator<Item = &str> {
     ];
     let open = ALWAYS_OPEN + open_accessories(player.level);
     let ids = slots.into_iter().take(open);
-    ids.filter_map(|id| id.as_deref().filter(|id| !id.is_empty()))
+    ids.filter_map(|id| id.filled())
 }
 
 impl<'a> Belongings<'a> {

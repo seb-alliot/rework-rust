@@ -1,6 +1,5 @@
 //! An absence as the channels show it.
-use runique::chrono_tz::Tz;
-use runique::translation::Lang;
+use runique::{chrono_tz::Tz, translation::Lang};
 
 use super::{announcement::Declared, shown_name};
 use base_database::db::now;

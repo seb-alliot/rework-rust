@@ -2,9 +2,12 @@
 //! network a server leads, or renames it. For the server's administrators.
 //!
 //! A server that joins may have its data merged: that stays with the bot.
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::TransactionTrait;
-use runique::{axum::body::Bytes, prelude::*, translation::t};
+use runique::{
+    axum::body::Bytes,
+    prelude::{serde_json::Value, *},
+    sea_orm::TransactionTrait,
+    translation::t,
+};
 
 use super::PRIMARY;
 use crate::{

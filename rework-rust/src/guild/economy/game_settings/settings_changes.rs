@@ -1,17 +1,22 @@
 //! `PATCH /economy/config`: what a server changes in the settings of its
 //! game. A field left out stays as it is.
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
+};
 
 use super::settings;
 use crate::{
-    answer_of, enter,
+    enter,
     formulaires::{GameSettings, SentSettings, WrongSettings},
     raids::raid_boss_changes::follow_in_next_raid,
     record_write, refused_by_bot,
 };
 use base_database::db::{read_column, set_if_present};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use entities_games::economy_config::{ActiveModel, Entity};
 use entities_servers::guild;
 use guild_core::{access::InGuild, network::data_server_of, save};

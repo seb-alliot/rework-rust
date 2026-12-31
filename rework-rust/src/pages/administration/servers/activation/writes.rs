@@ -50,7 +50,7 @@ async fn added(visit: &Visit, request: &Page) -> Written {
     let is_limited = sent_field(request, "accessType") != PERMANENT;
     if is_limited && sent_field(request, LENGTH).is_empty() {
         let why = text("aact_duration_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let form = accepted::<ActivationCode>(request, ActivationCode::NAME).await?;
     let body = Value::Object(texts_of(form.forms(), &["accessType", LENGTH, "label"]));

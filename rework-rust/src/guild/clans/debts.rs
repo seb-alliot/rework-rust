@@ -1,9 +1,10 @@
 //! `DELETE /clans/bets/debts/{user_id}`: clears by hand the points a member
 //! owes. What they still have at stake on credit in open bets stays owed, or
 //! those bets would become free; `?engaged=1` clears it too.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::TransactionTrait,
+};
 
 use super::{bets::at_stake, enter, record_write};
 use base_web::response::Failure;

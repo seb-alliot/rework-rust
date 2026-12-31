@@ -3,7 +3,6 @@
 // Bot: jailService.ts, `syncDiscordQuarantine`.
 use runique::prelude::*;
 
-use crate::{failed, refused};
 use base_discord::{
     requests::messages::{Message, tell},
     rights::permissions::ADMINISTRATOR,
@@ -34,7 +33,7 @@ const PUT_RIGHT: &str = "Profil corrigé (quarantaine AutoMod Discord levée).";
 /// Holds the member whose profile is blocked, or frees them once they changed it.
 pub async fn follow(db: &ADb, settings: &Model, member: &Member) -> Result<(), Failed> {
     let (guild_id, user_id) = (settings.guild_id.as_str(), member.id());
-    let server = server::server(guild_id).await.map_err(refused)?;
+    let server = server::server(guild_id).await?;
     let Some(server) = (*server).as_ref() else {
         return Ok(());
     };
@@ -53,7 +52,7 @@ pub async fn follow(db: &ADb, settings: &Model, member: &Member) -> Result<(), F
     // The event leaves these marks out.
     let blocked: Vec<&str> = if is_followed {
         let member = server::ask_member(guild_id, user_id).await;
-        let Some(member) = member.map_err(refused)? else {
+        let Some(member) = member? else {
             return Ok(());
         };
         let marks = BLOCKED.iter().filter(|(mark, _)| member.flags & mark != 0);
@@ -69,7 +68,7 @@ pub async fn follow(db: &ADb, settings: &Model, member: &Member) -> Result<(), F
                 reason_on_discord: None,
             };
             let freed = jail::release(db, guild_id, &data_id, user_id, how).await;
-            freed.map(|_| ()).map_err(failed)
+            freed.map(|_| ()).map_err(Failed::from)
         }
         _ => Ok(()),
     }
@@ -82,7 +81,7 @@ async fn hold(
     member: &Member,
     blocked: &[&str],
 ) -> Result<(), Failed> {
-    if !jail::is_set_up(db, guild_id).await.map_err(failed)? {
+    if !jail::is_set_up(db, guild_id).await? {
         tracing::debug!(guild_id, "profil bloqué, mais aucun rôle de quarantaine");
         return Ok(());
     }
@@ -99,7 +98,7 @@ async fn hold(
     let whom = (&Person::from(member), Some(member));
     let given = give(db, guild_id, whom, chosen, &reason).await;
     // `None` for a member above the bot. Who isn't held isn't told that they are.
-    if given.map_err(failed)?.is_none() {
+    if given?.is_none() {
         return Ok(());
     }
     let notice = said(lang, "x7_jail_discord_quarantine_dm", &values);

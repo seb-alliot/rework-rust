@@ -3,7 +3,7 @@
 //! who.
 mod shown_draws;
 
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use super::GIVEAWAYS;
 use base_discord::server_content::server;
@@ -63,10 +63,6 @@ fn answered(payload: impl Serialize) -> Response {
     (KEPT, Json(payload)).into_response()
 }
 
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
-}
-
 /// The open draws, the first to end first, then the latest closed.
 async fn listed(db: &ADb, data_id: &str) -> Result<Vec<Model>, DbErr> {
     let of_server =
@@ -88,7 +84,7 @@ pub async fn read(
     Path(guild_id): Path<String>,
 ) -> Result<Response, Failure> {
     if !is_discord_id(&guild_id) {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.guild_id_invalid"));
+        return Err(Failure::wrong("api.guild_id_invalid"));
     }
     admit(&READS, &visitor, "api.too_many_requests_later")?;
     let key = key_in_language(format!("guild:{guild_id}:public-giveaways"));
@@ -136,10 +132,10 @@ pub async fn read_one(
     }): Path<DrawInPath>,
 ) -> Result<Response, Failure> {
     if !is_discord_id(&guild_id) {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.guild_id_invalid"));
+        return Err(Failure::wrong("api.guild_id_invalid"));
     }
     if !is_public_id(&giveaway_id) {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.giveaway_id_invalid"));
+        return Err(Failure::wrong("api.giveaway_id_invalid"));
     }
     admit(&READS, &visitor, "api.too_many_requests_later")?;
     let key = key_in_language(format!("guild:{guild_id}:public-giveaway:{giveaway_id}"));
@@ -163,7 +159,7 @@ pub async fn read_one(
     let row = search!(Entity => Id eq giveaway_id.as_str(), GuildId eq data_id.as_str())
         .first(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.public_giveaway_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.public_giveaway_not_found"))?;
     let channel_name = channel_name(&guild_id, &row.channel_id).await;
     let shown = ShownDraws::of(db, &guild_id, vec![row]).await?;
     let giveaway = shown

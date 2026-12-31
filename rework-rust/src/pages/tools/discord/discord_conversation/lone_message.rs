@@ -1,6 +1,5 @@
 //! A message drawn alone, from what the bot logged of it.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     Entities, KeptAuthor, Known, ShownMessage,

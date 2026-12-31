@@ -1,6 +1,8 @@
 //! What `guild_billing` answers of the plan of the server, and of all the member pays.
-use runique::chrono::{DateTime, Utc};
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    prelude::*,
+};
 
 /// The plan of the server, and the plans on sale.
 #[derive(Deserialize, Default)]

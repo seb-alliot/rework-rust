@@ -1,10 +1,10 @@
 //! The questions of a quiz and the challenges of a CTF, written one at a time from
 //! the editor of their event. Under way, they can still be corrected, but none is
 //! added nor taken off: the players are on them.
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
+    sea_orm::{DatabaseTransaction, TransactionTrait},
     translation::t,
 };
 
@@ -28,7 +28,7 @@ pub struct Contents<'a> {
 }
 
 fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.event_not_found"))
+    Failure::unknown("api.event_not_found")
 }
 
 fn refuse_live(status: &EventStatus) -> Result<(), Failure> {

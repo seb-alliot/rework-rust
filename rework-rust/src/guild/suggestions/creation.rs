@@ -1,7 +1,6 @@
 //! A new suggestion: whether its author may make it, then its row, its message and its
 //! thread (`createSuggestion` in `suggestionService.ts`).
-use runique::sea_orm::ActiveValue::Unchanged;
-use runique::{aliases::ADb, prelude::*, translation::Lang};
+use runique::{aliases::ADb, prelude::*, sea_orm::ActiveValue::Unchanged, translation::Lang};
 
 use super::{
     overview::{self, OwnSettings},

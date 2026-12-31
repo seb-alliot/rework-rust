@@ -4,16 +4,21 @@
 //! The key of a species is the identifier of its row, or `default:<name>` for
 //! a shipped one the server never touched. The catches name their species:
 //! a shipped one keeps its name, and renaming another renames its catches.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
+};
 
 use super::fish::{SHIPPED, is_shipped};
-use crate::{
-    answer_of, enter, formulaires::Fish, record_write, refused, refused_by_bot, refused_by_form,
-};
+use crate::{enter, formulaires::Fish, record_write, refused_by_bot, refused_by_form};
 use base_database::{db::create_or_change, whole_row::whole_row};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::sent_values::text;
 use entities_games::{
     rpg_fish::{ActiveModel, Column, Entity, Model},
@@ -111,7 +116,7 @@ pub async fn save_fish(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(WRONG, "api.body_missing"));
+        return Err(Failure::because(WRONG, "api.body_missing"));
     }
     let columns = match Fish::read(&body) {
         Ok(columns) => columns,
@@ -179,7 +184,7 @@ pub async fn switch(
     let db = &engine.db;
     enter(db, &member).await?;
     let Some(is_on) = body.get("enabled").and_then(Value::as_bool) else {
-        return Err(refused(WRONG, "api.game_switch_missing"));
+        return Err(Failure::because(WRONG, "api.game_switch_missing"));
     };
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let fish = match find(db, &member, &data_id, &key).await? {

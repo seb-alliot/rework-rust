@@ -15,6 +15,7 @@ use crate::{
     records::journal,
     setup::settings::TicketSettings,
 };
+use base_database::server_part::ServerPart;
 use base_discord::{DiscordError, server_content::server};
 use entities_support::{ticket::TicketStatus, ticket_blacklist};
 use guild_core::{network::data_server_of, provisioning::UnderWay};
@@ -103,7 +104,7 @@ pub async fn open_for(
 /// Why the server opens no ticket now, when it refuses them out of hours: to tell before
 /// [`open_for`], which doesn't look at the clock.
 pub async fn refused_now(engine: &AEngine, guild_id: &str) -> Result<Option<String>, DbErr> {
-    let Some(settings) = TicketSettings::of(&engine.db, guild_id).await? else {
+    let Some(settings) = TicketSettings::of_server(&engine.db, guild_id).await? else {
         return Ok(None);
     };
     let lang = journal::spoken(engine, guild_id).await;

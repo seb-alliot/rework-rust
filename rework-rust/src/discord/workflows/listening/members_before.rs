@@ -2,7 +2,7 @@
 //! They are met one by one, as they act.
 use std::{
     mem,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
 };
 
 use runique::prelude::{AEngine, HashMap, LazyLock};
@@ -13,6 +13,7 @@ use twilight_model::{
     util::Timestamp,
 };
 
+use base_locks::LockAnyway;
 use base_redis::member_directory;
 use discord_shared::module::Heard;
 
@@ -96,7 +97,7 @@ type Memory = HashMap<(u64, u64), Kept>;
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
 fn memory() -> MutexGuard<'static, Memory> {
-    let mut memory = MEMORY.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut memory = MEMORY.lock_anyway();
     if memory.len() >= MOST_KEPT {
         memory.clear();
     }

@@ -4,9 +4,10 @@
 pub mod decision;
 mod request_message;
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    translation::t,
+};
 
 use base_web::response::Failure;
 use base_writing::format::iso_date;
@@ -52,9 +53,9 @@ pub async fn read(
     enter(&member)?;
     let status = match asked.status.as_str() {
         "" => None,
-        sent => Some(status_named(sent).ok_or_else(|| {
-            Failure::refused(StatusCode::BAD_REQUEST, &t("api.admin_lock_status_invalid"))
-        })?),
+        sent => Some(
+            status_named(sent).ok_or_else(|| Failure::wrong("api.admin_lock_status_invalid"))?,
+        ),
     };
     // Each server of a network keeps its own requests.
     let mut requests = of_server(&member.guild_id);

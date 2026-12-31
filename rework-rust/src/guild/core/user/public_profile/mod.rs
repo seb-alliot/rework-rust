@@ -14,7 +14,10 @@ use base_database::db::now;
 use base_discord::server_content::server::{self, User};
 use base_discord_people::identities::{account_avatar, usual_avatar};
 use base_web::response::Failure;
-use base_writing::format::{IsoDate, created_at_of_id, is_discord_id};
+use base_writing::{
+    format::{IsoDate, created_at_of_id, is_discord_id},
+    sent_values::Filled,
+};
 use entities_community_life::{event, event_participant as participant};
 use entities_measures::member_invite as invite;
 use entities_servers::member_profile::{self as profile, Model};
@@ -123,7 +126,7 @@ fn check_id(user_id: &str) -> Result<(), Failure> {
         return Ok(());
     }
     let why = t("api.member_identifier_invalid");
-    Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
+    Err(Failure::wrong_saying(&why))
 }
 
 /// The profile of the member that changed last, on whichever server.
@@ -250,7 +253,7 @@ fn avatar_of(account: &User) -> String {
 impl<'a> PublicProfile<'a> {
     /// What a private profile shows: a name, a picture and roles.
     fn of(kept: &'a Model, roles: &'a [NamedRole]) -> Self {
-        let written = |text: &'a Option<String>| text.as_deref().filter(|text| !text.is_empty());
+        let written = |text: &'a Option<String>| text.filled();
         let account_name = || written(&kept.global_name).or(kept.username.as_deref());
         Self {
             user_id: &kept.user_id,

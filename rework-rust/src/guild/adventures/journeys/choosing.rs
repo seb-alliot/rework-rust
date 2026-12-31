@@ -1,6 +1,5 @@
 //! What a choice does to the player, and the end of the journey.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 use sea_query::ExprTrait;
 
 use super::{Roaming, Traveller};

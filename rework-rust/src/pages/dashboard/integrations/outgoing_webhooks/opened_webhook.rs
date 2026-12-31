@@ -1,6 +1,5 @@
 //! A webhook in the list, and the one opened.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     Asked, EVERY_EVENT, address_with,

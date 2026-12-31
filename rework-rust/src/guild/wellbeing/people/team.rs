@@ -1,7 +1,5 @@
 //! Who is in the cell, and how much each one follows.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{Serialize, serde_json::json, *};
 
 use crate::{CLOSED, Cell, listed};
 use base_discord::{DiscordError, server_content::server};

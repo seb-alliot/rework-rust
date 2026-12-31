@@ -1,6 +1,7 @@
 //! What the difficulty of a server multiplies in its game, and within which
 //! limits.
 // Bot: rpgDifficultyPolicy.ts.
+use base_writing::format::rounded;
 use entities_games::rpg_monster::{Column, Model};
 
 pub(crate) const DIFFICULTIES: [&str; 3] = ["EASY", "NORMAL", "HARD"];
@@ -137,11 +138,6 @@ pub(crate) const STATISTICS: [Statistic; 6] = [
         limits: (0.0, 1_000_000.0),
     },
 ];
-
-/// Rounded as JavaScript does, a half going up.
-pub(crate) fn rounded(value: f64) -> f64 {
-    (value + 0.5).floor()
-}
 
 /// The known difficulty `stored` names, the usual one otherwise.
 pub(crate) fn known(stored: &str) -> &'static str {

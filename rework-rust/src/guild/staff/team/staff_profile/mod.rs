@@ -10,7 +10,7 @@ mod shown;
 
 use runique::prelude::*;
 
-use crate::{DIRECTORY, refused, section_closed};
+use crate::{DIRECTORY, section_closed};
 use base_auth::signed_in::SignedIn;
 use base_discord::server_content::server;
 use base_web::{request::non_empty, response::Failure};
@@ -36,7 +36,7 @@ pub struct OnServer {
 impl OnServer {
     /// The reader on the server asked about; refused when it is closed to them.
     async fn reader(self, engine: &AEngine, SignedIn(who): SignedIn) -> Result<InGuild, Failure> {
-        let missing = || refused(StatusCode::BAD_REQUEST, "api.guild_id_invalid");
+        let missing = || Failure::wrong("api.guild_id_invalid");
         let guild_id = self.guild_id.ok_or_else(missing)?;
         InGuild::reading(engine, who, &guild_id).await
     }
@@ -98,7 +98,7 @@ pub async fn read_as(
     let db = &engine.db;
     let visibility = Visibility::of(db, reader, user_id).await?;
     let rows = Rows::of(db, &reader.guild_id, user_id, visibility).await?;
-    let rows = rows.ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.staff_member_not_found"))?;
+    let rows = rows.ok_or_else(|| Failure::unknown("api.staff_member_not_found"))?;
     let roles = match &rows.public_profile {
         Some(profile) => {
             let snapshot = profile.roles_snapshot.as_deref().unwrap_or_default();

@@ -1,9 +1,10 @@
 //! Who wrote the messages people react to. Discord says it when a reaction is added, not
 //! when it is taken off, and never says whether it was a bot.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::LazyLock;
 
+use base_locks::LockAnyway;
 use discord_shared::recent_memory::RecentMemory;
 
 #[derive(Clone, Copy)]
@@ -17,7 +18,7 @@ static KNOWN: LazyLock<Mutex<RecentMemory<Author>>> =
     LazyLock::new(|| Mutex::new(RecentMemory::default()));
 
 fn known() -> MutexGuard<'static, RecentMemory<Author>> {
-    KNOWN.lock().unwrap_or_else(PoisonError::into_inner)
+    KNOWN.lock_anyway()
 }
 
 pub fn remember(message_id: u64, author: Author) {

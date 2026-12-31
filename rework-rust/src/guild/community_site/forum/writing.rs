@@ -1,8 +1,10 @@
 //! `POST /api/site/{site_id}/forum/categories/{category_id}/topics` and
 //! `…/topics/{topic_id}/posts`: a member opens a topic, or answers in one. In
 //! a mirror, it is sent to Discord first: what Discord refuses isn't kept.
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use super::{
     category_of, may_write, pages_of, topic,

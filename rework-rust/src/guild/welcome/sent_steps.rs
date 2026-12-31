@@ -4,7 +4,6 @@ use runique::{
     translation::tf,
 };
 
-use super::bad_request;
 use base_web::response::Failure;
 use base_writing::sent_values::{cut_text, number, text};
 use entities_servers::welcome_thread_step::ActiveModel;
@@ -19,11 +18,11 @@ const LONGEST_DELAY: i32 = 120_000;
 /// The rows of the server `guild_id`, or why they can't be saved.
 pub fn rows(sent: &Value, guild_id: &str) -> Result<Vec<ActiveModel>, Failure> {
     let Some(steps) = sent["steps"].as_array() else {
-        return Err(bad_request("api.welcome_thread_steps_expected"));
+        return Err(Failure::wrong("api.welcome_thread_steps_expected"));
     };
     if steps.len() > MOST {
         let why = tf("api.welcome_thread_steps_limit", &[&MOST]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let rows = (0..).zip(steps).map(|(order, step)| {
         let part = |name: &str| text(step.get(name));
@@ -34,7 +33,7 @@ pub fn rows(sent: &Value, guild_id: &str) -> Result<Vec<ActiveModel>, Failure> {
         let content = part("content");
         let role_menu_id = or_none("roleMenuId");
         if content.is_empty() && role_menu_id.is_none() {
-            return Err(bad_request("api.welcome_thread_step_empty"));
+            return Err(Failure::wrong("api.welcome_thread_step_empty"));
         }
         Ok(ActiveModel {
             // Rows written together get no id of their own.

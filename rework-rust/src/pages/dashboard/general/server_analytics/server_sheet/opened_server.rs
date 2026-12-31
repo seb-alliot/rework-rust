@@ -1,6 +1,8 @@
 //! The server opened: the page and its side.
-use runique::chrono_tz::Tz;
-use runique::prelude::{serde_json::json, *};
+use runique::{
+    chrono_tz::Tz,
+    prelude::{serde_json::json, *},
+};
 
 use super::{
     ASSETS, MEMBERS, MODERATION, OVERVIEW, PICTURES, TAGS_AUTOMOD,
@@ -12,6 +14,7 @@ use crate::{
     moderation::ModerationTab,
     overview::OverviewTab,
 };
+use base_writing::sent_values::Filled;
 use dashboard_frame::{
     people::{
         identity_card::{Badge, CardFact, Picture},
@@ -213,8 +216,7 @@ impl Opened<'_> {
             pictures: std::iter::once(own_picture).chain(wearers).collect(),
             tag: server
                 .tag
-                .as_deref()
-                .filter(|tag| !tag.is_empty())
+                .filled()
                 .map(|tag| Tag::of(tag, server.badge_url.as_deref())),
             badge: Badge {
                 label: text(kind),

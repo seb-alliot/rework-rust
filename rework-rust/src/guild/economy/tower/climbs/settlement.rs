@@ -1,7 +1,9 @@
 //! The end of a climb: the shards kept, the record, the milestones (`settleRun`).
-use runique::chrono::{Datelike, Days, NaiveTime};
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait};
+use runique::{
+    chrono::{Datelike, Days, NaiveTime},
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait},
+};
 
 use super::{
     ACTIVE, Mode, UnderWay,

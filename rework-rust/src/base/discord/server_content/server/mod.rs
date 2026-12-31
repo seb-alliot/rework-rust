@@ -45,6 +45,10 @@ pub mod kind {
     pub const FORUM: u8 = 15;
     pub const MEDIA: u8 = 16;
 
+    pub fn is_thread(kind: u8) -> bool {
+        matches!(kind, ANNOUNCEMENT_THREAD | PUBLIC_THREAD | PRIVATE_THREAD)
+    }
+
     /// Whether messages can be posted in such a channel.
     pub fn takes_messages(kind: u8) -> bool {
         matches!(

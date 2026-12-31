@@ -2,11 +2,7 @@
 use runique::prelude::*;
 use twilight_model::gateway::event::Event;
 
-use super::{
-    marks,
-    newcomer::{Newcomer, described},
-    texts,
-};
+use super::{marks, newcomer::Newcomer, texts};
 use base_bot::told::welcome::{self, Card};
 use base_database::data_server::data_server;
 use base_discord::{
@@ -16,7 +12,7 @@ use base_discord::{
     },
     server_content::server::Member,
 };
-use discord_shared::{failures::Failed, module::Heard};
+use discord_shared::{described::AsDescribed, failures::Failed, module::Heard};
 use entities_servers::guild;
 use guild_progression::clans::{
     self,
@@ -47,7 +43,7 @@ pub async fn follow(heard: &Heard) -> Result<(), Failed> {
     if !marks::claim_boost(engine, &guild_id, &user_id, since).await {
         return Ok(());
     }
-    let Some(member) = described(&**update).map(Arc::new) else {
+    let Some(member) = update.as_described().map(Arc::new) else {
         return Err(Failed::Undelivered("membre qui booste illisible"));
     };
     if let Err(failure) = thank(engine, &guild_id, &member).await {
@@ -76,7 +72,7 @@ async fn thank(engine: &AEngine, guild_id: &str, member: &Arc<Member>) -> Result
         match welcome::card(guild_id, member.id(), name, Card::Boost).await {
             Ok(content) => message.files.push(AttachedFile {
                 name: "boost-card.png".to_string(),
-                content,
+                content: content.into(),
             }),
             // As the TypeScript bot: no thanks without their card.
             Err(why) => {

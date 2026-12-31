@@ -1,7 +1,6 @@
 //! What stands before the cases: a cell turned off or about to be, a session too old,
 //! an emergency access.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use crate::saved::Status;
 use tools::writing::translated_texts::{date_and_time, text_with};

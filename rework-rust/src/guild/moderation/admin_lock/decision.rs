@@ -8,7 +8,7 @@ use runique::{
         serde_json::{Value, json},
         *,
     },
-    translation::{Lang, current_lang, t},
+    translation::{Lang, current_lang},
 };
 
 use super::{RequestInPath, enter, find_request, request_as_json, request_message::refresh};
@@ -35,10 +35,6 @@ use guild_core::{
     language,
 };
 
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
-}
-
 pub async fn send(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -63,17 +59,19 @@ pub async fn decide(
     let guild_id = member.guild_id.as_str();
     // Asked again: who is trusted can have changed a minute ago.
     let server = server::ask_server(guild_id).await?;
-    let server =
-        server.ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.discord_server_not_found"))?;
+    let server = server.ok_or_else(|| Failure::unknown("api.discord_server_not_found"))?;
     if !is_trusted(db, &server, &member.session.user_id).await? {
-        return Err(refused(StatusCode::FORBIDDEN, "api.admin_lock_not_trusted"));
+        return Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.admin_lock_not_trusted",
+        ));
     }
     let status = match decision {
         "APPROVED" => Status::Approved,
         "REJECTED" => Status::Rejected,
         _ => {
             let why = "api.appeal_decision_invalid";
-            return Err(refused(StatusCode::BAD_REQUEST, why));
+            return Err(Failure::wrong(why));
         }
     };
 
@@ -177,7 +175,7 @@ async fn give(request: &Model, lang: Lang) -> Result<(), Failure> {
     let reason = said(lang, "y1_adminlock_reason_approved", &[]);
     let guild_id = request.guild_id.as_str();
     let permissions = Some(parse(&request.requested_permission_bits));
-    let missing = || refused(StatusCode::NOT_FOUND, "api.admin_lock_target_missing");
+    let missing = || Failure::unknown("api.admin_lock_target_missing");
     match request.kind {
         Kind::MemberRoleGrant => {
             let role_id = request.target_role_id.as_deref().ok_or_else(missing)?;

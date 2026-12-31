@@ -8,8 +8,7 @@ mod staff_dates;
 
 use std::{borrow::Cow, future::Future};
 
-use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::t};
+use runique::{chrono::TimeDelta, prelude::*, translation::t};
 
 use super::{ABSENCES, named_staff::Named};
 use base_web::response::Failure;
@@ -160,7 +159,7 @@ pub async fn read(
         dates.filter(|(start, end)| end >= start && *end - *start <= LONGEST_PERIOD)
     else {
         let why = t("api.calendar_period_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let guild_id = member.guild_id.as_str();
     let data_id = data_server(db, guild_id).await;

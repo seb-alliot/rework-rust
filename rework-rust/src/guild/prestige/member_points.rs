@@ -1,8 +1,9 @@
 //! `POST /ranked/members/{user_id}/adjust`: gives points to a member, or takes some.
 //! The tier, its role and the announcement follow, as when they are earned.
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait},
+};
 
 use super::{
     Doing, enter,
@@ -10,8 +11,7 @@ use super::{
     tier_announcement,
     tier_roles::on_member::TierRoles,
 };
-use base_database::db::now;
-use base_database::ranked_settings;
+use base_database::{db::now, ranked_settings};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{format::is_discord_id, sent_values::number};
 use entities_progression::{
@@ -54,7 +54,7 @@ pub async fn adjust(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter(db, &member, Doing::Writing).await?;
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    let refused = |why: &str| Failure::wrong(why);
     if !is_discord_id(&user_id) {
         return Err(refused("api.member_id_invalid"));
     }

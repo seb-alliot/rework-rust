@@ -1,13 +1,15 @@
 //! `POST /api/shop-admin/{guild_id}/offers` and
 //! `PATCH /api/shop-admin/{guild_id}/offers/{offer_id}`.
-use runique::prelude::*;
-use runique::sea_orm::ActiveValue::Unchanged;
+use runique::{prelude::*, sea_orm::ActiveValue::Unchanged};
 
 use super::{MOST_OFFERS, enter, offers::OfferInPath, refused};
-use crate::{answer_of, formulaires::ShopOffer, rewards::reward_checks::items_of};
+use crate::{formulaires::ShopOffer, rewards::reward_checks::items_of};
 use base_database::{db::short_id, whole_row::whole_row};
 use base_discord::{rights::bot_rights, server_content::server};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::format::merged;
 use entities_games::{
     rpg_item as item,

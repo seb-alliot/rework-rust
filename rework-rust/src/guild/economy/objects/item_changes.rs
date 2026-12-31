@@ -1,25 +1,31 @@
 //! `POST /economy/items` and `DELETE /economy/items/{item_id}`: the items a
 //! server adds to its shop. The shipped ones are shared by every server:
 //! nobody changes them here.
-use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait},
+    translation::tf,
+};
 
 use super::{
     item_references::{Change, follow_in_recipes, follow_in_rewards},
     items::item_as_json,
 };
 use crate::{
-    answer_of, enter,
+    enter,
     formulaires::Item,
     many_rows::unequipped,
     marketplace::{
         closing::close_unsellable,
         notices::{self, News, Notice},
     },
-    record_write, refused,
+    record_write,
 };
 use base_database::db::short_id;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::sent_values::text;
 use entities_games::rpg_item::{ActiveModel, Column, Entity};
 use entities_settings::marketplace_listing as listing;
@@ -50,9 +56,9 @@ async fn find(db: &ADb, data_id: &str, item_id: &str, elsewhere: &str) -> Result
         .into_tuple::<(Option<String>, String)>()
         .one(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.item_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.item_not_found"))?;
     if owner.as_deref() != Some(data_id) {
-        return Err(refused(StatusCode::FORBIDDEN, elsewhere));
+        return Err(Failure::because(StatusCode::FORBIDDEN, elsewhere));
     }
     Ok(name)
 }
@@ -66,7 +72,7 @@ pub async fn save_item(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(WRONG, "api.body_missing"));
+        return Err(Failure::because(WRONG, "api.body_missing"));
     }
     let (columns, price) = Item::read(&body)?;
     let data_id = data_server_of(db, &member.guild_id, Entity).await;

@@ -93,7 +93,7 @@ async fn place_of_grade(team: &Team, name: &str) -> Result<Option<(String, Strin
     })
 }
 
-async fn line_of(team: &Team, user_id: &str) -> Result<Option<staff_member::Model>, DbErr> {
+pub async fn line_of(team: &Team, user_id: &str) -> Result<Option<staff_member::Model>, DbErr> {
     search!(staff_member::Entity => GuildId eq team.data_id.as_str(), UserId eq user_id)
         .first(team.db())
         .await

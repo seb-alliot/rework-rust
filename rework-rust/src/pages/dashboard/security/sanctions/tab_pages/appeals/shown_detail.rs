@@ -1,7 +1,9 @@
 //! The appeal opened: what is contested, what was said, what was decided.
-use runique::chrono::{DateTime, Utc};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use super::{
     bot_answers::{Appeal, Detail, Item, Message, PastSanction, PreviousAppeal},

@@ -1,14 +1,19 @@
 //! `/leveling/boosts`: the periods during which every gain of experience is
 //! multiplied. The bot applies them, and tells of their start and their end.
-use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::IntoActiveModel;
-use runique::{prelude::*, translation::t};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{serde_json::Value, *},
+    sea_orm::IntoActiveModel,
+    translation::t,
+};
 
 use super::{LEVELING, Right, enter_to_change, enter_to_read};
 use base_database::{db::now, whole_row::whole_row};
 use base_redis::shared_with_bot::{forget_key, forget_server_at_once};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::{
     format::is_discord_id,
     sent_values::{cut_text, date_in, number, text},
@@ -72,8 +77,7 @@ pub async fn plan(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     enter_to_change(db, &member, LEVELING, Right::Configure).await?;
-    let planned = sent_boost(&sent, now())
-        .map_err(|why| Failure::refused(StatusCode::BAD_REQUEST, &t(why)))?;
+    let planned = sent_boost(&sent, now()).map_err(Failure::wrong)?;
     let boost = ActiveModel {
         guild_id: Set(data_server_of(db, &member.guild_id, Entity).await),
         created_by_id: Set(Some(member.session.user_id.clone())),
@@ -114,7 +118,7 @@ pub async fn stop(
     }
 
     forget_boosts(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// The boost asked for, or the key of why it can't be. Without a start, or with

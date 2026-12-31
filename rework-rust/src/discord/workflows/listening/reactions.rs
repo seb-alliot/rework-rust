@@ -13,21 +13,14 @@ use super::{now_ms, reaction_counts as counts};
 use crate::launching;
 use base_database::data_server::data_server;
 use base_discord::{requests::messages, server_content::server};
-use discord_shared::{failures::Failed, module::Heard, turns};
+use discord_shared::{failures::Failed, module::Heard, reaction_emojis::key_of, turns};
+
 use entities_automations::workflow;
 
 pub(super) const ADDED: &str = "reaction:add";
 const REMOVED: &str = "reaction:remove";
 /// The trigger that waits for a number of reactions.
 const MILESTONE: &str = "OnReactionMilestone";
-
-/// What tells an emoji from the others.
-fn key_of(emoji: &EmojiReactionType) -> String {
-    match emoji {
-        EmojiReactionType::Custom { id, .. } => id.to_string(),
-        EmojiReactionType::Unicode { name } => name.clone(),
-    }
-}
 
 /// As the automations name it.
 fn shown(emoji: &EmojiReactionType) -> String {

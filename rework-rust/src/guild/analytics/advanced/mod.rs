@@ -10,16 +10,16 @@ mod retention;
 mod social;
 mod words;
 
-use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::tf};
+use runique::{chrono::TimeDelta, prelude::*, translation::tf};
 
-use super::{Asked, enter_paid_analysis, kept_or_read, rounded, to_keep};
+use super::{Asked, enter_paid_analysis, kept_or_read, to_keep};
 use crate::{
     activity::activity_heatmap::reading_zone,
     reading::periods::{key, moved, text_asked, today},
 };
 use base_database::db::now;
 use base_web::response::Failure;
+use base_writing::format::rounded;
 use entities_sanctions::sanction;
 use entities_servers::member_profile as profile;
 use guild_core::{
@@ -61,7 +61,7 @@ pub async fn read(
     let section = text_asked(&asked, "section").unwrap_or_default();
     if !SECTIONS.contains(&section) {
         let why = tf("api.analytics_section_invalid", &[SECTIONS.join(", ")]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let guild_id = member.guild_id.as_str();
     let zone = reading_zone(db, guild_id, text_asked(&asked, "tz")).await?;

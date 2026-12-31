@@ -1,6 +1,5 @@
 //! The newcomers, by day and by where they come from.
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use super::DAY_MILLISECONDS;
 use crate::share;

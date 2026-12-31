@@ -2,10 +2,8 @@
 //! all at once.
 use std::collections::BTreeSet;
 
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 
-use super::bad_request;
 use base_web::response::Failure;
 use entities_community_life::reaction_role_menu as role_menu;
 use entities_servers::{welcome_menu_page as page, welcome_thread_step as step};
@@ -33,7 +31,7 @@ pub async fn replace_steps(
             .count(transaction)
             .await?;
         if found < wanted {
-            return Err(bad_request("api.welcome_thread_role_menu_gone"));
+            return Err(Failure::wrong("api.welcome_thread_role_menu_gone"));
         }
     }
     step::Entity::delete_many()

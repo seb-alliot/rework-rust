@@ -2,7 +2,7 @@
 //! what it held.
 use std::{
     collections::BTreeMap,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
     time::Instant,
 };
 
@@ -13,6 +13,7 @@ use twilight_model::channel::{
 };
 
 use base_discord_people::identities::IMAGES;
+use base_locks::LockAnyway;
 use base_settings::text;
 use discord_shared::calls::tag_of;
 
@@ -144,7 +145,7 @@ impl Memory {
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
 fn memory() -> MutexGuard<'static, Memory> {
-    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
+    MEMORY.lock_anyway()
 }
 
 pub fn remember(id: u64, message: Remembered) {

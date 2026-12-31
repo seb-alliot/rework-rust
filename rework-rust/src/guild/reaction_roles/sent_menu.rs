@@ -7,7 +7,6 @@ use runique::{
     translation::tf,
 };
 
-use super::bad_request;
 use base_web::response::Failure;
 use base_writing::sent_values::{cut_text, is_truthy, text};
 
@@ -62,19 +61,19 @@ pub(super) fn menu_in(sent: &Value) -> Result<SentMenu, Failure> {
     let needed = |name: &str| match sent.get(name) {
         None => Ok(None),
         Some(Value::String(text)) if !text.is_empty() => Ok(Some(text.clone())),
-        Some(_) => Err(bad_request("api.role_menu_incomplete")),
+        Some(_) => Err(Failure::wrong("api.role_menu_incomplete")),
     };
     let buttons = match sent.get("options") {
         None => None,
         Some(Value::Array(buttons)) if !buttons.is_empty() => {
             if buttons.len() > MOST_BUTTONS {
                 let why = tf("api.role_menu_too_many_buttons", &[&MOST_BUTTONS]);
-                return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+                return Err(Failure::wrong_saying(&why));
             }
             let read = buttons.iter().map(button).collect::<Option<Vec<_>>>();
-            Some(read.ok_or_else(|| bad_request("api.payload_invalid"))?)
+            Some(read.ok_or_else(|| Failure::wrong("api.payload_invalid"))?)
         }
-        Some(_) => return Err(bad_request("api.role_menu_incomplete")),
+        Some(_) => return Err(Failure::wrong("api.role_menu_incomplete")),
     };
     Ok(SentMenu {
         title: needed("title")?,

@@ -7,10 +7,13 @@ mod steps;
 pub use routes::routes;
 pub use steps::Step;
 
-use runique::prelude::serde_json::json;
-use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::DerivePartialModel,
+    translation::t,
+};
 
+use base_database::server_part::ServerPart;
 use base_web::response::{Failure, json_error};
 use entities_servers::{guild, welcome_config};
 use entities_settings::dashboard_feature_config as feature;
@@ -71,9 +74,7 @@ impl Progress {
     /// `None` for a server the database doesn't know.
     pub async fn read(db: &ADb, id: &str) -> Result<Option<Self>, DbErr> {
         let (settings, modules, welcome) = tokio::try_join!(
-            guild::Entity::find_by_id(id)
-                .into_partial_model::<Settings>()
-                .one(db),
+            Settings::of_server(db, id),
             stored_module_states(db, id),
             search!(welcome_config::Entity => GuildId eq id)
                 .into_select()

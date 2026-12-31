@@ -1,8 +1,7 @@
 //! How a new channel is named.
 use runique::translation::Lang;
 
-use crate::texts::said;
-use base_writing::sent_values::cut_text;
+use base_writing::{bot_texts::said, sent_values::cut_text};
 use guild_channels::management::temp_voice_policy::USUAL_NAME;
 
 const LONGEST_NAME: usize = 100;

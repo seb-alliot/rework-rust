@@ -1,6 +1,8 @@
 //! The list, day by day.
-use runique::chrono::{NaiveDate, TimeDelta};
-use runique::prelude::*;
+use runique::{
+    chrono::{NaiveDate, TimeDelta},
+    prelude::*,
+};
 
 use super::{
     DAYS_PATH, ENTRIES_PATH,

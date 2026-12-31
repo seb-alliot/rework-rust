@@ -1,7 +1,6 @@
 //! What the tags led to: the journal of the detections, the waves and what
 //! still blocks a server's tag after one.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     bot_answers::{Event, Rule, Stats, Wave},

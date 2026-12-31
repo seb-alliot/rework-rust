@@ -1,8 +1,10 @@
 //! `POST /dashboard/{guild_id}/announcement/{tab}/save`: what is said to who arrives,
 //! leaves or boosts, and the roles given alone. The bot writes them
 //! (`PATCH /announcement`): it keeps the automatic roles in memory.
-use runique::prelude::serde_json::{self, Map, Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{self, Map, Value, json},
+    *,
+};
 
 use super::as_written;
 use form_shared::settings_parts::{field_text, id_sent, toggle, toggles_sent};

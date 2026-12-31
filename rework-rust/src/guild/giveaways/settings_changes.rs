@@ -1,11 +1,11 @@
 //! `PUT /giveaways/config`: only what is sent is written, and the announcements already
 //! on Discord follow.
-use runique::sea_orm::ActiveValue;
 use runique::{
     prelude::{
         serde_json::{Map, Value},
         *,
     },
+    sea_orm::ActiveValue,
     translation::t,
 };
 
@@ -132,7 +132,7 @@ pub async fn save(
     let data_id = enter(db, &member, Doing::ChangingSettings).await?;
     if !(sent.is_object() || sent.is_array()) {
         let why = t("api.request_body_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let french = in_force(&engine, guild_id).await?.french;
     let usual = usual_appearance(french);

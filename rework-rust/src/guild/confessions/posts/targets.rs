@@ -1,8 +1,8 @@
 //! What a button is about: a confession, or one of its replies.
 use runique::{prelude::*, translation::Lang};
 
-use super::said_with;
 use base_database::data_server::data_server;
+use base_writing::bot_texts::said_with;
 use entities_community_life::{confession, confession_reply as reply};
 
 #[derive(Clone, Copy, PartialEq, Eq)]

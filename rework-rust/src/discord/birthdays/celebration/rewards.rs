@@ -1,7 +1,6 @@
 //! What a celebrated member receives besides the announcement. A gift that fails doesn't
 //! hold the others back.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::{filled_in, parties::Party};
 use crate::{answers::write_to, gifts::economy::Economy};

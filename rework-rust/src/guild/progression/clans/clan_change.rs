@@ -1,6 +1,5 @@
 //! What a member brought to their clan this season follows them to another one.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 use sea_query::{ExprTrait, OnConflict};
 
 use base_database::db::now;

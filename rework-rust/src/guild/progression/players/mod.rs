@@ -8,8 +8,7 @@ pub mod rewards;
 pub mod slots;
 pub mod titles;
 
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 
 use crate::game_rules;
 use entities_games::{

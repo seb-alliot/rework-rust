@@ -1,12 +1,12 @@
 //! `PATCH /raid-protection/spam`: the settings as the API sends them, before `change`.
-use runique::{
-    prelude::{serde_json::Value, *},
-    translation::t,
-};
+use runique::prelude::{serde_json::Value, *};
 
 use super::{answers::settings_as_json, change, check_write};
-use crate::answer_of;
-use base_web::{request::JsonBody, response::Failure};
+
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use guild_core::access::Own;
 
 const CHANGEABLE: [&str; 22] = [
@@ -42,7 +42,7 @@ pub async fn configure(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     check_write(&engine.db, &member).await?;
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    let refused = |why: &str| Failure::wrong(why);
     let Value::Object(mut sent) = sent else {
         return Err(refused("api.body_missing"));
     };

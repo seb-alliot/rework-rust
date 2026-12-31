@@ -57,11 +57,6 @@ fn either(lang: Lang, fr: impl Into<String>, en: impl Into<String>) -> String {
     }
 }
 
-fn mentions(member_ids: &[String]) -> String {
-    let mentions: Vec<String> = member_ids.iter().map(|id| format!("<@{id}>")).collect();
-    mentions.join(", ")
-}
-
 /// Runs `work` where the module is on: the registry doesn't name these buttons, so nothing
 /// stopped them before. The TypeScript bot says nothing either where it is off.
 async fn guarded(

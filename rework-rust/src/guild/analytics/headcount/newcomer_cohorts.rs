@@ -1,8 +1,10 @@
 //! `GET /analytics/audience/cohorts`: the newcomers of each of the last
 //! twelve weeks, and the share of them active in each week that followed.
-use runique::chrono::{Datelike, NaiveDate};
-use runique::prelude::*;
-use runique::sea_orm::{Condition, ExprTrait, QueryTrait};
+use runique::{
+    chrono::{Datelike, NaiveDate},
+    prelude::*,
+    sea_orm::{Condition, ExprTrait, QueryTrait},
+};
 use sea_query::{
     Asterisk, Func, JoinType, PgDateTruncUnit, Query as Statement, extension::postgres::PgFunc,
 };

@@ -1,7 +1,9 @@
 //! Where the journal of the recruitment and its interviews go, and what refuses an
 //! application by itself.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use crate::auto_refusal::AutoRefusal;
 use base_database::db::set_if_present;

@@ -3,8 +3,7 @@
 mod alert;
 mod minimum;
 
-use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::Lang};
+use runique::{chrono::TimeDelta, prelude::*, translation::Lang};
 
 use super::tell_refused;
 use base_database::db::now;

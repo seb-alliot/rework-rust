@@ -1,13 +1,17 @@
 //! `POST /dashboard/{guild_id}/planning/new/call`: a call, once or several times.
-use runique::chrono::NaiveDateTime;
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    chrono::NaiveDateTime,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
 
 use super::repetition::{self, time_sent, times};
-use form_shared::sent_columns::as_typed;
-use form_shared::settings_parts::{ON, field_text, id_sent, ids_sent, several_ids, toggle};
+use form_shared::{
+    sent_columns::as_typed,
+    settings_parts::{ON, field_text, id_sent, ids_sent, several_ids, toggle},
+};
 
 const FIELDS: [&str; 6] = [
     "title",

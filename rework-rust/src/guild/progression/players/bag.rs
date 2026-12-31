@@ -2,8 +2,10 @@
 //!
 //! Everything but [`Bag::put`] is done while the character is held
 //! ([`Character::hold`](super::Character::hold)).
-use runique::prelude::*;
-use runique::sea_orm::{Condition, DatabaseTransaction};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, DatabaseTransaction},
+};
 use sea_query::{ExprTrait, Func, OnConflict};
 
 use super::{Character, slots::Wears};

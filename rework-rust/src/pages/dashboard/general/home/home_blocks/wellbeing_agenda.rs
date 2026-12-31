@@ -1,16 +1,17 @@
 //! « Mes échéances de suivi »: the follow-ups and the tasks of the next seven
 //! days the member has in the wellbeing cell, without a word of the cases. Shown
 //! to its members only, when something is due.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use dashboard_frame::{layout::page_frame::Overview, visit::member_visit::Visit};
 use guild_wellbeing::people::my_deadlines;
-use tools::writing::clock::{short_day, short_weekday};
 use tools::{
     answers::route_answers::read_answer,
     page::page_links::link_to,
-    writing::translated_texts::{text, text_with},
+    writing::{
+        clock::{short_day, short_weekday},
+        translated_texts::{text, text_with},
+    },
 };
 
 const MODULE: &str = "wellbeing";

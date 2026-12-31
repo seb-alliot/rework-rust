@@ -1,8 +1,8 @@
 //! The items a drop may give.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use super::running_modules;
+use base_database::server_part::ServerPart;
 use entities_games::{drop, economy_config, rpg_item};
 use guild_progression::clans::ServerClans;
 
@@ -44,7 +44,7 @@ pub(super) async fn worth_giving(
     let (items, modules, clans) = tokio::try_join!(
         items.all(db),
         running_modules(db, guild_id),
-        ServerClans::read(db, guild_id),
+        ServerClans::of_server(db, guild_id),
     )?;
 
     let gives_xp = modules.contains("leveling");

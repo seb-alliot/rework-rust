@@ -4,8 +4,7 @@
 //! a slow mode.
 mod detection;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use dashboard_frame::{people::shown_members::MemberFiles, visit::member_visit::Visit};
 use detection::{Detection, Shown, shown_detection};

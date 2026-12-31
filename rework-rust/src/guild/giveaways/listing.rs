@@ -2,9 +2,10 @@
 //! them and of who won.
 use std::borrow::Cow;
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    translation::tf,
+};
 
 use super::{Doing, enter, manages_draws};
 use base_database::whole_row::whole_row;
@@ -13,6 +14,7 @@ use base_discord_people::{
     present_members::{Known, known_members},
 };
 use base_web::response::Failure;
+use base_writing::sent_values::Filled;
 use entities_community_life::giveaway::Entity;
 use guild_core::access::InGuild;
 
@@ -94,7 +96,7 @@ pub async fn read(
     let known = known?;
 
     let draws = draws.iter().map(|draw| {
-        let creator = draw.created_by_id.as_deref().filter(|id| !id.is_empty());
+        let creator = draw.created_by_id.filled();
         ListedDraw {
             row: whole_row(draw),
             creator_profile: creator.map(|id| profile(id, &known)),

@@ -12,7 +12,7 @@ use runique::{
 /// needs: a write isn't cut halfway.
 pub use crate::community::bot_deeds::done_by as answer_of_write;
 use crate::visit::member_visit::Visit;
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use form_shared::page_form::PageForm;
 /// What the bot refused, in its own words.
 pub use tools::answers::refusal_texts::refused_by_bot as from_bot;
@@ -38,12 +38,12 @@ pub fn sent_fields(request: &Page) -> StrMap {
 
 /// What the address calls `name`.
 pub fn named(request: &Page, name: &str) -> String {
-    request.get_path(name).unwrap_or_default().to_owned()
+    request.part(name).to_owned()
 }
 
 /// The same as a part of the address of the bot.
 pub fn encoded(request: &Page, name: &str) -> String {
-    runique::urlencoding::encode(request.get_path(name).unwrap_or_default()).into_owned()
+    request.encoded_part(name)
 }
 
 /// Hands `body` over to the bot.

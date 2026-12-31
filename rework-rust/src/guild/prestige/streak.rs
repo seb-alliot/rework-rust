@@ -2,6 +2,7 @@
 //! (`ranked/streaks.ts` of `@kotbo/shared`). A day is one in UTC.
 use runique::prelude::NaiveDate;
 
+use base_writing::format::{day_key, day_of};
 use entities_progression::{ranked_config, ranked_member};
 
 pub(super) struct Streak {
@@ -71,13 +72,4 @@ pub(super) fn multiplier(days: i32, settings: &ranked_config::Model) -> f64 {
     let by_day = f64::max(0.0, settings.streak_bonus_per_day);
     let most = f64::max(0.0, settings.streak_max_bonus);
     1.0 + f64::min(most, by_day * f64::from(days - 1))
-}
-
-/// A day as the lines of the members hold it.
-pub(super) fn day_key(day: NaiveDate) -> String {
-    day.format("%Y-%m-%d").to_string()
-}
-
-fn day_of(key: &str) -> Option<NaiveDate> {
-    NaiveDate::parse_from_str(key, "%Y-%m-%d").ok()
 }

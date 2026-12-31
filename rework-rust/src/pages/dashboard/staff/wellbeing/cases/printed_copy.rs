@@ -1,6 +1,5 @@
 //! The copy of a case to print: each page carries the name of who printed it and when.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::labels;
 use crate::saved::{Attachment, CaseHeader, CaseItem, Customization, Note, Task};

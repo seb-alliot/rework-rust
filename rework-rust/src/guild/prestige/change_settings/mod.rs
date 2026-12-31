@@ -6,9 +6,13 @@ mod answers;
 
 pub(super) use answers::settings_as_json;
 pub use answers::{ListedRole, SavedSettings, ShownSettings};
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue, ConnectionTrait, DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{ActiveValue, ConnectionTrait, DatabaseTransaction, TransactionTrait},
+};
 use sea_query::{CaseStatement, ExprTrait};
 
 use super::{

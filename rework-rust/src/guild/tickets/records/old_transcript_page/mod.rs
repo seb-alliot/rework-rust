@@ -6,8 +6,10 @@ mod embeds;
 mod page_text;
 mod patterns;
 
-use runique::chrono::{NaiveDate, TimeDelta};
-use runique::prelude::serde_json::Value;
+use runique::{
+    chrono::{NaiveDate, TimeDelta},
+    prelude::serde_json::Value,
+};
 
 use base_writing::format::iso_date;
 use embeds::embeds_in;

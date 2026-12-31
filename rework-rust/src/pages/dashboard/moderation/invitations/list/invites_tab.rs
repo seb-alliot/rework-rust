@@ -1,9 +1,7 @@
 //! The tab of the links.
 use std::borrow::Cow;
 
-use runique::chrono::Utc;
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono::Utc, chrono_tz::Tz, prelude::*};
 
 use super::{
     figures::{
@@ -13,6 +11,7 @@ use super::{
     invite_menu::{MenuItem, menu},
 };
 use crate::{Asked, saved::Invite};
+use base_writing::sent_values::Filled;
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
 use tools::writing::translated_texts::{number, text, text_with};
 
@@ -215,10 +214,7 @@ impl<'a> Row<'a> {
         let inviter_name = inviter_of(invite);
         Self {
             code,
-            source: invite
-                .source_label
-                .as_deref()
-                .filter(|name| !name.is_empty()),
+            source: invite.source_label.filled(),
             is_named_here: named_here == Some(code),
             menu: menu(invite, details.clone(), names.clone(), at),
             names,

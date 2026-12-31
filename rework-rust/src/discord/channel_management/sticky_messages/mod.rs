@@ -6,7 +6,7 @@ mod idle;
 use runique::prelude::*;
 use twilight_model::gateway::event::Event;
 
-use crate::{answers_interaction, failed};
+use crate::answers_interaction;
 use base_discord::{Refusal, server_content::server::bot_id};
 use discord_shared::{failures::Failed, module::Heard, servers};
 use guild_channels::management::pinned::{
@@ -72,7 +72,7 @@ async fn bring_down(engine: &AEngine, guild_id: &str, channel_id: &str) -> Resul
     };
     let now = KeptSticky::from(&sticky);
     if now.is_pinned() && now.idle_repost_minutes <= 0 && is_due(&now) {
-        kept::bring_down(engine, sticky).await.map_err(failed)?;
+        kept::bring_down(engine, sticky).await?;
     }
     Ok(())
 }

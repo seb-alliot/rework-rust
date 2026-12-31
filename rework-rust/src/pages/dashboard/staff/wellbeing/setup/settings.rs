@@ -2,8 +2,7 @@
 //! is of it, who of the direction may ask for an emergency access, who hears
 //! of what, and what the cell does on its own. The page counts how safe they
 //! are as they are edited; here is what was saved.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 use std::borrow::Cow;
 
 use crate::saved::Config;

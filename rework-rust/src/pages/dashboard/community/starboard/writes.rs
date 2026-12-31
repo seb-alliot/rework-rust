@@ -8,7 +8,10 @@ use runique::{
 };
 
 use super::{Asked, PATH, answer::Answer, settings, show};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     community::bot_deeds::done_by,
     visit::{
@@ -83,7 +86,7 @@ pub async fn exclude_author(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let author = request.get_path("user_id").unwrap_or_default().to_string();
+    let author = request.part("user_id").to_string();
     let read = guild_overview::read(visit.engine(), visit.member.clone());
     let written = match read_answer::<Answer>(read).await {
         Some(Answer { config, .. }) => {
@@ -116,7 +119,7 @@ pub async fn change_entry(
         Some("unblock") => ("unblock", "starboard_unblock_success"),
         _ => return Ok(StatusCode::NOT_FOUND.into_response()),
     };
-    let entry = request.get_path("entry_id").unwrap_or_default();
+    let entry = request.part("entry_id");
     let named = path_of(json!({ "entry_id": entry, "deed": deed }))?;
     let member = Own(visit.member.clone());
     let changed = board_messages::change(visit.engine(), member, named);

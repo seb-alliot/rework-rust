@@ -5,8 +5,7 @@ mod payment;
 mod shown;
 pub mod terms;
 
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 use sea_query::{ExprTrait, OnConflict};
 
 pub use self::shown::{ShownChapter, ShownStep, State, state, total_steps};

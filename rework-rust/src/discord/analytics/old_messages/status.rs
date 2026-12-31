@@ -1,11 +1,13 @@
 //! How far the messages from before the bot counted them were read, kept with the server in
 //! the form both bots and the dashboard read. What was counted is written with it, all at
 //! once: stopped anywhere, the bot starts again without counting a message twice.
-use runique::prelude::{
-    serde_json::{self, Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{self, Value, json},
+        *,
+    },
+    sea_orm::{DatabaseTransaction, TransactionTrait},
 };
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 
 use crate::waiting::{self, Waiting};
 use base_database::db::now;

@@ -1,16 +1,18 @@
 //! `PATCH` and `DELETE /economy/guilds/{rpg_guild_id}`, and its `/members`:
 //! what the staff corrects in a guild its players founded. In the game only
 //! its leader may touch it, who may be gone.
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::{ActiveValue::Unchanged, DerivePartialModel};
-use runique::{db::sql_dialect::like_pattern, prelude::*};
-
-use crate::{
-    answer_of, enter, formulaires::PlayerGuild, record_write, refused, refused_by_bot,
-    refused_by_form,
+use runique::{
+    db::sql_dialect::like_pattern,
+    prelude::{serde_json::Value, *},
+    sea_orm::{ActiveValue::Unchanged, DerivePartialModel},
 };
+
+use crate::{enter, formulaires::PlayerGuild, record_write, refused_by_bot, refused_by_form};
 use base_database::{db::now, whole_row::whole_row};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use entities_games::{
     rpg_guild::{ActiveModel, Column, Entity},
     rpg_profile as player,
@@ -149,7 +151,7 @@ pub async fn change(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.body_missing"));
+        return Err(Failure::wrong("api.body_missing"));
     }
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let before = find(db, &member, &data_id, &rpg_guild_id).await?;

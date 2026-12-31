@@ -5,7 +5,6 @@ mod buttons;
 mod command;
 mod completion;
 mod decisions;
-mod failures;
 mod list;
 mod starting;
 

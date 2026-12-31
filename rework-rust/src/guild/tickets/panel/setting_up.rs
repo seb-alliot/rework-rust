@@ -54,7 +54,7 @@ pub async fn set_up(
         Some(true) => {}
         Some(false) => {
             let why = t("api.ticket_setup_no_permission");
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+            return Err(Failure::wrong_saying(&why));
         }
         None => {
             let why = NotDone::Failed("permissions du bot illisibles".to_string());

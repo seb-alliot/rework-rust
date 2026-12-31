@@ -1,7 +1,6 @@
 //! `/api/dashboard/guilds/{guild_id}/timezone`: the time zone of the server's
 //! dates and hours.
-use runique::prelude::*;
-use runique::translation::t;
+use runique::{prelude::*, translation::t};
 
 use super::access::InGuild;
 use base_database::db::{create_or_change, read_column};

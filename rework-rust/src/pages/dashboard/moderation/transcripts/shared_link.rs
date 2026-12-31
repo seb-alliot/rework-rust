@@ -1,8 +1,8 @@
 //! `/t/{token}`: a transcript read by whoever has its link. The bot already removed,
 //! masked and renamed what had to be; it also ends the link, or asks to sign in.
-use runique::chrono_tz::Tz;
 use runique::{
     axum::{extract::Request, http::header},
+    chrono_tz::Tz,
     prelude::*,
 };
 

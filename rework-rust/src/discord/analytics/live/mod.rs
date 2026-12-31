@@ -4,7 +4,7 @@
 pub mod snapshot;
 mod window;
 
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::{chrono::TimeDelta, prelude::*};
 use twilight_model::{channel::message::MessageType, gateway::event::Event};
@@ -12,6 +12,7 @@ use twilight_model::{channel::message::MessageType, gateway::event::Event};
 use self::window::{MINUTES, Summary, Window};
 use crate::consent;
 use base_database::db::now;
+use base_locks::LockAnyway;
 use discord_shared::{failures::Failed, module::Heard, places};
 
 /// The windows of the servers, by their number.
@@ -35,7 +36,7 @@ impl Memory {
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(|| Mutex::new(Memory::starting()));
 
 fn memory() -> MutexGuard<'static, Memory> {
-    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
+    MEMORY.lock_anyway()
 }
 
 /// The minutes since 1970.

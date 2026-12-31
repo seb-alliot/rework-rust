@@ -13,6 +13,7 @@ use crate::clicks::{
     asked::{Asked, How},
     click::Click,
 };
+use base_writing::format::mentions;
 
 /// Those with a sentence of their own. The former panels still have some of them.
 const NAMED: [&str; 52] = [
@@ -158,11 +159,7 @@ pub async fn note(
         add("after", after, true);
     }
     if !click.outcome.without_role.is_empty() {
-        add(
-            "affected",
-            choice::mentions(&click.outcome.without_role),
-            false,
-        );
+        add("affected", mentions(&click.outcome.without_role), false);
         if let Some(channel_id) = &click.outcome.moved_to {
             add("fallback", format!("<#{channel_id}>"), true);
         }

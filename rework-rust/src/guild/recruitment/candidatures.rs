@@ -1,10 +1,11 @@
 //! `…/recruitment/candidatures`: what the candidates sent.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    translation::t,
+};
 
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use base_writing::format::IsoDate;
 use entities_questionnaires::recruitment_candidature as candidature;
 use guild_core::access::{InGuild, Own};
@@ -62,7 +63,7 @@ pub async fn remove(
         follow_candidatures(db, &form_id).await;
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// What a candidate sent, and what was decided of it.

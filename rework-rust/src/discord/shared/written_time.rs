@@ -1,8 +1,10 @@
 //! A moment a member writes: a delay, a date on the clocks of the server, or a Unix
 //! timestamp (`parseDateTimeOrDuration` of `transcript.ts`).
-use runique::chrono::{Datelike, TimeDelta};
-use runique::chrono_tz::Tz;
-use runique::prelude::{DateTime, NaiveDate, NaiveDateTime};
+use runique::{
+    chrono::{Datelike, TimeDelta},
+    chrono_tz::Tz,
+    prelude::{DateTime, NaiveDate, NaiveDateTime},
+};
 
 use base_scheduling::calendar::instant_at;
 

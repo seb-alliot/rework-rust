@@ -1,6 +1,5 @@
 //! What is on, closed or still to set, and the language and time of the bot.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     Section,

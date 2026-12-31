@@ -14,7 +14,7 @@ use runique::{
 };
 
 use super::{Asked, PATH, show, show_card};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::Visit;
 use tools::{
     forms::htmx_forms::{is_from_htmx, moved_to, refused, saved_form},
@@ -27,7 +27,7 @@ pub use lists::{change_list, create_list, remove_list};
 pub use steps::{add_step, change_step, move_step, remove_step};
 
 fn named(request: &Page, name: &str) -> String {
-    request.get_path(name).unwrap_or_default().to_string()
+    request.part(name).to_string()
 }
 
 /// The card of the address, as the routes read it.

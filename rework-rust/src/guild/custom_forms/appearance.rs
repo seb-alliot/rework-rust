@@ -1,8 +1,13 @@
 //! The look a server gives its public forms: a theme and its own CSS. Both are
 //! served as they are on public pages, so only what is known to be harmless is
 //! kept. Ported from the bot's `formCustomization.ts`.
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::{prelude::*, regex::Captures};
+use runique::{
+    prelude::{
+        serde_json::{Map, Value, json},
+        *,
+    },
+    regex::Captures,
+};
 
 use base_writing::sent_values::{cut_text, length};
 

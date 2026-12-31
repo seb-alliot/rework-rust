@@ -1,14 +1,17 @@
 //! The best inviters, and the suspended ones.
 use std::collections::{HashMap, hash_map::Entry};
 
-use runique::chrono::{DateTime, Utc};
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    prelude::*,
+};
 
 use super::{
     figures::{date, relative},
     invites_tab::Where,
 };
 use crate::saved::Listed;
+use base_writing::sent_values::Filled;
 use dashboard_frame::people::shown_members::ShownMember;
 use tools::writing::translated_texts::{number, text, text_with};
 
@@ -36,7 +39,7 @@ pub fn top_inviters(listed: &Listed, at: &Where) -> Vec<Inviter> {
     let mut totals: Vec<Total> = Vec::new();
     let mut places: HashMap<&str, usize> = HashMap::new();
     for usage in &listed.inviter_usage {
-        let name = usage.inviter_tag.as_deref().filter(|name| !name.is_empty());
+        let name = usage.inviter_tag.filled();
         match places.entry(&usage.inviter_id) {
             Entry::Occupied(place) => {
                 let total = &mut totals[*place.get()];
@@ -101,8 +104,7 @@ pub fn suspended<'a>(listed: &'a Listed, at: &Where) -> Vec<Suspended<'a>> {
                 .show(&inviter.user_id, inviter.user_tag.as_deref(), None),
             reason: inviter
                 .reason
-                .as_deref()
-                .filter(|reason| !reason.is_empty())
+                .filled()
                 .map_or_else(|| text("iv_no_reason"), str::to_string),
             since: date(inviter.created_at, at.zone),
         })

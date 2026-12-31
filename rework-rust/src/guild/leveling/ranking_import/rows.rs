@@ -1,6 +1,8 @@
 //! Who the lines of a ranking are about, and the experience they give.
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::t,
+};
 
 use super::sources::{ExternalMember, Standing};
 use base_discord::server_content::server::{self, Member};

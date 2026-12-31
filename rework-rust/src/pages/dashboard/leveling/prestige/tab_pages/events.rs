@@ -1,6 +1,5 @@
 //! The windows of time during which the points count more.
-use runique::chrono_tz::Tz;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{chrono_tz::Tz, http::request::Request as Page, prelude::*};
 
 use crate::answer::{Event, Overview};
 use guild_prestige::formulaires::RankingEvent;

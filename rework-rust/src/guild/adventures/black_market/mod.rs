@@ -3,8 +3,10 @@
 pub mod cycle;
 mod drawing;
 
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 use sea_query::ExprTrait;
 
 use crate::shops::Payers;

@@ -1,9 +1,7 @@
 //! `/simulation/sessions`: the exercises done, and how each incident was
 //! answered.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
-use super::refused;
 use base_web::{request::non_empty, response::Failure};
 use base_writing::format::IsoDate;
 use entities_team::{
@@ -81,7 +79,7 @@ pub async fn read_one(
     let session = search!(session::Entity => Id eq session_id, GuildId eq data_id)
         .first(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.simulation_session_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.simulation_session_not_found"))?;
     let answers =
         search!(answer::Entity => SessionId eq session.id.as_str(), asc StepIndex).all(db);
     let scenarios = scenarios_of(db, std::slice::from_ref(&session));

@@ -1,11 +1,12 @@
 //! A ticket as the inbox lists it.
-use runique::prelude::Serialize;
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::DerivePartialModel,
+};
 
 use crate::quality::statistics::{Clock, ClockState, Objectives, Ticket, clock};
 use base_discord_people::present_members::WrittenAccounts;
-use base_writing::format::IsoDate;
+use base_writing::{format::IsoDate, sent_values::Filled};
 use entities_support::ticket::{Column, Entity, TicketStatus};
 use sea_query::extension::postgres::PgFunc;
 
@@ -170,7 +171,7 @@ impl Listed {
         } else {
             (answer.is_some() || resolution.is_some()).then_some("ok")
         };
-        let claimed_by = self.claimed_by_id.as_deref().filter(|id| !id.is_empty());
+        let claimed_by = self.claimed_by_id.filled();
         ShownListedTicket {
             id: &self.id,
             origin_guild_id: self.origin_guild_id.as_deref(),

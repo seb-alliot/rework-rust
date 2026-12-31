@@ -3,8 +3,7 @@ mod cards;
 mod known;
 mod steps;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::Rights;
 use steps::{ShownStep, shown_step};

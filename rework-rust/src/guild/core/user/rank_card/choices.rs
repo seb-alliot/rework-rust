@@ -1,8 +1,10 @@
 //! What a member picked for their card. Anything the catalogue doesn't know,
 //! or that the member didn't earn, gives way to the usual choice: a usual card
 //! is better than a `/rank` that fails.
-use runique::prelude::serde_json::{Map, Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Map, Value, json},
+    *,
+};
 use sea_query::OnConflict;
 
 use super::{

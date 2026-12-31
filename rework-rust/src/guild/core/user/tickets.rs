@@ -1,10 +1,10 @@
 //! `/api/user/me/tickets`: the tickets a member opened, on whichever server, what was
 //! said in one, and their answer. Only their own: what the staff says among itself in the
 //! channel isn't given.
-use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
+    sea_orm::TransactionTrait,
     translation::t,
 };
 
@@ -195,7 +195,7 @@ async fn own_ticket(db: &ADb, user_id: &str, ticket_id: &str) -> Result<ticket::
     } else {
         None
     };
-    ticket.ok_or_else(|| Failure::refused(StatusCode::NOT_FOUND, &t("api.ticket_not_found")))
+    ticket.ok_or_else(|| Failure::unknown("api.ticket_not_found"))
 }
 
 /// Where the ticket is on Discord.
@@ -249,7 +249,7 @@ pub async fn reply(
     let content = cut_text(content, LONGEST_REPLY);
     if content.is_empty() {
         let why = t("api.broadcast_needs_message");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let author = Some(session.username.as_str())
         .filter(|name| !name.is_empty())

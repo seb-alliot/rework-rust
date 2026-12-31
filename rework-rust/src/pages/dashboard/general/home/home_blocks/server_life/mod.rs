@@ -5,8 +5,7 @@ mod news;
 mod sections;
 mod staff_and_server;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use crate::{
     cards::{CardLink, Line, Part, or_dash, short_number},

@@ -1,11 +1,13 @@
 //! `/api/dashboard/guilds/{guild_id}/sanctions/evidence-files/{file_id}`: the
 //! files attached to a sanction report as evidence. A file is read through a
 //! link signed for an hour, which the public route checks.
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
 use runique::{
     axum::http::{HeaderValue, header},
-    prelude::*,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
     translation::{t, tf},
 };
 
@@ -15,7 +17,10 @@ use base_security::{
     signed_links::{Signed, end_of, framed_by_dashboard, signature},
 };
 use base_settings::SETTINGS;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values;
 use entities_sanctions::{
     sanction,
@@ -43,7 +48,7 @@ pub struct FileInPath {
 }
 
 fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.evidence_file_not_found"))
+    Failure::unknown("api.evidence_file_not_found")
 }
 
 /// Whether the server holds the file. Its bytes stay in the database.
@@ -82,7 +87,7 @@ pub async fn read_link(
     Sections::of(db, &member, SANCTIONS).await?;
     if !is_file_id(&file_id) {
         let why = t("api.evidence_file_id_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     if !is_held(db, &member.guild_id, &file_id).await? {
         return Err(not_found());
@@ -141,7 +146,7 @@ pub async fn add(
     moderating(db, &member).await?;
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
 
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, why);
+    let refused = |why: &str| Failure::wrong_saying(why);
     let said = |name: &str| sent_values::text(body.get(name));
     let (sanction_id, name, kind) = (said("sanctionId"), said("fileName"), said("mimeType"));
     let encoded = body.get("data").and_then(Value::as_str).unwrap_or_default();
@@ -233,7 +238,7 @@ pub async fn remove(
         return Err(not_found());
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 #[derive(Deserialize)]
@@ -251,7 +256,7 @@ pub async fn serve(
     Query(sent): Query<Signed>,
     Query(wanted): Query<Wanted>,
 ) -> Result<Response, Failure> {
-    let refused = |status: StatusCode, why: &str| Failure::refused(status, &t(why));
+    let refused = |status: StatusCode, why: &str| Failure::because(status, why);
     if !is_file_id(&file_id) {
         return Err(refused(
             StatusCode::BAD_REQUEST,

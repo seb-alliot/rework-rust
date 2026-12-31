@@ -1,6 +1,8 @@
 //! What each level asks for, and the roles it gives.
-use runique::prelude::serde_json::json;
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::{serde_json::json, *},
+};
 
 use super::clan_boost::Boost;
 use crate::{

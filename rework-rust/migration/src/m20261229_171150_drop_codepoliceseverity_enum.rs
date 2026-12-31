@@ -12,7 +12,12 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::create_enum_type(manager, "\"CodePoliceSeverity\"", &["INFO", "WARNING", "DANGER"]).await?;
+        runique_cli::migration::runtime::create_enum_type(
+            manager,
+            "\"CodePoliceSeverity\"",
+            &["INFO", "WARNING", "DANGER"],
+        )
+        .await?;
         Ok(())
     }
 }

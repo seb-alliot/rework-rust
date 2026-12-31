@@ -10,7 +10,7 @@ use crate::broadcast::{
     read_all, show,
 };
 use administration_frame::{visit::Visit, writes::drawn_again};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::economy::page_writes::sent_form_values;
 use forms_administration::BroadcastSource;
 use tools::writing::translated_texts::text;
@@ -24,7 +24,7 @@ type Sourced = Result<(String, Followed), Failure>;
 pub async fn save_source(visit: Visit, request: Page) -> Response {
     let sourced: Sourced = async {
         let mut body = sent_form_values::<BroadcastSource>(&request).await?;
-        let lang = request.get_path("lang").unwrap_or_default();
+        let lang = request.part("lang");
         body["lang"] = json!(lang);
         let answer = visit.send_to_bot(Method::PUT, SOURCE, &body).await?;
         let Some(counted) = Counted::read(&answer["subscribeSummary"]) else {
@@ -46,7 +46,7 @@ pub async fn clear_source(visit: Visit, request: Page) -> Response {
     let sourced: Sourced = async {
         // The button sends the form of the source, whose fields don't matter.
         sent_form_values::<BroadcastSource>(&request).await?;
-        let lang = request.get_path("lang").unwrap_or_default();
+        let lang = request.part("lang");
         let body = json!({ "guildId": null, "channelId": null, "lang": lang });
         visit.send_to_bot(Method::PUT, SOURCE, &body).await?;
         let followed = if lang == "fr" {

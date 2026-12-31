@@ -1,8 +1,10 @@
 //! What the page sends of a campaign, read as the bot reads it.
-use runique::prelude::serde_json::{Map, Value};
 use runique::{
-    prelude::*,
-    translation::{t, tf},
+    prelude::{
+        serde_json::{Map, Value},
+        *,
+    },
+    translation::tf,
 };
 
 use base_database::db::now;
@@ -22,10 +24,6 @@ const LONGEST_EMBED_TEXT: usize = 4096;
 const LONGEST_ADDRESS: usize = 500;
 /// The roles and the servers of each list.
 const MOST_IDS: usize = 50;
-
-pub(super) fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
 
 /// The texts of a list that aren't blank, as they were sent.
 pub(super) fn ids(sent: &Value) -> Vec<String> {
@@ -54,7 +52,7 @@ pub(super) fn fields(body: &Value) -> Result<campaign::ActiveModel, Failure> {
     if let Some(name) = body.get("name").filter(|sent| sent.is_string()) {
         let name = cut_text(text(Some(name)), LONGEST_NAME);
         if name.is_empty() {
-            return Err(bad_request(&t("api.campaign_name_missing")));
+            return Err(Failure::wrong("api.campaign_name_missing"));
         }
         row.name = Set(name.to_string());
     }
@@ -68,7 +66,7 @@ pub(super) fn fields(body: &Value) -> Result<campaign::ActiveModel, Failure> {
         let start = sent
             .as_str()
             .filter(|date| !date.is_empty())
-            .map(|date| date_in(date).ok_or_else(|| bad_request(&t("api.campaign_date_invalid"))))
+            .map(|date| date_in(date).ok_or_else(|| Failure::wrong("api.campaign_date_invalid")))
             .transpose()?;
         row.start_at = Set(start);
     }
@@ -104,14 +102,14 @@ pub(super) fn steps(sent: Option<&Value>) -> Result<Vec<step::ActiveModel>, Fail
     let sent = sent
         .and_then(Value::as_array)
         .filter(|steps| !steps.is_empty())
-        .ok_or_else(|| bad_request(&t("api.campaign_without_step")))?;
+        .ok_or_else(|| Failure::wrong("api.campaign_without_step"))?;
     let at = now();
     let mut steps = Vec::with_capacity(sent.len());
     for (one, position) in sent.iter().zip(0_i32..) {
         let place = (position + 1).to_string();
         let content = cut_text(text(one.get("content")), LONGEST_MESSAGE);
         if content.is_empty() {
-            return Err(bad_request(&tf(
+            return Err(Failure::wrong_saying(&tf(
                 "api.campaign_step_without_text",
                 &[&place],
             )));
@@ -119,7 +117,7 @@ pub(super) fn steps(sent: Option<&Value>) -> Result<Vec<step::ActiveModel>, Fail
         let is_direct = one.get("delivery").and_then(Value::as_str) == Some("DM");
         let channel_id = text(one.get("channelId"));
         if !is_direct && channel_id.is_empty() {
-            return Err(bad_request(&tf(
+            return Err(Failure::wrong_saying(&tf(
                 "api.campaign_step_without_channel",
                 &[&place],
             )));

@@ -1,6 +1,5 @@
 //! The gear a player wears, as the forge and the altar work on it.
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 
 use entities_games::{
     rpg_item::{Column, Entity as Items, Model as Item},

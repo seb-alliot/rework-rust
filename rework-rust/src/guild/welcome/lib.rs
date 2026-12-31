@@ -22,7 +22,6 @@ use runique::{
         serde_json::{Map, Value},
         *,
     },
-    translation::t,
 };
 
 use base_discord::server_content::choices::are_of_server;
@@ -51,10 +50,6 @@ async fn enter(db: &ADb, member: &InGuild, doing: Doing) -> Result<(), Failure> 
     }
 }
 
-fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
-}
-
 /// Refuses a channel or a role newly chosen that isn't the server's: `channels` and
 /// `roles` name the settings that hold one.
 async fn check_chosen(
@@ -69,7 +64,7 @@ async fn check_chosen(
     if are_of_server(guild_id, &channels, &roles).await? {
         return Ok(());
     }
-    Err(bad_request("api.choice_not_on_server"))
+    Err(Failure::wrong("api.choice_not_on_server"))
 }
 
 fn newly_chosen<'a>(

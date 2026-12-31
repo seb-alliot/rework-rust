@@ -9,7 +9,10 @@ use runique::{
 
 use super::sent_field;
 use crate::{appeal_writes, show, tab_named, tab_pages::history::Asked};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{security::answers::show_page_again, visit::member_visit::Visit};
 use form_shared::page_form::PageForm;
 use forms_settings_cards::{Kind, Setting};
@@ -28,7 +31,7 @@ pub async fn save_settings(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let tab = tab_named(request.get_path("tab").unwrap_or_default());
+    let tab = tab_named(request.part("tab"));
     let (written, asked, said) = match tab {
         "settings" => (
             write_settings(&engine, &visit, &request).await,
@@ -73,7 +76,7 @@ async fn write_settings(engine: &AEngine, visit: &Visit, request: &Page) -> Resu
         JsonBody(Value::Object(changes)),
     ));
     if let Err(why) = saved.await {
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let tables = serde_json::from_str::<Value>(sent_field(request, "sanctionTables"));
     table_changes::replace(engine, &visit.member, &tables.unwrap_or_default()).await

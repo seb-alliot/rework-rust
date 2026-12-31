@@ -1,8 +1,12 @@
 //! `POST /lotteries` and `PUT /lotteries/{lottery_id}`: the lotteries nobody
 //! reads yet, whose every setting still changes.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, Condition};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{ActiveValue::Unchanged, Condition},
+};
 
 use super::{
     LOTTERY, LotteryInPath, admins_only, conflict, look, note, open_changes, refused_with,
@@ -13,7 +17,10 @@ use base_bot::told::live_updates::{self, tell_pages};
 use base_database::whole_row::whole_row;
 use base_discord::{rights::bot_rights, server_content::server};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::format::{iso_date, merged};
 use entities_games::{
     lottery::{ActiveModel, Entity, Model},
@@ -258,5 +265,5 @@ pub async fn change(
 
     let details = format!("« {} » ({})", before.title, before.status);
     record_write(&engine, &member, "Modification d'une loterie", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

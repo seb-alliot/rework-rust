@@ -1,9 +1,10 @@
 //! One bridge between channels, and what every change of it needs.
-use runique::prelude::*;
 use runique::{
     aliases::ADb,
-    prelude::serde_json::{Value, json},
-    translation::t,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
 
 use super::{ListedBridge, group, linked, servers_of, traffic::shown_member};
@@ -19,12 +20,8 @@ pub(crate) struct Bridge {
     pub(super) members: Vec<linked::Model>,
 }
 
-pub(crate) fn bad_request(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(key))
-}
-
 pub(super) fn not_found(key: &str) -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t(key))
+    Failure::unknown(key)
 }
 
 impl Bridge {
@@ -104,8 +101,8 @@ pub(super) async fn check_administers(
     absent: Option<&str>,
     not_admin: &str,
 ) -> Result<(), Failure> {
-    let not_admin = || Failure::refused(StatusCode::FORBIDDEN, &t(not_admin));
-    let is_absent = || absent.map_or_else(not_admin, bad_request);
+    let not_admin = || Failure::because(StatusCode::FORBIDDEN, not_admin);
+    let is_absent = || absent.map_or_else(not_admin, Failure::wrong);
     if !is_discord_id(guild_id) {
         return Err(is_absent());
     }

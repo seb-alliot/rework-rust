@@ -1,22 +1,18 @@
 //! `DELETE /api/dashboard/guilds/{guild_id}/billing/network/guilds/{target_guild_id}`:
 //! takes a server out of the network. The main server removes any other; a
 //! server that joined only removes itself. For the server's administrators.
-use runique::prelude::serde_json::json;
+
 use runique::{prelude::*, translation::t};
 
 use super::{PRIMARY, forget_data_server};
 use crate::access::Own;
 use base_bot::told::after_write::{self, tell_bot};
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_support::guild_network_member::{Column, Entity};
 
 #[derive(Deserialize)]
 pub struct ServerInPath {
     target_guild_id: String,
-}
-
-fn refused(status: StatusCode, key: &str) -> Failure {
-    Failure::refused(status, &t(key))
 }
 
 pub async fn remove(
@@ -39,17 +35,17 @@ pub async fn remove(
         .into_tuple()
         .one(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.network_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.network_not_found"))?;
     let leads = role == PRIMARY;
     let removes_itself = target_guild_id == guild_id;
     if !leads && !removes_itself {
-        return Err(refused(StatusCode::FORBIDDEN, "api.network_primary_only"));
+        return Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.network_primary_only",
+        ));
     }
     if leads && removes_itself {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.network_primary_stays",
-        ));
+        return Err(Failure::wrong("api.network_primary_stays"));
     }
 
     Entity::delete_many()
@@ -61,5 +57,5 @@ pub async fn remove(
     // Here and in the bot's memory, as its own route does.
     forget_data_server(&target_guild_id);
     tell_bot(&target_guild_id, after_write::NETWORK_SCOPE);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

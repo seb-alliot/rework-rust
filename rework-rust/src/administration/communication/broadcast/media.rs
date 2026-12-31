@@ -1,14 +1,17 @@
 //! `/api/admin/broadcast/media`: the pictures of the announcements. Discord
 //! only shows one behind a public address that lasts: Kotbo keeps them, and
 //! serves them by their token (`broadcast_media`).
-use runique::prelude::serde_json::{Value, json};
 use runique::{
-    prelude::*,
+    prelude::{serde_json::Value, *},
     translation::{t, tf},
 };
 
 use base_security::{crypto::random_text, node_base64::bytes_in};
-use base_web::{public_address::api_url, request::JsonBody, response::Failure};
+use base_web::{
+    public_address::api_url,
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::{cut_text, text};
 use bot_administrators::{Admin, Decision};
 use entities_kotbo_admin::broadcast_media::{ActiveModel, Column, Entity};
@@ -159,7 +162,7 @@ pub async fn add(
     JsonBody(body): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, why);
+    let refused = |why: &str| Failure::wrong_saying(why);
     let sent = |name: &str| body.get(name).and_then(Value::as_str).unwrap_or_default();
     let (kind, data) = (sent("mimeType"), sent("data"));
     if kind.is_empty() || data.is_empty() {
@@ -259,5 +262,5 @@ pub async fn remove(
         metadata: None,
     };
     admin.log(db, decision).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

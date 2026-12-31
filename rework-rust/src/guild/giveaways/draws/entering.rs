@@ -1,11 +1,7 @@
 //! The button of an open draw: it enters the member, or takes them out.
-use std::{
-    sync::{Mutex, PoisonError},
-    time::Instant,
-};
+use std::{sync::Mutex, time::Instant};
 
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     checking::{lacking, own_conditions},
@@ -21,6 +17,7 @@ use crate::settings::ShownSettings;
 use base_bot::told::business_events::{BusinessEvent, announce};
 use base_database::db::now;
 use base_discord::server_content::server::{self, Member};
+use base_locks::LockAnyway;
 use entities_community_life::giveaway::{ActiveModel, Column, Entity, Model};
 
 /// Between two clicks of a member on the same draw.
@@ -105,7 +102,7 @@ pub async fn enter_or_leave(
 }
 
 fn is_too_soon(user_id: &str, giveaway_id: &str) -> bool {
-    let mut clicks = CLICKS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut clicks = CLICKS.lock_anyway();
     clicks.retain(|_, clicked_at| clicked_at.elapsed() < WAIT);
     let click = (user_id.to_string(), giveaway_id.to_string());
     if clicks.contains_key(&click) {

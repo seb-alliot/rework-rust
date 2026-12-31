@@ -5,10 +5,14 @@ mod gifts;
 pub mod missing_rewards;
 pub(super) mod planned;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::{ConnectionTrait, DatabaseTransaction, TransactionTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{ConnectionTrait, DatabaseTransaction, TransactionTrait},
+};
 
 use super::{
     season_announcements,
@@ -21,7 +25,7 @@ use super::{
 use crate::{Right, enter_to_change};
 use base_bot::told::business_events::{BusinessEvent, announce};
 use base_database::db::now;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_progression::{
     leveling_season as season, leveling_season::SeasonStatus, season_baseline as opening,
     season_snapshot as archived,
@@ -44,7 +48,7 @@ pub async fn end(
     let guild_id = member.guild_id;
     let is_closed = to_the_end(async move { close(&engine, &guild_id, &season_id).await }).await?;
     if is_closed {
-        Ok(Json(json!({ "ok": true })).into_response())
+        Ok(done())
     } else {
         let status = StatusCode::BAD_REQUEST;
         Err(Failure::named(status, "sea_end_failed", &[]))

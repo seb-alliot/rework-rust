@@ -13,6 +13,7 @@ doctest = false
 base_database.workspace = true
 base_discord.workspace = true
 base_discord_people.workspace = true
+base_locks.workspace = true
 base_writing.workspace = true
 discord_game_screens.workspace = true
 discord_shared.workspace = true

@@ -11,7 +11,7 @@ use runique::{
 use super::{
     MOST_MESSAGES,
     discord_reading::{as_on_discord, is_by, still_there},
-    sanction_for, wrong,
+    sanction_for,
 };
 use base_discord::{
     DiscordError,
@@ -86,14 +86,14 @@ pub async fn transcribe(
     let db = &engine.db;
     moderating(db, member).await?;
     if sanction_id.is_empty() {
-        return Err(wrong("api.evidence_without_sanction"));
+        return Err(Failure::wrong("api.evidence_without_sanction"));
     }
     if selections.is_empty() {
-        return Err(wrong("api.evidence_nothing_picked"));
+        return Err(Failure::wrong("api.evidence_nothing_picked"));
     }
     let picked: usize = selections.iter().map(|one| one.message_ids.len()).sum();
     if picked > MOST_MESSAGES {
-        return Err(wrong("api.evidence_too_many_messages"));
+        return Err(Failure::wrong("api.evidence_too_many_messages"));
     }
     let sanction = sanction_for(db, member, sanction_id).await?;
 

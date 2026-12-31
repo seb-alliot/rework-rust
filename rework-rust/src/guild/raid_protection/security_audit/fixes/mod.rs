@@ -67,7 +67,7 @@ pub async fn send_all(
 /// Puts one finding right and says what was done.
 pub async fn fix(engine: &AEngine, member: &InGuild, finding_id: &str) -> Result<String, Failure> {
     enter(&engine.db, member, Doing::Writing).await?;
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, why);
+    let refused = |why: &str| Failure::wrong_saying(why);
     if finding_id.is_empty() {
         return Err(refused(&t("api.audit_finding_missing")));
     }

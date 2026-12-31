@@ -1,6 +1,5 @@
 //! The team over a day.
-use runique::chrono::Datelike;
-use runique::prelude::*;
+use runique::{chrono::Datelike, prelude::*};
 
 use super::{
     MINUTES_PER_HOUR, Scene,

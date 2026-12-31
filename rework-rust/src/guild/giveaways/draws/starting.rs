@@ -1,7 +1,7 @@
 //! A draw starts, with its announcement on Discord and its event there when asked:
 //! from the dashboard as from the command.
-use runique::chrono::TimeDelta;
 use runique::{
+    chrono::TimeDelta,
     prelude::{
         serde_json::{self, Value},
         *,
@@ -11,7 +11,7 @@ use runique::{
 
 use super::{
     announcement,
-    asked::{Asked, bad_request},
+    asked::Asked,
     look::{Look, shown_item},
     server_conditions::{conditions_of, name_servers},
 };
@@ -50,7 +50,7 @@ pub async fn start(
     let in_force = settings::in_force(engine, guild_id).await?;
     let lang = in_force.lang();
     let asked = asked.checked(lang)?;
-    let wrong = |key: &str| bad_request(&lang.get(key));
+    let wrong = |key: &str| Failure::wrong_saying(&lang.get(key));
     if is_staff_server(db, guild_id).await? {
         return Err(wrong("bot.gvw_err_staff_server"));
     }
@@ -134,7 +134,7 @@ async fn publish(
                 .said()
                 .unwrap_or_else(|| t("api.internal").into_owned());
             let why = lang.get("bot.gvw_err_publish");
-            Err(bad_request(&why.replace("{reason}", &reason)))
+            Err(Failure::wrong_saying(&why.replace("{reason}", &reason)))
         }
     }
 }

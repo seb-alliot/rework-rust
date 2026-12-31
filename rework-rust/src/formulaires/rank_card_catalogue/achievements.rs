@@ -1,8 +1,11 @@
 //! The achievements.
-use super::icons::{
-    BOLT, BUG, CODE, FLASK, GEM, GIFT, HEART, KOTBO, PEAK, REFERRAL, SHIELD, STAR, TARGET, TROPHY,
+use super::{
+    Achievement, Label,
+    icons::{
+        BOLT, BUG, CODE, FLASK, GEM, GIFT, HEART, KOTBO, PEAK, REFERRAL, SHIELD, STAR, TARGET,
+        TROPHY,
+    },
 };
-use super::{Achievement, Label};
 
 const fn said(fr: &'static str, en: &'static str) -> Label {
     Label { fr, en }

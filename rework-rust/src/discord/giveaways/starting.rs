@@ -1,7 +1,7 @@
 //! `/giveaway start`: what is typed comes before what the template holds.
 use runique::{prelude::tracing, translation::with_lang};
 
-use super::{command::with_id, failures::failed};
+use super::command::with_id;
 use base_web::response::Failure;
 use discord_shared::{
     calls::CommandCall,
@@ -107,12 +107,12 @@ fn as_column(number: i64) -> i32 {
 }
 
 fn why_not(call: &CommandCall, failure: Failure) -> String {
-    let failure = match failure {
+    let failure: Failed = match failure {
         refused @ Failure::Refused(..) => match refused.said() {
             Some(why) => return why,
             None => return said(call.lang, "gvw_cmd_create_failed"),
         },
-        failure => failed(failure),
+        failure => failure.into(),
     };
     tracing::error!(%failure, "giveaway non créé");
     said(call.lang, "gvw_cmd_create_failed")

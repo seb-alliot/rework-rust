@@ -10,7 +10,7 @@ pub mod written_question;
 
 pub use answers::{ListedQuestion, ListedSeries, SavedRow, SeriesAnswer};
 pub use routes::routes;
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use base_discord_people::identities;
 use base_web::response::Failure;
@@ -27,12 +27,8 @@ const MOST_REVEALED: u64 = 10;
 /// The size of the pictures, in pixels: the page only shows the names.
 const PICTURE: u16 = 64;
 
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
-}
-
 fn unknown_series() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.qotd_series_not_found")
+    Failure::unknown("api.qotd_series_not_found")
 }
 
 /// Says in the journal what the member did.

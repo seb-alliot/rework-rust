@@ -1,7 +1,9 @@
 //! Announcing who was celebrated. An announcement that fails is tried again until the end
 //! of the day; the day after, it would mean nothing.
-use runique::chrono::{Datelike, TimeDelta};
-use runique::prelude::*;
+use runique::{
+    chrono::{Datelike, TimeDelta},
+    prelude::*,
+};
 
 use super::{Known, filled_in, tell_staff};
 use crate::{BIRTHDAYS, counters, gifts::economy::Economy};

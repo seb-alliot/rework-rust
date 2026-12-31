@@ -7,8 +7,7 @@ pub mod single_refund;
 pub mod standings;
 
 pub use answers::{BetsAnswer, ListedDebt, ShownBet, ShownMember, ShownSide};
-use runique::prelude::*;
-use runique::sea_orm::QueryTrait;
+use runique::{prelude::*, sea_orm::QueryTrait};
 
 use super::{CLANS, LEVELING};
 use base_discord_people::identities;

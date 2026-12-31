@@ -4,7 +4,6 @@
 use runique::{
     axum::http::{HeaderMap, header},
     prelude::*,
-    translation::t,
 };
 
 use super::transcripts::is_transcript_id;
@@ -28,10 +27,6 @@ pub struct TranscriptInPath {
     transcript_id: String,
 }
 
-fn refused(status: StatusCode, why: &'static str) -> Failure {
-    Failure::refused(status, &t(why))
-}
-
 /// `GET /api/public/transcripts/{transcript_id}?expires=&sig=`. Runique
 /// compresses the answer for a browser that takes it.
 pub async fn read(
@@ -41,20 +36,17 @@ pub async fn read(
     headers: HeaderMap,
 ) -> Result<Response, Failure> {
     if !is_transcript_id(&transcript_id) {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.transcript_id_invalid",
-        ));
+        return Err(Failure::wrong("api.transcript_id_invalid"));
     }
     if signed.sig.is_empty() || signed.expires.is_empty() {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::FORBIDDEN,
             "api.transcript_link_unsigned",
         ));
     }
     let payload = |end: i64| format!("{transcript_id}:{end}");
     let Some(end) = end_of(&signed.expires, &signed.sig, payload) else {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::FORBIDDEN,
             "api.transcript_link_invalid",
         ));
@@ -70,7 +62,7 @@ pub async fn read(
         .one(db)
         .await?;
     let Some(format) = format else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.transcript_not_found"));
+        return Err(Failure::unknown("api.transcript_not_found"));
     };
     // The end of the tag changes when what is served changes.
     let is_json = format == JSON_FORMAT;
@@ -95,7 +87,7 @@ pub async fn read(
             .one(db)
             .await?;
     let Some((html, data)) = content else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.transcript_not_found"));
+        return Err(Failure::unknown("api.transcript_not_found"));
     };
     let kept_as = [(header::ETAG, tag), (header::CACHE_CONTROL, kept)];
     if is_json {
@@ -105,7 +97,7 @@ pub async fn read(
         return Ok((kept_as, kind, body).into_response());
     }
     let Some(html) = html.filter(|html| !html.is_empty()) else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.transcript_not_found"));
+        return Err(Failure::unknown("api.transcript_not_found"));
     };
     let page = OLD_AVATAR_BACKGROUND.replace(&html, "${1}").into_owned();
     let kind = [(header::CONTENT_TYPE, "text/html; charset=utf-8")];

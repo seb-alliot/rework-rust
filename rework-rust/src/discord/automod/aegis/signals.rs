@@ -2,7 +2,7 @@
 //! tone rises, a member harassed, another in distress. All of it is in memory: these
 //! windows last minutes, and a restart starts them again.
 // Bot: aegisSignals.ts.
-use std::sync::{LazyLock, Mutex, PoisonError};
+use std::sync::{LazyLock, Mutex};
 
 use runique::prelude::HashMap;
 
@@ -10,6 +10,7 @@ use super::{
     api::{Emotion, Felt},
     settings::Settings,
 };
+use base_locks::LockAnyway;
 
 /// An anger this strong counts for the tone of the channel, even without an insult.
 const STRONG_ANGER: f64 = 80.0;
@@ -85,7 +86,7 @@ pub fn rising_tone(
     now: i64,
     settings: &Settings,
 ) -> Option<(Vec<String>, usize)> {
-    let mut tones = TONES.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut tones = TONES.lock_anyway();
     make_room(&mut tones, |tone| Ord::max(tone.last, tone.calm_until));
     let tone = tones.entry(channel).or_default();
     if tone.calm_until > now {
@@ -119,7 +120,7 @@ static TARGETED: LazyLock<Mutex<HashMap<String, Vec<i64>>>> = LazyLock::new(Mute
 /// Adds a toxic message of a member to another, named together by `pair`. Gives how many
 /// there are once they are enough, and starts again from none.
 pub fn repeated_targeting(pair: String, now: i64, settings: &Settings) -> Option<usize> {
-    let mut targeted = TARGETED.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut targeted = TARGETED.lock_anyway();
     make_room(&mut targeted, |times| {
         times.last().copied().unwrap_or(i64::MIN)
     });
@@ -139,7 +140,7 @@ static IN_DISTRESS: LazyLock<Mutex<HashMap<String, i64>>> = LazyLock::new(Mutex:
 
 /// One alert by member and by period: the staff isn't to be flooded.
 pub fn may_tell_distress(member: String, now: i64, settings: &Settings) -> bool {
-    let mut told = IN_DISTRESS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut told = IN_DISTRESS.lock_anyway();
     let period = i64::from(settings.distress_cooldown_hours) * 3_600_000;
     if told.get(&member).is_some_and(|last| now - last < period) {
         return false;

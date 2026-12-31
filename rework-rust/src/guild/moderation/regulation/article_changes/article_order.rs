@@ -1,13 +1,15 @@
 //! The order of the articles.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::{DatabaseTransaction, TransactionTrait},
 };
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 
-use super::{bad_request, enter, record_write};
+use super::{enter, record_write};
 use base_database::places::numbered;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{
     format::strings_in,
     sent_values::{number, whole_in},
@@ -22,7 +24,7 @@ pub(super) fn sent_rank(body: &Value) -> Result<Option<i32>, Failure> {
     };
     whole_in(&Value::from(rank), &(i32::MIN..=i32::MAX))
         .map(Some)
-        .ok_or_else(|| bad_request("api.payload_invalid"))
+        .ok_or_else(|| Failure::wrong("api.payload_invalid"))
 }
 
 /// Numbers the articles from 0: those of `first` in that order, then the others
@@ -77,7 +79,7 @@ pub async fn reorder(
         .filter(|id| !id.is_empty())
         .collect();
     if first.is_empty() {
-        return Err(bad_request("api.regulation_order_invalid"));
+        return Err(Failure::wrong("api.regulation_order_invalid"));
     }
 
     let transaction = db.begin().await?;
@@ -89,5 +91,5 @@ pub async fn reorder(
     let details = format!("{count} article(s) réorganisé(s).");
     let action = "Réordonnancement articles règlement";
     record_write(&engine, &member, action, &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

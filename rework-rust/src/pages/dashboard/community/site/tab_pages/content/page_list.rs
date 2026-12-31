@@ -1,9 +1,11 @@
 //! The pages, in the order of the menu.
 use std::collections::HashMap;
 
-use runique::chrono::{DateTime, Utc};
-use runique::chrono_tz::Tz;
-use runique::prelude::Serialize;
+use runique::{
+    chrono::{DateTime, Utc},
+    chrono_tz::Tz,
+    prelude::Serialize,
+};
 
 use super::Asked;
 use crate::saved::{PageSummary, SiteState};

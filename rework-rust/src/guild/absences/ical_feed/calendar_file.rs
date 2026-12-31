@@ -1,6 +1,5 @@
 //! A calendar file as calendars read it (iCalendar, RFC 5545).
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 /// The longest line, in bytes.
 const LONGEST_LINE: usize = 75;

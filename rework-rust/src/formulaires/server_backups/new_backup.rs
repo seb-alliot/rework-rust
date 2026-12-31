@@ -1,10 +1,8 @@
 //! `POST /dashboard/{guild_id}/backups`: what a new copy of the server holds.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
+use form_shared::dashboard_text;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
 };
 
 #[derive(Serialize, Debug, Clone)]
@@ -37,10 +35,6 @@ pub const PARTS: [(&str, &str, &str); 6] = [
     ),
     ("include_kotbo", "includeKotbo", "backups_opt_kotbo"),
 ];
-
-fn text(name: &str) -> String {
-    t(&format!("dashboard.{name}")).into_owned()
-}
 
 impl NewBackup {
     pub const NAME: &'static str = "new_backup";
@@ -78,9 +72,9 @@ impl FormAccess for NewBackup {
 
     fn register_fields(form: &mut Forms) {
         form.field(&TextField::text("name").max_length(LONGEST_NAME, ""));
-        form.field_placeholder("name", &text("backups_field_name_ph"));
+        form.field_placeholder("name", &dashboard_text("backups_field_name_ph"));
         form.field(&TextField::text("description"));
-        form.field_placeholder("description", &text("backups_field_desc_ph"));
+        form.field_placeholder("description", &dashboard_text("backups_field_desc_ph"));
         form.field(&BooleanField::new(MESSAGES));
         for (name, ..) in PARTS {
             form.field(&BooleanField::new(name));
@@ -88,7 +82,7 @@ impl FormAccess for NewBackup {
         let mut days = ChoiceField::new(DAYS);
         for count in DAYS_OF_MESSAGES {
             let count = count.to_string();
-            let label = text("backups_messages_days_option").replace("{count}", &count);
+            let label = dashboard_text("backups_messages_days_option").replace("{count}", &count);
             days = days.add_choice(&count, &label);
         }
         form.field(&days);

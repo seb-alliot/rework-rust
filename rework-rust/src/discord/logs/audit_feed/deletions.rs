@@ -1,7 +1,7 @@
 //! Who deleted a message: Discord doesn't say it with the deletion.
 use std::{
     collections::BTreeMap,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
 };
 
 use runique::prelude::*;
@@ -10,6 +10,7 @@ use twilight_model::guild::audit_log::AuditLogEventType::{MessageBulkDelete, Mes
 use super::{Noted, author_of, find_or_wait, recent};
 use crate::{journal::Who, messages::memory::Remembered};
 use base_discord::requests::api::as_bot;
+use base_locks::LockAnyway;
 
 const PATIENCE_FOR_ONE: Duration = Duration::from_millis(1_500);
 const PATIENCE_FOR_MANY: Duration = Duration::from_millis(2_500);
@@ -19,7 +20,7 @@ const MOST_TOLD: usize = 1_000;
 static TOLD: Mutex<BTreeMap<u64, u64>> = Mutex::new(BTreeMap::new());
 
 fn told() -> MutexGuard<'static, BTreeMap<u64, u64>> {
-    TOLD.lock().unwrap_or_else(PoisonError::into_inner)
+    TOLD.lock_anyway()
 }
 
 fn mark_told(entry: u64, count: u64) {

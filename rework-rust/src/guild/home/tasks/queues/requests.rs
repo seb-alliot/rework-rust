@@ -1,6 +1,5 @@
 //! What the members ask: tickets, appeals, candidatures, suggestions.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use super::{LONGEST_REASON, Queue, Waiting, first_of, severity_after};
 use crate::tasks::{LONGEST_TITLE, Preview, Severity, Subject, first_filled, shortened};

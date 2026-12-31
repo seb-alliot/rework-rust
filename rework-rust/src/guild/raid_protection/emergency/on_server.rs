@@ -1,8 +1,8 @@
 //! What the switches of an emergency do to a server, whoever asks for it: the dashboard, a
 //! command or a button of the bot, or time that ran out.
-use runique::chrono::TimeDelta;
 use runique::{
     aliases::ADb,
+    chrono::TimeDelta,
     prelude::*,
     translation::{current_lang, with_lang},
 };

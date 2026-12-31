@@ -4,7 +4,6 @@
 //! directory.
 use runique::{prelude::*, translation::with_lang};
 
-use super::picture_of;
 use base_database::{
     data_server::data_server_of,
     db::{create_or_change, now},
@@ -17,6 +16,7 @@ use base_discord::{
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::public_address::api_url;
 use discord_shared::{
+    account_picture::AccountPicture,
     calls::CommandCall,
     failures::Failed,
     language::{said, said_with},
@@ -211,7 +211,7 @@ async fn info(texts: &Texts<'_>, guild_id: &str) -> Result<Message, Failed> {
         Component::separator(true),
         Component::text(format!("{} {authorize}", texts.emojis.draw(":link:"))),
     ];
-    Ok(texts.panel(color, title, Some(picture_of(&call.user)), parts))
+    Ok(texts.panel(color, title, Some(call.user.picture()), parts))
 }
 
 async fn subscription(db: &ADb, guild_id: &str, user_id: &str) -> Result<Option<Model>, DbErr> {

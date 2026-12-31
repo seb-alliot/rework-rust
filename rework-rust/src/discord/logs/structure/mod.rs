@@ -21,6 +21,7 @@ use self::{
 use crate::{
     LOGS,
     journal::{self, Entry, Who},
+    texts::text,
 };
 use base_database::db::now;
 use base_discord::requests::messages::{
@@ -28,7 +29,7 @@ use base_discord::requests::messages::{
     components::{Button, Style},
 };
 use base_writing::format::iso_date;
-use discord_shared::{calls::tag_of, failures::Failed, language::said, module::Heard, servers};
+use discord_shared::{calls::tag_of, failures::Failed, module::Heard, servers};
 
 const MADE: u32 = 0x2a_9d8f;
 const CHANGED: u32 = 0xf4_a261;
@@ -166,10 +167,6 @@ impl Change {
             }
         }
     }
-}
-
-fn text(lang: Lang, name: &str) -> String {
-    said(lang, &format!("y5_advancedLogs_{name}"))
 }
 
 fn yes_or_no(lang: Lang, is_so: bool) -> String {

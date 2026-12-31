@@ -5,7 +5,7 @@ use crate::{
     answers::{kept_out, tell, tell_text},
     ticket_here::is_admin,
 };
-use base_database::data_server::data_server_of;
+use base_database::{data_server::data_server_of, server_part::ServerPart};
 use discord_shared::{calls::ComponentCall, failures::Failed};
 use entities_support::ticket;
 use guild_tickets::{
@@ -29,7 +29,7 @@ async fn begin(call: &ComponentCall, type_id: Option<&str>) -> Result<(), Failed
     let Some(guild_id) = call.guild_id.as_deref() else {
         return Ok(());
     };
-    let settings = TicketSettings::of(db, guild_id).await?;
+    let settings = TicketSettings::of_server(db, guild_id).await?;
     let chosen = settings
         .as_ref()
         .and_then(|settings| Some((settings, PanelType::chosen(settings, type_id, &lang)?)));

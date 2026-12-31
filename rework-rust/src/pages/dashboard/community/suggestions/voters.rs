@@ -2,7 +2,7 @@
 //! against, for the dialog that shows it.
 use runique::{http::request::Request as Page, prelude::*};
 
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     community::bot_deeds::refused_by,
     layout::page_frame,
@@ -51,7 +51,7 @@ pub async fn voters(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let suggestion = request.get_path("suggestion_id").unwrap_or_default();
+    let suggestion = request.part("suggestion_id");
     let read = read_answer_or_why::<Answer>(async {
         let named = path_with("suggestion_id", suggestion)?;
         guild_voters::read(visit.engine(), visit.member.clone(), named).await

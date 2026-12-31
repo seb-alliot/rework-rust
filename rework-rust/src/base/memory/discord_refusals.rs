@@ -1,9 +1,10 @@
 //! What Discord just refused to the bot, for want of a permission: it isn't
 //! asked again each time a page opens. A minute only, so that the permission
 //! given meanwhile soon counts.
+use base_locks::LockAnyway;
 use std::{
     collections::HashMap,
-    sync::{LazyLock, Mutex, PoisonError},
+    sync::{LazyLock, Mutex},
     time::{Duration, Instant},
 };
 
@@ -14,14 +15,13 @@ static REFUSED: LazyLock<Mutex<HashMap<String, Instant>>> = LazyLock::new(Mutex:
 
 pub fn is_known(path: &str) -> bool {
     REFUSED
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
+        .lock_anyway()
         .get(path)
         .is_some_and(|refused_at| refused_at.elapsed() < KEPT)
 }
 
 pub fn remember(path: String) {
-    let mut refused = REFUSED.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut refused = REFUSED.lock_anyway();
     refused.retain(|_, refused_at| refused_at.elapsed() < KEPT);
     refused.insert(path, Instant::now());
 }

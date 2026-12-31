@@ -1,19 +1,22 @@
 //! What the page shows of what is asked.
 use std::collections::{BTreeMap, HashSet};
 
-use runique::chrono::{Datelike, NaiveDate, SecondsFormat};
-use runique::prelude::{serde_json::to_string_pretty, *};
+use runique::{
+    chrono::{Datelike, NaiveDate, SecondsFormat},
+    prelude::{serde_json::to_string_pretty, *},
+};
 
 use super::{
     bot_answers::{Counted, Entry},
     wording,
 };
 use administration_frame::figures::{Fact, ZONE};
-use tools::writing::clock::long_day;
+use base_writing::sent_values::Filled;
 use tools::{
     figures::measures::PageTab,
     forms::form_choices::SelectOption,
     writing::{
+        clock::long_day,
         local_dates::LocalDate,
         translated_texts::{Texts, number, text},
     },
@@ -171,8 +174,8 @@ impl Line {
     pub(super) fn of(entry: Entry) -> Self {
         let (icon, tone) = action_look(&entry.action);
         let time = entry.created_at.with_timezone(&ZONE).format("%H:%M:%S");
-        let kind = entry.target_type.as_deref().filter(|kind| !kind.is_empty());
-        let target = entry.target_id.as_deref().filter(|id| !id.is_empty());
+        let kind = entry.target_type.filled();
+        let target = entry.target_id.filled();
         let actor = entry.actor_name.as_ref().unwrap_or(&entry.actor_id);
         Self {
             title: wording::action(&entry.action),

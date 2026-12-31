@@ -5,9 +5,12 @@ pub mod asked_too_often;
 pub mod delivery;
 pub mod threshold;
 
-use runique::chrono::TimeDelta;
-use runique::sea_orm::{DerivePartialModel, TransactionTrait};
-use runique::{prelude::*, translation::Lang};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{DerivePartialModel, TransactionTrait},
+    translation::Lang,
+};
 
 use crate::bot_texts::said;
 use base_database::db::now;
@@ -84,13 +87,6 @@ pub struct Wording {
 }
 
 impl Wording {
-    pub async fn of(db: &ADb, guild_id: &str) -> Result<Option<Self>, DbErr> {
-        guild::Entity::find_by_id(guild_id)
-            .into_partial_model()
-            .one(db)
-            .await
-    }
-
     /// The message that carries the link, with `reason` when it says one.
     pub fn message(
         &self,

@@ -1,7 +1,9 @@
 //! Choosing a class: the first one is free, the next ones are paid, in coins or with a
 //! voucher.
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, DatabaseTransaction},
+};
 
 use super::skill_tree::Learnt;
 use entities_games::rpg_profile::{ActiveModel, Model as Player};

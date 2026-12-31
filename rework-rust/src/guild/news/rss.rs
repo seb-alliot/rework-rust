@@ -1,6 +1,6 @@
 //! `GET /api/public/rss/{guild_id}[/{category}[/{subcategory}]]`: the published
 //! articles of a server as a feed anyone may follow.
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 use sea_query::{ExprTrait, Func};
 
 use super::published;
@@ -169,7 +169,7 @@ pub async fn read(
     Query(asked): Query<HashMap<String, String>>,
 ) -> Result<Response, Failure> {
     let guild_id = path.guild_id.as_str();
-    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let refused = |status, why: &str| Failure::because(status, why);
     if !is_discord_id(guild_id) {
         return Err(refused(StatusCode::BAD_REQUEST, "api.guild_id_invalid"));
     }

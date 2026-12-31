@@ -1,8 +1,7 @@
 //! What the traps of the servers already caught, on this server or on enough of them to hold
 //! everywhere.
 // Bot: scamDatasetService.ts, `findKnownScamDomain`, `findKnownScamText`.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use super::{addresses, domains, scam_words};
 use base_security::crypto::sha256_hex;

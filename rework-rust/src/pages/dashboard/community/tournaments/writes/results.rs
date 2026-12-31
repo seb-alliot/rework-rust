@@ -1,12 +1,15 @@
 //! The results and the times of the matches.
-use runique::chrono::NaiveDateTime;
 use runique::{
+    chrono::NaiveDateTime,
     http::request::Request as Page,
     prelude::{serde_json::json, *},
 };
 
 use super::{answer_here, named_in, who};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     community::bot_deeds::done_by,
     visit::member_visit::{OwnVisit, Visit},
@@ -15,8 +18,10 @@ use guild_tournaments::{
     formulaires::{LobbyPlaces, MatchSchedule},
     results,
 };
-use tools::forms::htmx_forms::{check_action, why_refused};
-use tools::writing::clock::Clock;
+use tools::{
+    forms::htmx_forms::{check_action, why_refused},
+    writing::clock::Clock,
+};
 
 /// `POST /tournaments/{tournament_id}/results/{phase}/{stage}/{round}/{position}/{deed}`:
 /// `score` for a duel, `places` for a lobby, `clear`.
@@ -26,7 +31,7 @@ pub async fn enter_result(
     request: Page,
 ) -> Result<Response, Failure> {
     let path = named_in(&request)?;
-    let deed = request.get_path("deed").unwrap_or_default();
+    let deed = request.part("deed");
     let mut said = "api_ok_tournament_result";
     let written = match deed {
         "score" => {

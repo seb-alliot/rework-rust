@@ -1,7 +1,7 @@
 //! `GET /detections` and `GET /detections/{user_id}`: the members suspected, and the
 //! whole evidence against one of them.
-use runique::chrono::TimeDelta;
 use runique::{
+    chrono::TimeDelta,
     prelude::{serde_json::json, *},
     translation::t,
 };
@@ -141,10 +141,7 @@ pub async fn read_one(
         .await?;
     let evidence = evidence_of(db, place, &suspect, true).await?;
     let Some(evidence) = evidence.into_iter().flatten().next() else {
-        return Err(Failure::refused(
-            StatusCode::NOT_FOUND,
-            &t("api.detection_none"),
-        ));
+        return Err(Failure::unknown("api.detection_none"));
     };
     let alts = alts_in(&engine, place, std::iter::once(&evidence)).await?;
     Ok(Json(held(Some(&evidence), &alts)).into_response())

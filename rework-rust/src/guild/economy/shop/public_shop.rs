@@ -1,9 +1,6 @@
 //! `GET /api/public/shop/{guild_id}`: the shop of a server as its page on the web
 //! shows it to anyone.
-use runique::{
-    prelude::*,
-    translation::{current_lang, t},
-};
+use runique::{prelude::*, translation::current_lang};
 
 use super::offers::on_sale;
 use base_discord::server_content::server;
@@ -80,7 +77,7 @@ pub async fn read(
     Extension(engine): Extension<AEngine>,
     Path(GuildInPath { guild_id }): Path<GuildInPath>,
 ) -> Result<Response, Failure> {
-    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let refused = |status, why: &str| Failure::because(status, why);
     let guild_id =
         guild_id.ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.ticket_server_invalid"))?;
     let db = &engine.db;

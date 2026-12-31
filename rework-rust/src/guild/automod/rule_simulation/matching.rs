@@ -4,8 +4,7 @@
 // capsDetection.ts.
 use std::collections::{BTreeMap, VecDeque};
 
-use runique::chrono::TimeDelta;
-use runique::{prelude::*, regex::escape, translation::Lang};
+use runique::{chrono::TimeDelta, prelude::*, regex::escape, translation::Lang};
 
 use super::{history::Past, rule::Rule};
 use guild_moderation::bot_texts::filled;

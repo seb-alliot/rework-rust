@@ -4,8 +4,7 @@ mod bot_answers;
 mod forms;
 mod rows;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::Known;
 pub use bot_answers::Answer;

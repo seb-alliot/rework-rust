@@ -3,7 +3,7 @@
 pub mod adding_up;
 mod rows;
 
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::*;
 
@@ -14,6 +14,7 @@ use super::{
 };
 use base_database::db::now;
 use base_discord::server_content::server;
+use base_locks::LockAnyway;
 use entities_settings::dashboard_audit_log as journal;
 
 /// The module of the commands that have none.
@@ -70,7 +71,7 @@ struct Seen {
 static WAITING: LazyLock<Mutex<Waiting>> = LazyLock::new(Mutex::default);
 
 fn waiting() -> MutexGuard<'static, Waiting> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+    WAITING.lock_anyway()
 }
 
 /// Writes what waits, from now on.

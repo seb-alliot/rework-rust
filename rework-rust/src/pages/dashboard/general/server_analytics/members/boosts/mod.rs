@@ -6,8 +6,7 @@ mod tiers;
 
 use std::collections::HashMap;
 
-use runique::chrono::Utc;
-use runique::prelude::*;
+use runique::{chrono::Utc, prelude::*};
 
 use bot_answers::Answer;
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};

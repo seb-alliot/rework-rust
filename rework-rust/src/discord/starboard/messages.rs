@@ -12,7 +12,8 @@ pub async fn start_votes(heard: &Heard) -> Result<(), Failed> {
     let (Some(guild_id), Event::MessageCreate(message)) = (&heard.guild_id, &heard.event) else {
         return Ok(());
     };
-    let Some(settings) = KeptSettings::read(&heard.engine, guild_id).await? else {
+    let settings = KeptSettings::lately(&heard.engine, guild_id).await?;
+    let Some(settings) = settings.as_ref() else {
         return Ok(());
     };
     let chosen = &settings.auto_react_channels;
@@ -39,7 +40,7 @@ pub async fn start_votes(heard: &Heard) -> Result<(), Failed> {
         }
     }
     let message_id = message.id.to_string();
-    emojis::start_votes(guild_id, &settings, &channel_id, &message_id).await;
+    emojis::start_votes(guild_id, settings, &channel_id, &message_id).await;
     Ok(())
 }
 
@@ -56,7 +57,8 @@ pub async fn follow_deletion(heard: &Heard) -> Result<(), Failed> {
         _ => return Ok(()),
     };
     let engine = &heard.engine;
-    let Some(settings) = KeptSettings::read(engine, guild_id).await? else {
+    let settings = KeptSettings::lately(engine, guild_id).await?;
+    let Some(settings) = settings.as_ref() else {
         return Ok(());
     };
     let board_id = settings.board_id();

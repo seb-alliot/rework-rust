@@ -3,10 +3,10 @@
 pub mod delivery;
 pub mod told;
 
-use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
+    sea_orm::TransactionTrait,
 };
 use sea_query::ExprTrait;
 

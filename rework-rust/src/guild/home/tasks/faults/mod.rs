@@ -7,6 +7,7 @@ use runique::{prelude::*, translation::t};
 
 use super::{Preview, Severity, Subject, Task};
 use Target::{Channel, Role};
+use base_database::server_part::ServerPart;
 use base_discord::{
     DiscordError,
     rights::permissions::{
@@ -17,7 +18,7 @@ use base_discord::{
     server_content::server::{self, Member, Server},
 };
 use chosen_by_modules::chosen_by_modules;
-use entities_servers::guild;
+
 use guild_core::{features::sections::Sections, modules};
 use references::{ChosenByServer, REFERENCES, Target};
 
@@ -107,9 +108,7 @@ async fn broken_references(
     sections: &Sections,
 ) -> Result<Option<Task>, DbErr> {
     let (guild, features) = tokio::try_join!(
-        guild::Entity::find_by_id(server.id())
-            .into_partial_model::<ChosenByServer>()
-            .one(db),
+        ChosenByServer::of_server(db, server.id()),
         chosen_by_modules(db, server.id()),
     )?;
     let channels: HashSet<&str> = server.channels.iter().map(|one| one.id.as_str()).collect();

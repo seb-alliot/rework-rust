@@ -1,6 +1,6 @@
 //! The picture of the floor the player is on: what it shows, and what it keeps hidden.
 use std::{
-    sync::{Mutex, PoisonError},
+    sync::Mutex,
     time::{Duration, Instant},
 };
 
@@ -13,6 +13,7 @@ use crate::home::{
 };
 use base_discord::requests::attached_files::AttachedFile;
 use base_discord_people::present_members::known_members;
+use base_locks::LockAnyway;
 use discord_game_screens::Seat;
 use entities_games::rpg_tower_profile::{Column, Entity as Climbers};
 use guild_economy::tower::climbs::Mode;
@@ -180,7 +181,7 @@ async fn record(seat: &Seat<'_>) -> Option<Record> {
             return None;
         }
     };
-    let mut records = RECORDS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut records = RECORDS.lock_anyway();
     if records.len() >= MOST_SERVERS {
         records.retain(|_, (read_at, _)| read_at.elapsed() < READ_AGAIN_AFTER);
     }
@@ -189,7 +190,7 @@ async fn record(seat: &Seat<'_>) -> Option<Record> {
 }
 
 fn known(data_id: &str) -> Option<(Instant, Option<Record>)> {
-    let records = RECORDS.lock().unwrap_or_else(PoisonError::into_inner);
+    let records = RECORDS.lock_anyway();
     records.get(data_id).cloned()
 }
 

@@ -1,10 +1,10 @@
 //! The mood read in the counters of AegisAI.
 use std::ops::AddAssign;
 
-use runique::prelude::*;
-use runique::sea_orm::IdenStatic;
+use runique::{prelude::*, sea_orm::IdenStatic};
 
-use crate::{rounded, share};
+use crate::share;
+use base_writing::format::rounded;
 use entities_protection::aegis_hourly_stat as stat;
 
 /// The mood of a period or of a channel.

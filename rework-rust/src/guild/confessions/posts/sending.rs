@@ -7,7 +7,6 @@ use super::{
     channels::{private_log, writable},
     message_url, number_lock,
     rules::{NotSent, accepted, filter_words},
-    said_with,
     shown::{self, Entry, State, journal},
     targets::{Target, channel_of},
 };
@@ -18,6 +17,7 @@ use base_database::{
     db::{now, short_id},
 };
 use base_discord::requests::messages;
+use base_writing::bot_texts::said_with;
 use entities_community_life::confession::{ActiveModel, Column, ConfessionStatus, Entity, Model};
 
 /// What the member wrote in the form.

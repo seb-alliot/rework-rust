@@ -2,8 +2,7 @@
 
 use std::collections::HashSet;
 
-use runique::chrono::NaiveDate;
-use runique::prelude::*;
+use runique::{chrono::NaiveDate, prelude::*};
 
 use super::windows::Windows;
 use crate::{

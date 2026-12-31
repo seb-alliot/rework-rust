@@ -7,7 +7,7 @@ use runique::{
 
 use crate::{
     check_admin, check_permissions, discord_server_not_found, known_ids, new_channel::cleaned,
-    reason_of, refused,
+    reason_of,
 };
 use base_database::db::read_column;
 use base_discord::{
@@ -132,12 +132,12 @@ async fn run(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<NewRole
     let under_way = UnderWay::start(&format!("onboarding-roles:{guild_id}"));
     let _under_way = under_way.ok_or_else(|| {
         let why = "api.server_template_roles_under_way";
-        refused(StatusCode::CONFLICT, why)
+        Failure::because(StatusCode::CONFLICT, why)
     })?;
     let asked = wanted(&sent["roles"]);
     if asked.is_empty() {
         let why = "api.server_template_no_role";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     }
     let lang = spoken_on(db, guild_id).await;
     record(db, &[guild_id]).await?;

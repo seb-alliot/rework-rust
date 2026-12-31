@@ -2,8 +2,13 @@
 //! which role of the staff's server stands for which of the community's
 //! (`guild::staff_server::role_mappings::add`, which gives `link_id` and looks
 //! for the roles on Discord).
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use entities_team::staff_server_role_mapping;
 use form_shared::{

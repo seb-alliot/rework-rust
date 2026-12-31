@@ -1,7 +1,6 @@
 //! `GET /ranked`: the page of the ranking as a whole. Its settings, its ladder and its
 //! roles, how far these are given, some figures, the first members and the events.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 use sea_query::{Asterisk, Func};
 
 use super::{
@@ -13,8 +12,7 @@ use super::{
     leaderboard::{Named, PICTURE, RankedLine, best, flames, named},
     tier_roles::catch_up::{self, CatchUpStatus},
 };
-use base_database::db::now;
-use base_database::ranked_settings;
+use base_database::{db::now, ranked_settings};
 use base_discord_people::identities;
 use base_web::response::Failure;
 use entities_progression::{

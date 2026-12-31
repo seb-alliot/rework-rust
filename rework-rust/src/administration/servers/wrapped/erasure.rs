@@ -3,9 +3,11 @@
 //! or channel name nobody: they stay.
 use std::collections::BTreeMap;
 
-use runique::prelude::serde_json::json;
-use runique::sea_orm::{Condition, DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::{Condition, DatabaseTransaction, TransactionTrait},
+    translation::t,
+};
 use sea_query::IntoCondition;
 
 use base_web::response::Failure;
@@ -38,7 +40,7 @@ pub async fn erase_member(
         (5..=25).contains(&user_id.len()) && user_id.bytes().all(|byte| byte.is_ascii_digit());
     if !is_id {
         let why = t("api.discord_id_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let db = &engine.db;
     let id = user_id.as_str();

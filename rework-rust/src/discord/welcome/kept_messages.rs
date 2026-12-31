@@ -1,8 +1,6 @@
 //! The welcome messages of the last day, removed when their member leaves. A channel and a
 //! message are of one server: each keeps its own lines, even inside a network.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::TransactionTrait};
 use sea_query::OnConflict;
 
 use base_database::db::now;

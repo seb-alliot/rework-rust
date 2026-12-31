@@ -30,7 +30,7 @@ pub async fn drawn(picture: TowerPicture) -> Option<AttachedFile> {
     let content = png(picture).await?;
     Some(AttachedFile {
         name: PICTURE_NAME.to_string(),
-        content,
+        content: content.into(),
     })
 }
 

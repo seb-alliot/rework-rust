@@ -50,10 +50,9 @@ use tools::{
         translated_texts::{Texts, text, text_with},
     },
 };
-pub use writes::change_settings;
 pub use writes::{
-    act_on_all_clans, clear_debt, forget_planning, give_points, remove_clan, resume, save,
-    save_clan,
+    act_on_all_clans, change_settings, clear_debt, forget_planning, give_points, remove_clan,
+    resume, save, save_clan,
 };
 
 const TEMPLATE: &str = "pages/dashboard/leveling/clans.html";

@@ -2,11 +2,9 @@
 //! of the staff gives their calendar to follow their planning, which `ical_feed`
 //! answers.
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use runique::prelude::serde_json::json;
 use runique::{
     hmac::{Hmac, KeyInit, Mac},
-    prelude::*,
-    translation::t,
+    prelude::{serde_json::json, *},
 };
 
 use super::{Doing, enter, told};
@@ -76,7 +74,7 @@ async fn version(db: &ADb, guild_id: &str, user_id: &str) -> Result<i32, Failure
 }
 
 fn not_in_staff() -> Failure {
-    Failure::refused(StatusCode::FORBIDDEN, &t("api.absence_not_in_staff"))
+    Failure::because(StatusCode::FORBIDDEN, "api.absence_not_in_staff")
 }
 
 fn link(guild_id: &str, user_id: &str, version: i32) -> Response {

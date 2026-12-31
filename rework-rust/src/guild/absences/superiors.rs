@@ -1,9 +1,10 @@
 //! `GET /absences/superiors`: whom the member signed in may declare an absence
 //! to: their tutor, the owner of the server, then the staff of a grade equal
 //! to theirs or above (`absenceSuperiors.ts`).
-use runique::prelude::Serialize;
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::DerivePartialModel,
+};
 use sea_query::Query as Statement;
 
 use super::{Doing, calendar::blacklisted, enter};

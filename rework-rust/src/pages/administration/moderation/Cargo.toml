@@ -14,6 +14,7 @@ administration_frame.workspace = true
 administration_moderation.workspace = true
 base_settings.workspace = true
 base_web.workspace = true
+base_writing.workspace = true
 dashboard_frame.workspace = true
 form_shared.workspace = true
 forms_administration.workspace = true

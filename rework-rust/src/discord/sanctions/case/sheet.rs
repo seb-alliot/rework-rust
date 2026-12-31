@@ -13,7 +13,7 @@ use super::{
     summary::quoted,
 };
 use crate::{
-    ink::{Ink, cut, day, flat, relative},
+    ink::{Ink, day, relative},
     rights::may_silence,
     stopped::Stopped,
 };
@@ -21,6 +21,7 @@ use base_discord::requests::messages::{
     Message,
     components::{Button, Component, Style},
 };
+use base_writing::{format::on_one_line, sent_values::shortened};
 use discord_shared::{
     calls::{Call, CommandCall, ComponentCall},
     deleted_messages::deleted_by,
@@ -167,7 +168,7 @@ fn sanctions(case: &Case) -> String {
             "{} **{}** · {} · {}",
             ink.icon(kinds::emoji(kind)),
             kinds::label(kind),
-            cut(&sanction.reason, LONGEST_REASON),
+            shortened(&sanction.reason, LONGEST_REASON),
             relative(sanction.created_at),
         )
     });
@@ -184,7 +185,7 @@ fn sanctions(case: &Case) -> String {
 fn note(case: &Case) -> String {
     let title = case.ink.say("mt_sheet_note", &[]);
     let note = match case.note() {
-        Some(note) => quoted(&cut(note, LONGEST_NOTE)),
+        Some(note) => quoted(&shortened(note, LONGEST_NOTE)),
         None => format!("*{}*", case.ink.say("mt_sheet_no_note", &[])),
     };
     format!("**📝 {title}**\n{note}")
@@ -204,7 +205,7 @@ impl Deleted {
             0 => String::new(),
             files => format!(" 📎{files}"),
         };
-        let content = cut(&flat(&self.content), LONGEST_MESSAGE);
+        let content = shortened(&on_one_line(&self.content), LONGEST_MESSAGE);
         let content = if content.is_empty() { "-" } else { &content };
         format!(
             "<#{}> · {}{files}\n> {content}",

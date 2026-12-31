@@ -1,7 +1,6 @@
 //! `/api/dashboard/guilds/{guild_id}/calls`: the calls the staff planned, as they are
 //! read.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::json, *};
 
 use base_web::response::Failure;
 use entities_team::{staff_call as call, staff_call_invitee as invitee, staff_member};

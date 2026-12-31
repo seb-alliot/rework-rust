@@ -13,14 +13,18 @@ pub mod snooze;
 pub mod starting_calls;
 
 pub use routes::routes;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    translation::t,
+};
 
 use base_bot::told::live_updates;
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{
     format::IsoDate,
     sent_values::{date, is_truthy},
@@ -64,10 +68,10 @@ pub async fn create(
     let message = body.get("message").and_then(Value::as_str);
     let time = body.get("targetTime").filter(|time| !time.is_null());
     let (Some(message), Some(time)) = (message.filter(|message| !message.is_empty()), time) else {
-        return Err(refused("api.reminder_incomplete"));
+        return Err(Failure::wrong("api.reminder_incomplete"));
     };
     let Some(time) = date(time).filter(|time| *time > now()) else {
-        return Err(refused("api.reminder_time_invalid"));
+        return Err(Failure::wrong("api.reminder_time_invalid"));
     };
 
     let repeat = body.get("repeat").filter(|repeat| is_truthy(repeat));
@@ -75,7 +79,7 @@ pub async fn create(
         None => None,
         Some(sent) => {
             let known = sent.as_str().and_then(Repeat::named);
-            Some(known.ok_or_else(|| refused("api.reminder_repeat_invalid"))?)
+            Some(known.ok_or_else(|| Failure::wrong("api.reminder_repeat_invalid"))?)
         }
     };
 
@@ -121,7 +125,7 @@ pub async fn remove(
         return Err(Failure::refused(StatusCode::FORBIDDEN, &why));
     }
     told(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// What of the planning is sent; `Err` when one of them isn't an identifier at all.
@@ -191,13 +195,9 @@ impl<'a> From<&'a reminder::Model> for ShownReminder<'a> {
 }
 
 fn unknown_channel() -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t("bot.x9_reminder_err_channel"))
+    Failure::wrong("bot.x9_reminder_err_channel")
 }
 
 fn unknown_in_planning() -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t("bot.x9_reminder_err_planning"))
-}
-
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
+    Failure::wrong("bot.x9_reminder_err_planning")
 }

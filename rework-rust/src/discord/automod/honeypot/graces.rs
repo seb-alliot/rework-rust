@@ -1,12 +1,14 @@
 //! The delay to say that it was a mistake. In memory for what is asked at every message,
 //! in Redis for what must be settled once: whoever removes it there decides.
 use std::sync::{
-    Mutex, MutexGuard, PoisonError,
+    Mutex, MutexGuard,
     atomic::{AtomicBool, Ordering},
 };
 
-use runique::prelude::{AEngine, Duration, HashMap, LazyLock, Utc, tokio, tracing};
-use runique::translation::Lang;
+use runique::{
+    prelude::{AEngine, Duration, HashMap, LazyLock, Utc, tokio, tracing},
+    translation::Lang,
+};
 
 use super::{
     MISTAKE,
@@ -24,6 +26,7 @@ use base_discord::{
         post_or_why,
     },
 };
+use base_locks::LockAnyway;
 use discord_shared::{failures::Failed, servers, turns::wait_for_turn};
 use guild_core::language;
 use guild_moderation::bot_texts::said;
@@ -44,7 +47,7 @@ static WAITING: LazyLock<Mutex<HashMap<String, Waiting>>> = LazyLock::new(Mutex:
 static TAKEN_UP: AtomicBool = AtomicBool::new(false);
 
 fn waiting() -> MutexGuard<'static, HashMap<String, Waiting>> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+    WAITING.lock_anyway()
 }
 
 fn remember(key: &str, grace: &Grace) {

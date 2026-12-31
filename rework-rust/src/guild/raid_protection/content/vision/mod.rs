@@ -22,8 +22,10 @@ mod windows;
 pub use answers::{
     BlocksAnswer, ImagesAnswer, ShownBlock, ShownImage, ShownList, ShownReview, ShownVision,
 };
-use runique::prelude::*;
-use runique::sea_orm::{Condition, DerivePartialModel};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel},
+};
 use sea_query::{Asterisk, Func};
 
 use crate::{Doing, enter};

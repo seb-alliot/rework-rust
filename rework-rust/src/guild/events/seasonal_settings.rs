@@ -4,9 +4,13 @@
 //! small is brought back within its limits.
 use std::ops::RangeInclusive;
 
-use runique::chrono::{Datelike, NaiveTime, TimeDelta};
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::{NaiveDate, NaiveDateTime};
+use runique::{
+    chrono::{Datelike, NaiveTime, TimeDelta},
+    prelude::{
+        NaiveDate, NaiveDateTime,
+        serde_json::{Value, json},
+    },
+};
 
 use base_database::db::now;
 use base_writing::{

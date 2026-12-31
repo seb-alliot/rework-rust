@@ -1,6 +1,5 @@
 //! Archiving, closing to appeals and deleting several sanctions.
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{Change, bin::snapshot};
 use crate::{
@@ -30,7 +29,7 @@ pub async fn change_many(
     ids: &[&str],
     reason: Option<&str>,
 ) -> Result<u64, Failure> {
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    let refused = |why: &str| Failure::wrong(why);
     if ids.is_empty() {
         return Err(refused("api.sanctions_none_selected"));
     }

@@ -1,9 +1,9 @@
 //! What a server chose for its lock.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
+use base_locks::LockAnyway;
 use entities_protection::auto_mod_config;
 
 #[derive(Clone, DerivePartialModel)]
@@ -37,7 +37,7 @@ pub async fn read(db: &ADb, guild_id: &str) -> Result<Option<Settings>, DbErr> {
         .into_partial_model::<Settings>()
         .one(db)
         .await;
-    let mut known = LAST_READ.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut known = LAST_READ.lock_anyway();
     let settings = match read {
         Ok(settings) => settings,
         Err(error) => {

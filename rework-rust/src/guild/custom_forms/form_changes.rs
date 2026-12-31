@@ -1,17 +1,22 @@
 //! `PATCH` and `DELETE /custom-forms/{form_id}`: the settings of a form, and its removal.
 //! The messages of the recruitment on Discord follow.
 // Bot: customForms.ts.
-use runique::prelude::{
-    serde_json::{Map, Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Map, Value},
+        *,
+    },
+    sea_orm::TransactionTrait,
 };
-use runique::sea_orm::TransactionTrait;
 
-use super::{Doing, FormInPath, appearance, closure::Limits, enter, recruitment_flow, refused};
+use super::{Doing, FormInPath, appearance, closure::Limits, enter, recruitment_flow};
 use crate::closure;
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::{date_in, is_truthy, number};
 use entities_community_life::event;
 use entities_questionnaires::custom_form as form;
@@ -27,10 +32,6 @@ const HIGHEST_LIMIT: f64 = 10_000.0;
 /// Counts the candidates taken since the last opening, or all of them.
 const COUNT_MODES: [&str; 2] = [SINCE_OPENING, "TOTAL"];
 const SINCE_OPENING: &str = "RESET";
-
-fn wrong(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
-}
 
 /// What was sent under `key`: `None` when it doesn't change.
 struct Sent<'a>(&'a Map<String, Value>);
@@ -68,7 +69,7 @@ impl Sent<'_> {
         }
         let most = number(Some(sent))
             .filter(|most| most.fract() == 0.0 && (1.0..=HIGHEST_LIMIT).contains(most))
-            .ok_or_else(|| wrong("api.custom_form_limit_invalid"))?;
+            .ok_or_else(|| Failure::wrong("api.custom_form_limit_invalid"))?;
         Ok(Some(Some(most as i32)))
     }
 
@@ -79,9 +80,9 @@ impl Sent<'_> {
             Some(Value::String(at)) if at.is_empty() => return Ok(Some(None)),
             Some(at) => at.as_str().and_then(date_in),
         };
-        let at = at.ok_or_else(|| wrong("api.custom_form_date_invalid"))?;
+        let at = at.ok_or_else(|| Failure::wrong("api.custom_form_date_invalid"))?;
         if at <= now() {
-            return Err(wrong("api.custom_form_date_past"));
+            return Err(Failure::wrong("api.custom_form_date_past"));
         }
         Ok(Some(Some(at)))
     }
@@ -91,13 +92,13 @@ impl Sent<'_> {
             return Ok(None);
         };
         let mode = sent.as_str().filter(|mode| COUNT_MODES.contains(mode));
-        let mode = mode.ok_or_else(|| wrong("api.custom_form_count_mode_unknown"))?;
+        let mode = mode.ok_or_else(|| Failure::wrong("api.custom_form_count_mode_unknown"))?;
         Ok(Some(mode.to_string()))
     }
 }
 
 fn invalid() -> Failure {
-    wrong("api.custom_form_invalid")
+    Failure::wrong("api.custom_form_invalid")
 }
 
 /// `value` when it was sent, else what the row holds.
@@ -121,7 +122,7 @@ pub async fn change(
         let of_server = search!(pole::Entity =>
             Id eq pole_id.as_str(), GuildId eq staff_data_id);
         if of_server.count(db).await? == 0 {
-            return Err(wrong("api.custom_form_pole_not_found"));
+            return Err(Failure::wrong("api.custom_form_pole_not_found"));
         }
     }
     let most_answers = sent.limit("maxSubmissions")?;
@@ -170,7 +171,7 @@ pub async fn change(
         .lock_exclusive()
         .one(&transaction)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.custom_form_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.custom_form_not_found"))?;
     if is_recruitment == Some(true) && !current.is_recruitment {
         let most = recruitment_forms::MOST_ON_FREE_PLAN;
         if on_free_plan && recruitment_forms::how_many(&transaction, &data_id).await? >= most {
@@ -197,7 +198,7 @@ pub async fn change(
             limits.closes_at = None;
         }
         if limits.reached(answers).is_some() {
-            return Err(wrong("api.custom_form_full"));
+            return Err(Failure::wrong("api.custom_form_full"));
         }
         let mode = count_mode.as_deref().unwrap_or(&current.accepted_cap_mode);
         if mode == SINCE_OPENING {
@@ -218,7 +219,7 @@ pub async fn change(
     }
     panels::refresh(db, &form_id).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `DELETE /custom-forms/{form_id}`: the events it registered for stay, without a form.
@@ -249,5 +250,5 @@ pub async fn remove(
     transaction.commit().await?;
     panels::refresh(db, &form_id).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

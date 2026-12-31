@@ -4,9 +4,9 @@
 pub mod sign_out;
 mod texts;
 
-use runique::chrono::Datelike;
 use runique::{
     axum::{extract::Request, response::Redirect},
+    chrono::Datelike,
     prelude::*,
 };
 

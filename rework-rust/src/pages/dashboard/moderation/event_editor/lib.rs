@@ -26,12 +26,12 @@ use guild_events::{
     formulaires::{EventSettings, MESSAGES, QuestionsFile},
 };
 use rows::{ChallengeRow, QuestionRow};
-use tools::writing::clock::Clock;
 use tools::{
     answers::route_answers::{path_with, read_answer},
     forms::htmx_forms::{is_from_htmx, leaving_for, saved_form},
     page::{event_address::event_in, page_links::link_to},
     writing::{
+        clock::Clock,
         kept_texts::kept_texts,
         translated_texts::{Texts, text, text_with},
     },

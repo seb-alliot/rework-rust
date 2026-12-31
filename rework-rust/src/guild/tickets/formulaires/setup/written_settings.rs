@@ -5,14 +5,10 @@ use super::ticket_settings::TicketSettings;
 use entities_servers::guild::ActiveModel;
 use form_shared::{
     sent_columns::{listed, words_or_none},
-    settings_parts::field_text,
+    settings_parts::{CheckedFields, field_text},
 };
 
 impl TicketSettings {
-    pub(super) fn is_on(&self, name: &str) -> bool {
-        self.cleaned(name).unwrap_or_default()
-    }
-
     fn text(&self, name: &str) -> String {
         field_text(self.forms(), name).to_string()
     }

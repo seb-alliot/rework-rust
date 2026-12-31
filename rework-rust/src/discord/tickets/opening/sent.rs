@@ -6,6 +6,7 @@ use super::{
     suggested_articles,
 };
 use crate::answers::tell_text;
+use base_database::server_part::ServerPart;
 use base_writing::sent_values::cut_text;
 use discord_shared::{calls::FormCall, failures::Failed, language::said};
 use guild_tickets::{
@@ -23,7 +24,7 @@ pub async fn sent(call: &FormCall) -> Result<(), Failed> {
         return Ok(());
     };
     let type_id = call.custom_id.strip_prefix("modal:ticket:open:");
-    let settings = TicketSettings::of(&call.engine.db, guild_id).await?;
+    let settings = TicketSettings::of_server(&call.engine.db, guild_id).await?;
     let chosen = settings
         .as_ref()
         .and_then(|settings| Some((settings, PanelType::chosen(settings, type_id, &lang)?)));

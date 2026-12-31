@@ -1,9 +1,11 @@
 //! `/api/dashboard/guilds/{guild_id}/calls/config`: who may plan a call of the
 //! staff, everyone or some roles and members only.
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::t,
+};
 
-use crate::{record_write, refused};
+use crate::record_write;
 use base_bot::told::live_updates;
 use base_database::db::create_or_change;
 use base_discord::server_content::server;
@@ -115,7 +117,10 @@ pub(super) async fn enter_to_plan(db: &ADb, member: &InGuild) -> Result<(), Fail
     if may_plan(member, config.as_ref()).await? {
         Ok(())
     } else {
-        Err(refused(StatusCode::FORBIDDEN, "api.call_plan_refused"))
+        Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.call_plan_refused",
+        ))
     }
 }
 
@@ -130,7 +135,7 @@ pub async fn save_call_rights(
     let sent = body.get("mode").and_then(Value::as_str);
     let Some(mode) = sent.and_then(|mode| mode.parse::<CallPermissionMode>().ok()) else {
         let why = t("api.call_rights_mode_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let listed = |name: &str| -> Vec<String> {
         let sent = body.get(name).and_then(Value::as_array);

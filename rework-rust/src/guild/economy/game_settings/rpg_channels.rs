@@ -1,7 +1,9 @@
 //! `/economy/rpg-channels`: the channels where the game is played. One list
 //! for the four commands of the game, kept in the rules of each.
-use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::json, *},
+    translation::t,
+};
 
 use crate::{
     command_rules::{self, Rule, discord_ids},
@@ -61,7 +63,7 @@ pub async fn save_channels(
     enter(db, &member).await?;
     let Some(sent) = body.get("channelIds").and_then(|sent| sent.as_array()) else {
         let why = t("api.rpg_channels_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let mut rules = command_rules::of_server(db, &member.guild_id).await?;
 

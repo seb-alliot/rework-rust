@@ -1,15 +1,16 @@
 //! Events that come together about the same thing: the first one does the work of all, the
 //! others only say what is to be done. Forty members moved at once would otherwise keep
 //! forty events waiting for one channel, and hold back those of the other servers.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
+use base_locks::LockAnyway;
 use runique::prelude::{HashMap, LazyLock};
 
 /// What is left to do, by name; a name is there as long as someone is at it.
 static LEFT: LazyLock<Mutex<HashMap<String, Vec<String>>>> = LazyLock::new(Mutex::default);
 
 fn left() -> MutexGuard<'static, HashMap<String, Vec<String>>> {
-    LEFT.lock().unwrap_or_else(PoisonError::into_inner)
+    LEFT.lock_anyway()
 }
 
 /// What there is to do, each once, what comes meanwhile included.

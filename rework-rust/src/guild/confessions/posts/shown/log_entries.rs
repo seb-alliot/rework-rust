@@ -1,13 +1,11 @@
 //! What the log of the staff says of a confession, and where it may say it.
-use runique::prelude::tracing;
-use runique::translation::Lang;
+use runique::{prelude::tracing, translation::Lang};
 
 use super::{WARNING, revealing, staff_group, staff_removal};
 use crate::{
     posts::{
         Place, Target,
         channels::{log_apart, private_log},
-        said,
     },
     settings::Settings,
 };
@@ -15,7 +13,7 @@ use base_discord::requests::messages::{
     self, Embed, Message,
     components::{Button, Component, Style},
 };
-use base_writing::sent_values::cut_text;
+use base_writing::{bot_texts::said, format::on_one_line, sent_values::cut_text};
 
 const SUCCESS: u32 = 0x57f287;
 const DANGER: u32 = 0xed4245;
@@ -107,11 +105,6 @@ impl Entry<'_> {
         ));
         Message::components(vec![Component::container(Some(color), parts)])
     }
-}
-
-/// A line under the mark of a quotation: a new one would leave it.
-fn on_one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// Writes the entry in the log; `false` when it couldn't be. An old setting may name a

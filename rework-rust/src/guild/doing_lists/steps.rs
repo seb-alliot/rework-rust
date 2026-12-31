@@ -1,14 +1,15 @@
 //! `/doing-lists/{list_id}/columns`: the steps a card goes through.
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::{ActiveValue::Unchanged, TransactionTrait};
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::{ActiveValue::Unchanged, TransactionTrait},
+    translation::tf,
+};
 
 use super::{
-    Board, Doing, ListInPath, MOST_STEPS, answer_of, answer_ok,
+    Board, Doing, ListInPath, MOST_STEPS,
     finished_tasks::tell_finished,
     note,
     planning_tasks::{follow_steps, steps_of},
-    refused,
     sent::{self, LONGEST_NAME, non_empty_text},
     shown,
 };
@@ -16,7 +17,7 @@ use base_bot::told::live_updates;
 use base_database::{db::now, places::numbered};
 use base_web::{
     request::{JsonBody, non_empty},
-    response::Failure,
+    response::{Failure, answer_of, done},
 };
 use entities_team::{doing_list as list, doing_list_column as step, doing_list_item as card};
 use guild_core::access::Own;
@@ -101,10 +102,7 @@ pub async fn reorder(
             .iter()
             .all(|step| ids.iter().filter(|id| **id == step.id).count() == 1);
     if !names_each_once {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.list_step_order_invalid",
-        ));
+        return Err(Failure::wrong("api.list_step_order_invalid"));
     }
     let transaction = db.begin().await?;
     let places: Vec<(&str, i32)> = ids.into_iter().zip(0..).collect();
@@ -150,7 +148,7 @@ async fn add_sent(db: &ADb, board: &Board, body: &Value) -> Result<step::Model, 
     let steps = steps_of(&transaction, &board.list.id).await?;
     if steps.len() >= MOST_STEPS {
         let why = tf("api.list_step_limit", &[MOST_STEPS]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let step = step::ActiveModel {
         list_id: Set(board.list.id.clone()),
@@ -188,8 +186,8 @@ pub async fn change(
         changes.name = Set(name_in(&body)?);
     }
     if let Some(limit) = body.get("wipLimit") {
-        let limit = sent::step_limit(limit)
-            .map_err(|_| refused(StatusCode::BAD_REQUEST, "api.list_step_wip_invalid"))?;
+        let limit =
+            sent::step_limit(limit).map_err(|_| Failure::wrong("api.list_step_wip_invalid"))?;
         changes.wip_limit = Set(limit);
     }
     let is_done = body.get("isDone").and_then(Value::as_bool);
@@ -234,7 +232,7 @@ pub async fn remove(
         .clone()
         .find(|other| Some(other.id.as_str()) == chosen)
         .or_else(|| others.next())
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_step_last"))?;
+        .ok_or_else(|| Failure::wrong("api.list_step_last"))?;
 
     let transaction = db.begin().await?;
     hold_list(&transaction, &board.list.id).await?;
@@ -271,7 +269,7 @@ pub async fn remove(
     );
     note(db, &member, "Suppression étape", &details).await;
     live_updates::tell_pages(&member.guild_id, live_updates::PLANNING);
-    Ok(answer_ok())
+    Ok(done())
 }
 
 /// The step `id` among those of the list.
@@ -279,7 +277,7 @@ fn find_step<'a>(steps: &'a [step::Model], id: &str) -> Result<&'a step::Model, 
     steps
         .iter()
         .find(|step| step.id == id)
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.list_step_not_found"))
+        .ok_or_else(|| Failure::unknown("api.list_step_not_found"))
 }
 
 /// The name of the step `id`, as the thread of a card tells it.
@@ -290,5 +288,5 @@ pub fn name_among<'a>(steps: &'a [step::Model], id: &str) -> &'a str {
 
 fn name_in(body: &Value) -> Result<String, Failure> {
     non_empty_text(body.get("name"), LONGEST_NAME)
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_step_name_missing"))
+        .ok_or_else(|| Failure::wrong("api.list_step_name_missing"))
 }

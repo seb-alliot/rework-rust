@@ -1,19 +1,19 @@
 //! The quests in the database.
 mod checks;
 
-use runique::prelude::Serialize;
-use runique::sea_orm::{ActiveValue::Unchanged, Condition, Iterable, SqlErr, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{
+        Serialize,
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{ActiveValue::Unchanged, Condition, Iterable, SqlErr, TransactionTrait},
     translation::tf,
 };
 use sea_query::Func;
 
-use super::{definition::Definition, refused};
+use super::definition::Definition;
 use base_database::db::now;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
@@ -231,7 +231,7 @@ pub async fn save(
     if let (Some(Some(from)), Some(Some(until))) = (quest.active_from, quest.active_until)
         && until <= from
     {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.quest_dates_reversed"));
+        return Err(Failure::wrong("api.quest_dates_reversed"));
     }
     team.and(owner)?;
     let columns = quest.into_columns();
@@ -282,7 +282,7 @@ pub async fn remove(db: &ADb, guild_id: &str, id: &str) -> Result<(), Failure> {
 }
 
 fn unknown() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.quest_not_found")
+    Failure::unknown("api.quest_not_found")
 }
 
 fn name_taken(name: &str) -> Failure {

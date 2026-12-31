@@ -1,12 +1,15 @@
 //! Who the others answer and call, and how fast someone called comes.
-use runique::prelude::{serde_json::json, *};
-use runique::sea_orm::{ExprTrait, QueryTrait};
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::{ExprTrait, QueryTrait},
+};
 use sea_query::{Asterisk, Func, JoinType, Order, Query as Statement};
 
 use super::{Reading, days_ago, median, profiles};
-use crate::{Found, reading::periods::days_long, rounded, to_keep};
+use crate::{Found, reading::periods::days_long, to_keep};
 use base_database::db::read_column;
 use base_web::response::Failure;
+use base_writing::format::rounded;
 use entities_measures::message_log as message;
 use entities_servers::guild;
 

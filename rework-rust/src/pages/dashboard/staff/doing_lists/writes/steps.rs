@@ -2,12 +2,14 @@
 use runique::{
     http::request::Request as Page,
     prelude::{serde_json::json, *},
-    translation::t,
 };
 
 use super::{answer, named, page_of};
 use crate::saved::BoardAnswer;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{staff::answers::answer_of_write, visit::member_visit::OwnVisit};
 use guild_core::access::Own;
 use guild_doing_lists::{self as doing_lists, formulaires::ListStep, steps};
@@ -75,7 +77,7 @@ pub async fn move_step(
     check_action(&request).await?;
     let id = named(&request, "list_id");
     let step = named(&request, "column_id");
-    let place = request.get_path("place").unwrap_or_default();
+    let place = request.part("place");
     let place = place.parse::<usize>().unwrap_or(usize::MAX);
     let board = read_answer::<BoardAnswer>(async {
         let list = path_with("list_id", &id)?;
@@ -97,10 +99,7 @@ pub async fn move_step(
             })
             .await
         }
-        None => Err(Failure::refused(
-            StatusCode::NOT_FOUND,
-            &t("api.list_step_not_found"),
-        )),
+        None => Err(Failure::unknown("api.list_step_not_found")),
     };
     answer(&engine, &visit, request, &id, moved).await
 }

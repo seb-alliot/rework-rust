@@ -11,7 +11,7 @@ use runique::{
     sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, QuerySelect, TransactionTrait},
 };
 
-use super::{answer, bad_request, enter, keys, note, providers::ANTHROPIC};
+use super::{answer, enter, keys, note, providers::ANTHROPIC};
 use base_database::db::read_column;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
@@ -132,12 +132,12 @@ pub async fn choose(
     let guild_id = member.guild_id.as_str();
     enter(member)?;
     if !MODULES.iter().any(|module| module.name == name) {
-        return Err(bad_request("api.ai_module_unknown"));
+        return Err(Failure::wrong("api.ai_module_unknown"));
     }
     if choice != KOTBO && choice != OFF {
         let key = keys::key_of(db, guild_id, choice).await?;
         if key.provider != ANTHROPIC && key.model.as_deref().is_none_or(str::is_empty) {
-            return Err(bad_request("api.ai_model_needed"));
+            return Err(Failure::wrong("api.ai_model_needed"));
         }
     }
     let transaction = db.begin().await?;

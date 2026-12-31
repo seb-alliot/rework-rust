@@ -7,12 +7,10 @@ pub mod panel;
 use runique::{aliases::ADb, prelude::*};
 
 use self::found::Found;
-use crate::{
-    auto_sanction,
-    message_filters::{posted::Posted, short_memory::ShortMemory},
-};
+use crate::{auto_sanction, message_filters::posted::Posted};
 use base_database::data_server::data_server;
 use base_discord::requests::messages::{Mentions, Message};
+use base_memory::short_memory::ShortMemory;
 use entities_protection::emoji_ban_rule::{Entity, Model as Ban};
 use guild_automod::formulaires::emoji_ban::SANCTIONS;
 use guild_discord_logs::event_channel::publish;
@@ -24,18 +22,17 @@ const EVENT: &str = "automod_emoji";
 const FRESH_FOR: Duration = Duration::from_secs(5);
 const MOST_NAMED: usize = 5;
 
-static BANS: LazyLock<ShortMemory<Vec<Ban>>> = LazyLock::new(|| ShortMemory::new(FRESH_FOR));
+static BANS: LazyLock<ShortMemory<Vec<Ban>>> = LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 /// Those of the server, or of its network, the oldest first.
 pub async fn rules_of(db: &ADb, guild_id: &str) -> Result<Arc<Vec<Ban>>, DbErr> {
-    if let Some(bans) = BANS.recall(guild_id) {
-        return Ok(bans);
-    }
-    let data_id = data_server(db, guild_id).await;
-    let bans = search!(Entity => GuildId eq data_id, asc CreatedAt)
-        .all(db)
-        .await?;
-    Ok(BANS.keep(guild_id, bans))
+    let read = async {
+        let data_id = data_server(db, guild_id).await;
+        search!(Entity => GuildId eq data_id, asc CreatedAt)
+            .all(db)
+            .await
+    };
+    BANS.recent(guild_id, read).await
 }
 
 /// Removes the message and sanctions its author when it holds something refused; `false`

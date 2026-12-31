@@ -3,13 +3,13 @@ mod provisioning;
 mod published;
 mod setting_up;
 
-use runique::{
-    prelude::{serde_json::json, *},
-    translation::t,
-};
+use runique::{prelude::*, translation::t};
 
 use crate::cycle::NotDone;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use guild_core::access::{InGuild, Own};
 pub use provisioning::{Item, Provisioned, provision};
 pub use published::send as send_panel;
@@ -20,7 +20,7 @@ pub(crate) fn admins_only(member: &InGuild, key: &str) -> Result<(), Failure> {
     if member.access.can_manage_settings() {
         Ok(())
     } else {
-        Err(Failure::refused(StatusCode::FORBIDDEN, &t(key)))
+        Err(Failure::because(StatusCode::FORBIDDEN, key))
     }
 }
 
@@ -45,5 +45,5 @@ pub async fn send(
         };
         Failure::refused(StatusCode::INTERNAL_SERVER_ERROR, &why)
     })?;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }

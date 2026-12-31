@@ -1,10 +1,10 @@
 //! `GET /api/admin/analytics/modules`: whether servers that turned a module on
 //! pay more often after their trial.
-use runique::chrono::TimeDelta;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::QueryTrait;
+use runique::{
+    chrono::TimeDelta,
+    prelude::{Serialize, serde_json::json, *},
+    sea_orm::QueryTrait,
+};
 use sea_query::{Expr, Func, SelectStatement};
 
 use super::{Admin, percent};

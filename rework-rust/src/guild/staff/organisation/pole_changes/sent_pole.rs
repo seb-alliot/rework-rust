@@ -1,12 +1,12 @@
 //! What a write sends of a pole, and what it may not say.
-use runique::sea_orm::ActiveValue;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::Value, *},
+    sea_orm::ActiveValue,
 };
 
 use super::super::grade_changes::sent_grade::Sent;
-use crate::refused;
+
 use base_web::response::Failure;
 use base_writing::format::is_discord_id;
 use entities_team::staff_hierarchy::{ActiveModel, Column, Entity};
@@ -16,21 +16,17 @@ const SEPARATOR_STYLES: [&str; 7] = [
     "line", "heavy", "double", "brackets", "stars", "arrows", "rule",
 ];
 
-pub(super) fn bad_request(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
-}
-
 /// The changes of the pole as sent, without its parent, which is checked apart.
 pub(super) fn changes_in(sent: &Value) -> Result<ActiveModel, Failure> {
     if sent.get("isStaff").is_some_and(|sent| !sent.is_boolean()) {
-        return Err(bad_request("api.staff_pole_kind_invalid"));
+        return Err(Failure::wrong("api.staff_pole_kind_invalid"));
     }
     let sent = Sent(sent);
     let style = sent.text("separatorStyle")?;
     if let Set(Some(style)) = &style
         && !SEPARATOR_STYLES.contains(&style.as_str())
     {
-        return Err(bad_request("api.staff_pole_separator_unknown"));
+        return Err(Failure::wrong("api.staff_pole_separator_unknown"));
     }
     Ok(ActiveModel {
         name: sent.name()?,
@@ -52,7 +48,7 @@ pub(super) fn changes_in(sent: &Value) -> Result<ActiveModel, Failure> {
 fn role_in(sent: &Sent<'_>, name: &str, why: &str) -> Result<ActiveValue<Option<String>>, Failure> {
     let role = sent.text(name)?;
     match &role {
-        Set(Some(id)) if !is_discord_id(id) => Err(bad_request(why)),
+        Set(Some(id)) if !is_discord_id(id) => Err(Failure::wrong(why)),
         _ => Ok(role),
     }
 }
@@ -70,7 +66,7 @@ pub(super) async fn parent_in(
         return Ok(parent);
     };
     if pole_id == Some(parent_id.as_str()) {
-        return Err(bad_request("api.staff_pole_own_parent"));
+        return Err(Failure::wrong("api.staff_pole_own_parent"));
     }
     let poles: Vec<(String, Option<String>)> = search!(Entity => GuildId eq data_id)
         .into_select()
@@ -84,7 +80,7 @@ pub(super) async fn parent_in(
         .map(|(id, parent)| (id.as_str(), parent.as_deref()))
         .collect();
     if !above.contains_key(parent_id.as_str()) {
-        return Err(bad_request("api.staff_pole_parent_not_found"));
+        return Err(Failure::wrong("api.staff_pole_parent_not_found"));
     }
     let mut seen = HashSet::new();
     let mut ancestor = Some(parent_id.as_str());
@@ -92,7 +88,7 @@ pub(super) async fn parent_in(
         && seen.insert(id)
     {
         if pole_id == Some(id) {
-            return Err(bad_request("api.staff_pole_under_its_own"));
+            return Err(Failure::wrong("api.staff_pole_under_its_own"));
         }
         ancestor = above.get(id).copied().flatten();
     }

@@ -1,7 +1,9 @@
 //! `GET /wellbeing/alert-preview`: the exact text of each alert, on an
 //! example, for the owner who chooses them. In French, as the bot sends them.
-use runique::prelude::Serialize;
-use runique::{prelude::*, translation::Lang};
+use runique::{
+    prelude::{Serialize, *},
+    translation::Lang,
+};
 
 use crate::{Cell, closed};
 use base_web::response::Failure;

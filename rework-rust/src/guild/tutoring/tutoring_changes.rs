@@ -1,8 +1,10 @@
 //! What changes one tutoring without touching Discord: its tutor and its
 //! aims, its list of missions, the newcomer's logbook, the modules it
 //! unlocked, and its removal. Its steps are in `tutoring_steps`.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use super::{
     note,
@@ -12,7 +14,10 @@ use super::{
     tutoring_steps::open_list,
 };
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::cut_text;
 use entities_settings::dashboard_feature_user_access as granted;
 use entities_team::{staff_member, testing_period as period, tutoring_log as log};
@@ -24,12 +29,8 @@ const PLANNED_DAYS: (f64, f64) = (1.0, 365.0);
 /// What marks a right as granted by a tutoring.
 pub(super) const BY_TUTORING: &str = "TUTORING";
 
-pub(super) fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
-}
-
 pub(super) fn managers_only() -> Failure {
-    refused(StatusCode::FORBIDDEN, "api.tutoring_managers_only")
+    Failure::because(StatusCode::FORBIDDEN, "api.tutoring_managers_only")
 }
 
 /// A text sent, trimmed and cut to `longest`; `None` when empty or not a text.
@@ -70,10 +71,7 @@ pub async fn change(
     }
     if let Some(sent) = body.get("plannedDurationDays") {
         let Some(days) = days_sent(sent) else {
-            return Err(refused(
-                StatusCode::BAD_REQUEST,
-                "api.tutoring_planned_days_invalid",
-            ));
+            return Err(Failure::wrong("api.tutoring_planned_days_invalid"));
         };
         changes.planned_duration_days = Set(days);
         changed.push("plannedDurationDays");
@@ -131,10 +129,7 @@ pub(super) async fn mentor_sent(
     };
     match found {
         Some(mentor) if mentor != newcomer => Ok(Some(mentor)),
-        _ => Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.tutoring_mentor_invalid",
-        )),
+        _ => Err(Failure::wrong("api.tutoring_mentor_invalid")),
     }
 }
 
@@ -149,7 +144,7 @@ pub(super) async fn unlockable(
         return Ok(Vec::new());
     };
     let Some((_, sections, _)) = features::of_server_named(db, guild_id).await? else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.guild_not_found"));
+        return Err(Failure::unknown("api.guild_not_found"));
     };
     let sections: HashSet<&str> = sections
         .iter()
@@ -186,7 +181,7 @@ pub async fn remove(
     let details = format!("Tutorat de {}.", entered.newcomer_name);
     note(db, &member, "Suppression tutorat", &details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `POST /tutoring/periods/{period_id}/missions-board`: opens the list the
@@ -202,7 +197,10 @@ pub async fn open_missions(
         return Err(managers_only());
     }
     if entered.tutoring.doing_list_id.is_some() {
-        return Err(refused(StatusCode::CONFLICT, "api.tutoring_board_exists"));
+        return Err(Failure::because(
+            StatusCode::CONFLICT,
+            "api.tutoring_board_exists",
+        ));
     }
     open_list(db, &member, &entered).await?;
 
@@ -227,13 +225,13 @@ pub async fn add_log(
     let db = &engine.db;
     let entered = enter_tutoring(db, &member, &period_id).await?;
     if entered.role == Role::Mentor {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::FORBIDDEN,
             "api.tutoring_logbook_is_the_newcomers",
         ));
     }
     let Some(content) = non_empty_text(body.get("content"), LONGEST_TEXT) else {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.tutoring_log_empty"));
+        return Err(Failure::wrong("api.tutoring_log_empty"));
     };
     let log = log::ActiveModel {
         period_id: Set(entered.tutoring.id.clone()),

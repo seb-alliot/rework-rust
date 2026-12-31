@@ -1,8 +1,11 @@
 //! `GET /analytics/invites?days=`: the invitations of the server, who made them,
 //! and who came by each one day after day. The codes that brought someone are
 //! there even once removed.
-use runique::chrono::{DateTime, Utc};
-use runique::{prelude::*, translation::t};
+use runique::{
+    chrono::{DateTime, Utc},
+    prelude::*,
+    translation::t,
+};
 
 use crate::{
     Asked, enter_to_read,

@@ -3,7 +3,7 @@ use runique::{chrono::Local, prelude::*, translation::Lang};
 
 use super::{CLOSED, heading};
 use crate::answers::tell_text;
-use base_database::data_server::data_server_of;
+use base_database::{data_server::data_server_of, server_part::ServerPart};
 use base_discord::requests::messages::{
     Embed, Message,
     components::Component,
@@ -44,7 +44,7 @@ pub async fn back(call: &ComponentCall) -> Result<(), Failed> {
 async fn drawn(call: &ComponentCall) -> Result<Option<Message>, Failed> {
     let db = &call.engine.db;
     let settings = match call.guild_id.as_deref() {
-        Some(guild_id) => TicketSettings::of(db, guild_id).await?,
+        Some(guild_id) => TicketSettings::of_server(db, guild_id).await?,
         None => None,
     };
     let (Some(settings), Some(guild_id)) = (settings, call.guild_id.as_deref()) else {

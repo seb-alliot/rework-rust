@@ -1,5 +1,5 @@
 //! A message deleted, or many at once.
-use runique::{prelude::*, translation::Lang};
+use runique::{axum::body::Bytes, prelude::*, translation::Lang};
 
 use super::{
     case_button, lang_of,
@@ -9,12 +9,13 @@ use super::{
 use crate::{
     audit_feed,
     journal::{self, Entry, Who},
+    texts::text,
 };
 use base_database::db::now;
 use base_discord::requests::{api::HTTP, attached_files::AttachedFile, messages::Embed};
 use base_writing::{format::iso_date, sent_values::length};
-use discord_shared::language::{said, said_with};
-use guild_discord_logs::{publication_settings, publishing::cut};
+use discord_shared::language::said_with;
+use guild_discord_logs::{kept_publication::Publication, publishing::cut};
 
 const ONE_COLOUR: u32 = 0xe6_3946;
 const MANY_COLOUR: u32 = 0xbc_4749;
@@ -26,10 +27,6 @@ const MOST_COPIES: usize = 4;
 /// What a bot may send to a server without boosts.
 const MOST_COPIED_BYTES: u64 = 10 * 1024 * 1024;
 const LONGEST_COPY: Duration = Duration::from_secs(5);
-
-fn text(lang: Lang, name: &str) -> String {
-    said(lang, &format!("y5_advancedLogs_{name}"))
-}
 
 pub(super) async fn tell_one(db: &ADb, guild: u64, message: Remembered) {
     let lang = lang_of(db, guild).await;
@@ -111,8 +108,8 @@ fn about(message: &Remembered, who: &Who, lang: Lang) -> Embed {
 
 /// Whether the server wants the files of the deleted messages copied.
 async fn are_copied(db: &ADb, guild: u64) -> bool {
-    match publication_settings::saved(db, &guild.to_string()).await {
-        Ok(saved) => saved.attachment_copy,
+    match Publication::lately(db, &guild.to_string()).await {
+        Ok(known) => known.settings.attachment_copy,
         Err(error) => {
             tracing::warn!(%error, guild, "copie des pièces jointes non vérifiée");
             false
@@ -139,7 +136,7 @@ async fn copies_of(files: &[File]) -> Vec<AttachedFile> {
     copies
 }
 
-async fn download(file: &File) -> Option<Vec<u8>> {
+async fn download(file: &File) -> Option<Bytes> {
     let address = if file.proxy_url.is_empty() {
         &file.url
     } else {
@@ -147,7 +144,7 @@ async fn download(file: &File) -> Option<Vec<u8>> {
     };
     let answer = HTTP.get(address).timeout(LONGEST_COPY).send().await.ok()?;
     let answer = answer.error_for_status().ok()?;
-    Some(answer.bytes().await.ok()?.to_vec())
+    answer.bytes().await.ok()
 }
 
 /// `known` are those of the messages still remembered.

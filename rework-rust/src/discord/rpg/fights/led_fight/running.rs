@@ -1,15 +1,18 @@
 //! The fights under way. Each is kept in memory by its message, as in the bot: a restart ends
 //! it without a trace. Its lock lets one turn be played at a time.
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
-use runique::prelude::{tokio::time::Instant, *};
-use runique::translation::Lang;
+use runique::{
+    prelude::{tokio::time::Instant, *},
+    translation::Lang,
+};
 
 use super::{
     super::{DEFEAT, FightTexts, VICTORY, report::Reported},
     drawing::Drawn,
 };
 use base_discord::requests::messages::{Embed, components::Component};
+use base_locks::LockAnyway;
 use discord_game_screens::{Seat, View};
 use discord_shared::{
     calls::{ComponentCall, InteractionAddress},
@@ -36,7 +39,7 @@ type Running = Arc<tokio::sync::Mutex<Fight>>;
 static FIGHTS: LazyLock<Mutex<HashMap<String, Running>>> = LazyLock::new(Mutex::default);
 
 fn fights() -> MutexGuard<'static, HashMap<String, Running>> {
-    FIGHTS.lock().unwrap_or_else(PoisonError::into_inner)
+    FIGHTS.lock_anyway()
 }
 
 pub(super) struct Fight {

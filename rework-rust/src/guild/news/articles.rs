@@ -1,12 +1,6 @@
 //! `POST /news`, `PATCH` and `DELETE /news/{article_id}`: an article written, changed or
 //! removed. Published, it is announced on Discord (`announcement`).
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
-};
+use runique::prelude::{serde_json::Value, *};
 
 use runique::sea_orm::IntoActiveModel;
 
@@ -18,7 +12,10 @@ use super::{
 use base_database::db::{now, set_if_sent};
 use base_discord::server_content::server;
 use base_discord_people::{identities, present_members::usual_picture};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use entities_channels::news_article as article;
 use guild_core::access::{InGuild, Own};
 
@@ -31,12 +28,8 @@ pub struct ArticleInPath {
     pub article_id: String,
 }
 
-fn bad_request(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(key))
-}
-
 pub(super) fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.news_article_not_found"))
+    Failure::unknown("api.news_article_not_found")
 }
 
 /// What is sent under `name`; `None` for an empty text, as for none.
@@ -72,7 +65,7 @@ pub async fn create(
     let db = &engine.db;
     let data_id = enter(db, &member).await?;
     let (Some(title), Some(content)) = (filled(&sent, "title"), filled(&sent, "content")) else {
-        return Err(bad_request("api.news_article_incomplete"));
+        return Err(Failure::wrong("api.news_article_incomplete"));
     };
     let (author_name, author_avatar) = author(&member).await;
     let is_published = sent["published"].as_bool().unwrap_or(false);
@@ -124,11 +117,11 @@ pub async fn change(
         .await?
         .ok_or_else(not_found)?;
     if !sent.is_object() {
-        return Err(bad_request("api.data_missing"));
+        return Err(Failure::wrong("api.data_missing"));
     }
     let text = |sent: &Value| {
         let text = sent.as_str().map(str::to_string);
-        text.ok_or_else(|| bad_request("api.payload_invalid"))
+        text.ok_or_else(|| Failure::wrong("api.payload_invalid"))
     };
     let optional = |sent: &Value| match sent {
         Value::Null => Ok(None),
@@ -177,5 +170,5 @@ pub async fn remove(
     Path(ArticleInPath { article_id }): Path<ArticleInPath>,
 ) -> Result<Response, Failure> {
     changes::remove_article(&engine, &member, &article_id).await?;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }

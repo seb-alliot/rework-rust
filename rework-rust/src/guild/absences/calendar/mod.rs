@@ -5,7 +5,7 @@ mod staff_duties;
 
 use std::future::Future;
 
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use super::{Doing, enter};
 use base_web::response::Failure;
@@ -52,13 +52,13 @@ pub async fn read(
     let db = &engine.db;
     enter(db, &member, Doing::Reading).await?;
     if asked.start.is_empty() || asked.end.is_empty() {
-        return Err(refused("api.calendar_period_missing"));
+        return Err(Failure::wrong("api.calendar_period_missing"));
     }
     let (Some(start), Some(end)) = (date_in(&asked.start), date_in(&asked.end)) else {
-        return Err(refused("api.calendar_period_invalid"));
+        return Err(Failure::wrong("api.calendar_period_invalid"));
     };
     if end < start {
-        return Err(refused("api.calendar_period_invalid"));
+        return Err(Failure::wrong("api.calendar_period_invalid"));
     }
     let data_id = data_server(db, &member.guild_id).await;
     let staff_data_id = data_server_of(db, &member.guild_id, voice_session::Entity).await;
@@ -156,10 +156,6 @@ impl<Line> Lines<Line> {
             .map(|line| WithMember::of(line, &self.staff, about(line)))
             .collect()
     }
-}
-
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
 }
 
 async fn tolerated<List: Default>(

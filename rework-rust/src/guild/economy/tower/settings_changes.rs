@@ -1,12 +1,17 @@
 //! `POST /economy/tower` and `POST /economy/tower/layout`: the settings of the
 //! Tower, and the floors drawn for it.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use super::{floors, floors_of, settings_shown};
-use crate::{answer_of, enter, formulaires::TowerSettings, record_write, refused};
+use crate::{enter, formulaires::TowerSettings, record_write};
 use base_database::db::{create_or_change, now};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use entities_games::rpg_tower_config::{ActiveModel, Column, Model};
 use guild_core::access::InGuild;
 
@@ -26,7 +31,7 @@ pub async fn save_settings(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(WRONG, "api.body_missing"));
+        return Err(Failure::because(WRONG, "api.body_missing"));
     }
     let row = ActiveModel {
         guild_id: Set(member.guild_id.clone()),
@@ -51,7 +56,7 @@ pub async fn draw(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(WRONG, "api.body_missing"));
+        return Err(Failure::because(WRONG, "api.body_missing"));
     }
     let sent = match body.get("floors").and_then(Value::as_array) {
         Some(floors) => floors.as_slice(),

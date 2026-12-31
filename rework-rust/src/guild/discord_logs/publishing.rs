@@ -3,14 +3,9 @@
 //! switch of the module and the channels left out.
 use runique::prelude::*;
 
-use crate::{
-    LOGS,
-    event_channel::{family_of, setting_of},
-    publication_settings::{self, Places, PublicationSettings},
-};
+use crate::{event_channel::family_of, kept_publication::Publication};
 use base_discord::requests::messages::{Embed, Message};
 use base_writing::sent_values::{cut_text, length};
-use entities_settings::dashboard_feature_config as module_setting;
 
 const LONGEST_DESCRIPTION: usize = 4096;
 const LONGEST_TEXT: usize = 2000;
@@ -30,40 +25,26 @@ pub async fn route(
     kind: &str,
     sources: &[impl AsRef<str>],
 ) -> Result<Option<Route>, DbErr> {
-    let ((is_published, own), saved, places, is_on) = tokio::try_join!(
-        setting_of(db, guild_id, kind),
-        publication_settings::saved(db, guild_id),
-        publication_settings::places(db, guild_id),
-        is_module_on(db, guild_id),
-    )?;
-    let is_ignored = |id: &str| places.ignored.iter().any(|ignored| ignored == id);
-    if !is_published || sources.iter().any(|id| is_ignored(id.as_ref())) {
+    let known = Publication::lately(db, guild_id).await?;
+    let is_ignored = |id: &str| known.places.ignored.iter().any(|ignored| ignored == id);
+    if !known.publishes(kind) || sources.iter().any(|id| is_ignored(id.as_ref())) {
         return Ok(None);
     }
     Ok(Some(Route {
-        channel_id: destination(own, kind, &saved, &places, is_on),
-        format: saved.format,
+        channel_id: destination(&known, kind),
+        format: known.settings.format.clone(),
     }))
-}
-
-async fn is_module_on(db: &ADb, guild_id: &str) -> Result<bool, DbErr> {
-    let row = search!(module_setting::Entity => GuildId eq guild_id, FeatureKey eq LOGS);
-    Ok(row.first(db).await?.is_none_or(|row| row.enabled))
 }
 
 /// The channel of the event, else of its family, else of all the journals, which follows
 /// the switch of the module.
-fn destination(
-    own: Option<String>,
-    kind: &str,
-    saved: &PublicationSettings,
-    places: &Places,
-    is_module_on: bool,
-) -> Option<String> {
-    let usual = places.usual.as_ref().filter(|_| is_module_on);
-    own.filter(|id| !id.is_empty())
-        .or_else(|| saved.category_channels.get(family_of(kind)).cloned())
-        .or_else(|| usual.cloned())
+fn destination(known: &Publication, kind: &str) -> Option<String> {
+    let usual = known.places.usual.as_ref();
+    let channel = known
+        .own_channel(kind)
+        .or_else(|| known.settings.category_channels.get(family_of(kind)))
+        .or_else(|| usual.filter(|_| known.is_module_on));
+    channel.cloned()
 }
 
 /// The three looks of `packages/shared/src/logEvents/render.ts`.

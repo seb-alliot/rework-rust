@@ -1,10 +1,17 @@
 //! What a server chose of the XP its members gain.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::DerivePartialModel,
+};
 
+use base_memory::short_memory::ShortMemory;
 use base_redis::shared_with_bot::kept_as;
 use entities_progression::level_config;
+
+const FRESH_FOR: Duration = Duration::from_secs(5);
+
+static KNOWN: LazyLock<ShortMemory<Option<GainSettings>>> =
+    LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 #[derive(Deserialize, DerivePartialModel)]
 #[serde(rename_all = "camelCase")]
@@ -43,6 +50,11 @@ impl GainSettings {
             }
         };
         Ok(settings.filter(|settings: &Self| settings.enabled))
+    }
+
+    /// [`Self::read`], for what every message asks.
+    pub async fn lately(engine: &AEngine, guild_id: &str) -> Result<Arc<Option<Self>>, DbErr> {
+        KNOWN.recent(guild_id, Self::read(engine, guild_id)).await
     }
 
     pub fn ignores_channel(&self, channel_id: &str) -> bool {

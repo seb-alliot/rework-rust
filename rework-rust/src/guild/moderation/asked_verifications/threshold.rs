@@ -1,8 +1,6 @@
 //! The warnings that ask a member to prove who they are, once they weigh enough.
 // Bot: verificationWarnThresholdService.ts.
-use runique::chrono::TimeDelta;
-use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::Lang};
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::DerivePartialModel, translation::Lang};
 
 use super::{
     Wording, ask,
@@ -16,7 +14,7 @@ use crate::{
     },
     bot_texts::said,
 };
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_discord::{
     members::sanctions::time_out,
     requests::messages::{
@@ -73,10 +71,7 @@ async fn ask_if_reached(
     data_id: &str,
     target: &Person,
 ) -> Result<(), Failure> {
-    let setting: Option<Setting> = guild::Entity::find_by_id(guild_id)
-        .into_partial_model()
-        .one(db)
-        .await?;
+    let setting = Setting::of_server(db, guild_id).await?;
     let Some(setting) = setting.filter(|setting| setting.verification_enabled) else {
         return Ok(());
     };
@@ -163,7 +158,7 @@ impl Reached<'_> {
             return Ok(());
         };
         let link = link_of(&asked);
-        let Some(wording) = Wording::of(db, guild_id).await? else {
+        let Some(wording) = Wording::of_server(db, guild_id).await? else {
             return Ok(());
         };
         let parcel = Parcel {

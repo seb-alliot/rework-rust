@@ -1,9 +1,11 @@
 //! The figures of a link: its uses, who stayed, its state.
 use std::collections::{HashMap, HashSet};
 
-use runique::chrono::{DateTime, Utc};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use super::sources_tab::Source;
 use crate::saved::{Invite, Listed};

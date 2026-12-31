@@ -1,10 +1,11 @@
 //! What the roles are called: Discord only gives the number of one that is removed.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::{HashMap, LazyLock};
 use twilight_model::guild::Role;
 
 use base_discord::server_content::server;
+use base_locks::LockAnyway;
 
 /// By server, then by role.
 type Memory = HashMap<u64, HashMap<u64, String>>;
@@ -12,7 +13,7 @@ type Memory = HashMap<u64, HashMap<u64, String>>;
 static MEMORY: LazyLock<Mutex<Memory>> = LazyLock::new(Mutex::default);
 
 fn memory() -> MutexGuard<'static, Memory> {
-    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
+    MEMORY.lock_anyway()
 }
 
 pub fn learn<'a>(guild: u64, roles: impl IntoIterator<Item = &'a Role>) {

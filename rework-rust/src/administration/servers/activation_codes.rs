@@ -1,13 +1,15 @@
 //! `/api/admin/activation-codes`: the codes that open Kotbo to a server.
 //! Taking one back tells the server on Discord: it stays with the bot.
-use runique::prelude::serde_json::{Value, json};
 use runique::{
     axum::{
         body::Body,
         extract::FromRequest,
         http::{self, header::CONTENT_TYPE},
     },
-    prelude::*,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
     translation::{t, tf},
 };
 
@@ -97,7 +99,7 @@ pub async fn read(Extension(engine): Extension<AEngine>, _: Admin) -> Result<Res
 
 /// The access a code gives: its kind, and its length in minutes when it ends.
 fn access_in(body: &Value) -> Result<(String, Option<i32>), Failure> {
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, why);
+    let refused = |why: &str| Failure::wrong_saying(why);
     let kind = body.get("accessType").and_then(Value::as_str);
     let kind = kind.unwrap_or(PERMANENT).to_uppercase();
     match kind.as_str() {
@@ -117,7 +119,7 @@ pub(crate) fn minutes_in(sent: Option<&Value>) -> Result<i32, Failure> {
     minutes.map(|minutes| minutes as i32).ok_or_else(|| {
         let longest = LONGEST_MINUTES.to_string();
         let why = tf("api.access_minutes_invalid", &[&longest]);
-        Failure::refused(StatusCode::BAD_REQUEST, &why)
+        Failure::wrong_saying(&why)
     })
 }
 

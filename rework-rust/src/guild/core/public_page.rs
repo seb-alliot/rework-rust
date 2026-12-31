@@ -49,7 +49,7 @@ pub async fn runs(db: &ADb, guild_id: &str, module: &str) -> Result<bool, DbErr>
 
 /// The server the address names, read with `GuildInPath`.
 pub fn known_id(guild_id: Option<String>) -> Result<String, Failure> {
-    guild_id.ok_or_else(|| Failure::refused(StatusCode::BAD_REQUEST, &t("api.guild_id_invalid")))
+    guild_id.ok_or_else(|| Failure::wrong("api.guild_id_invalid"))
 }
 
 /// Refuses the tools that copy what the pages show, not read by one of them.
@@ -67,7 +67,7 @@ pub fn admit(limit: &RateLimiter, visitor: &VisitorIp, why: &str) -> Result<(), 
     if limit.is_allowed(&visitor.key()) {
         Ok(())
     } else {
-        Err(Failure::refused(StatusCode::TOO_MANY_REQUESTS, &t(why)))
+        Err(Failure::because(StatusCode::TOO_MANY_REQUESTS, why))
     }
 }
 

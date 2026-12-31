@@ -1,22 +1,25 @@
 //! Creating a list.
-use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::Value, *},
+    sea_orm::TransactionTrait,
     translation::{Lang, tf},
 };
 
 use super::{
-    CountedList, Counts, LONGEST_DESCRIPTION, MOST_STEPS, answer_of,
+    CountedList, Counts, LONGEST_DESCRIPTION, MOST_STEPS,
     list_changes::name_in,
-    note, refused,
+    note,
     rights::{Doing, ListRights},
     sent, shown,
 };
 use crate::sent::{LONGEST_NAME, non_empty_text};
 use base_bot::told::live_updates;
 use base_database::db::now;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use entities_team::{doing_list as list, doing_list_column as step};
 use guild_core::{
     access::{InGuild, Own},
@@ -80,13 +83,13 @@ pub(super) async fn add(db: &ADb, member: &InGuild, body: &Value) -> Result<list
         .await?;
     if lists >= MOST_LISTS {
         let why = tf("api.list_limit", &[MOST_LISTS]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     // A key asked for and already taken gets a number, instead of a refusal.
     let wanted = non_empty_text(body.get("key"), LONGEST_KEY).unwrap_or_else(|| key_from(&name));
     let key = free_key(&transaction, data_id, &wanted, None)
         .await?
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.list_key_invalid"))?;
+        .ok_or_else(|| Failure::wrong("api.list_key_invalid"))?;
     let list = list::ActiveModel {
         guild_id: Set(data_id.to_string()),
         name: Set(name),

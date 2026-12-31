@@ -1,8 +1,10 @@
 //! Celebrating the members whose birthday it is, once a year on each server. The servers
 //! of a network share the dates: each one celebrates those of its own members.
-use runique::chrono::{Datelike, TimeDelta};
-use runique::prelude::*;
-use runique::sea_orm::{Condition, TransactionTrait, TryInsertResult};
+use runique::{
+    chrono::{Datelike, TimeDelta},
+    prelude::*,
+    sea_orm::{Condition, TransactionTrait, TryInsertResult},
+};
 
 use super::{Known, rewards};
 use crate::{BIRTHDAYS, departures::forget_if_gone};

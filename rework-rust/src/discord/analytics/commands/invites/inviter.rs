@@ -1,9 +1,9 @@
 //! `/invites stats`: who a member brought, and who of them stayed.
 use runique::prelude::*;
 
-use crate::commands::picture_of;
 use base_discord::requests::messages::{Embed, Message};
 use discord_shared::{
+    account_picture::AccountPicture,
     calls::CommandCall,
     failures::Failed,
     language::{said, said_with},
@@ -49,7 +49,7 @@ pub async fn stats(call: &CommandCall, guild_id: &str) -> Result<(), Failed> {
     let embed = Embed {
         title: said_with(lang, "b5_invites_title", &named),
         color: PRIMARY,
-        thumbnail: Some(picture_of(user)),
+        thumbnail: Some(user.picture()),
         fields: vec![
             field("total", joined.to_string(), true),
             field("active", stayed.to_string(), true),

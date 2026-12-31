@@ -17,7 +17,10 @@ use base_discord::{
         server::{self, Member, Server, kind},
     },
 };
-use base_writing::{format::iso_date, sent_values::date_in};
+use base_writing::{
+    format::iso_date,
+    sent_values::{Filled, date_in},
+};
 use entities_support::ticket_web_message as written_elsewhere;
 use mentions::{Mentioned, commanders, members_of, texts_of};
 use shown_message::{
@@ -76,7 +79,7 @@ impl Conversation {
         }
         for message in messages {
             let name = message.author_name.as_str();
-            let known = message.author_id.as_deref().filter(|id| !id.is_empty());
+            let known = message.author_id.filled();
             let author_id = known.map_or_else(|| made_up_id('9', name), String::from);
             self.messages.push(json!({
                 "id": message.id,
@@ -128,11 +131,7 @@ fn answered(message: &Value) -> Option<&Value> {
 
 /// Whether a ticket can live in the channel: a text one, or a thread.
 fn holds_a_ticket(channel: &Found) -> bool {
-    channel.is_text()
-        || matches!(
-            channel.kind,
-            kind::ANNOUNCEMENT_THREAD | kind::PUBLIC_THREAD | kind::PRIVATE_THREAD
-        )
+    channel.is_text() || kind::is_thread(channel.kind)
 }
 
 /// The name of the channel and its latest messages, the oldest first. Without

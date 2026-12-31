@@ -1,6 +1,5 @@
 //! Tickets paid outside Discord: the staff is asked, and nothing counts before it accepts.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     Clicker, Refusal, Stopped,

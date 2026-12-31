@@ -1,9 +1,11 @@
 //! Creating an automation, changing it, switching it and removing it.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
 };
-use runique::sea_orm::TransactionTrait;
 
 use super::{
     Doing, Entered, WorkflowInPath, answer_success, enter, not_found, note,

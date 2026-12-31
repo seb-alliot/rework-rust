@@ -1,9 +1,6 @@
 //! The versions of the welcome a test compares: two to four, the first being
 //! the control the others are measured against.
-use runique::{
-    prelude::{Serialize, StatusCode, serde_json::Value},
-    translation::t,
-};
+use runique::prelude::{Serialize, serde_json::Value};
 
 use base_web::response::Failure;
 use base_writing::sent_values::cut_text;
@@ -37,9 +34,7 @@ pub fn read(sent: Option<&Value>) -> Result<Vec<Version>, Failure> {
     let sent = sent
         .and_then(Value::as_array)
         .filter(|sent| (2..=KEYS.len()).contains(&sent.len()))
-        .ok_or_else(|| {
-            Failure::refused(StatusCode::BAD_REQUEST, &t("bot.x6_wexp_variants_range"))
-        })?;
+        .ok_or_else(|| Failure::wrong("bot.x6_wexp_variants_range"))?;
     Ok(KEYS.into_iter().zip(sent).map(version).collect())
 }
 

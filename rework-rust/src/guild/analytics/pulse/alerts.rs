@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use super::scoring::{FEWEST_QUESTIONS, Measures, Scores, TOXICITY};
-use crate::rounded;
+use base_writing::format::rounded;
 
 #[derive(Serialize)]
 pub(super) struct Alert {

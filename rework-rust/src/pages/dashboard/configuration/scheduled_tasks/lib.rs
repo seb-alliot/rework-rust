@@ -12,7 +12,7 @@ use runique::{
     },
 };
 
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     layout::page_frame,
     visit::{
@@ -168,7 +168,7 @@ pub async fn change_task(
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
     let Query(mut asked) = asked.unwrap_or_default();
-    let task = request.get_path("task_id").unwrap_or_default();
+    let task = request.part("task_id");
     let member = &visit.member;
     let switched = |is_on: bool| json!({ "enabled": is_on });
     let done = match request.get_path("change") {

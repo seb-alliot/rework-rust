@@ -2,10 +2,7 @@
 //! `POST /dashboard/{guild_id}/social-networks/huggingface/follows/save` and
 //! `POST /api/dashboard/guilds/{guild_id}/social-follows/huggingface`. Written by
 //! `guild::social_follows::hugging_face_changes`.
-use runique::{
-    prelude::{serde_json::Value, *},
-    translation::t,
-};
+use runique::prelude::{serde_json::Value, *};
 
 use base_web::response::Failure;
 use base_writing::sent_values::{cut_text, text};
@@ -54,10 +51,6 @@ impl RuniqueForm for HuggingFaceFollow {
     }
 }
 
-fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
-}
-
 /// What is followed: its kind, and `owner/name` or the name of an author. The
 /// kind an address of the Hub tells wins over the one chosen.
 fn followed_in(sent: &Value) -> Option<(&'static str, String)> {
@@ -94,7 +87,7 @@ fn optional<'a>(sent: &'a Value, name: &str) -> Result<Option<&'a str>, Failure>
     match sent.get(name) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(text)) => Ok(Some(text.as_str()).filter(|text| !text.is_empty())),
-        Some(_) => Err(bad_request("api.payload_invalid")),
+        Some(_) => Err(Failure::wrong("api.payload_invalid")),
     }
 }
 
@@ -113,7 +106,7 @@ fn mention_in(sent: &str) -> Option<String> {
 impl HuggingFaceFollow {
     /// The kind and the name of what `sent` follows.
     pub fn target_in(sent: &Value) -> Result<(&'static str, String), Failure> {
-        followed_in(sent).ok_or_else(|| bad_request("api.hugging_face_target_invalid"))
+        followed_in(sent).ok_or_else(|| Failure::wrong("api.hugging_face_target_invalid"))
     }
 
     /// Where the alerts `sent` go, who they notify and what they say.

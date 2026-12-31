@@ -2,8 +2,7 @@
 pub(super) mod choices;
 mod opening;
 
-use runique::chrono_tz::Tz;
-use runique::{prelude::*, sea_orm::DbErr};
+use runique::{chrono_tz::Tz, prelude::*, sea_orm::DbErr};
 use std::{borrow::Cow, sync::LazyLock};
 
 use super::{

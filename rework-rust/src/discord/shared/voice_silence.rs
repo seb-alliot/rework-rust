@@ -1,6 +1,6 @@
 //! Who is muted or deafened in voice, by themselves or by the server, as Discord tells it
 //! with each change. A session taken up again describes nobody: Discord is then asked.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::prelude::{Deserialize, HashMap, LazyLock};
 use twilight_model::{
@@ -10,6 +10,7 @@ use twilight_model::{
 
 use super::voice;
 use base_discord::{DiscordError, requests::api::as_bot};
+use base_locks::LockAnyway;
 
 #[derive(Clone, Copy)]
 pub struct Silence {
@@ -23,7 +24,7 @@ type Known = HashMap<String, HashMap<String, Silence>>;
 static KNOWN: LazyLock<Mutex<Known>> = LazyLock::new(Mutex::default);
 
 fn known() -> MutexGuard<'static, Known> {
-    KNOWN.lock().unwrap_or_else(PoisonError::into_inner)
+    KNOWN.lock_anyway()
 }
 
 /// Called by [`voice::note`], for the events to be read in the order they come.

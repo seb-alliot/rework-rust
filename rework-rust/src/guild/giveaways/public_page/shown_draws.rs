@@ -1,14 +1,13 @@
 //! The draws as their public page shows them.
 use std::borrow::Cow;
 
-use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::tf};
+use runique::{prelude::*, sea_orm::Condition, translation::tf};
 
 use base_discord_people::{
     identities::once_each,
     present_members::{Known, known_members},
 };
-use base_writing::format::iso_date;
+use base_writing::{format::iso_date, sent_values::Filled};
 use entities_community_life::giveaway::Model;
 use entities_games::rpg_item as item;
 use guild_core::network::data_server_of;
@@ -52,7 +51,7 @@ fn announced(draw: &Model) -> &[String] {
 
 /// Who started the draw, when it is known.
 fn creator(draw: &Model) -> Option<&str> {
-    draw.created_by_id.as_deref().filter(|id| !id.is_empty())
+    draw.created_by_id.filled()
 }
 
 #[derive(Serialize)]
@@ -163,7 +162,7 @@ impl ShownDraws {
     fn draw<'a>(&'a self, guild_id: &str, draw: &'a Model) -> PublicDraw<'a> {
         let status = Status::of(draw);
         let channel_id = draw.channel_id.as_str();
-        let message_id = draw.message_id.as_deref().filter(|id| !id.is_empty());
+        let message_id = draw.message_id.filled();
         let item_id = draw.rpg_item_id.as_deref();
         let winners = announced(draw).iter();
         PublicDraw {

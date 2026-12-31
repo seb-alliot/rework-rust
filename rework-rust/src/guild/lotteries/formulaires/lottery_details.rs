@@ -6,8 +6,10 @@
 //! The refusals are the codes the route answers with, such as `lot_bad_title`.
 use std::ops::RangeInclusive;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::{serde_json::Value, *};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{serde_json::Value, *},
+};
 
 use base_database::db::now;
 use base_writing::sent_values::{date_in, length};

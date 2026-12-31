@@ -4,9 +4,9 @@ use twilight_model::user::User;
 
 use super::gear::Gear;
 use base_discord::requests::attached_files::AttachedFile;
-use base_discord_people::identities::{IMAGES, usual_avatar};
+
 use discord_game_screens::{Seat, icons::gauge_number};
-use discord_shared::calls::shown_name;
+use discord_shared::{account_picture::AccountPicture, calls::shown_name};
 use entities_games::{
     rpg_guild::Model as Guild, rpg_profile::Model as Player, rpg_title::Model as Title,
 };
@@ -43,7 +43,7 @@ impl Drawn<'_> {
         let guild = self.guild;
         let card = CharacterCard {
             name: shown_name(None, self.account).to_string(),
-            avatar_url: Some(picture_of(self.account)),
+            avatar_url: Some(self.account.still_picture(256)),
             level: player.level,
             class_name: class(player.class_name.as_deref()).map(|class| class.name.to_string()),
             statistics: *self.statistics,
@@ -57,7 +57,7 @@ impl Drawn<'_> {
         let content = card.draw(seat.call.lang).await?;
         Some(AttachedFile {
             name: PICTURE_NAME.to_string(),
-            content,
+            content: content.into(),
         })
     }
 }
@@ -67,14 +67,5 @@ fn gauge(current: i64, most: i64) -> CardGauge {
         current,
         most,
         shown: format!("{} / {}", gauge_number(current), gauge_number(most)),
-    }
-}
-
-/// The avatar of the account, whatever the server shows.
-fn picture_of(user: &User) -> String {
-    let user_id = user.id.to_string();
-    match user.avatar {
-        Some(hash) => format!("{IMAGES}/avatars/{user_id}/{hash}.png?size=256"),
-        None => usual_avatar(&user_id),
     }
 }

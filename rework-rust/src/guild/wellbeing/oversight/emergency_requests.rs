@@ -1,13 +1,17 @@
 //! `POST /wellbeing/break-glass`, `…/{log_id}/decide` and `…/{log_id}/end`: the cases
 //! opened to a director in an emergency, for a short time and never in secret.
 // Bot: wellbeingAccessPolicy.ts, « Accès d'urgence ».
-use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use super::emergency_accesses::ShownAccess;
-use crate::{Cell, alerts, closed, refused};
+use crate::{Cell, alerts, closed};
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
@@ -55,10 +59,7 @@ pub async fn ask(
     let reason = cut_text(text(sent.get("reason")), 500);
     let needs_reason = config.is_none_or(|config| config.require_reason);
     if needs_reason && length(reason) < SHORTEST_REASON {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.wellbeing_emergency_reason_required",
-        ));
+        return Err(Failure::wrong("api.wellbeing_emergency_reason_required"));
     }
     let reason = if reason.is_empty() {
         "Enquête interne (sans motif requis)"
@@ -153,7 +154,7 @@ async fn locked(
         .lock_exclusive()
         .one(transaction)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, unknown))
+        .ok_or_else(|| Failure::unknown(unknown))
 }
 
 fn answer(log: &Model) -> Response {
@@ -182,7 +183,7 @@ pub async fn decide(
     }
     let now = now();
     if log.status != PENDING || log.expires_at <= now {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::CONFLICT,
             "api.wellbeing_emergency_decided",
         ));
@@ -242,7 +243,7 @@ pub async fn end(
     }
     let now = now();
     if !matches!(log.status.as_str(), APPROVED | PENDING) || log.expires_at <= now {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::CONFLICT,
             "api.wellbeing_emergency_over",
         ));

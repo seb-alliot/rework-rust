@@ -1,7 +1,6 @@
 //! The raid under way or the next one, what each team left of the boss, and
 //! how the last raid went.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::{
     answers::{ClanRaid, Recap, RecapTeam, ShownRaid, ShownStriker},

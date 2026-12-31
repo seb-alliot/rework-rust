@@ -15,7 +15,6 @@ base_database.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 entities_community_life.workspace = true
-entities_servers.workspace = true
 entities_support.workspace = true
 entities_team.workspace = true
 form_shared.workspace = true

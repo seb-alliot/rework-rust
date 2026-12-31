@@ -12,6 +12,7 @@ use crate::{
     clock::{MINUTES_PER_DAY, length},
     views::Face,
 };
+use base_writing::sent_values::Filled;
 use tools::{
     forms::form_choices::SelectOption,
     writing::translated_texts::{text, text_with},
@@ -81,7 +82,7 @@ impl<'a> Reader<'a> {
             "REJECTED" => Badge::of("planning_absence_rejected", "danger"),
             _ => Badge::of("planning_absence_approved", "success"),
         };
-        let kind = absence.kind.as_deref().filter(|kind| !kind.is_empty());
+        let kind = absence.kind.filled();
         let kind = Badge {
             label: match kind {
                 Some("Vacances") => text("planning_absence_type_holidays"),

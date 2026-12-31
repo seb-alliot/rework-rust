@@ -1,6 +1,6 @@
 //! What the bot answers about the doing lists, as `DoingLists.svelte` reads it.
-use runique::prelude::serde_json::Value as Json;
-use runique::prelude::*;
+use base_writing::sent_values::Filled;
+use runique::prelude::{serde_json::Value as Json, *};
 
 /// `GET …/doing-lists`.
 #[derive(Deserialize)]
@@ -127,7 +127,7 @@ impl Assignee {
     pub fn name(&self) -> &str {
         [&self.display_name, &self.username]
             .into_iter()
-            .find_map(|name| name.as_deref().filter(|name| !name.is_empty()))
+            .find_map(|name| name.filled())
             .unwrap_or(&self.user_id)
     }
 }

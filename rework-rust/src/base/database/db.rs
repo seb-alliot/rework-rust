@@ -1,8 +1,9 @@
 //! Reading and changing the database.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
-use runique::sea_orm::{
-    ActiveValue, IdenStatic, IntoActiveModel, Iterable, PrimaryKeyToColumn, TryGetableMany,
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::{
+        ActiveValue, IdenStatic, IntoActiveModel, Iterable, PrimaryKeyToColumn, TryGetableMany,
+    },
 };
 use sea_query::OnConflict;
 
@@ -92,4 +93,12 @@ pub fn short_id() -> String {
 /// database: they set it with this.
 pub fn now() -> NaiveDateTime {
     Utc::now().naive_utc()
+}
+
+/// Whether a line was turned down because its server is gone.
+pub fn is_of_a_server_gone(error: &DbErr) -> bool {
+    matches!(
+        error.sql_err(),
+        Some(SqlErr::ForeignKeyConstraintViolation(_))
+    )
 }

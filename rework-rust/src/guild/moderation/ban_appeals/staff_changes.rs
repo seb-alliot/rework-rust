@@ -17,7 +17,10 @@ use super::{
     enter, more_info, remove_from_blacklist, save_settings,
 };
 use crate::applied_sanctions::Person;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{format::iso_date, sent_values::text};
 use entities_sanctions::{
     ban_appeal::Model as Appeal,
@@ -28,10 +31,6 @@ use guild_core::{
     features::{rights::Rights, sections::Sections},
 };
 
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
-}
-
 /// `PUT /appeals/config`
 pub async fn write_settings(
     Extension(engine): Extension<AEngine>,
@@ -40,7 +39,7 @@ pub async fn write_settings(
 ) -> Result<Response, Failure> {
     enter_with(&engine.db, &member, |rights| rights.can_configure).await?;
     if !sent.is_object() {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.body_empty"));
+        return Err(Failure::wrong("api.body_empty"));
     }
     let config = save_settings(&engine, &member, &sent).await?;
     Ok(Json(json!({ "config": config })).into_response())
@@ -61,7 +60,10 @@ async fn enter_with(db: &ADb, member: &InGuild, right: fn(&Rights) -> bool) -> R
     if right(&sections.rights(BAN_APPEALS)) {
         Ok(())
     } else {
-        Err(refused(StatusCode::FORBIDDEN, "api.appeals_admins_only"))
+        Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.appeals_admins_only",
+        ))
     }
 }
 
@@ -73,7 +75,7 @@ pub async fn allow_again(
 ) -> Result<Response, Failure> {
     enter_with(&engine.db, &member, |rights| rights.can_delete).await?;
     remove_from_blacklist(&engine, &member, &user_id).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// The verdict `name`, if who asks may give it: deleting a sanction for good is for the
@@ -85,10 +87,10 @@ fn outcome_named(
 ) -> Result<AppealItemOutcome, Failure> {
     let outcome: AppealItemOutcome = name
         .parse()
-        .map_err(|()| Failure::refused(StatusCode::BAD_REQUEST, &unknown()))?;
+        .map_err(|()| Failure::wrong_saying(&unknown()))?;
     if outcome == AppealItemOutcome::Deleted && !member.access.can_manage_settings() {
         let why = "api.appeal_delete_admins_only";
-        return Err(refused(StatusCode::FORBIDDEN, why));
+        return Err(Failure::because(StatusCode::FORBIDDEN, why));
     }
     Ok(outcome)
 }
@@ -127,12 +129,12 @@ pub async fn decide(
     outcomes: &[(&str, &str)],
 ) -> Result<Appeal, Failure> {
     enter(db, member).await?;
-    let decision = Decision::named(decision)
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.appeal_decision_invalid"))?;
+    let decision =
+        Decision::named(decision).ok_or_else(|| Failure::wrong("api.appeal_decision_invalid"))?;
     let reason = reason.map(str::trim).filter(|reason| !reason.is_empty());
     if decision != Decision::Accepted && reason.is_none() {
         let why = "api.appeal_refusal_reason_missing";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     }
     let outcomes = outcomes.iter().map(|(item, outcome)| {
         let unknown = || tf("api.appeal_outcome_invalid_for", &[*item]);
@@ -160,7 +162,7 @@ pub async fn ask_more(
     let question = question.trim();
     if question.is_empty() {
         let why = "api.appeal_question_missing";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     }
     let by = Person::from(member);
     more_info::ask(db, &member.guild_id, appeal_id, question, &by).await

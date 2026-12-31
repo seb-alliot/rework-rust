@@ -125,12 +125,7 @@ pub async fn download_attachment(
     Path(AttachmentInPath { id, attachment_id }): Path<AttachmentInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let missing = || {
-        Failure::refused(
-            StatusCode::NOT_FOUND,
-            &t("api.feedback_attachment_not_found"),
-        )
-    };
+    let missing = || Failure::unknown("api.feedback_attachment_not_found");
     let author = feedback::Entity::find_by_id(id.as_str())
         .select_only()
         .column(feedback::Column::UserId)
@@ -206,7 +201,7 @@ pub async fn read_all(
 }
 
 fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.feedback_report_not_found"))
+    Failure::unknown("api.feedback_report_not_found")
 }
 
 /// How many messages each of `reports` got.

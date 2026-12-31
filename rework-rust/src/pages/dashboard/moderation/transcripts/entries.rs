@@ -1,8 +1,7 @@
 //! The entries of a transcript, as `transcript_entries` lists them.
 use std::collections::BTreeSet;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::bot_answers::{Entry, Meta, Party};
 use tools::{

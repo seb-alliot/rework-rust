@@ -1,7 +1,9 @@
 //! What `/state` holds of the sanctions: the last 200, their reports, the
 //! rules they can name, the scales and the settings.
-use runique::chrono::{DateTime, Utc};
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    prelude::*,
+};
 
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]

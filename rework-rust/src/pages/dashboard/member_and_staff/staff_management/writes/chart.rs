@@ -133,7 +133,7 @@ async fn save_canvas(visit: &Visit, request: &Page) -> Result<(), Failure> {
     });
     saved.await.map(|_| ()).map_err(|_| {
         let why = text("sm_canvas_save_error");
-        Failure::refused(StatusCode::BAD_REQUEST, &why)
+        Failure::wrong_saying(&why)
     })
 }
 

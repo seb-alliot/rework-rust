@@ -1,9 +1,10 @@
 //! `/wellbeing/cases/{case_id}/notes`: what the cell writes on a case, and the notes their
 //! author corrects.
-use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{serde_json::Value, *},
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use super::{
     CaseInPath,
@@ -11,7 +12,7 @@ use super::{
     shown_case::ShownNote,
     whole_case::case_answer,
 };
-use crate::{Cell, alerts, people::team, refused, sealed};
+use crate::{Cell, alerts, people::team, sealed};
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
@@ -38,7 +39,7 @@ pub(super) fn content_in(sent: &Value) -> Result<&str, Failure> {
     let content = cut_text(text(sent.get("content")), LONGEST);
     if content.is_empty() {
         let why = "api.wellbeing_note_required";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     }
     Ok(content)
 }
@@ -129,7 +130,7 @@ pub async fn correct(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let cell = Cell::enter_as_team(db, member).await?;
-    let no_note = || refused(StatusCode::NOT_FOUND, "api.wellbeing_note_not_found");
+    let no_note = || Failure::unknown("api.wellbeing_note_not_found");
 
     let transaction = db.begin().await?;
     // A case they may not know of has no note either.
@@ -146,7 +147,7 @@ pub async fn correct(
     let is_recent = now() - note.created_at < TimeDelta::hours(CORRECTION_HOURS);
     if note.author_id != cell.user_id() || !is_recent {
         let why = "api.wellbeing_note_too_old";
-        return Err(refused(StatusCode::FORBIDDEN, why));
+        return Err(Failure::because(StatusCode::FORBIDDEN, why));
     }
     let mut corrected = ActiveModel {
         id: Set(note.id),

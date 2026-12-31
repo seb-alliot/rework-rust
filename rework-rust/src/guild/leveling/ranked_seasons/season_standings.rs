@@ -1,8 +1,10 @@
 //! Where the members stand in a season: by what they earned since it opened
 //! while it runs, as it was written down once it ended.
-use runique::chrono::NaiveDateTime;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, ConnectionTrait, JoinType, RelationDef};
+use runique::{
+    chrono::NaiveDateTime,
+    prelude::*,
+    sea_orm::{Condition, ConnectionTrait, JoinType, RelationDef},
+};
 use sea_query::{Func, Order};
 
 use base_memory::wellbeing_team;

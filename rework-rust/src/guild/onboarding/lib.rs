@@ -7,10 +7,14 @@ mod routes;
 mod screens;
 
 pub use routes::routes;
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
-use runique::translation::t;
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
+    translation::t,
+};
 
 use self::acquisition::Step;
 use base_database::db::{now, read_column};
@@ -18,7 +22,7 @@ use base_redis::shared_with_bot::forget_server_at_once;
 use base_settings::SETTINGS;
 use base_web::{
     request::JsonBody,
-    response::{Failure, json_error},
+    response::{Failure, done, json_error},
 };
 use entities_servers::guild;
 use guild_core::{access::InGuild, modules::plan, not_found, save};
@@ -98,7 +102,7 @@ pub async fn save_setup(
     if !steps.is_empty() {
         acquisition::reached(&engine.db, &member.guild_id, steps);
     }
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `POST /onboarding/complete`: ends the setup without a payment, on the plan the
@@ -159,7 +163,7 @@ pub async fn complete(
         let completed = Step::completed(reason, &state.into());
         acquisition::reached(&engine.db, guild_id, vec![completed]);
     }
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Whether the server ends its setup with nothing to pay; `false` for an unknown one.

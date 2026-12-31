@@ -85,10 +85,7 @@ impl People {
         let name = who.and_then(Known::shown_name);
         let picture = who.and_then(Known::picture);
         Face {
-            display_name: name.map_or_else(
-                || tf("api.unnamed_user", &[user_id]).to_string(),
-                str::to_string,
-            ),
+            display_name: name.map_or_else(|| tf("api.unnamed_user", &[user_id]), str::to_string),
             avatar_url: picture
                 .filter(|address| !address.is_empty())
                 .map(str::to_string),

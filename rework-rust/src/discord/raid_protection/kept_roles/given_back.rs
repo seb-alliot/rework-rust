@@ -1,10 +1,9 @@
 //! Giving the roles back. All is checked again on return: the settings, the ranks and the
 //! permissions of the roles may have changed since the departure.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::{is_kept, staff};
-use crate::refused;
+
 use base_database::db::{now, read_column};
 use base_discord::{
     DiscordError,
@@ -66,7 +65,7 @@ pub async fn give_back(engine: &AEngine, settings: &Model, member: &Member) -> R
 
     let role_ids = kept.role_ids.unwrap_or_default();
     let named: Vec<&str> = role_ids.iter().map(String::as_str).collect();
-    let reach = BotReach::on(guild_id).await.map_err(refused)?;
+    let reach = BotReach::on(guild_id).await?;
     if !reach.has(MANAGE_ROLES) {
         tracing::warn!(
             guild_id,
@@ -77,7 +76,7 @@ pub async fn give_back(engine: &AEngine, settings: &Model, member: &Member) -> R
     }
     let is_of_staff =
         settings.role_persist_staff && !staff::is_barred(engine, guild_id, user_id).await?;
-    let server = server::server(guild_id).await.map_err(refused)?;
+    let server = server::server(guild_id).await?;
     let Some(server) = (*server).as_ref() else {
         return Ok(());
     };

@@ -3,7 +3,7 @@ use super::{
     factors::{Raw, falling, rising, size_factor},
     measured_day::{Measures, Week},
 };
-use crate::rounded;
+use base_writing::format::rounded;
 
 // What is worth 50 on a server of a hundred humans.
 const MESSAGES_PER_HUMAN: f64 = 0.8;

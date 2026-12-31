@@ -6,7 +6,8 @@ use guild_members::member_file::case::elsewhere::Sanctions;
 use guild_moderation::applied_sanctions::duration;
 
 use super::{kinds, read::Case};
-use crate::ink::{Ink, cut, relative};
+use crate::ink::{Ink, relative};
+use base_writing::sent_values::shortened;
 
 const SHOWN: usize = 5;
 const LONGEST: usize = 1000;
@@ -57,12 +58,12 @@ pub fn block(case: &Case) -> Option<String> {
             "⚪"
         };
         let lasts = lasting(ink, recent.duration_seconds);
-        let server = cut(&recent.guild_name, LONGEST_NAME);
+        let server = shortened(&recent.guild_name, LONGEST_NAME);
         let when = relative(recent.created_at.0);
         let label = kinds::label(recent.kind);
         let reason = match recent.reason.trim() {
             "" => String::new(),
-            reason => format!("\n┗ *{}*", cut(reason, LONGEST_REASON)),
+            reason => format!("\n┗ *{}*", shortened(reason, LONGEST_REASON)),
         };
         lines.push(format!(
             "{state} **{label}**{lasts} · {server} · {when}{reason}"
@@ -77,7 +78,7 @@ pub fn block(case: &Case) -> Option<String> {
     if !counts.is_empty() {
         lines.push(format!("`{counts}`"));
     }
-    let list = cut(&lines.join("\n"), LONGEST);
+    let list = shortened(&lines.join("\n"), LONGEST);
     let servers = servers(ink, elsewhere.server_count);
     let total = elsewhere.total.to_string();
     let values = [

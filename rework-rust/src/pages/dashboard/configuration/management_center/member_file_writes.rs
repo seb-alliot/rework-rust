@@ -14,7 +14,10 @@ use super::{
     member_file_tabs::{LayoutRule, Layouts, NEW},
     refusal, show_page_again, with_query,
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::visit::member_visit::Visit;
 use forms_management_center::MemberFileRule;
 use guild_core::access::Own;
@@ -42,7 +45,7 @@ pub async fn change_member_file(
     request: Page,
 ) -> Result<Response, Failure> {
     let Query(mut asked) = asked.unwrap_or_default();
-    let change = request.get_path("change").unwrap_or_default().to_string();
+    let change = request.part("change").to_string();
     let back = asked.address(Section::FicheMembre, visit.guild_id());
     let changed = match rules_of(&visit).await {
         Ok(rules) => changed(&request, &change, rules, &mut asked).await,

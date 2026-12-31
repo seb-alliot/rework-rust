@@ -1,16 +1,16 @@
 //! What the dashboard changes of the menus of roles: `POST /reaction-roles`, then
 //! `PATCH`, `DELETE` and `POST …/republish` at `/reaction-roles/{menu_id}`.
-use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::ActiveValue::Unchanged,
     translation::t,
 };
 
 use super::{
-    bad_request, enter, message, new_roles,
+    enter, message, new_roles,
     sent_menu::{SentButton, SentMenu, menu_in},
 };
 use base_database::{db::set_if_present, whole_row::whole_row};
@@ -19,8 +19,11 @@ use base_discord::{
     server_content::{choices::are_of_server, server},
 };
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
-use base_writing::sent_values::is_truthy;
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
+use base_writing::sent_values::{Filled, is_truthy};
 use entities_community_life::reaction_role_menu::{ActiveModel, Entity, Model};
 use guild_core::{
     access::{Doing, InGuild, Own},
@@ -70,7 +73,7 @@ pub async fn delete(
     Path(MenuInPath { menu_id }): Path<MenuInPath>,
 ) -> Result<Response, Failure> {
     remove(&engine, &member, &menu_id).await?;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// Saves the menu `sent`, makes the roles it lacks, and posts it.
@@ -93,7 +96,7 @@ pub async fn publish_new(
         ..
     } = sent
     else {
-        return Err(bad_request("api.role_menu_incomplete"));
+        return Err(Failure::wrong("api.role_menu_incomplete"));
     };
     check_choices(member, Some(&channel_id), &buttons).await?;
     new_roles::make(engine, member, &mut buttons).await?;
@@ -126,7 +129,7 @@ pub async fn change(
     let db = &engine.db;
     enter(db, member, Doing::Writing).await?;
     if !is_truthy(sent) {
-        return Err(bad_request("api.request_body_invalid"));
+        return Err(Failure::wrong("api.request_body_invalid"));
     }
     let mut sent = menu_in(sent)?;
     let menu = menu_of(engine, member, menu_id).await?;
@@ -218,7 +221,7 @@ async fn check_choices(
     if are_of_server(&member.guild_id, channel_id.as_slice(), &[]).await? {
         return Ok(());
     }
-    Err(bad_request("api.choice_not_on_server"))
+    Err(Failure::wrong("api.choice_not_on_server"))
 }
 
 fn saved(buttons: Vec<SentButton>) -> Value {
@@ -227,7 +230,7 @@ fn saved(buttons: Vec<SentButton>) -> Value {
 
 /// A message that stays gives nothing any more: its menu is gone, or elsewhere.
 async fn remove_message(menu: &Model) {
-    let Some(message_id) = menu.message_id.as_deref().filter(|id| !id.is_empty()) else {
+    let Some(message_id) = menu.message_id.filled() else {
         return;
     };
     if let Err(error) = messages::remove(&menu.channel_id, message_id, "").await {

@@ -1,6 +1,5 @@
 //! The last transcripts kept, or those a search finds, to attach to a report.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use base_web::response::Failure;
 use dashboard_frame::visit::member_visit::Visit;

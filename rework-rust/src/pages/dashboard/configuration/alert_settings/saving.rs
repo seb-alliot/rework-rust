@@ -1,11 +1,11 @@
 //! What the page saves, and what it keeps of it in the journal.
-use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::ActiveValue::Unchanged,
     success,
 };
 
@@ -76,7 +76,7 @@ pub async fn reset_settings(
     check_action(&request).await?;
     let before = Places::of(&engine, visit.guild_id()).await?;
     if let Err(why) = write_places(&visit, &before, &Places::default()).await {
-        let failure = Failure::refused(StatusCode::BAD_REQUEST, &why);
+        let failure = Failure::wrong_saying(&why);
         let page = link_to(visit.guild_id(), PATH);
         return Ok(refused(&request, failure, &page).await);
     }

@@ -1,12 +1,11 @@
 //! `/staff/blacklist/{user_id}`: letting someone back in the staff. Putting
 //! someone on the list is in `new_measures`.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
 
-use crate::{enter, record_write, refused};
+use runique::{prelude::*, sea_orm::TransactionTrait};
+
+use crate::{enter, record_write};
 use base_database::db::now;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_team::{staff_blacklist as blacklist, staff_member};
 use guild_core::{
     access::InGuild,
@@ -52,7 +51,7 @@ pub async fn remove(
     .all(db)
     .await?;
     if staff.is_empty() {
-        return Err(refused(StatusCode::NOT_FOUND, "api.staff_member_not_found"));
+        return Err(Failure::unknown("api.staff_member_not_found"));
     }
 
     let transaction = db.begin().await?;
@@ -89,5 +88,5 @@ pub async fn remove(
         .collect();
     let details = format!("Blacklist retirée pour {}", names.join(", "));
     record_write(&engine, &member, "Retrait blacklist staff", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

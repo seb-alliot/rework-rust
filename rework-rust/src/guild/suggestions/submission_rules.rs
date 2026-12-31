@@ -1,6 +1,5 @@
 //! Who may suggest something, and how often.
-use runique::chrono::TimeDelta;
-use runique::{prelude::NaiveDateTime, translation::Lang};
+use runique::{chrono::TimeDelta, prelude::NaiveDateTime, translation::Lang};
 
 use super::{creation::Author, overview::OwnSettings};
 use base_writing::format::{created_at_of_id, filled};

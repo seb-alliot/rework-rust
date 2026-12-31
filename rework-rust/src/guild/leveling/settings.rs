@@ -1,7 +1,9 @@
 //! `GET /leveling`: how members earn levels, the roles they get, how far they
 //! are, and who never progresses.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use super::{LEVELING, enter_to_read};
 use base_database::whole_row::whole_row;

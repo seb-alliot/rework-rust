@@ -7,8 +7,8 @@ pub use self::register::{AccessRequests, Asked};
 use crate::{
     acting::{Refusal, Role, Why},
     names::named,
-    texts::said,
 };
+use base_writing::bot_texts::said;
 use entities_channels::temp_voice_access_request_config::{Entity, Model};
 
 const MINUTE_MS: i64 = 60_000;

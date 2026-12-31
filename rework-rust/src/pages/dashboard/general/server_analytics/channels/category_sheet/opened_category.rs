@@ -1,6 +1,5 @@
 //! The category opened, and what each tab reads of it.
-use runique::chrono::NaiveDate;
-use runique::prelude::*;
+use runique::{chrono::NaiveDate, prelude::*};
 
 use super::{CHANNELS, FIRST, MEMBERS, PICTURES, SUMMARY, curves};
 use crate::{

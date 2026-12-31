@@ -1,13 +1,13 @@
 //! Asking to leave the staff, and what the administrators decide of it.
-use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
+    sea_orm::TransactionTrait,
     translation::t,
 };
 
 use super::resignations::ListedResignation;
-use crate::{enter, record_write, refused};
+use crate::{enter, record_write};
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
@@ -53,7 +53,7 @@ pub async fn ask(
     let reason = cut_text(text(sent.get("reason")), LONGEST_REASON);
     if reason.is_empty() {
         let why = "api.resignation_reason_missing";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     }
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let user_id = member.session.user_id.as_str();
@@ -68,7 +68,7 @@ pub async fn ask(
     .await?;
     let Some(asking) = asking else {
         let why = "api.resignation_not_in_staff";
-        return Err(refused(StatusCode::FORBIDDEN, why));
+        return Err(Failure::because(StatusCode::FORBIDDEN, why));
     };
     let waiting = search!(Entity =>
         GuildId eq data_id.as_str(), StaffUserId eq asking.id.as_str(),
@@ -172,7 +172,7 @@ pub async fn decide(
         "REJECTED" => ResignationStatus::Rejected,
         _ => {
             let why = "api.resignation_action_invalid";
-            return Err(refused(StatusCode::BAD_REQUEST, why));
+            return Err(Failure::wrong(why));
         }
     };
     let is_approved = decision == ResignationStatus::Approved;
@@ -181,7 +181,7 @@ pub async fn decide(
     let found = asked_on(db, &data_id, &resignation_id).await?;
     let Some((_, asking)) = found else {
         let why = "api.resignation_not_found";
-        return Err(refused(StatusCode::NOT_FOUND, why));
+        return Err(Failure::unknown(why));
     };
 
     // Only a request still waiting is decided, once.
@@ -200,7 +200,7 @@ pub async fn decide(
         .await?;
     let Some(decided) = decided.first() else {
         let why = "api.resignation_already_decided";
-        return Err(refused(StatusCode::CONFLICT, why));
+        return Err(Failure::because(StatusCode::CONFLICT, why));
     };
 
     let note = note.filter(|note| !note.is_empty());

@@ -139,7 +139,7 @@ fn journal_of(posted: &Posted<'_>, refused: Refused<'_>, sanction: String, lang:
     Message {
         files: vec![AttachedFile {
             name: "image.png".to_string(),
-            content: refused.picture.content.to_vec(),
+            content: refused.picture.content.clone(),
         }],
         ..Message::embed(embed)
     }

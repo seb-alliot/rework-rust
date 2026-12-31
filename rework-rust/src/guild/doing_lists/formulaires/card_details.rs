@@ -2,8 +2,8 @@
 //! what changes on a card (`guild::doing_lists::cards::change`). `labels` and
 //! `checklist` go as JSON, and `changed` names the fields that did: the thread of the
 //! card tells those the route is given.
-use runique::chrono::{NaiveDate, NaiveTime};
 use runique::{
+    chrono::{NaiveDate, NaiveTime},
     prelude::{
         serde_json::{self, Map, Value, json},
         *,
@@ -58,7 +58,7 @@ impl CardDetails {
                 "labels" => read_as_json("labels")?,
                 "checklist" => read_as_json("checklist")?,
                 "type" => json!(field_text(form, "kind")),
-                "estimate" => json!(field_text(form, "estimate").parse::<i64>().ok()),
+                "estimate" => json!(self.cleaned::<i32>("estimate")),
                 "parentId" => id_sent(form, "parent_id"),
                 "columnId" => json!(field_text(form, "columnId")),
                 "assigneeId" => id_sent(form, "assigneeId"),

@@ -5,7 +5,7 @@ mod tasks;
 
 use runique::{
     prelude::{serde_json::json, *},
-    translation::{Lang, t},
+    translation::Lang,
 };
 
 use crate::{
@@ -53,7 +53,7 @@ pub async fn write(
     Own(member): Own,
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
-    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let refused = |status, why: &str| Failure::because(status, why);
     let invalid = || refused(StatusCode::BAD_REQUEST, "api.analytics_share_invalid");
     let task = Task::named(text(sent.get("task"))).ok_or_else(invalid)?;
     let sections = Sections::of_any_module(&engine.db, &member).await?;

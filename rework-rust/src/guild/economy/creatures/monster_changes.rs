@@ -3,19 +3,27 @@
 //!
 //! Nobody writes a shipped monster: changing one, or switching it off, writes
 //! a copy of the server's own under the same name.
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::{ActiveValue::Unchanged, Condition, IntoActiveModel, TransactionTrait};
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{ActiveValue::Unchanged, Condition, IntoActiveModel, TransactionTrait},
+    translation::tf,
+};
 use sea_query::{Func, OnConflict};
 
 use crate::{
-    answer_of, enter,
+    enter,
     formulaires::{Monster, drops_in},
-    record_write, refused,
+    record_write,
     rewards::reward_checks::{check_items, check_role, check_titles},
 };
 use base_database::{db::create_or_change, whole_row::whole_row};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::sent_values::text;
 use entities_games::{
     rpg_dungeon as dungeon,
@@ -35,9 +43,12 @@ async fn find(db: &ADb, data_id: &str, monster_id: &str) -> Result<Model, Failur
     let monster = search!(Entity => Id eq monster_id)
         .first(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.monster_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.monster_not_found"))?;
     if monster.guild_id.as_deref().is_some_and(|id| id != data_id) {
-        return Err(refused(StatusCode::FORBIDDEN, "api.monster_elsewhere"));
+        return Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.monster_elsewhere",
+        ));
     }
     Ok(monster)
 }
@@ -126,7 +137,7 @@ pub async fn save_monster(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(WRONG, "api.body_missing"));
+        return Err(Failure::because(WRONG, "api.body_missing"));
     }
     let form = Monster::read(&body).map_err(|why| Failure::refused(WRONG, &why))?;
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
@@ -169,7 +180,7 @@ pub async fn save_monster(
             let has_original = before.guild_id.is_none() || is_shipped(db, &before.name).await?;
             if form.name != before.name {
                 if has_original {
-                    return Err(refused(WRONG, "api.monster_shipped_rename"));
+                    return Err(Failure::because(WRONG, "api.monster_shipped_rename"));
                 }
                 check_free(db, &data_id, &form.name, Some(&before.id)).await?;
             }
@@ -201,7 +212,7 @@ pub async fn switch(
     let db = &engine.db;
     enter(db, &member).await?;
     let Some(is_on) = body.get("enabled").and_then(Value::as_bool) else {
-        return Err(refused(WRONG, "api.game_switch_missing"));
+        return Err(Failure::because(WRONG, "api.game_switch_missing"));
     };
     let data_id = data_server_of(db, &member.guild_id, Entity).await;
     let monster = find(db, &data_id, &monster_id).await?;
@@ -254,7 +265,7 @@ pub async fn remove(
     let monster = find(db, &data_id, &monster_id).await?;
     if monster.guild_id.is_none() {
         let why = "api.monster_shipped_removal";
-        return Err(refused(StatusCode::FORBIDDEN, why));
+        return Err(Failure::because(StatusCode::FORBIDDEN, why));
     }
     let brings_back = is_shipped(db, &monster.name).await?;
     Entity::delete_by_id(monster_id.as_str()).exec(db).await?;

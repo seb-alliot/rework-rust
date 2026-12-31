@@ -1,8 +1,6 @@
 //! The answers several routes give.
 use reqwest::Url;
-use runique::sea_orm::SqlErr;
-use runique::translation::t;
-use runique::{axum::http, prelude::*};
+use runique::{axum::http, prelude::*, sea_orm::SqlErr, translation::t};
 
 use base_bot::presence;
 use base_discord::DiscordError;
@@ -78,6 +76,26 @@ pub enum Failure {
 }
 
 impl Failure {
+    /// What was sent isn't right, for the reason `key` names in the texts.
+    pub fn wrong(key: &str) -> Self {
+        Self::because(StatusCode::BAD_REQUEST, key)
+    }
+
+    /// The same, `why` being written already.
+    pub fn wrong_saying(why: &str) -> Self {
+        Self::refused(StatusCode::BAD_REQUEST, why)
+    }
+
+    /// What is asked for doesn't exist, or not for them.
+    pub fn unknown(key: &str) -> Self {
+        Self::because(StatusCode::NOT_FOUND, key)
+    }
+
+    /// The reason `key` names in the texts.
+    pub fn because(status: StatusCode, key: &str) -> Self {
+        Self::refused(status, &t(key))
+    }
+
     /// `why`, unless the bot is the cause: a 502 is what a page gives when it couldn't
     /// read what it needs, and a silent bot then says more than its own words.
     pub fn refused(status: StatusCode, why: &str) -> Self {
@@ -222,4 +240,19 @@ fn refused_by_discord(cause: &DiscordError) -> Failure {
     };
     tracing::warn!(error = %cause, code, "Discord a refusé une demande");
     Failure::refused_with(status, &t(why), Some(code))
+}
+
+/// `{ "ok": true }`, for a write that has nothing else to tell.
+pub fn done() -> Response {
+    Json(serde_json::json!({ "ok": true })).into_response()
+}
+
+/// `value` under its only `name`.
+pub fn answer_of(name: &str, value: impl Serialize) -> Response {
+    Json(std::collections::BTreeMap::from([(name, value)])).into_response()
+}
+
+/// `{ "success": true }`, for the writes whose scripts read that name.
+pub fn succeeded() -> Response {
+    Json(serde_json::json!({ "success": true })).into_response()
 }

@@ -1,11 +1,10 @@
 //! `PATCH /suggestions/config`: what the server decides about its suggestions.
 mod sent_settings;
 
-use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
-    translation::t,
+    sea_orm::TransactionTrait,
 };
 
 use super::{
@@ -31,10 +30,6 @@ use guild_core::{
     network::data_server,
 };
 use sent_settings::{changes_in, channel};
-
-fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
 
 /// Refuses a server where the module is off, and anyone but an administrator.
 pub(crate) async fn enter(db: &ADb, member: &InGuild) -> Result<(), Failure> {
@@ -97,7 +92,7 @@ pub async fn save(
     let guild_id = member.guild_id.as_str();
     enter(db, &member).await?;
     if !(sent.is_object() || sent.is_array()) {
-        return Err(bad_request(&t("api.payload_invalid")));
+        return Err(Failure::wrong("api.payload_invalid"));
     }
     let new_channel = sent.get("channelId").map(channel).transpose()?;
     // Without an answer from Discord, whether the roles exist isn't checked.
@@ -106,7 +101,7 @@ pub async fn save(
     let mut changes = changes_in(&sent, guild_id, server)?;
     let own = changes.is_changed();
     if new_channel.is_none() && !own {
-        return Err(bad_request(&t("api.bday_empty")));
+        return Err(Failure::wrong("api.bday_empty"));
     }
 
     let before = search!(config::Entity => GuildId eq guild_id)

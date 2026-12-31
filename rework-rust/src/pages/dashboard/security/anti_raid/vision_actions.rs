@@ -13,7 +13,7 @@ use super::{
     actions::{answer, answer_at, id_in_path, pass_on, sent_field, tell_bot},
     settings::VISION_SANCTIONS,
 };
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::{
     member_visit::{OwnVisit, Visit},
     server_choices,
@@ -21,8 +21,10 @@ use dashboard_frame::visit::{
 use forms_settings_cards::{Kind, Setting, Written};
 use guild_raid_protection::content::vision::review_decisions;
 use page_settings_cards::read_sent;
-use tools::forms::htmx_forms::check_action;
-use tools::writing::translated_texts::{text, text_with};
+use tools::{
+    forms::htmx_forms::check_action,
+    writing::translated_texts::{text, text_with},
+};
 
 const TAB: &str = "vision";
 /// The sanctions that last.
@@ -45,7 +47,7 @@ pub async fn judge_image(
     request: Page,
 ) -> Result<Response, Failure> {
     let is_confirmed = sent_field(&request, "decision") == "confirm";
-    let review_id = request.get_path("review_id").unwrap_or_default();
+    let review_id = request.part("review_id");
     let decided = match check_action(&request).await {
         Ok(()) => review_decisions::decide(&engine, &visit.member, review_id, is_confirmed).await,
         Err(why) => Err(why),

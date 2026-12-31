@@ -1,7 +1,6 @@
 //! The creatures a player may fight, and how each stands against them (`combatService.ts`,
 //! `rpgBestiaryService.ts`).
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use base_database::db::now;
 use entities_games::{

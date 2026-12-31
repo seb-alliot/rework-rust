@@ -9,6 +9,7 @@ use base_discord::{
     rights::reach::top_role,
     server_content::server::{self, Member, Role, Server},
 };
+use base_writing::sent_values::Filled;
 use discord_shared::{
     calls::ComponentCall,
     failures::Failed,
@@ -57,7 +58,7 @@ pub struct Click<'a> {
 
 /// Changes the roles of who clicked; gives what they are told.
 pub async fn change(call: &ComponentCall, guild_id: &str, page: &Page) -> String {
-    let role_id = page.role_id.as_deref().filter(|id| !id.is_empty());
+    let role_id = page.role_id.filled();
     let Some(role_id) = role_id.filter(|_| call.member.is_some()) else {
         return said(call.lang, "x6_wthread_btn_misconfigured");
     };

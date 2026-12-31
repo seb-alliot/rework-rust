@@ -7,14 +7,14 @@ use runique::{
 };
 
 use super::{
-    pattern, refused,
-    web_form::{ServerInPath, TokenInPath, is_open_on_web, is_server_id, too_many},
+    pattern,
+    web_form::{ServerInPath, TokenInPath, is_open_on_web, too_many},
 };
 use base_discord_people::identities;
 use base_web::{
     custom_domain::is_out_of_reach, limits::rate_limiter, request::VisitorIp, response::Failure,
 };
-use base_writing::format::IsoDate;
+use base_writing::format::{IsoDate, is_discord_id};
 use entities_servers::guild;
 use entities_support::{ticket, ticket_web_message as message};
 
@@ -85,13 +85,13 @@ pub async fn desk(engine: &AEngine, named: &str) -> Result<Desk, Failure> {
     type Row = (String, bool, Option<Value>, String, String);
 
     let named = named.to_lowercase();
-    let column = if is_server_id(&named) {
+    let column = if is_discord_id(&named) {
         guild::Column::Id
     } else if is_address(&named) {
         guild::Column::TicketWebSlug
     } else {
         let why = "api.ticket_server_invalid";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     };
     let server: Option<Row> = guild::Entity::find()
         .select_only()
@@ -106,7 +106,7 @@ pub async fn desk(engine: &AEngine, named: &str) -> Result<Desk, Failure> {
         .into_tuple()
         .one(&engine.db)
         .await?;
-    let unknown = || refused(StatusCode::NOT_FOUND, "api.audit_server_not_found");
+    let unknown = || Failure::unknown("api.audit_server_not_found");
     let (guild_id, enabled, types, title, description) = server
         .filter(|(guild_id, ..)| !is_out_of_reach(guild_id))
         .ok_or_else(unknown)?;
@@ -194,13 +194,13 @@ pub async fn read_followed(
 pub async fn followed(engine: &AEngine, token: &str) -> Result<FollowedTicket, Failure> {
     if token.len() < SHORTEST_TOKEN {
         let why = "api.broadcast_media_token_invalid";
-        return Err(refused(StatusCode::BAD_REQUEST, why));
+        return Err(Failure::wrong(why));
     }
     let db = &engine.db;
     let ticket = search!(ticket::Entity => WebAccessToken eq token)
         .first(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.ticket_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.ticket_not_found"))?;
     let messages = search!(message::Entity => TicketId eq ticket.id.as_str(), asc CreatedAt)
         .all(db)
         .await?;

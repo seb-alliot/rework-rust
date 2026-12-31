@@ -1,6 +1,6 @@
 //! When the owner changes who writes, they are asked in private what becomes of the
 //! exception of each member there.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::{
     prelude::{Arc, HashMap, LazyLock, tracing},
@@ -36,6 +36,7 @@ use crate::{
     turns,
     writing::lets_write,
 };
+use base_locks::LockAnyway;
 
 /// The owner asked, then the member it is about.
 type About = (String, String);
@@ -45,7 +46,7 @@ static WAITING: LazyLock<Mutex<HashMap<String, HashMap<About, SentInPrivate>>>> 
     LazyLock::new(Mutex::default);
 
 fn waiting() -> MutexGuard<'static, HashMap<String, HashMap<About, SentInPrivate>>> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+    WAITING.lock_anyway()
 }
 
 pub fn forget_channel(channel_id: &str) {

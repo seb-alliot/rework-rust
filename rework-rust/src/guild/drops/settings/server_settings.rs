@@ -1,9 +1,8 @@
 //! The settings of the whole server.
-use runique::prelude::Serialize;
-use runique::sea_orm::DerivePartialModel;
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::Value, *},
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::DerivePartialModel,
 };
 
 use super::kinds::{

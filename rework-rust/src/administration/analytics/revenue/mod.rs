@@ -4,8 +4,7 @@ mod answer;
 
 use runique::prelude::Serialize;
 
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use super::{Admin, Asked, Period, average, compares, paris_day, sum_of};
 use answer::{ByInterval, Comparison, RevenueAnswer, Shares, Waterfall};

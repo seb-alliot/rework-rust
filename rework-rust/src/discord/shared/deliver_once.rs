@@ -1,7 +1,9 @@
 //! What must be sent once, although two bots, or two passes of a task, may see it due at
 //! the same moment (`apps/bot/src/utils/deliverOnce.ts`).
-use runique::chrono::TimeDelta;
-use runique::prelude::{DbErr, NaiveDateTime, tracing};
+use runique::{
+    chrono::TimeDelta,
+    prelude::{DbErr, NaiveDateTime, tracing},
+};
 
 use super::failures::Failed;
 

@@ -4,9 +4,7 @@
 mod choosing;
 mod drawing;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::UpdateMany;
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::UpdateMany};
 use sea_query::ExprTrait;
 
 pub use self::choosing::{Luck, Outcome, choose};

@@ -3,13 +3,18 @@
 //! counters, the temporary voice channels and the honeypot.
 //!
 //! Saving them stays with the bot, which changes channels on Discord.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
-use runique::translation::t;
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::DerivePartialModel,
+    translation::t,
+};
 
 use super::temp_voice_policy::{Generator, Policy, more_generators, policy};
 use crate::threads::auto_threads::{Doing, enter};
+use base_database::server_part::ServerPart;
 use base_web::response::Failure;
 use entities_channels::{
     temp_voice_access_request_config as access_requests,
@@ -247,9 +252,7 @@ pub async fn read(
     // a network.
     let guild_id = member.guild_id.as_str();
     let (server, access_requests, staff_rights) = tokio::try_join!(
-        guild::Entity::find_by_id(guild_id)
-            .into_partial_model::<ChannelSettings>()
-            .one(db),
+        ChannelSettings::of_server(db, guild_id),
         search!(access_requests::Entity => GuildId eq guild_id).first(db),
         search!(staff_rights::Entity => GuildId eq guild_id).first(db),
     )?;

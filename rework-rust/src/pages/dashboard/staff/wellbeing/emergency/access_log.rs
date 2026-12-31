@@ -1,7 +1,6 @@
 //! The emergency accesses of the cell, the newest first: who asked, why, what
 //! was answered, and who may cut one short.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 use std::borrow::Cow;
 
 use super::subject_of;

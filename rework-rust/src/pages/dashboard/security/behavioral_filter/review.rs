@@ -2,9 +2,10 @@
 //! weighs its signals again.
 use std::collections::BTreeMap;
 
-use runique::chrono::{DateTime, Utc};
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    prelude::{serde_json::Value, *},
+};
 
 use super::whole_number_in;
 use page_settings_cards::Config;

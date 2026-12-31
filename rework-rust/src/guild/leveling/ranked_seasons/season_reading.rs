@@ -2,8 +2,10 @@
 //! server, and where its members stand in them.
 use std::{borrow::Cow, collections::BTreeMap};
 
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::Lang};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::Lang,
+};
 
 use super::{
     season_rewards,

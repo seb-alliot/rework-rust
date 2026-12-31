@@ -1,11 +1,11 @@
 //! `POST /events/{event_id}/next` and `/prev`: the question a quiz is at.
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     prelude::{serde_json::json, *},
+    sea_orm::{DatabaseTransaction, TransactionTrait},
     translation::t,
 };
 
-use super::{EventInPath, bad_request, closing, event_not_found, own_event, tell_change};
+use super::{EventInPath, closing, event_not_found, own_event, tell_change};
 use crate::on_discord::quiz_message;
 use base_database::db::now;
 use base_web::response::Failure;
@@ -36,7 +36,7 @@ impl Quiz {
         let event = search!(event::Entity => Id eq id).first(db).await?;
         let event = event.ok_or_else(event_not_found)?;
         if event.message_id.is_none() || event.channel_id.is_none() {
-            return Err(bad_request("api.quiz_unpublished"));
+            return Err(Failure::wrong("api.quiz_unpublished"));
         }
         let questions = search!(question::Entity => EventId eq id, asc SortOrder)
             .all(db)
@@ -135,7 +135,7 @@ pub async fn previous(
     let place = questions
         .iter()
         .rposition(|question| question.status == EventStatus::Completed);
-    let place = place.ok_or_else(|| bad_request("api.quiz_no_previous"))?;
+    let place = place.ok_or_else(|| Failure::wrong("api.quiz_no_previous"))?;
     let previous = &questions[place];
     let answered = place.checked_sub(1).map(|before| &questions[before]);
     quiz_message::show(

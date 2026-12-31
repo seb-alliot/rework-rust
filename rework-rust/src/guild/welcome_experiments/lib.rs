@@ -18,11 +18,7 @@ use std::collections::BTreeMap;
 
 use runique::{
     aliases::ADb,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
+    prelude::{serde_json::Value, *},
 };
 
 use base_web::response::Failure;
@@ -92,7 +88,7 @@ async fn experiment_of<C: ConnectionTrait>(
         .into_select()
         .one(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.welcome_test_not_found"))
+        .ok_or_else(|| Failure::unknown("api.welcome_test_not_found"))
 }
 
 /// `GET /welcome-experiments`: the tests, the latest first, each with how many
@@ -220,14 +216,6 @@ fn shown_experiment(experiment: &experiment::Model) -> ShownExperiment<'_> {
         created_at: iso_date(&experiment.created_at),
         updated_at: iso_date(&experiment.updated_at),
     }
-}
-
-fn answer_ok() -> Response {
-    Json(json!({ "ok": true })).into_response()
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
 }
 
 /// Writes in the server's journal. What was done stays done without it.

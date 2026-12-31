@@ -5,7 +5,7 @@ use std::ops::Deref;
 use runique::prelude::*;
 
 use super::api::Models;
-use crate::message_filters::short_memory::ShortMemory;
+use base_memory::short_memory::ShortMemory;
 use discord_shared::server_settings::ServerSettings;
 use entities_protection::aegis_config::{Entity, Model};
 use guild_core::{free_plan, network::data_server};
@@ -14,8 +14,8 @@ use guild_core::{free_plan, network::data_server};
 const FRESH_FOR: Duration = Duration::from_secs(5);
 
 static KNOWN: LazyLock<ShortMemory<Option<Arc<Settings>>>> =
-    LazyLock::new(|| ShortMemory::new(FRESH_FOR));
-static COUNTED: LazyLock<ShortMemory<bool>> = LazyLock::new(|| ShortMemory::new(FRESH_FOR));
+    LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
+static COUNTED: LazyLock<ShortMemory<bool>> = LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 pub struct Settings {
     chosen: Model,
@@ -65,10 +65,7 @@ impl Settings {
 /// Those of a server whose messages leave for AegisAI: it is on, or off but the server
 /// shares its messages.
 pub async fn to_send(db: &ADb, guild_id: &str) -> Result<Option<Arc<Settings>>, DbErr> {
-    let known = match KNOWN.recall(guild_id) {
-        Some(known) => known,
-        None => KNOWN.keep(guild_id, read(db, guild_id).await?),
-    };
+    let known = KNOWN.recent(guild_id, read(db, guild_id)).await?;
     let settings = (*known).clone();
     Ok(settings.filter(|settings| settings.enabled || settings.shares_messages()))
 }

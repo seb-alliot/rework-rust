@@ -1,8 +1,10 @@
 //! `POST /ranked/announce-channel`: the channel the tiers are announced in, made and
 //! picked in one click.
-use runique::prelude::serde_json::json;
-use runique::sea_orm::TransactionTrait;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::json, *},
+    sea_orm::TransactionTrait,
+    translation::t,
+};
 
 use super::{Doing, change_settings, enter};
 use base_database::ranked_settings;

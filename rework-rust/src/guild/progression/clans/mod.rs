@@ -7,8 +7,7 @@ pub mod member_points;
 pub mod points_feed;
 pub(crate) mod winners_bonus;
 
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use entities_community_life::clan;
 use entities_sanctions::linked_account::{self as link, LinkedAccountStatus};
@@ -28,16 +27,6 @@ pub struct ServerClans {
     pub clans_enabled: bool,
     pub current_clan_season: i32,
     pub clan_points_from_rpg: bool,
-}
-
-impl ServerClans {
-    /// `None` for a server the database doesn't know.
-    pub async fn read(db: &ADb, guild_id: &str) -> Result<Option<Self>, DbErr> {
-        guild::Entity::find_by_id(guild_id)
-            .into_partial_model()
-            .one(db)
-            .await
-    }
 }
 
 /// A clan and the role its members have.

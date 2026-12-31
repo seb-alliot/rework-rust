@@ -1,8 +1,7 @@
 //! The planning read, and what the page draws of it.
 use std::collections::HashSet;
 
-use runique::chrono::NaiveDate;
-use runique::prelude::*;
+use runique::{chrono::NaiveDate, prelude::*};
 
 use super::{
     Answers,

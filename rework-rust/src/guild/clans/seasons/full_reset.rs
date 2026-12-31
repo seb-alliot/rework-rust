@@ -1,9 +1,9 @@
 //! `POST /clans/reset-all`: the clans, their points, their bets and their debts go
 //! away, back to the first season. The members keep their roles.
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     aliases::ADb,
-    prelude::{serde_json::json, *},
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
 };
 
 use crate::{enter, record_write};
@@ -13,7 +13,7 @@ use base_discord::server_content::{
     server::{kind::CATEGORY, read_again},
 };
 use base_scheduling::background::run_in_background;
-use base_web::response::Failure;
+use base_web::response::{Failure, succeeded};
 use entities_community_life::{
     clan, clan_debt_snapshot as kept_debt, clan_member_contribution as contribution,
     clan_point_debt as debt,
@@ -149,5 +149,5 @@ pub async fn reset_all(
                    Balises de champion retirées des QG.";
     let action = "Réinitialisation Totale des Clans";
     record_write(&engine, &member, action, details).await;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }

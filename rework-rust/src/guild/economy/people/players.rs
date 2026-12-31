@@ -1,9 +1,10 @@
 //! `GET /economy/players`: who plays on the server, what they wear and how
 //! much they carry.
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::{Condition, QueryTrait};
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::{Condition, QueryTrait},
+    translation::tf,
+};
 use std::borrow::Cow;
 
 use crate::{WithRow, enter};

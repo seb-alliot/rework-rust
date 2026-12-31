@@ -15,7 +15,10 @@ use super::{
     show_part,
 };
 use base_auth::cookies::build_cookie;
-use base_web::response::{Failure, set_cookies};
+use base_web::{
+    request::InAddress,
+    response::{Failure, set_cookies},
+};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use guild_core::features::sections::Sections;
 use guild_discord_logs::journal::saved_views;
@@ -81,7 +84,7 @@ pub async fn update_view(
     check_token(&request)?;
     Sections::to_see(&engine.db, &visit.member, "logs").await?;
     let asked: Asked = request.query().unwrap_or_default();
-    let id = request.get_path("view_id").unwrap_or_default().to_string();
+    let id = request.part("view_id").to_string();
     let Some((_, desk)) = Desk::open(&engine, &visit, &request).await? else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };

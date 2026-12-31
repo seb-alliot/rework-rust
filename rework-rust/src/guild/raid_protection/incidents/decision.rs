@@ -1,10 +1,10 @@
 //! An incident decided once, from the dashboard or by the buttons of its message, and all
 //! that comes after.
 // Bot: reportService.ts, `settleIncident`, `handleReportDecision`.
-use runique::sea_orm::{TransactionTrait, UpdateMany};
 use runique::{
     aliases::ADb,
     prelude::*,
+    sea_orm::{TransactionTrait, UpdateMany},
     translation::{current_lang, with_lang},
 };
 

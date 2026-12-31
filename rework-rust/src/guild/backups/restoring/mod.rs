@@ -9,8 +9,13 @@ mod messages;
 mod new_ids;
 mod roles;
 
-use runique::prelude::serde_json::{self, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{self, json},
+        *,
+    },
+    translation::t,
+};
 
 use super::{BackupInPath, enter, find_backup, kotbo_settings, note, saved_server::SavedServer};
 use base_bot::told::live_updates::{STATE, tell_pages};
@@ -46,7 +51,7 @@ pub async fn start(engine: &AEngine, member: &InGuild, backup_id: &str) -> Resul
     let mut backup = find_backup(&engine.db, member, backup_id).await?;
     let saved: SavedServer = serde_json::from_value(backup.data.take()).map_err(|error| {
         tracing::warn!(%error, backup_id, "sauvegarde illisible");
-        Failure::refused(StatusCode::BAD_REQUEST, &t("api.backup_damaged"))
+        Failure::wrong("api.backup_damaged")
     })?;
     let Ok(task) = Task::start(engine, TASK, &member.guild_id, TASK).await else {
         let why = t("api.backup_being_restored");

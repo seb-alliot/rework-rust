@@ -10,18 +10,17 @@ mod rollback;
 
 pub use full_reset::reset_all;
 pub use rollback::roll_back;
-use runique::sea_orm::DerivePartialModel;
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
-    translation::t,
+    sea_orm::DerivePartialModel,
 };
 
 use super::{enter, record_write};
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_redis::asked_of_bot::{Unanswered, ask};
 use base_scheduling::background::run_in_background;
 use base_web::response::Failure;
@@ -47,14 +46,6 @@ pub(crate) struct SeasonState {
 }
 
 impl SeasonState {
-    /// `None` for a server the database doesn't know.
-    pub async fn read(db: &ADb, guild_id: &str) -> Result<Option<Self>, DbErr> {
-        guild::Entity::find_by_id(guild_id)
-            .into_partial_model()
-            .one(db)
-            .await
-    }
-
     /// When the next season runs: as long as this one, from `now`. A season without
     /// a length would be over at once, and end again and again.
     fn next_dates(&self, now: NaiveDateTime) -> Option<(NaiveDateTime, NaiveDateTime)> {
@@ -64,7 +55,7 @@ impl SeasonState {
 }
 
 fn unknown_server() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.server_not_found"))
+    Failure::unknown("api.server_not_found")
 }
 
 fn season_answer(season: i32) -> Response {
@@ -103,7 +94,7 @@ async fn settle_raid(engine: &AEngine, guild_id: &str) -> Result<(), Failure> {
         Unanswered::TooSlow => StatusCode::GATEWAY_TIMEOUT,
         _ => StatusCode::SERVICE_UNAVAILABLE,
     };
-    Err(Failure::refused(status, &t("api.bot_unreachable")))
+    Err(Failure::because(status, "api.bot_unreachable"))
 }
 
 /// `POST /clans/reset-season`: ends the season under way, whose winners are
@@ -117,7 +108,7 @@ pub async fn reset_season(
     let guild_id = member.guild_id.as_str();
     let data_id = enter(db, member, |rights| rights.can_configure).await?;
     settle_raid(engine, guild_id).await?;
-    let state = SeasonState::read(db, guild_id).await?;
+    let state = SeasonState::of_server(db, guild_id).await?;
     let state = state.ok_or_else(unknown_server)?;
     let (ended, next) = (state.current_clan_season, state.current_clan_season + 1);
     let now = now();
@@ -136,7 +127,7 @@ pub async fn reset_season(
         .await?;
     if changed.rows_affected == 0 {
         // Someone else just ended it: rewarded twice, it would pay twice.
-        let state = SeasonState::read(db, guild_id).await?;
+        let state = SeasonState::of_server(db, guild_id).await?;
         let state = state.ok_or_else(unknown_server)?;
         return Ok(season_answer(state.current_clan_season));
     }

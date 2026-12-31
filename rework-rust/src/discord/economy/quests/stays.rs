@@ -1,9 +1,10 @@
 //! The minutes spent in voice, from one channel to the next.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use runique::prelude::{HashMap, LazyLock};
 use twilight_model::voice::VoiceState;
 
+use base_locks::LockAnyway;
 use discord_shared::voice_moves;
 
 const A_MINUTE: i64 = 60;
@@ -23,7 +24,7 @@ pub struct Stay {
 pub fn ended(state: &VoiceState, before: Option<&str>) -> Option<Stay> {
     let seen = voice_moves::told_by(state, before)?;
     let member = (state.guild_id?.get(), state.user_id.get());
-    let mut left_over = LEFT_OVER.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut left_over = LEFT_OVER.lock_anyway();
     let earlier = left_over.remove(&member);
     let channel = before?.parse().ok()?;
     let stayed = (seen.at - seen.there_since?).num_seconds();

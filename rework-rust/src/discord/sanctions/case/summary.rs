@@ -9,7 +9,7 @@ use base_discord::{
         MANAGE_ROLES, MODERATE_MEMBERS,
     },
 };
-use base_writing::sent_values::date_in;
+use base_writing::sent_values::{date_in, shortened};
 use guild_moderation::applied_sanctions::duration;
 
 use super::{
@@ -18,7 +18,7 @@ use super::{
     kinds,
     read::Case,
 };
-use crate::ink::{cut, day, relative};
+use crate::ink::{day, relative};
 
 const PRESENT: u32 = 0x2a_9d8f;
 const GONE: u32 = 0x58_65f2;
@@ -167,7 +167,7 @@ fn latest(case: &Case) -> String {
         format!(
             "{} **{kind}** · {} · {}",
             ink.icon(kinds::emoji(kind)),
-            cut(&sanction.reason, LONGEST_REASON),
+            shortened(&sanction.reason, LONGEST_REASON),
             relative(sanction.created_at),
         )
     });

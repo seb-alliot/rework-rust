@@ -2,10 +2,10 @@
 //! is out. Sending it stays with the bot.
 use std::collections::BTreeMap;
 
-use runique::chrono::TimeDelta;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::{
+    chrono::TimeDelta,
+    prelude::{Serialize, serde_json::json, *},
+};
 
 use super::{TARGET, server_in};
 use base_database::{data_server::data_server, db::now};

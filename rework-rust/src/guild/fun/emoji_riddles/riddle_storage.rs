@@ -1,13 +1,12 @@
 //! The riddles in the database, and their checks.
-use runique::prelude::Serialize;
-use runique::sea_orm::DatabaseTransaction;
 use runique::{
     http::request::Request as Page,
-    prelude::{serde_json::Value, *},
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::DatabaseTransaction,
     translation::tf,
 };
 
-use super::{refused, told};
+use super::told;
 use crate::{formulaires::EmojiRiddle, note};
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::response::Failure;
@@ -58,7 +57,7 @@ pub(super) async fn of_server<C: ConnectionTrait>(
 }
 
 pub(super) fn read_riddle(body: &Value) -> Result<Written, Failure> {
-    let bad = |why: String| Failure::refused(StatusCode::BAD_REQUEST, &why);
+    let bad = |why: String| Failure::wrong_saying(&why);
     let emojis = text(body.get("emojis"));
     EmojiRiddle::check_emojis(emojis).map_err(bad)?;
     let sent = body.get("answers").and_then(Value::as_array);
@@ -75,7 +74,7 @@ fn check_is_new(emojis: &str, others: &[Riddle], id: Option<&str>) -> Result<(),
         .iter()
         .any(|other| other.emojis == emojis && Some(other.id.as_str()) != id);
     if is_taken {
-        Err(refused(StatusCode::CONFLICT, "api.riddle_exists"))
+        Err(Failure::because(StatusCode::CONFLICT, "api.riddle_exists"))
     } else {
         Ok(())
     }
@@ -88,7 +87,7 @@ pub(super) fn check_has_room(emojis: &str, others: &[Riddle]) -> Result<(), Fail
         return Ok(());
     }
     let why = tf("api.riddle_too_many", &[&MOST_RIDDLES.to_string()]);
-    Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
+    Err(Failure::wrong_saying(&why))
 }
 
 /// The riddle `id` among `riddles`, which may take the emojis `emojis`.
@@ -98,7 +97,7 @@ pub(super) fn former<'a>(
     emojis: &str,
 ) -> Result<&'a Riddle, Failure> {
     let former = riddles.iter().find(|known| known.id == id);
-    let former = former.ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.riddle_not_found"))?;
+    let former = former.ok_or_else(|| Failure::unknown("api.riddle_not_found"))?;
     check_is_new(emojis, riddles, Some(id))?;
     Ok(former)
 }

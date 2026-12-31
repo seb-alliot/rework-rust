@@ -11,10 +11,11 @@ use super::{refuse_outside_servers, shown_picture};
 use base_bot::told::leveling::{DrawnCurve, DrawnMember, Leaderboard, leaderboard_picture};
 use base_discord::{
     requests::messages::{Message, components::Component},
-    server_content::server::{self, Member},
+    server_content::server,
 };
-use base_discord_people::identities::{IMAGES, usual_avatar};
+
 use discord_shared::{
+    account_picture::AccountPicture,
     calls::CommandCall,
     failures::Failed,
     language::{said, said_with},
@@ -129,7 +130,7 @@ impl Asked<'_> {
         };
         Ranked {
             name: member.map_or_else(unknown, |member| member.shown_name().to_string()),
-            avatar_url: member.map(picture_of),
+            avatar_url: member.map(|member| member.user.still_picture(64)),
             score,
         }
     }
@@ -172,14 +173,5 @@ impl Asked<'_> {
     fn label(&self) -> String {
         let name = format!("c5_leaderboard_type_{}", self.kind.name());
         said(self.call.lang, &name)
-    }
-}
-
-/// The picture of the account, still: the bot draws it.
-fn picture_of(member: &Member) -> String {
-    let user_id = member.id();
-    match member.user.avatar.as_deref() {
-        Some(hash) => format!("{IMAGES}/avatars/{user_id}/{hash}.png?size=64"),
-        None => usual_avatar(user_id),
     }
 }

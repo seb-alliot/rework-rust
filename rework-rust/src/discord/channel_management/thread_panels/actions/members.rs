@@ -1,14 +1,14 @@
 //! Who is in the thread, who is kept out of it, and who manages it.
 use runique::prelude::tracing;
 
-use super::{Asked, Outcome, mentions, not_allowed};
+use super::{Asked, Outcome, not_allowed};
 use crate::auto_threads::server_with;
 use base_discord::{
     Refusal,
     rights::permissions::MANAGE_THREADS,
     server_content::{server, threads},
 };
-use base_writing::format::is_discord_id;
+use base_writing::format::{is_discord_id, mentions};
 use discord_shared::failures::Failed;
 use guild_channels::threads::thread_panels::{
     banned, on_discord,

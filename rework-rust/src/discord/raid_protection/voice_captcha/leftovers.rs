@@ -6,10 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use runique::prelude::*;
 
 use super::{line, room};
-use crate::{
-    captcha::{Captcha, chosen, sessions},
-    refused,
-};
+use crate::captcha::{Captcha, chosen, sessions};
 use base_discord::server_content::server;
 use discord_shared::{failures::Failed, servers::is_still_served, voice};
 use entities_protection::{
@@ -50,7 +47,7 @@ async fn close(engine: &AEngine, settings: &Settings) -> Result<(), Failed> {
     let Some(channel_id) = chosen(settings.captcha_voice_channel_id.as_ref()) else {
         return Ok(());
     };
-    let server = server::server(guild_id).await.map_err(refused)?;
+    let server = server::server(guild_id).await?;
     let server = server.as_ref().as_ref();
     let Some(channel) = server.and_then(|server| server.channel(channel_id)) else {
         return Ok(());

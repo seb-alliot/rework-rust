@@ -13,6 +13,7 @@ doctest = false
 base_bot.workspace = true
 base_database.workspace = true
 base_discord.workspace = true
+base_locks.workspace = true
 base_redis.workspace = true
 base_scheduling.workspace = true
 base_settings.workspace = true

@@ -1,7 +1,7 @@
 //! What is still open: turns wait up to six hours for an answer, a mass mention is measured
 //! for one. The bot starts again in less time than that, and Discord then tells it what
 //! happened meanwhile: Redis keeps all this in between.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::{prelude::*, tokio::sync::OnceCell};
 
@@ -9,6 +9,7 @@ use super::{
     mass_pings::{Ping, Pings},
     turns::Turns,
 };
+use base_locks::LockAnyway;
 use base_redis::shared_with_bot::{forget_key, keep_text, kept_as};
 use base_settings::SETTINGS;
 
@@ -45,7 +46,7 @@ fn key() -> String {
 }
 
 fn memory() -> MutexGuard<'static, Memory> {
-    MEMORY.lock().unwrap_or_else(PoisonError::into_inner)
+    MEMORY.lock_anyway()
 }
 
 /// Does `change` in one go, on what the last start left if it is the first time.

@@ -4,14 +4,15 @@ use runique::prelude::*;
 use super::{
     Place,
     channels::private_log,
-    private_messages::{server_name, tell},
-    said_with,
+    private_messages::tell,
     sending::{entry, publish},
     shown::{State, staff_line},
 };
 use crate::settings::Settings;
 use base_database::data_server::data_server;
 use base_discord::requests::messages::Message;
+use base_discord_people::identities::server_name;
+use base_writing::bot_texts::said_with;
 use entities_community_life::confession::{ActiveModel, Column, ConfessionStatus, Entity, Model};
 
 pub enum Decision {

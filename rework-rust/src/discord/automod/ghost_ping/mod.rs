@@ -21,7 +21,6 @@ use base_discord::server_content::{
 use discord_shared::{failures::Failed, module::Heard};
 
 use self::recent_mentions::{Mentioning, Targets};
-use crate::refused;
 
 /// Past it, the mention had time to be seen.
 const LONGEST_AGE: TimeDelta = TimeDelta::hours(1);
@@ -92,7 +91,7 @@ async fn follow(
     let Some(settings) = settings::read(db, guild_id).await? else {
         return Ok(());
     };
-    let server = server::server(guild_id).await.map_err(refused)?;
+    let server = server::server(guild_id).await?;
     let Some(server) = (*server).as_ref() else {
         return Ok(());
     };

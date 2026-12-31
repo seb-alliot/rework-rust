@@ -1,8 +1,8 @@
 //! `POST …/channels-management/sticky`: a message the bot posts again to keep it the
 //! last of its channel. By hand: the bot posts it as it is saved, and says when
 //! Discord doesn't take it.
-use runique::chrono::{NaiveDateTime, SecondsFormat};
 use runique::{
+    chrono::{NaiveDateTime, SecondsFormat},
     prelude::{
         serde_json::{Value, json},
         *,
@@ -11,7 +11,7 @@ use runique::{
 };
 
 use crate::refuse_unknown_channel;
-use form_shared::refuse;
+use form_shared::{refuse, settings_parts::CheckedFields};
 
 #[derive(Serialize, Debug, Clone)]
 #[serde(transparent)]
@@ -61,10 +61,6 @@ const NUMBERS: [(&str, i64, i64); 3] = [
 
 impl PinnedMessage {
     pub const NAME: &'static str = "pinned_message";
-
-    fn is_on(&self, name: &str) -> bool {
-        self.cleaned(name).unwrap_or_default()
-    }
 
     /// A browser sends its line breaks as `\r\n`.
     fn text(&self, name: &str) -> Option<String> {

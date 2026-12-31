@@ -1,7 +1,6 @@
 //! What follows the end of a season: the open bets given back, the debts kept,
 //! the winners named and rewarded, then told of.
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     announcements::{self, Told},
@@ -11,7 +10,7 @@ use crate::{
     bets::refunds::refund_open_bets,
     settings::{ServerClans, ShownSettings, settings_as_json},
 };
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use entities_servers::guild;
 use guild_core::language::spoken_on;
 use guild_progression::clans::{debts, member_points::tell_changed};
@@ -59,10 +58,7 @@ pub(super) async fn save_winners(
 impl Ending {
     pub async fn run(self) -> Result<(), DbErr> {
         let db = &self.engine.db;
-        let settings = guild::Entity::find_by_id(self.guild_id.as_str())
-            .into_partial_model::<ServerClans>()
-            .one(db)
-            .await?;
+        let settings = ServerClans::of_server(db, self.guild_id.as_str()).await?;
         let Some(settings) = settings else {
             return Ok(());
         };

@@ -2,9 +2,7 @@
 //! as none rather than as an error.
 use std::collections::BTreeMap;
 
-use runique::prelude::HashSet;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
+use runique::prelude::{HashSet, Serialize, serde_json::Value};
 
 use base_writing::format::is_discord_id;
 use entities_progression::starboard_config::Model;

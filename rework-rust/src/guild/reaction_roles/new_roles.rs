@@ -42,7 +42,7 @@ pub(super) async fn make(
     if !BotReach::on(guild_id).await?.has(MANAGE_ROLES) {
         let missing = t("bot.y1_audit_perm_manage_roles");
         let why = tf("api.role_menu_no_permission", &[&missing]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     let mut made = HashMap::new();

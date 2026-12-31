@@ -1,17 +1,17 @@
 //! `POST /channel-links/direct`: a channel is linked to those of servers the member
 //! administers too, created there when asked.
-use runique::sea_orm::{Condition, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::{Condition, TransactionTrait},
 };
 
 use super::{
     super::channel_link_invites::enter_to_change,
-    bridge::{Bridge, bad_request, check_administers, mode_in, relay_mode_in},
+    bridge::{Bridge, check_administers, mode_in, relay_mode_in},
     created_channels::{End, Wanted, create_channels, undo},
     group, linked,
     linked_channels::webhook_of,
@@ -51,7 +51,7 @@ async fn wanted_in(sent: &[Value], user_id: &str) -> Result<Vec<Wanted>, Failure
         let channel_id = text(target.get("channelId"));
         let is_created = target["createChannel"] == true;
         if guild_id.is_empty() || (channel_id.is_empty() && !is_created) {
-            return Err(bad_request("api.bridge_target_incomplete"));
+            return Err(Failure::wrong("api.bridge_target_incomplete"));
         }
         check_administers(
             guild_id,
@@ -61,7 +61,7 @@ async fn wanted_in(sent: &[Value], user_id: &str) -> Result<Vec<Wanted>, Failure
         )
         .await?;
         if !is_created && !channels::is_of_server(channel_id, guild_id).await? {
-            return Err(bad_request("api.choice_not_on_server"));
+            return Err(Failure::wrong("api.choice_not_on_server"));
         }
         wanted.push(Wanted {
             guild_id: guild_id.to_string(),
@@ -110,10 +110,10 @@ async fn save(
     let mut targets = targets;
     targets.retain(|end| seen.insert((end.guild_id.clone(), end.channel_id.clone())));
     if targets.is_empty() {
-        return Err(bad_request("bot.y6_clink_err_need_target"));
+        return Err(Failure::wrong("bot.y6_clink_err_need_target"));
     }
     if is_linked(db, &source, &targets).await? {
-        return Err(bad_request("bot.y6_clink_err_pair_linked"));
+        return Err(Failure::wrong("bot.y6_clink_err_pair_linked"));
     }
 
     let owner_guild_id = source.guild_id.clone();
@@ -162,10 +162,10 @@ pub async fn open(
     let source_id = text(sent.get("sourceChannelId"));
     let targets = targets_in(&sent);
     if source_id.is_empty() || targets.is_empty() {
-        return Err(bad_request("api.bridge_incomplete"));
+        return Err(Failure::wrong("api.bridge_incomplete"));
     }
     if !channels::is_of_server(source_id, guild_id).await? {
-        return Err(bad_request("api.choice_not_on_server"));
+        return Err(Failure::wrong("api.choice_not_on_server"));
     }
     let wanted = wanted_in(&targets, user_id).await?;
     let usual = if is_one_way(&sent) {

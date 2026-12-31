@@ -1,10 +1,11 @@
 //! What closes the bot everywhere: its maintenance, and who is banned from it. Kept in
 //! memory, as every interaction asks for them.
-use std::sync::{PoisonError, RwLock};
+use std::sync::RwLock;
 
 use runique::prelude::*;
 
 use base_database::db::read_column;
+use base_locks::ReadAnyway;
 use entities_kotbo_admin::{bot_global_config, global_blacklist};
 
 const REFRESH_PERIOD: Duration = Duration::from_secs(60);
@@ -20,18 +21,11 @@ static FLAGS: LazyLock<RwLock<Flags>> = LazyLock::new(RwLock::default);
 
 /// Whether the bot is closed for maintenance.
 pub fn is_closed() -> bool {
-    FLAGS
-        .read()
-        .unwrap_or_else(PoisonError::into_inner)
-        .is_closed
+    FLAGS.read_anyway().is_closed
 }
 
 pub fn is_banned(user_id: &str) -> bool {
-    FLAGS
-        .read()
-        .unwrap_or_else(PoisonError::into_inner)
-        .banned
-        .contains(user_id)
+    FLAGS.read_anyway().banned.contains(user_id)
 }
 
 /// Reads them now, then every minute. What can't be read stays as it was.
@@ -47,7 +41,7 @@ pub async fn keep_read(db: ADb) {
 
 async fn refresh(db: &ADb) {
     match read(db).await {
-        Ok(flags) => *FLAGS.write().unwrap_or_else(PoisonError::into_inner) = flags,
+        Ok(flags) => *FLAGS.write_anyway() = flags,
         Err(error) => tracing::warn!(%error, "maintenance et liste noire non relues"),
     }
 }

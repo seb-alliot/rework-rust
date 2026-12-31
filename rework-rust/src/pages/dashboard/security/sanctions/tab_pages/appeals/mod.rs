@@ -7,8 +7,7 @@ mod shown_appeal;
 mod shown_detail;
 mod written_answer;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::history::Asked;
 use bot_answers::{

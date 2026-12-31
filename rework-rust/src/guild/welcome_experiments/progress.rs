@@ -1,20 +1,23 @@
 //! Starting a test, stopping it and keeping one version.
-use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::TransactionTrait,
     translation::tf,
 };
 
 use super::{
-    DRAFT, Doing, ExperimentInPath, RUNNING, STOPPED, answer_ok, enter, experiment_of, note,
-    refused, shown_experiment, versions,
+    DRAFT, Doing, ExperimentInPath, RUNNING, STOPPED, enter, experiment_of, note, shown_experiment,
+    versions,
 };
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_channels::welcome_experiment as experiment;
 use entities_servers::{welcome_config, welcome_thread_config as thread_config};
 use guild_core::{access::Own, hold_server};
@@ -35,7 +38,10 @@ pub async fn start(
     hold_server(&transaction, guild_id).await?;
     let existing = experiment_of(&transaction, guild_id, &experiment_id).await?;
     if existing.status != DRAFT {
-        return Err(refused(StatusCode::CONFLICT, "api.welcome_test_not_draft"));
+        return Err(Failure::because(
+            StatusCode::CONFLICT,
+            "api.welcome_test_not_draft",
+        ));
     }
     let running = search!(experiment::Entity => GuildId eq guild_id, Status eq RUNNING)
         .into_select()
@@ -85,7 +91,7 @@ pub async fn stop(
         .exec_with_returning(db)
         .await?;
     let Some(stopped) = stopped.first() else {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::CONFLICT,
             "api.welcome_test_not_running",
         ));
@@ -114,7 +120,7 @@ pub async fn ship(
     let version = versions::read(Some(&existing.variants))?
         .into_iter()
         .find(|version| Some(version.key) == asked)
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.welcome_test_version_unknown"))?;
+        .ok_or_else(|| Failure::wrong("api.welcome_test_version_unknown"))?;
 
     // What the version leaves to the settings stays as it is.
     let mut welcome = welcome_config::ActiveModel {
@@ -161,5 +167,5 @@ pub async fn ship(
         version.name
     );
     note(db, &member, "Version d’accueil appliquée", &details).await;
-    Ok(answer_ok())
+    Ok(done())
 }

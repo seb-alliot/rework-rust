@@ -75,7 +75,7 @@ async fn tell_attempt(
     let result = match sent {
         Ok(mut sent) => sent["result"].take(),
         Err(why) => {
-            let failure = Failure::refused(StatusCode::BAD_REQUEST, &why);
+            let failure = Failure::wrong_saying(&why);
             return show_failure(visit, &request, failure, &asked).await;
         }
     };

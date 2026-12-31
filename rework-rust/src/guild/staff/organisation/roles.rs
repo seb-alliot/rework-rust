@@ -1,6 +1,5 @@
 //! `GET /staff/roles`: the grades of the staff.
-use runique::prelude::Serialize;
-use runique::prelude::*;
+use runique::prelude::{Serialize, *};
 
 use crate::enter;
 use base_web::response::Failure;

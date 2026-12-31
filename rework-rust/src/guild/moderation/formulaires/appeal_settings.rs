@@ -2,13 +2,12 @@
 //! and `…/ban-notice`, the switch of one of these settings. Written by
 //! `guild::moderation::ban_appeals::change_settings`, or by the bot, which takes them all
 //! when the module is turned on or off.
-use runique::sea_orm::ActiveValue;
 use runique::{
     prelude::{
         serde_json::{Map, Value, json},
         *,
     },
-    translation::t,
+    sea_orm::ActiveValue,
 };
 
 use base_web::response::Failure;
@@ -101,7 +100,7 @@ fn offering(field: ChoiceField, values: &[&str]) -> ChoiceField {
 }
 
 fn invalid() -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t("api.payload_invalid"))
+    Failure::wrong("api.payload_invalid")
 }
 
 /// The settings kept by sanction, each under `{name}-{sanction}`; null when none is.

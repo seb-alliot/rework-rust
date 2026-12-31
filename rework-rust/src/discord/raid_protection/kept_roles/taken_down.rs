@@ -2,7 +2,7 @@
 use runique::prelude::*;
 
 use super::is_kept;
-use crate::refused;
+
 use base_database::db::{create_or_change, now};
 use base_discord::server_content::server;
 use base_redis::member_directory;
@@ -22,7 +22,7 @@ pub async fn keep(engine: &AEngine, settings: &Model, user_id: &str) -> Result<(
     let mut known = member_directory::members(engine, guild_id, &[user_id]).await;
     let had = known.remove(user_id).map(|member| member.last_roles());
     let had = had.unwrap_or_default();
-    let server = server::server(guild_id).await.map_err(refused)?;
+    let server = server::server(guild_id).await?;
     let Some(server) = (*server).as_ref() else {
         return Ok(());
     };

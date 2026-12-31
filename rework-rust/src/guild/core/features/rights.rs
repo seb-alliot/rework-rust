@@ -1,6 +1,5 @@
 //! What a member may do in each section.
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use super::Feature;
 use crate::{access::Access, modules, network::data_server};

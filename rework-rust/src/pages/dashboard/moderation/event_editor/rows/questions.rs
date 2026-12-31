@@ -3,7 +3,7 @@ use runique::{http::request::Request as Page, prelude::*};
 
 use super::{Place, draw, taken_off};
 use crate::{address_of, answer::Event, event_in};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::Visit;
 use entities_community_life::event::EventType;
 use guild_events::{
@@ -168,7 +168,7 @@ pub async fn delete_question(
     request: Page,
 ) -> Result<Response, Failure> {
     check_token(&request)?;
-    let id = request.get_path("question_id").unwrap_or_default();
+    let id = request.part("question_id");
     let event_id = event_in(&request).unwrap_or_default();
     let quiz = Contents::of(&engine, &visit.member, &event_id, EventType::Quiz).await?;
     let removed = quiz.remove_question(id).await;

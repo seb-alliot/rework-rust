@@ -24,9 +24,7 @@ pub mod user;
 pub mod wrapped;
 
 pub use routes::routes;
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
-use runique::translation::t;
+use runique::{prelude::*, sea_orm::DatabaseTransaction, translation::t};
 
 use base_database::db::now;
 use base_web::response::json_error;

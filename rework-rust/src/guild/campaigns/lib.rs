@@ -9,10 +9,10 @@ mod routes;
 mod sent_fields;
 
 pub use routes::routes;
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::{Condition, JoinType};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::{Condition, JoinType},
+};
 
 use base_web::response::Failure;
 use base_writing::format::iso_date;
@@ -179,7 +179,7 @@ pub async fn joins_of_each(db: &ADb, guild_id: &str) -> Result<HashMap<String, i
 }
 
 fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.campaign_not_found"))
+    Failure::unknown("api.campaign_not_found")
 }
 
 #[derive(Serialize)]

@@ -1,6 +1,5 @@
 //! What the bot says of a channel: `/analytics/channels/{id}`.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

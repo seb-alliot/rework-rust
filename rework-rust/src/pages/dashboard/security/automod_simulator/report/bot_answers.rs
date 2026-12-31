@@ -1,6 +1,5 @@
 //! What the bot answers about the past messages.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::samples::{ShownSample, passages, text_part};
 use tools::writing::{

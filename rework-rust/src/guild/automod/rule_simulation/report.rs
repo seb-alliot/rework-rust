@@ -1,8 +1,6 @@
 //! What the rule tried would have done, told to who set it.
 // Bot: ruleSimulationService.ts, `simulateRule`, `summarize`.
-use runique::chrono::TimeDelta;
-use runique::chrono_tz::Tz;
-use runique::{prelude::*, translation::Lang};
+use runique::{chrono::TimeDelta, chrono_tz::Tz, prelude::*, translation::Lang};
 
 use super::{
     history::Past,

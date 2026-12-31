@@ -5,7 +5,7 @@ use super::{
     NOTHING_TO_JUDGE,
     measured_day::{Habit, Measures},
 };
-use crate::rounded;
+use base_writing::format::rounded;
 
 /// The five parts of the score, in the order of the page.
 #[derive(Clone, Copy, Serialize)]

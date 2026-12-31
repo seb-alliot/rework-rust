@@ -2,7 +2,7 @@
 //! doesn't have come from the others of the machine, else as an empty square.
 use std::{
     path::PathBuf,
-    sync::{LazyLock, Mutex, PoisonError},
+    sync::{LazyLock, Mutex},
 };
 
 use cosmic_text::{
@@ -14,6 +14,7 @@ use runique::prelude::tracing;
 use tiny_skia::{Pixmap, PixmapPaint, Transform};
 
 use super::{Canvas, Ink};
+use base_locks::LockAnyway;
 
 /// Where Alpine, Debian, Arch and Windows keep the font, the first one found being used.
 const PLACES: [&str; 6] = [
@@ -104,7 +105,7 @@ impl Fonts {
 fn with_fonts<T>(work: impl FnOnce(&mut Fonts) -> T) -> Option<T> {
     let fonts = FONTS.as_ref()?;
     // A drawing that failed leaves the fonts as they were.
-    let mut fonts = fonts.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut fonts = fonts.lock_anyway();
     Some(work(&mut fonts))
 }
 

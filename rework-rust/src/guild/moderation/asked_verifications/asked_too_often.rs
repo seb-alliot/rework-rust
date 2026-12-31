@@ -1,15 +1,11 @@
 //! Asking for a proof silences the member and writes to them: how often a moderator, a
 //! server and the whole bot may.
 // Bot: verificationSpamGuard.ts.
-use std::{
-    collections::BTreeSet,
-    sync::{Mutex, PoisonError},
-    time::Instant,
-};
+use std::{collections::BTreeSet, sync::Mutex, time::Instant};
 
-use runique::chrono::TimeDelta;
 use runique::{
     aliases::ADb,
+    chrono::TimeDelta,
     prelude::{serde_json::json, *},
     translation::Lang,
 };
@@ -18,6 +14,7 @@ use super::{Recent, recent};
 use crate::{applied_sanctions::Person, bot_texts::said};
 use base_database::db::now;
 use base_discord::requests::messages::{Embed, Message, tell};
+use base_locks::LockAnyway;
 use base_settings::SETTINGS;
 use base_web::response::Failure;
 use base_writing::format::iso_date;
@@ -128,7 +125,7 @@ fn refused(status: StatusCode, why: &str, before: Recent) -> Failure {
 
 /// The requests of the moderator in [`WATCHED`], this one among them.
 fn count_one_more(who: &str) -> usize {
-    let mut asked = ASKED.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut asked = ASKED.lock_anyway();
     asked.retain(|_, times| {
         times.retain(|time| time.elapsed() < WATCHED);
         !times.is_empty()
@@ -139,7 +136,7 @@ fn count_one_more(who: &str) -> usize {
 }
 
 fn is_time_to_tell() -> bool {
-    let mut last = LAST_TOLD.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut last = LAST_TOLD.lock_anyway();
     if last.is_some_and(|last| last.elapsed() <= HOUR) {
         return false;
     }

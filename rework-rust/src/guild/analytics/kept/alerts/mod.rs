@@ -2,18 +2,21 @@
 //! weighs the rules every five minutes; here they are read and written.
 mod alert_rules;
 
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     aliases::ADb,
     http::request::Request as Page,
-    prelude::{serde_json::json, *},
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
     translation::{t, tf},
 };
 
 use crate::{enter, enter_to_configure, formulaires::AlertRule};
 use alert_rules::{ShownEvent, ShownRule, rule_as_json, rule_in, shown_event, wrong_field};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use entities_measures::{
     analytics_alert_event as event,
     analytics_alert_rule::{ActiveModel, Column, Entity, Model},
@@ -202,7 +205,7 @@ pub async fn change(
     rule.last_period_key = Set(None);
     rule.update(db).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `DELETE /analytics/alerts/{id}`
@@ -222,5 +225,5 @@ pub async fn remove(
         return Err(not_found());
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

@@ -1,23 +1,23 @@
 //! The form of the website, and the answers of the visitor.
-use runique::sea_orm::TransactionTrait;
 use runique::{
     axum::body::Bytes,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::TransactionTrait,
     translation::t,
 };
 
 use super::{
-    DECLARED_ACCOUNT, LONGEST_MESSAGE, LONGEST_SUBJECT, pattern, refused, said_by_asker, sent_body,
+    DECLARED_ACCOUNT, LONGEST_MESSAGE, LONGEST_SUBJECT, pattern, said_by_asker, sent_body,
     waits_for_staff,
 };
 use base_database::db::{now, short_id};
 use base_security::crypto::{hex, random_bytes};
 use base_web::{limits::rate_limiter, request::VisitorIp, response::Failure};
 use base_writing::{
-    format::{iso_date, strings_in},
+    format::{is_discord_id, iso_date, strings_in},
     sent_values::{cut_text, text},
 };
 use entities_servers::guild;
@@ -53,16 +53,11 @@ pub(super) fn too_many() -> Response {
     (StatusCode::TOO_MANY_REQUESTS, why).into_response()
 }
 
-/// 17 to 20 digits: narrower than elsewhere, as the bot checks here.
-pub(super) fn is_server_id(id: &str) -> bool {
-    (17..=20).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_digit())
-}
-
 /// `tkt_` and 36 random hexadecimal digits: what the visitor follows their
 /// ticket with.
 pub(super) fn new_token() -> Result<String, Failure> {
     let Some(bytes) = random_bytes::<18>() else {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::INTERNAL_SERVER_ERROR,
             "api.internal_error",
         ));
@@ -98,11 +93,8 @@ pub async fn open(
     if !OPENINGS.is_allowed(&visitor.key()) {
         return Ok(too_many());
     }
-    if !is_server_id(&guild_id) {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.ticket_server_invalid",
-        ));
+    if !is_discord_id(&guild_id) {
+        return Err(Failure::wrong("api.ticket_server_invalid"));
     }
     let db = &engine.db;
     let server: Option<(bool, Option<Value>)> = guild::Entity::find_by_id(guild_id.as_str())
@@ -115,7 +107,10 @@ pub async fn open(
         .one(db)
         .await?;
     let Some((true, types)) = server else {
-        return Err(refused(StatusCode::FORBIDDEN, "api.ticket_web_form_off"));
+        return Err(Failure::because(
+            StatusCode::FORBIDDEN,
+            "api.ticket_web_form_off",
+        ));
     };
 
     let body = sent_body(&body);
@@ -123,15 +118,12 @@ pub async fn open(
     let email = cut_text(text(body.get("email")), LONGEST_EMAIL);
     let subject = cut_text(text(body.get("subject")), LONGEST_SUBJECT);
     let description = cut_text(text(body.get("description")), LONGEST_MESSAGE);
-    let account = Some(text(body.get("discordId"))).filter(|id| is_server_id(id));
+    let account = Some(text(body.get("discordId"))).filter(|id| is_discord_id(id));
     if name.is_empty() || subject.is_empty() || description.is_empty() {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.ticket_fields_required",
-        ));
+        return Err(Failure::wrong("api.ticket_fields_required"));
     }
     if !email.is_empty() && !EMAIL_SHAPE.is_match(email) {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.ticket_email_invalid"));
+        return Err(Failure::wrong("api.ticket_email_invalid"));
     }
     let asked_type = body.get("ticketTypeId").and_then(Value::as_str);
     let kind = asked_type
@@ -197,7 +189,7 @@ pub async fn answer(
     let body = sent_body(&body);
     let content = cut_text(text(body.get("content")), LONGEST_MESSAGE);
     if content.is_empty() {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.ticket_message_empty"));
+        return Err(Failure::wrong("api.ticket_message_empty"));
     }
     let db = &engine.db;
     let ticket: Option<(String, String, String, Option<String>, TicketStatus)> =
@@ -215,7 +207,7 @@ pub async fn answer(
             .one(db)
             .await?;
     let Some((ticket_id, user_id, username, email, status)) = ticket else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.ticket_not_found"));
+        return Err(Failure::unknown("api.ticket_not_found"));
     };
 
     let mut said = said_by_asker(&ticket_id, &username, email.as_deref(), WEB, content);

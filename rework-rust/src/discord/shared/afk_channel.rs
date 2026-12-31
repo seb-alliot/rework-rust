@@ -1,13 +1,11 @@
 //! The channel a server sends those who are away to. Discord only says it with the server
 //! itself: asked at most every ten minutes, and only where members are in voice.
-use std::{
-    sync::{Mutex, PoisonError},
-    time::Instant,
-};
+use std::{sync::Mutex, time::Instant};
 
 use runique::prelude::{Deserialize, Duration, HashMap, LazyLock, tracing};
 
 use base_discord::{DiscordError, requests::api::as_bot};
+use base_locks::LockAnyway;
 
 const FRESH_FOR: Duration = Duration::from_secs(600);
 const FORGOTTEN_AFTER: Duration = Duration::from_secs(3600);
@@ -25,7 +23,7 @@ pub async fn of(guild_id: &str) -> Result<Option<String>, DiscordError> {
     }
 
     let before = {
-        let known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+        let known = KNOWN.lock_anyway();
         known.get(guild_id).cloned()
     };
     if let Some((channel_id, read_at)) = &before
@@ -35,7 +33,7 @@ pub async fn of(guild_id: &str) -> Result<Option<String>, DiscordError> {
     }
     match as_bot::<Described>(&format!("/guilds/{guild_id}")).await {
         Ok(Described { afk_channel_id }) => {
-            let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut known = KNOWN.lock_anyway();
             known.retain(|_, (_, read_at)| read_at.elapsed() < FORGOTTEN_AFTER);
             let read = (afk_channel_id.clone(), Instant::now());
             known.insert(guild_id.to_string(), read);

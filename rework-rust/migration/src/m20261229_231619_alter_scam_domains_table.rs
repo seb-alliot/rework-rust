@@ -22,7 +22,12 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_index(manager, "scam_domains", "scam_domains_global_domain_key").await?;
+        runique_cli::migration::runtime::drop_index(
+            manager,
+            "scam_domains",
+            "scam_domains_global_domain_key",
+        )
+        .await?;
         Ok(())
     }
 }

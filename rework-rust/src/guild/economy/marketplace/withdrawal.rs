@@ -1,10 +1,9 @@
 //! `POST /marketplace/listings/{listing_id}/withdraw`: the staff takes a listing off the
 //! market, even with a bid on it.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::TransactionTrait,
 };
-use runique::sea_orm::TransactionTrait;
 
 use super::{
     JOURNAL, MARKET_BLOCK, MODULE, check_right,
@@ -14,7 +13,10 @@ use super::{
     refused,
 };
 use base_bot::told::after_write::tell_site;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::cut_text;
 use entities_settings::marketplace_listing::{Entity, ListingStatus};
 use guild_core::{access::Own, journal, network::data_server_of};
@@ -90,5 +92,5 @@ pub async fn withdraw(
     let told = lost.into_iter().chain([removed]).collect();
     notices::tell(db, guild_id, &data_id, told);
     journal::note_by_hand(db, &member, JOURNAL, "Annonce du marché retirée", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

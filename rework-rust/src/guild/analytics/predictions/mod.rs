@@ -6,21 +6,27 @@ mod habits;
 mod series;
 mod trend_lines;
 
-use runique::chrono::{Datelike, NaiveDate, NaiveTime};
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    chrono::{Datelike, NaiveDate, NaiveTime},
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use self::{
     habits::{Habits, habits},
     series::{Alert, Point, Projection},
     trend_lines::{Fit, Observation},
 };
-use super::{ANALYTICS, Asked, Found, is_on_free_plan, kept_or_read, rounded, to_keep};
+use super::{ANALYTICS, Asked, Found, is_on_free_plan, kept_or_read, to_keep};
 use crate::{
     activity::activity_heatmap::{reading_zone, slot_of},
     reading::periods::{day_of_key, days_asked, key, moved, today},
 };
 use base_web::response::Failure;
+use base_writing::format::rounded;
 use entities_measures::{guild_daily_stat as daily, guild_hourly_stat as hourly};
 use guild_core::{access::InGuild, features::sections::Sections};
 

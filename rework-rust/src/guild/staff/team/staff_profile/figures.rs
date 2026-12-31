@@ -3,7 +3,7 @@
 use runique::prelude::*;
 
 use super::{OnServer, PersonInPath};
-use crate::{refused, team::member_sheet::ShownDay};
+use crate::team::member_sheet::ShownDay;
 use base_auth::signed_in::SignedIn;
 use base_web::response::Failure;
 use base_writing::format::IsoDate;
@@ -24,7 +24,7 @@ pub async fn read_stats(
     let line = search!(staff_member::Entity => GuildId eq data_id.as_str(), UserId eq user_id)
         .first(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.staff_member_not_found"))?;
+        .ok_or_else(|| Failure::unknown("api.staff_member_not_found"))?;
     let (active_warnings, days) = tokio::try_join!(
         search!(warning::Entity => StaffUserId eq line.id.as_str(), IsActive eq true).count(db),
         search!(activity::Entity => StaffUserId eq line.id.as_str(), desc ActivityDate)

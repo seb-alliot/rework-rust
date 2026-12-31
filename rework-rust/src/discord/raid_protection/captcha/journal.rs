@@ -1,10 +1,11 @@
 //! What the staff is told of the captcha, in the channel chosen for it.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 use runique::prelude::*;
 
 use super::{Captcha, chosen};
 use base_discord::requests::messages::{Mentions, Message};
+use base_locks::LockAnyway;
 use guild_discord_logs::event_channel;
 use guild_moderation::bot_texts::said;
 
@@ -33,7 +34,7 @@ pub async fn report(captcha: &Captcha<'_>, problem: String) {
     let guild_id = captcha.guild_id();
     let line = format!("⚠️ {problem}");
     {
-        let mut reported = REPORTED.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut reported = REPORTED.lock_anyway();
         let last = reported.insert(guild_id.to_string(), problem.clone());
         if last.as_ref() == Some(&problem) {
             return;

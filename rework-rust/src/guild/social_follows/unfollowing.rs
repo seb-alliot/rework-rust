@@ -1,11 +1,11 @@
 //! `DELETE /social-follows/{service}/{follow_id}`: the server stops following.
 //! One already gone is answered as removed. The bot reads the follows again at
 //! each of its rounds: it has nothing to be told.
-use runique::prelude::serde_json::json;
+
 use runique::prelude::*;
 
 use super::{Service, enter, record_write};
-use base_web::response::Failure;
+use base_web::response::{Failure, succeeded};
 use entities_channels::{
     github_repo_follow as github, hugging_face_follow as hugging_face,
     twitch_channel_follow as twitch, youtube_channel_follow as youtube,
@@ -38,7 +38,7 @@ async fn unfollow<E: EntityTrait>(
     if let Some(follow) = removed.first() {
         record_write(engine, member, service, "Unfollow", &told(follow)).await;
     }
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 pub async fn youtube(

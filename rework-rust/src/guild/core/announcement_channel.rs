@@ -62,7 +62,7 @@ pub async fn keep_or_make(
     }
     if !BotReach::on(guild_id).await?.has(MANAGE_CHANNELS) {
         let why = t("api.ticket_setup_no_permission");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     let lang = language::spoken_on(&engine.db, guild_id).await;

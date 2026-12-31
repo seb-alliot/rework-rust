@@ -10,6 +10,7 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
+base_locks.workspace = true
 base_security.workspace = true
 base_settings.workspace = true
 

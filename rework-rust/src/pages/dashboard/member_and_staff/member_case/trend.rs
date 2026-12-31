@@ -1,6 +1,5 @@
 //! What the member did over the last thirty days, against the thirty before.
-use runique::chrono::Days as DaysOf;
-use runique::prelude::*;
+use runique::{chrono::Days as DaysOf, prelude::*};
 
 use super::Case;
 use guild_analytics::activity::member_activity;

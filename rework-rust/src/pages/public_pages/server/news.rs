@@ -2,7 +2,10 @@
 //! subcategory, the latest first. The script filters them.
 use std::cmp::Reverse;
 
-use runique::{axum::extract::Request, prelude::serde_json::json, prelude::*};
+use runique::{
+    axum::extract::Request,
+    prelude::{serde_json::json, *},
+};
 
 use super::{GuildInPath, moment, open_public_page, rendered};
 use base_settings::SETTINGS;

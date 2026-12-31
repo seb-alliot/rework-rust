@@ -5,7 +5,6 @@ use base_discord::{DiscordError, server_content::server};
 use base_security::crypto::random_bytes;
 use base_web::response::Failure;
 use entities_games::lottery_entry::{Column, Entity};
-use runique::translation::t;
 
 /// How many members Discord gives at once.
 const MEMBERS_AT_ONCE: usize = 1000;
@@ -83,7 +82,7 @@ async fn present(
 fn below(limit: i64) -> Result<i64, Failure> {
     let drawn = random_bytes::<8>().ok_or_else(|| {
         tracing::error!("tirage de loterie impossible : pas de hasard");
-        Failure::refused(StatusCode::INTERNAL_SERVER_ERROR, &t("api.internal"))
+        Failure::because(StatusCode::INTERNAL_SERVER_ERROR, "api.internal")
     })?;
     let limit = u64::try_from(limit).unwrap_or(0).max(1);
     Ok((u64::from_le_bytes(drawn) % limit) as i64)

@@ -1,6 +1,8 @@
 //! What the members play: tournaments, lotteries, XP boosts.
-use runique::prelude::*;
-use runique::sea_orm::{Condition, DerivePartialModel};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, DerivePartialModel},
+};
 
 use super::{Item, Items, Meta, Period, said, staff_dates::CANCELLED};
 use base_writing::format::IsoDate;

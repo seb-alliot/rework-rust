@@ -1,9 +1,11 @@
 //! The reward of who takes part in the life of a site, once their action is
 //! written: the answer doesn't wait for it.
-use runique::chrono::Utc;
-use runique::chrono_tz::Europe::Paris;
-use runique::prelude::{serde_json::Value, *};
-use runique::sea_orm::sea_query::OnConflict;
+use runique::{
+    chrono::Utc,
+    chrono_tz::Europe::Paris,
+    prelude::{serde_json::Value, *},
+    sea_orm::sea_query::OnConflict,
+};
 
 use base_database::{
     data_server::data_server,

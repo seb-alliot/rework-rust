@@ -1,6 +1,8 @@
 //! A moment as the bot writes it in a message or a notification, on the clock of a zone.
-use runique::chrono::{Datelike, NaiveDate, NaiveDateTime, TimeZone};
-use runique::chrono_tz::Tz;
+use runique::{
+    chrono::{Datelike, NaiveDate, NaiveDateTime, TimeZone},
+    chrono_tz::Tz,
+};
 
 const DAYS: [[&str; 7]; 2] = [
     [

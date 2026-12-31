@@ -6,7 +6,7 @@
 // Bot: aegisTrainingSync.ts.
 use std::{
     collections::VecDeque,
-    sync::{Mutex, MutexGuard, PoisonError},
+    sync::{Mutex, MutexGuard},
     time::Instant,
 };
 
@@ -17,19 +17,17 @@ use super::{
     channels::{Channel, readable},
     training_state::{State, Status, UnderWay, moment},
 };
-use crate::{
-    aegis::{
-        api,
-        queue::{self, Job, Purpose},
-        settings::{self, Settings},
-    },
-    refused,
+use crate::aegis::{
+    api,
+    queue::{self, Job, Purpose},
+    settings::{self, Settings},
 };
 use base_discord::{
     DiscordError,
     requests::messages::{self, Page},
     server_content::server,
 };
+use base_locks::LockAnyway;
 use discord_shared::{failures::Failed, servers};
 use entities_protection::aegis_config::{Column, Entity};
 use guild_core::network::data_server;
@@ -47,7 +45,7 @@ const BETWEEN_TRIES: Duration = Duration::from_secs(2);
 static RUNNING: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Mutex::default);
 
 fn running() -> MutexGuard<'static, HashSet<String>> {
-    RUNNING.lock().unwrap_or_else(PoisonError::into_inner)
+    RUNNING.lock_anyway()
 }
 
 /// The servers whose sending starts or goes on, and those where it already runs.
@@ -191,7 +189,7 @@ impl Sending<'_> {
         if self.agreed().await?.is_none() {
             return Ok(false);
         }
-        let server = server::server(self.guild_id).await.map_err(refused)?;
+        let server = server::server(self.guild_id).await?;
         let Some(server) = (*server).as_ref() else {
             return Err(Failed::Undelivered("le bot n'est plus sur ce serveur"));
         };
@@ -249,7 +247,7 @@ impl Sending<'_> {
                     self.state.channels_skipped += 1;
                     return Ok(true);
                 }
-                Err(error) => return Err(refused(error)),
+                Err(error) => return Err(error.into()),
             };
             for message in &page {
                 self.state.scanned += 1;

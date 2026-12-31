@@ -3,20 +3,23 @@
 //!
 //! The bot keeps the lists in memory and copies them to Discord's AutoMod: it
 //! is told after each write.
-use runique::sea_orm::SqlErr;
 use runique::{
     aliases::ADb,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::SqlErr,
     translation::{t, tf},
 };
 
 use base_bot::told::after_write::{self, tell_bot};
 use base_database::db::{now, read_column};
 use base_redis::{native_rules, shared_with_bot::forget_server_at_once};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::sent_values::{cut_text, text};
 use entities_protection::banned_word::{self, Column, Entity};
 use entities_servers::guild;
@@ -71,7 +74,7 @@ pub async fn send_word(
     Own(member): Own,
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
+    let refused = |why: &str| Failure::wrong(why);
     check_write(&engine.db, &member).await?;
     // Lower case may be longer: the cut comes after.
     let word = text(sent.get("word")).to_lowercase();
@@ -98,10 +101,10 @@ pub async fn send_switch(
     check_write(&engine.db, &member).await?;
     let Some(is_enabled) = sent.get("enabled").and_then(Value::as_bool) else {
         let why = tf("api.field_not_switch", &["enabled"]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     switch(&engine, &member, &word_id, is_enabled).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `DELETE /banned-words/{word_id}`
@@ -111,7 +114,7 @@ pub async fn send_removal(
     Path(WordInPath { word_id }): Path<WordInPath>,
 ) -> Result<Response, Failure> {
     remove(&engine, &member, &word_id).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// Refuses a member who may not write the list.
@@ -132,7 +135,7 @@ pub async fn add(
     let (allowed, already) = tokio::join!(allowed_in_nicknames(db, &member.guild_id), already);
     if allowed?.iter().any(|kept| kept == word) {
         let why = tf("api.banned_word_allowed", &[word]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     if already? > 0 {
         return Err(already_there());
@@ -188,7 +191,7 @@ pub async fn switch(
     };
     if allowed.contains(&word.to_lowercase()) {
         let why = tf("api.banned_word_allowed_on", &[word.as_str()]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     Entity::update_many()
@@ -303,7 +306,7 @@ async fn word_of_server(db: &ADb, data_id: &str, word_id: &str) -> Result<Option
 
 /// The server already bans that word.
 fn already_there() -> Failure {
-    Failure::refused(StatusCode::CONFLICT, &t("api.banned_word_exists"))
+    Failure::because(StatusCode::CONFLICT, "api.banned_word_exists")
 }
 
 #[derive(Serialize)]

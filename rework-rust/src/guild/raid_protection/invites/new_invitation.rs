@@ -7,7 +7,7 @@ use runique::{
     translation::{current_lang, t},
 };
 
-use crate::{Doing, answer_of, enter};
+use crate::{Doing, enter};
 use base_database::db::create_or_change;
 use base_discord::{
     DiscordError,
@@ -24,7 +24,10 @@ use base_discord::{
         server::{self, Channel, Member, Role, Server, kind},
     },
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::{
     format::iso_date,
     sent_values::{date_in, number},
@@ -282,5 +285,5 @@ async fn keep(db: &ADb, guild_id: &str, made: &Invitation, wanted: &Wanted) -> R
 
 fn refused(why: &str, values: &[(&str, &str)]) -> Failure {
     let why = said(current_lang(), &format!("inv_err_{why}"), values);
-    Failure::refused(StatusCode::BAD_REQUEST, &why)
+    Failure::wrong_saying(&why)
 }

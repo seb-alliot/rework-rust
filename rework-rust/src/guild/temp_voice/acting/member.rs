@@ -2,7 +2,8 @@
 use runique::translation::Lang;
 
 use super::{Action, Refusal, Role, StaffRights, Why, may_act};
-use crate::texts::{said, said_with};
+
+use base_writing::bot_texts::{said, said_with};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MemberAction {

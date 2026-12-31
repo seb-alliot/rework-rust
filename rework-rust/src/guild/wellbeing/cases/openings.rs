@@ -2,17 +2,20 @@
 //! opens many in a short time is pointed out to the cell.
 // Bot: wellbeingShared.ts, `checkUnusualAccess`.
 use std::{
-    sync::{LazyLock, Mutex, PoisonError},
+    sync::{LazyLock, Mutex},
     time::{Duration, Instant},
 };
 
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::{QueryTrait, TransactionTrait};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{QueryTrait, TransactionTrait},
+};
 
 use super::case_record::add_events;
 use crate::{Cell, alerts};
 use base_database::db::now;
+use base_locks::LockAnyway;
 use base_web::limits::rate_limiter;
 use entities_support::{wellbeing_case as case, wellbeing_case_event as event};
 
@@ -66,7 +69,7 @@ pub(super) async fn viewed(
 
 /// Counts a file the member just opened.
 pub fn file_opened(cell: &Cell) {
-    let mut files = FILES.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut files = FILES.lock_anyway();
     // Only the last minutes count: the rest is forgotten.
     files.retain(|_, opened| {
         opened.retain(is_recent);
@@ -76,7 +79,7 @@ pub fn file_opened(cell: &Cell) {
 }
 
 fn files_opened(cell: &Cell) -> usize {
-    let files = FILES.lock().unwrap_or_else(PoisonError::into_inner);
+    let files = FILES.lock_anyway();
     let opened = files.get(&key(cell));
     opened.map_or(0, |opened| opened.iter().filter(|at| is_recent(at)).count())
 }

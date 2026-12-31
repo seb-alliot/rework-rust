@@ -4,12 +4,11 @@ mod decision;
 mod objective_reached;
 mod opening;
 
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use super::{
     note,
-    tutoring_changes::{LONGEST_TEXT, non_empty_text, refused},
+    tutoring_changes::{LONGEST_TEXT, non_empty_text},
     tutoring_sheet::{Entered, TutoringInPath, answer, enter_tutoring},
 };
 use base_bot::told::live_updates;
@@ -47,7 +46,7 @@ async fn coached(
     if entered.role.coaches() {
         Ok(entered)
     } else {
-        Err(refused(StatusCode::FORBIDDEN, why))
+        Err(Failure::because(StatusCode::FORBIDDEN, why))
     }
 }
 
@@ -55,10 +54,7 @@ fn check_ongoing(tutoring: &period::Model) -> Result<(), Failure> {
     if tutoring.status == TestingPeriodStatus::Ongoing {
         Ok(())
     } else {
-        Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.tutoring_already_ended",
-        ))
+        Err(Failure::wrong("api.tutoring_already_ended"))
     }
 }
 
@@ -82,10 +78,7 @@ pub async fn add_report(
     let kind: Option<MentorReportType> = kind.and_then(|kind| kind.parse().ok());
     let content = non_empty_text(body.get("content"), LONGEST_TEXT);
     let (Some(kind), Some(content)) = (kind, content) else {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.tutoring_report_incomplete",
-        ));
+        return Err(Failure::wrong("api.tutoring_report_incomplete"));
     };
     let details = format!(
         "Tutorat de {} ({}).",

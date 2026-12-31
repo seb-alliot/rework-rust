@@ -5,9 +5,7 @@ use runique::{
     translation::tf,
 };
 
-use super::{
-    Asked, departures::Mode, records::in_open_bets, refused, role_switch::switch, snapshot,
-};
+use super::{Asked, departures::Mode, records::in_open_bets, role_switch::switch, snapshot};
 use crate::{
     enter,
     group_tasks::{Followed, MEMBER_PAUSE, said},
@@ -221,7 +219,7 @@ pub async fn launch(
     let mut task = Followed::start(&engine, &member.guild_id, "rebalance").await?;
     let moves = sent_moves(&sent);
     if moves.is_empty() {
-        return Err(refused("api.clan_rebalance_no_move"));
+        return Err(Failure::wrong("api.clan_rebalance_no_move"));
     }
     // Those kept by hand are already missing from the moves.
     let asked = Asked {
@@ -231,7 +229,7 @@ pub async fn launch(
     let snapshot = snapshot::read(db, &member.guild_id, &data_id, &asked).await?;
     let kept = accepted(&moves, &snapshot, &asked.targets(&snapshot)?);
     if kept.is_empty() {
-        return Err(refused("api.clan_rebalance_moves_outdated"));
+        return Err(Failure::wrong("api.clan_rebalance_moves_outdated"));
     }
     let (count, rejected) = (kept.len(), moves.len() - kept.len());
     let details = launch_details(&kept, rejected, &asked, &snapshot);

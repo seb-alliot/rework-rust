@@ -15,7 +15,7 @@ use runique::{
 };
 
 use super::{Asked, Making, PATH, reasons, show};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::{member_visit::Visit, opened_page::OpenedPage};
 use guild_community_site::SiteMember;
 use tools::{
@@ -70,7 +70,7 @@ async fn ordered(request: &Page) -> Result<Value, Failure> {
 
 /// `name` of the address, as another one holds it.
 fn segment(request: &Page, name: &str) -> String {
-    let value = request.get_path(name).unwrap_or_default();
+    let value = request.part(name);
     runique::urlencoding::encode(value).into_owned()
 }
 
@@ -108,7 +108,7 @@ where
 
 /// `name` of the address, as a route reads it in its own.
 fn part<T: DeserializeOwned>(request: &Page, name: &str) -> Result<Path<T>, Failure> {
-    path_with(name, request.get_path(name).unwrap_or_default())
+    path_with(name, request.part(name))
 }
 
 async fn remove(visit: &Visit, path: &str) -> Result<Value, Failure> {

@@ -1,15 +1,12 @@
 //! `POST /dashboard/{guild_id}/logs/audit`: which changes are kept, for how long,
 //! and what is left out. The bot saves them: it holds them in its memory.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
 };
 
 use entities_measures::audit_logger_config;
-use form_shared::once_each;
+use form_shared::{dashboard_text, once_each};
 
 const DAYS: &str = "retention_days";
 /// The most days the bot keeps the changes (`auditDiffService.ts`).
@@ -41,10 +38,6 @@ const SWITCHES: [(&str, &str, &str); 5] = [
 )]
 pub struct ChangeRecording;
 
-fn text(name: &str) -> String {
-    t(&format!("dashboard.{name}")).into_owned()
-}
-
 impl ChangeRecording {
     pub const NAME: &'static str = "change_recording";
     /// The channels left out, picked in a list, and the members, one by line: no
@@ -54,7 +47,7 @@ impl ChangeRecording {
 
     /// Gives the list its choices, `channels` as `(id, name)`.
     pub fn offer(&mut self, channels: Vec<(String, String)>) {
-        let label = text("audit_ignored_channels");
+        let label = dashboard_text("audit_ignored_channels");
         self.forms_mut()
             .field_choices(Self::IGNORED_CHANNELS, &label, channels);
     }
@@ -87,7 +80,7 @@ impl RuniqueForm for ChangeRecording {
         for (name, label, _) in SWITCHES {
             form.field_label(name, "")
                 .field_required(name, false)
-                .field_attr(name, "aria-label", &text(label));
+                .field_attr(name, "aria-label", &dashboard_text(label));
         }
         form.field(
             &NumericField::integer(DAYS)
@@ -95,19 +88,28 @@ impl RuniqueForm for ChangeRecording {
                 .max_i64(LONGEST_KEPT, ""),
         );
         // Asked by the browser, without the star of `field_required`.
-        form.field_label(DAYS, &text("audit_retention_days"))
+        form.field_label(DAYS, &dashboard_text("audit_retention_days"))
             .field_required(DAYS, false)
             .field_attr(DAYS, "required", "")
             .field_attr(DAYS, "aria-describedby", "retention-help");
         form.field(&ChoiceField::new(Self::IGNORED_CHANNELS).multiple());
-        form.field_label(Self::IGNORED_CHANNELS, &text("audit_ignored_channels"));
+        form.field_label(
+            Self::IGNORED_CHANNELS,
+            &dashboard_text("audit_ignored_channels"),
+        );
         form.field(&TextField::plaintext(Self::IGNORED_MEMBERS).rows(3));
-        form.field_label(Self::IGNORED_MEMBERS, &text("audit_ignored_users"))
-            .field_placeholder(Self::IGNORED_MEMBERS, &text("commands_ph_user_id"))
-            .field_attr(
-                Self::IGNORED_MEMBERS,
-                "aria-describedby",
-                "ignored-members-help",
-            );
+        form.field_label(
+            Self::IGNORED_MEMBERS,
+            &dashboard_text("audit_ignored_users"),
+        )
+        .field_placeholder(
+            Self::IGNORED_MEMBERS,
+            &dashboard_text("commands_ph_user_id"),
+        )
+        .field_attr(
+            Self::IGNORED_MEMBERS,
+            "aria-describedby",
+            "ignored-members-help",
+        );
     }
 }

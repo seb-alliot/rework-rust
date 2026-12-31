@@ -1,7 +1,7 @@
 //! Whom a moderator may sanction: those below them on the server, never its owner,
 //! the bot nor themselves.
 // Bot: members.ts, the checks of `POST /members/:userId/actions`.
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use base_discord::{
     rights::reach::{by_height, top_role},
@@ -24,7 +24,7 @@ pub async fn check(
     moderator_id: &str,
     target_id: &str,
 ) -> Result<Checked, Failure> {
-    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let refused = |status, why: &str| Failure::because(status, why);
     let forbidden = |why: &str| refused(StatusCode::FORBIDDEN, why);
 
     let server = server::server(guild_id).await?;

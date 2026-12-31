@@ -4,21 +4,18 @@ use runique::{
     prelude::{Arc, DbErr, Duration, LazyLock},
 };
 
-use super::short_memory::ShortMemory;
+use base_memory::short_memory::ShortMemory;
 use entities_protection::auto_mod_config::Model;
 use guild_automod::filters::of_server;
 
 /// A change made on the dashboard is followed after this long.
 const FRESH_FOR: Duration = Duration::from_secs(5);
 
-static FILTERS: LazyLock<ShortMemory<Model>> = LazyLock::new(|| ShortMemory::new(FRESH_FOR));
+static FILTERS: LazyLock<ShortMemory<Model>> = LazyLock::new(|| ShortMemory::of_servers(FRESH_FOR));
 
 /// Its own, even inside a network.
 pub async fn filters_of(db: &ADb, guild_id: &str) -> Result<Arc<Model>, DbErr> {
-    if let Some(filters) = FILTERS.recall(guild_id) {
-        return Ok(filters);
-    }
-    Ok(FILTERS.keep(guild_id, of_server(db, guild_id).await?))
+    FILTERS.recent(guild_id, of_server(db, guild_id)).await
 }
 
 /// Whether one of the filters judged here is on.

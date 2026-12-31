@@ -1,6 +1,5 @@
 //! The members of a page, from the database and from the directory.
-use runique::sea_orm::Condition;
-use runique::{prelude::*, translation::t};
+use runique::{prelude::*, sea_orm::Condition, translation::t};
 
 use super::{Asked, moderation_marks::Marks};
 use crate::directory::identities::{Identity, keep_names};

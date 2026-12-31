@@ -25,15 +25,14 @@ mod stored;
 pub mod tickets;
 
 pub use routes::routes;
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::json, *};
 use std::borrow::Cow;
 
 use base_bot::told::live_updates::{self, tell_pages};
 use base_database::db::now;
 use base_discord_people::present_members::{Known, usual_picture};
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_games::{lottery, lottery_winner as winner};
 use guild_core::{
     access::{InGuild, Own},
@@ -150,7 +149,7 @@ pub async fn remove(
     .await;
     forget_server_at_once(&engine, &member.guild_id).await;
     tell_pages(&member.guild_id, live_updates::LOTTERIES);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `POST /lotteries/{lottery_id}/winners/{winner_id}/delivered`: the bot drew
@@ -193,5 +192,5 @@ pub async fn deliver(
     note(db, &member, "Lot de loterie remis", &details).await;
     forget_server_at_once(&engine, &member.guild_id).await;
     tell_pages(&member.guild_id, live_updates::LOTTERIES);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

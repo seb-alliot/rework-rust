@@ -7,7 +7,10 @@ use runique::{
 };
 
 use super::{GITHUB, HUGGING_FACE, Network, network_in, show};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     communication::answers::{ask_bot, written_by},
     visit::member_visit::{OwnVisit, Visit},
@@ -66,7 +69,7 @@ async fn write_follow(visit: &Visit, request: &Page, network: &Network) -> Resul
     };
     if sent[network.key].as_str().unwrap_or_default().is_empty() {
         let why = text(network.key_missing);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     if is_hugging_face {
         let member = Own(visit.member.clone());
@@ -79,7 +82,7 @@ async fn write_follow(visit: &Visit, request: &Page, network: &Network) -> Resul
 
 async fn remove_follow(visit: &Visit, request: &Page, network: &Network) -> Result<Value, Failure> {
     check_action(request).await?;
-    let id = request.get_path("follow_id").unwrap_or_default();
+    let id = request.part("follow_id");
     let id = path_with("follow_id", id)?;
     let engine = visit.engine();
     let member = Own(visit.member.clone());

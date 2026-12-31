@@ -5,7 +5,6 @@ use super::{
     eligibility::{present, still_allowed},
     linked_accounts::one_by_person,
     look::Look,
-    refused,
 };
 use base_web::response::Failure;
 use entities_community_life::giveaway::Model;
@@ -71,7 +70,7 @@ fn below(limit: u64) -> Result<u64, Failure> {
     let mut drawn = [0u8; 8];
     getrandom::fill(&mut drawn).map_err(|error| {
         tracing::error!(%error, "tirage de giveaway impossible");
-        refused(StatusCode::INTERNAL_SERVER_ERROR, "api.internal")
+        Failure::because(StatusCode::INTERNAL_SERVER_ERROR, "api.internal")
     })?;
     Ok(u64::from_le_bytes(drawn) % Ord::max(1, limit))
 }

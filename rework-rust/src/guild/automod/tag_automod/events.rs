@@ -1,6 +1,8 @@
 //! `GET /tag-automod/events`: what the bot did about tags, latest first.
-use runique::prelude::Serialize;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, *},
+    translation::t,
+};
 
 use super::{Doing, enter};
 use base_web::{request::non_empty, response::Failure};
@@ -58,7 +60,7 @@ pub async fn read(
         Some(before) => {
             let Some(before) = date_in(before) else {
                 let why = t("api.tag_automod_date_invalid");
-                return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+                return Err(Failure::wrong_saying(&why));
             };
             Some(before)
         }

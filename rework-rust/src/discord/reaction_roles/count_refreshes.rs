@@ -2,11 +2,12 @@
 //! of a server that come meanwhile are written at once.
 use std::{
     collections::{HashMap, HashSet},
-    sync::{LazyLock, Mutex, MutexGuard, PoisonError},
+    sync::{LazyLock, Mutex, MutexGuard},
 };
 
 use runique::prelude::{AEngine, Duration, tokio, tracing};
 
+use base_locks::LockAnyway;
 use guild_reaction_roles::counts::recount;
 
 /// Between a change and the numbers. The changes that follow don't put it off.
@@ -18,7 +19,7 @@ type Menus = HashSet<String>;
 static WAITING: LazyLock<Mutex<HashMap<String, Menus>>> = LazyLock::new(Mutex::default);
 
 fn waiting() -> MutexGuard<'static, HashMap<String, Menus>> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+    WAITING.lock_anyway()
 }
 
 /// Writes the numbers of the menus in a moment, without waiting for it. Never twice at the

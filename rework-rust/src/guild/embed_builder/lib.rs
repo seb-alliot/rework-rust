@@ -3,12 +3,9 @@
 mod routes;
 mod sent_message;
 
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
 };
 
 use base_discord::{
@@ -56,7 +53,7 @@ pub async fn send(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<St
         mut message,
     } = message_in(sent).await?;
     let Some(channel) = channels::to_write_in(guild_id, &channel_id).await? else {
-        return Err(refused(StatusCode::NOT_FOUND, "api.embed_channel_invalid"));
+        return Err(Failure::unknown("api.embed_channel_invalid"));
     };
     message.mentions = mentions_of(member, &channel).await?;
 
@@ -75,7 +72,7 @@ pub async fn send(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<St
                     why = why.in_full(),
                     "message non envoyé"
                 );
-                refused(StatusCode::INTERNAL_SERVER_ERROR, "api.embed_not_sent")
+                Failure::because(StatusCode::INTERNAL_SERVER_ERROR, "api.embed_not_sent")
             })?,
     };
 
@@ -134,8 +131,4 @@ async fn mentions_of(member: &InGuild, channel: &Found) -> Result<Mentions, Fail
     } else {
         Mentions::Members
     })
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
 }

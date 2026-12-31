@@ -1,14 +1,17 @@
 //! `/date-polls`: the times the staff is asked about before a meeting or a
 //! call. Reading, voting and deleting.
 use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
+
 use runique::prelude::*;
 use sea_query::OnConflict;
 
 use super::staff_only;
-use crate::refused;
+
 use base_bot::told::live_updates::{self, tell_pages};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{format::IsoDate, sent_values::date};
 use entities_team::{date_poll as poll, date_poll_vote as vote};
 use guild_core::access::{InGuild, Own};
@@ -153,7 +156,7 @@ async fn status_and_slots(
         .into_tuple()
         .one(db)
         .await?;
-    poll.ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.date_poll_not_found"))
+    poll.ok_or_else(|| Failure::wrong("api.date_poll_not_found"))
 }
 
 /// `POST /date-polls/{poll_id}/vote`: `{ yes, maybe }`, the times that suit
@@ -168,7 +171,7 @@ pub async fn vote(
     let data_id = staff_only(db, &member).await?;
     let (status, slots) = status_and_slots(db, &data_id, &poll_id).await?;
     if status != OPEN {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.date_poll_closed"));
+        return Err(Failure::wrong("api.date_poll_closed"));
     }
     let slots = slots.unwrap_or_default();
     let given = |name: &str| -> Vec<NaiveDateTime> {
@@ -196,7 +199,7 @@ pub async fn vote(
     .exec_without_returning(db)
     .await?;
     tell_pages(&member.guild_id, live_updates::PLANNING);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `DELETE /date-polls/{poll_id}`: by who asked, or an administrator.
@@ -214,8 +217,8 @@ pub async fn remove(
         removed = removed.filter(poll::Column::CreatorId.eq(member.session.user_id.as_str()));
     }
     if removed.exec(db).await?.rows_affected == 0 {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.date_poll_not_found"));
+        return Err(Failure::wrong("api.date_poll_not_found"));
     }
     tell_pages(&member.guild_id, live_updates::PLANNING);
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

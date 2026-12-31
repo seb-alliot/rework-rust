@@ -1,7 +1,6 @@
 //! A floor and its rooms, checked as the bot does.
-use runique::prelude::Serialize;
 use runique::{
-    prelude::{serde_json::Value, *},
+    prelude::{Serialize, serde_json::Value, *},
     translation::tf,
 };
 

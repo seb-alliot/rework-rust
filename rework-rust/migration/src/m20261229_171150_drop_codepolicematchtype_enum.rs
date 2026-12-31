@@ -12,7 +12,12 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::create_enum_type(manager, "\"CodePoliceMatchType\"", &["EXACT", "REGEX"]).await?;
+        runique_cli::migration::runtime::create_enum_type(
+            manager,
+            "\"CodePoliceMatchType\"",
+            &["EXACT", "REGEX"],
+        )
+        .await?;
         Ok(())
     }
 }

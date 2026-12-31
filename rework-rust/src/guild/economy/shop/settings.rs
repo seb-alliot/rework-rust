@@ -1,13 +1,17 @@
 //! `PUT /api/shop-admin/{guild_id}/settings`: whether the shop is open,
 //! where its orders go, and the look of its page on the web.
-use runique::prelude::Serialize;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::TransactionTrait,
+};
 
 use super::enter;
-use crate::{answer_of, formulaires::ShopSettings};
+use crate::formulaires::ShopSettings;
 use base_database::db::now;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::format::iso_date;
 use entities_games::shop_settings::{ActiveModel, Entity, Model};
 use guild_core::access::Own;

@@ -1,12 +1,14 @@
 //! What changes the trials outside of the pages of the tutoring:
 //! `/api/dashboard/guilds/{guild_id}/testing-periods` and `mentor-reports`.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use super::{
     TUTORING, staff_line,
     trial_periods::{ShownPeriod, ShownReport},
-    tutoring_changes::{managers_only, refused},
+    tutoring_changes::managers_only,
     tutoring_sheet::TutoringInPath,
     tutoring_steps::{check_length, passed_sent, told},
 };
@@ -47,7 +49,7 @@ async fn of_server(db: &ADb, guild_id: &str, period_id: &str) -> Result<period::
     search!(period::Entity => Id eq period_id, GuildId eq guild_id)
         .first(db)
         .await?
-        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.staff_trial_not_found"))
+        .ok_or_else(|| Failure::unknown("api.staff_trial_not_found"))
 }
 
 async fn note(db: &ADb, member: &InGuild, action: &str, details: &str) {
@@ -62,16 +64,13 @@ pub async fn open(
 ) -> Result<Response, Failure> {
     enter(&engine.db, &member).await?;
     if !member.access.can_manage_settings() {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::FORBIDDEN,
             "api.tutoring_trial_admins_only",
         ));
     }
     let Some(newcomer) = text(&sent, "staffUserId") else {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.tutoring_newcomer_invalid",
-        ));
+        return Err(Failure::wrong("api.tutoring_newcomer_invalid"));
     };
     let team = Team::of(&engine, &member.guild_id).await;
     let trial = NewTrial {
@@ -135,10 +134,7 @@ pub async fn report(
     let (Some(period_id), Some(kind), Some(content)) =
         (text(&sent, "testingPeriodId"), kind, text(&sent, "content"))
     else {
-        return Err(refused(
-            StatusCode::BAD_REQUEST,
-            "api.tutoring_report_incomplete",
-        ));
+        return Err(Failure::wrong("api.tutoring_report_incomplete"));
     };
     let trial = of_server(db, guild_id, period_id).await?;
     let team = Team::of(&engine, guild_id).await;

@@ -1,7 +1,6 @@
 //! `POST /seasons/{season_id}/rewards/retry`: gives the rewards of a season that ended and
 //! that couldn't be given then.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::json, *};
 
 use super::{
     gifts,

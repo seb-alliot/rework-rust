@@ -10,7 +10,8 @@ use super::{
     kinds,
     read::Case,
 };
-use crate::ink::{Ink, cut, relative};
+use crate::ink::{Ink, relative};
+use base_writing::sent_values::shortened;
 
 const COLOR: u32 = 0xef_476f;
 const LONGEST_REASON: usize = 140;
@@ -53,7 +54,7 @@ fn card(case: &Case, given: &Given) -> Component {
         status(ink, &sanction.status),
         relative(sanction.created_at),
     );
-    let reason = cut(&sanction.reason, LONGEST_REASON);
+    let reason = shortened(&sanction.reason, LONGEST_REASON);
     let moderator = sanction.moderator_tag.clone();
     let moderator = moderator.unwrap_or_else(|| format!("<@{}>", sanction.moderator_user_id));
     let by = ink.say("y4_memberCase_by", &[("moderator", &moderator)]);

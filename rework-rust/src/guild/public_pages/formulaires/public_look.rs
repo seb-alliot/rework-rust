@@ -1,11 +1,9 @@
 //! `POST /dashboard/{guild_id}/public-pages`: how the public pages look. Written
 //! by hand: the look is one JSON column, whose keys name the fields.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
+use form_shared::dashboard_text;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
 };
 
 #[derive(Serialize, Debug, Clone)]
@@ -53,10 +51,6 @@ const GLASS: &str = "glass";
 const CSS: &str = "customCss";
 const LONGEST_TITLE: u32 = 80;
 const LONGEST_WELCOME: u32 = 500;
-
-fn text(name: &str) -> String {
-    t(&format!("dashboard.{name}")).into_owned()
-}
 
 impl PublicLook {
     pub const NAME: &'static str = "public_look";
@@ -116,7 +110,7 @@ impl FormAccess for PublicLook {
             fonts = fonts.add_choice(font, font);
         }
         form.field(&fonts);
-        form.field_placeholder("fontFamily", &text("pph_font_default"));
+        form.field_placeholder("fontFamily", &dashboard_text("pph_font_default"));
         form.field(&NumericField::range(RADIUS, 0.0, 32.0, USUAL_RADIUS));
         form.field_attr(RADIUS, "class", "public-look__radius");
         for (name, choices) in [
@@ -130,12 +124,12 @@ impl FormAccess for PublicLook {
             form.field(&field);
         }
         form.field(&BooleanField::new(GLASS));
-        form.field_attr(GLASS, "aria-label", &text("pph_glass"));
+        form.field_attr(GLASS, "aria-label", &dashboard_text("pph_glass"));
         form.field(&TextField::plaintext(CSS).rows(6));
         form.field_placeholder(CSS, ".pub-root .pub-card { border-color: gold; }")
             .field_attr(CSS, "class", "public-look__css")
             .field_attr(CSS, "spellcheck", "false")
-            .field_attr(CSS, "aria-label", &text("pph_css"));
+            .field_attr(CSS, "aria-label", &dashboard_text("pph_css"));
     }
 }
 

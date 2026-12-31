@@ -11,7 +11,7 @@ use super::{
     seasons::SeasonState,
     settings::{ServerClans, ShownSettings, settings_as_json},
 };
-use base_database::whole_row::whole_row;
+use base_database::{server_part::ServerPart, whole_row::whole_row};
 use base_redis::role_sizes;
 use base_web::response::Failure;
 use entities_community_life::{clan, clan_member_contribution as contribution};
@@ -98,7 +98,8 @@ pub async fn read(
     // Two reads of the same row: one shape for the settings, which their page
     // saves, one for the season.
     let settings = guild::Entity::find_by_id(guild_id).into_partial_model::<ServerClans>();
-    let (settings, state) = tokio::try_join!(settings.one(db), SeasonState::read(db, guild_id))?;
+    let (settings, state) =
+        tokio::try_join!(settings.one(db), SeasonState::of_server(db, guild_id))?;
     let (Some(settings), Some(state)) = (settings, state) else {
         let why = t("api.server_not_in_database");
         return Err(Failure::refused(StatusCode::NOT_FOUND, &why));

@@ -1,10 +1,10 @@
 //! `DELETE /absences/{absence_id}`: by who declared it, an administrator or a
 //! role given "Delete" on the section.
-use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t};
+
+use runique::prelude::*;
 
 use super::{ABSENCES, note, told};
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_team::{staff_absence as absence, staff_member};
 use guild_core::{access::Own, features::sections::Sections, network::data_server};
 
@@ -20,7 +20,7 @@ pub async fn remove(
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let rights = Sections::of(db, &member, ABSENCES).await?.rights(ABSENCES);
-    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let refused = |status, why: &str| Failure::because(status, why);
     let data_id = data_server(db, &member.guild_id).await;
     let away = search!(absence::Entity => Id eq absence_id.as_str(), GuildId eq data_id)
         .into_select()
@@ -46,5 +46,5 @@ pub async fn remove(
     let details = format!("Absence {absence_id} supprimée");
     note(db, &member, "Suppression absence", &details).await;
     told(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

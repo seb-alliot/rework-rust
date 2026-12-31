@@ -31,13 +31,9 @@ const MOST_CHANNELS: usize = 100;
 const MOST_THRESHOLDS: usize = 25;
 const MOST_EXCLUDED: usize = 100;
 
-pub(super) fn bad_request(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
 /// Refuses for the reason `key`, which names the most there can be.
 fn too_many(key: &str, most: usize) -> Failure {
-    bad_request(&tf(key, &[&most.to_string()]))
+    Failure::wrong_saying(&tf(key, &[&most.to_string()]))
 }
 
 /// A whole number within `limits`; `key` is told with `named`, if any, and the limits.
@@ -51,7 +47,7 @@ fn number(
         let named = named.map(|named| t(named).into_owned());
         let limits = [limits.start(), limits.end()].map(i32::to_string);
         let told: Vec<&str> = named.iter().chain(&limits).map(String::as_str).collect();
-        bad_request(&tf(key, told.as_slice()))
+        Failure::wrong_saying(&tf(key, told.as_slice()))
     })
 }
 
@@ -60,14 +56,14 @@ fn channel(sent: &Value) -> Result<Option<String>, Failure> {
         return Ok(None);
     }
     let id = sent.as_str().map(str::trim).filter(|id| is_discord_id(id));
-    let id = id.ok_or_else(|| bad_request(&t("api.starboard_channel_invalid")))?;
+    let id = id.ok_or_else(|| Failure::wrong("api.starboard_channel_invalid"))?;
     Ok(Some(id.to_string()))
 }
 
 fn color(sent: &Value) -> Result<String, Failure> {
     let color = sent.as_str().map(str::trim);
     let color = color.filter(|color| is_hex_color(color));
-    let color = color.ok_or_else(|| bad_request(&t("api.starboard_color_invalid")))?;
+    let color = color.ok_or_else(|| Failure::wrong("api.starboard_color_invalid"))?;
     Ok(color.to_ascii_uppercase())
 }
 
@@ -91,11 +87,11 @@ fn texts(sent: &Value, read: impl Fn(&str) -> &str) -> Option<Vec<String>> {
 /// The emojis that vote: the identifier alone for one of the server's own, whose name may
 /// change.
 fn emojis(field: &str, sent: &Value) -> Result<Option<Vec<String>>, Failure> {
-    let refused = |key: &str| bad_request(&tf(key, &[field]));
+    let refused = |key: &str| Failure::wrong_saying(&tf(key, &[field]));
     let keys = texts(sent, emoji_key).ok_or_else(|| refused("api.starboard_list_invalid"))?;
     if keys.len() > MOST_EMOJIS {
         let most = MOST_EMOJIS.to_string();
-        return Err(bad_request(&tf(
+        return Err(Failure::wrong_saying(&tf(
             "api.starboard_emojis_too_many",
             &[field, &most],
         )));
@@ -108,11 +104,11 @@ fn emojis(field: &str, sent: &Value) -> Result<Option<Vec<String>>, Failure> {
 }
 
 fn channels(field: &str, sent: &Value) -> Result<Option<Vec<String>>, Failure> {
-    let refused = |key: &str| bad_request(&tf(key, &[field]));
+    let refused = |key: &str| Failure::wrong_saying(&tf(key, &[field]));
     let ids = texts(sent, str::trim).ok_or_else(|| refused("api.starboard_list_invalid"))?;
     if ids.len() > MOST_CHANNELS {
         let most = MOST_CHANNELS.to_string();
-        return Err(bad_request(&tf(
+        return Err(Failure::wrong_saying(&tf(
             "api.starboard_channels_too_many",
             &[field, &most],
         )));
@@ -126,7 +122,7 @@ fn channels(field: &str, sent: &Value) -> Result<Option<Vec<String>>, Failure> {
 /// The roles given from a number of messages on, the lowest first.
 fn tiers(sent: &Value) -> Result<Value, Failure> {
     let sent = sent.as_array();
-    let sent = sent.ok_or_else(|| bad_request(&t("api.reputation_tiers_not_list")))?;
+    let sent = sent.ok_or_else(|| Failure::wrong("api.reputation_tiers_not_list"))?;
     if sent.len() > MOST_TIERS {
         return Err(too_many("api.reputation_tiers_too_many", MOST_TIERS));
     }
@@ -136,16 +132,16 @@ fn tiers(sent: &Value) -> Result<Value, Failure> {
         let threshold = number(&tier["threshold"], &TIERS, why, None)?;
         let role_id = tier["roleId"].as_str().map(str::trim);
         let role_id = role_id.filter(|id| is_discord_id(id));
-        let role_id = role_id.ok_or_else(|| bad_request(&t("api.starboard_tier_role_invalid")))?;
+        let role_id = role_id.ok_or_else(|| Failure::wrong("api.starboard_tier_role_invalid"))?;
         tiers.push((threshold, role_id));
     }
     let thresholds: HashSet<i32> = tiers.iter().map(|(threshold, _)| *threshold).collect();
     if thresholds.len() < tiers.len() {
-        return Err(bad_request(&t("api.starboard_tier_threshold_twice")));
+        return Err(Failure::wrong("api.starboard_tier_threshold_twice"));
     }
     let roles: HashSet<&str> = tiers.iter().map(|(_, role_id)| *role_id).collect();
     if roles.len() < tiers.len() {
-        return Err(bad_request(&t("api.starboard_tier_role_twice")));
+        return Err(Failure::wrong("api.starboard_tier_role_twice"));
     }
     tiers.sort_by_key(|(threshold, _)| *threshold);
     let tiers = tiers.into_iter();
@@ -156,7 +152,7 @@ fn tiers(sent: &Value) -> Result<Value, Failure> {
 /// The channels with a threshold of their own.
 fn own_thresholds(sent: &Value) -> Result<Value, Failure> {
     let sent = sent.as_object();
-    let sent = sent.ok_or_else(|| bad_request(&t("api.starboard_thresholds_invalid")))?;
+    let sent = sent.ok_or_else(|| Failure::wrong("api.starboard_thresholds_invalid"))?;
     if sent.len() > MOST_THRESHOLDS {
         return Err(too_many(
             "api.starboard_thresholds_too_many",
@@ -165,7 +161,7 @@ fn own_thresholds(sent: &Value) -> Result<Value, Failure> {
     }
     let read = sent.iter().map(|(channel_id, threshold)| {
         if !is_discord_id(channel_id) {
-            return Err(bad_request(&t("api.starboard_threshold_channel_invalid")));
+            return Err(Failure::wrong("api.starboard_threshold_channel_invalid"));
         }
         let why = "api.starboard_own_threshold_invalid";
         let threshold = number(threshold, &THRESHOLDS, why, None)?;
@@ -176,7 +172,7 @@ fn own_thresholds(sent: &Value) -> Result<Value, Failure> {
 
 /// The members whose messages never get there.
 fn excluded(sent: &Value) -> Result<Option<Vec<String>>, Failure> {
-    let refused = || bad_request(&t("api.starboard_excluded_invalid"));
+    let refused = || Failure::wrong("api.starboard_excluded_invalid");
     let is_wrong = |id: &Value| !id.as_str().is_some_and(is_discord_id);
     if sent.as_array().is_none_or(|ids| ids.iter().any(is_wrong)) {
         return Err(refused());
@@ -192,7 +188,7 @@ fn excluded(sent: &Value) -> Result<Option<Vec<String>>, Failure> {
 /// is the one told.
 pub(super) fn changes_in(sent: &Value) -> Result<ActiveModel, Failure> {
     let switch = |name: &str| {
-        let why = || bad_request(&tf("api.suggestion_not_a_switch", &[name]));
+        let why = || Failure::wrong_saying(&tf("api.suggestion_not_a_switch", &[name]));
         set_if_sent(sent, name, |sent| sent.as_bool().ok_or_else(why))
     };
     let emojis = |name: &str| set_if_sent(sent, name, |sent| emojis(name, sent));
@@ -204,7 +200,7 @@ pub(super) fn changes_in(sent: &Value) -> Result<ActiveModel, Failure> {
     let votes_up = |sent: &Value| {
         // Without one, no vote would count and nothing would say so.
         match self::emojis("upvoteEmojis", sent)? {
-            Some(up) if up.is_empty() => Err(bad_request(&t("api.starboard_emoji_missing"))),
+            Some(up) if up.is_empty() => Err(Failure::wrong("api.starboard_emoji_missing")),
             up => Ok(up),
         }
     };

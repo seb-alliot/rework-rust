@@ -2,12 +2,12 @@
 //! the sly. `POST /wellbeing/dissolution/cancel` gives it up.
 // Bot: wellbeingDissolution.ts. The bot closes the cell when the day comes.
 use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::json;
+
 use runique::prelude::*;
 
-use crate::{Cell, alerts, closed, listed, refused};
+use crate::{Cell, alerts, closed, listed};
 use base_database::db::now;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_support::wellbeing_config::{ActiveModel, Column, Entity, Model};
 use guild_core::access::Own;
 
@@ -71,7 +71,7 @@ pub async fn cancel(
         .await?;
     if kept.rows_affected == 0 {
         let why = "api.wellbeing_not_closing";
-        return Err(refused(StatusCode::CONFLICT, why));
+        return Err(Failure::because(StatusCode::CONFLICT, why));
     }
 
     if let Some(config) = &cell.config {
@@ -82,5 +82,5 @@ pub async fn cancel(
     let action = "Configuration Cellule de suivi";
     let details = "Désactivation de la cellule annulée.";
     cell.noted(&engine, "Sécurité", action, details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

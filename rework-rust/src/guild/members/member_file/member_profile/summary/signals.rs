@@ -1,6 +1,6 @@
 //! The signals the staff should look at.
-use runique::chrono::TimeDelta;
 use runique::{
+    chrono::TimeDelta,
     prelude::Serialize,
     translation::{t, tf},
 };

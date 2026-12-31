@@ -1,7 +1,9 @@
 //! A detection as the staff reviews it.
-use runique::chrono::{DateTime, Utc};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{DateTime, Utc},
+    chrono_tz::Tz,
+    prelude::*,
+};
 
 use crate::{emotion_label, points, zone_of};
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};

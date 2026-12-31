@@ -2,8 +2,11 @@
 //! the bot empties, and one key by answer. Only for what the bot holds in memory, such as
 //! the temporary voice channels: all the rest is written without it.
 use redis::{AsyncCommands, RedisError, RedisResult, aio::ConnectionManager, pipe};
-use runique::prelude::serde_json::{self, Value};
-use runique::prelude::{AEngine, Duration, Utc, Uuid, tokio, tracing};
+use runique::prelude::{
+    AEngine, Duration, Utc, Uuid,
+    serde_json::{self, Value},
+    tokio, tracing,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::connection::shared_redis;

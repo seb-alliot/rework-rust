@@ -1,6 +1,5 @@
 //! Every server the member pays for, whichever is open, and their monthly sum.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     saved::{Overview, Paid},

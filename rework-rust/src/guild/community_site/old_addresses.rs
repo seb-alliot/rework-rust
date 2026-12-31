@@ -2,8 +2,10 @@
 //! dashboard's older public pages did (an appeal, a form, a ranking…). `path`
 //! is `null` when the older page must stay: no site to open, none of its
 //! public pages shows it, or the server turned the redirection off.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use base_redis::shared_with_bot::{keep, kept};
 use base_web::response::Failure;

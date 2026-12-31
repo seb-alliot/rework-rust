@@ -39,7 +39,7 @@ pub async fn resolve(
         Some("DISMISSED") => dismiss(&engine, &member, &alert_id, note).await?,
         _ => {
             let why = t("api.channel_health_action_invalid");
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+            return Err(Failure::wrong_saying(&why));
         }
     }
     Ok(Json(json!({ "ok": true })).into_response())

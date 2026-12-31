@@ -1,7 +1,9 @@
 //! `GET /analytics/activity/hourly`: the messages, the voice and the active
 //! members hour by hour, at the wall clock of who looks at them.
-use runique::chrono::{NaiveDate, Utc};
-use runique::prelude::*;
+use runique::{
+    chrono::{NaiveDate, Utc},
+    prelude::*,
+};
 
 use super::activity_heatmap::{reading_zone, slot_of};
 use crate::{

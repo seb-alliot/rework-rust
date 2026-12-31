@@ -1,14 +1,13 @@
 //! A text with a word the filters of the server refuse: it isn't published, and its
 //! author is sanctioned as anywhere else (`confessionModeration.ts`).
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::DerivePartialModel};
 
 use super::keywords;
-use crate::posts::{Place, said};
+use crate::posts::Place;
 use base_database::db::read_column;
 use base_discord::{rights::permissions::ADMINISTRATOR, server_content::server};
 use base_web::response::Failure;
+use base_writing::bot_texts::said;
 use entities_protection::auto_mod_config::Entity;
 use entities_servers::guild;
 use guild_moderation::applied_sanctions::{Deed, Order, Person, Reach, apply};

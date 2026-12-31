@@ -2,8 +2,10 @@
 //!
 //! The line of the member is held from its change to its new level: of two gains at once,
 //! the second sees what the first reached, and a level is only climbed, and paid, once.
-use runique::prelude::*;
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 use sea_query::{ExprTrait, OnConflict};
 
 use super::{

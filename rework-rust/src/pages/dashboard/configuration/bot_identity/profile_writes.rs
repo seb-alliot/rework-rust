@@ -17,7 +17,7 @@ use super::{
     show_page_again,
 };
 use base_bot::relay::Refusal;
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::Visit;
 use forms_custom_bot::{BotProfile, BotToken};
 use guild_settings::kotbo_name;
@@ -35,7 +35,7 @@ pub async fn change_bot(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let change = request.get_path("change").unwrap_or_default().to_string();
+    let change = request.part("change").to_string();
     if let "kotbo-name-on" | "kotbo-name-off" = change.as_str() {
         return change_kotbo_name(&engine, &visit, request, change == "kotbo-name-off").await;
     }
@@ -132,7 +132,7 @@ pub async fn connect_bot(
     };
     let Some(found) = tried.bot.filter(|_| tried.valid) else {
         let why = tried.error.unwrap_or_else(|| text("cb_token_invalid"));
-        let failure = Failure::refused(StatusCode::BAD_REQUEST, &why);
+        let failure = Failure::wrong_saying(&why);
         return Ok(refused(&request, failure, &back).await);
     };
     let known = visit.ask_bot::<Answer>(PATH).await;

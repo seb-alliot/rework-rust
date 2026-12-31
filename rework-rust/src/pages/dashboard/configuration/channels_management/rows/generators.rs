@@ -120,7 +120,7 @@ async fn store(visit: &Visit, key: &str, row: &Value) -> Result<(usize, Option<S
     let count = rows.len() + usize::from(at.is_none());
     let at = put_row(rows, at, row);
     if let Some(why) = why_left_out(visit, &config, at).await {
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let answer = save_generators(visit, &config).await?;
     let notices = said_by_the_bot::notices(&answer);
@@ -131,7 +131,7 @@ async fn store(visit: &Visit, key: &str, row: &Value) -> Result<(usize, Option<S
     let number = (at + 2).to_string();
     let why = notices
         .unwrap_or_else(|| text_with("api_notice_tv_generator_no_channel", &[("n", &number)]));
-    Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
+    Err(Failure::wrong_saying(&why))
 }
 
 /// Why the bot would leave out the generator at `at`: it would drop it without a word

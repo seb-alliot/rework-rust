@@ -6,6 +6,7 @@ use runique::{
     translation::t,
 };
 
+use base_database::server_part::ServerPart;
 use base_discord::{
     requests::messages::{
         Embed, Message,
@@ -50,8 +51,8 @@ pub async fn deploy(engine: &AEngine, member: &InGuild, channel_id: &str) -> Res
     }
     let db = &engine.db;
     let guild_id = member.guild_id.as_str();
-    let refused = |why: &str| Failure::refused(StatusCode::BAD_REQUEST, &t(why));
-    let Some(wording) = Wording::of(db, guild_id).await? else {
+    let refused = |why: &str| Failure::wrong(why);
+    let Some(wording) = Wording::of_server(db, guild_id).await? else {
         return Err(refused("api.verify_server_missing"));
     };
     let is_on: Option<bool> = guild::Entity::find_by_id(guild_id)

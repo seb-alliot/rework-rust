@@ -1,6 +1,8 @@
 //! The views of the page, and what is asked of them.
-use runique::chrono::{Months, TimeDelta};
-use runique::prelude::*;
+use runique::{
+    chrono::{Months, TimeDelta},
+    prelude::*,
+};
 
 use super::{Asked, HEAD_TEXTS, ON, PERIODS, Page, USUAL_PERIOD};
 use crate::{dashboard_use::usage, income::revenue, server_groups::segments};

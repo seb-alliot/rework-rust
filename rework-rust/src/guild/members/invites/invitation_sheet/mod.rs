@@ -7,10 +7,10 @@ mod ranking;
 mod retention;
 mod timing;
 
-use runique::chrono::{Days, NaiveDate};
-use runique::chrono_tz::Tz;
 use runique::{
     aliases::ADb,
+    chrono::{Days, NaiveDate},
+    chrono_tz::Tz,
     prelude::{
         serde_json::{Value, json},
         *,

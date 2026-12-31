@@ -1,13 +1,10 @@
 //! The identifiers the bot writes without a mention: those of Discord get a name,
 //! those of the database are left out.
 use super::Names;
+use base_writing::format::is_discord_id;
 
 fn is_word(letter: char) -> bool {
     letter.is_ascii_alphanumeric() || letter == '_'
-}
-
-fn is_discord_id(word: &str) -> bool {
-    (17..=20).contains(&word.len()) && word.bytes().all(|byte| byte.is_ascii_digit())
 }
 
 /// A cuid: nobody can read it, and the action already says what it is about.

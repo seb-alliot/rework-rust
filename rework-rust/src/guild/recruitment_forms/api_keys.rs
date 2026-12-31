@@ -1,10 +1,14 @@
 //! The key a Google form signs its answers with. Only its SHA-256 is kept:
 //! the key itself is given once, when it is made.
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
-use super::{Doing, FOR_GOOGLE, FormInPath, enter, form_of, not_found, refused};
+use super::{Doing, FOR_GOOGLE, FormInPath, enter, form_of, not_found};
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_security::crypto::{hex, random_bytes, sha256_hex};
 use base_web::response::Failure;
@@ -58,7 +62,7 @@ pub async fn add(
     let secret = random_bytes::<32>()
         .map(|bytes| hex(&bytes))
         .ok_or_else(|| {
-            refused(
+            Failure::because(
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "api.recruitment_key_unavailable",
             )
@@ -103,7 +107,7 @@ pub async fn regenerate(
     let data_id = enter(db, &member, Doing::Writing).await?;
     let author = author(db, &member.guild_id, &member.session.user_id)
         .await?
-        .ok_or_else(|| refused(StatusCode::FORBIDDEN, "api.recruitment_key_no_staff"))?;
+        .ok_or_else(|| Failure::because(StatusCode::FORBIDDEN, "api.recruitment_key_no_staff"))?;
 
     // The former key goes and the new one comes together: the form never ends
     // up without any, nor with two.
@@ -121,10 +125,7 @@ pub async fn regenerate(
         .await?
         .ok_or_else(not_found)?;
     if structure["type"] != FOR_GOOGLE {
-        return Err(Failure::refused(
-            StatusCode::BAD_REQUEST,
-            &t("api.recruitment_key_google_only"),
-        ));
+        return Err(Failure::wrong("api.recruitment_key_google_only"));
     }
     if let Some(former) = former.as_deref() {
         forget(&transaction, former).await?;

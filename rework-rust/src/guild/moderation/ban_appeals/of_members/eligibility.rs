@@ -1,6 +1,5 @@
 //! Whether a member may appeal, and what they may contest.
-use runique::chrono::TimeDelta;
-use runique::{prelude::*, translation::current_lang};
+use runique::{chrono::TimeDelta, prelude::*, translation::current_lang};
 
 use crate::ban_appeals::{server_rules::ServerRules, staff_message::is_open, wording::kind_label};
 use base_database::db::now;

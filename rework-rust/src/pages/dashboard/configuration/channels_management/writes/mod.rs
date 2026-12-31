@@ -15,7 +15,7 @@ use runique::{
 };
 
 use super::{Asked, Tab, said_by_the_bot, show};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::Visit;
 use forms_channels_management::SentSettings;
 use guild_channels::threads::thread_drafts::{self, Making};
@@ -35,7 +35,7 @@ type Settings = Map<String, Value>;
 type Queried = Result<Query<Asked>, QueryRejection>;
 
 pub(super) fn in_path(request: &Page, name: &str) -> String {
-    request.get_path(name).unwrap_or_default().to_string()
+    request.part(name).to_string()
 }
 
 /// Drops the draft that was just saved. It is saved all the same when that fails: the

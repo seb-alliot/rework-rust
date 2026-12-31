@@ -1,11 +1,10 @@
 //! `POST /api/public/guilds/{guild_id}/quizzes/{event_id}/answer`: a member
 //! answers the running question from the page of the quiz. A new answer
 //! replaces theirs.
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
-    translation::t,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
 };
 
 use super::public_quiz::{ONGOING, QuizInPath, options_of, running_quiz};
@@ -36,7 +35,7 @@ pub async fn answer(
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
-    let refused = |status, key| Failure::refused(status, &t(key));
+    let refused = |status, key| Failure::because(status, key);
     running_quiz(db, &visitor, &guild_id, &event_id).await?;
     let Ok(SignedIn(session)) = signed_in else {
         let key = "api.quiz_sign_in";

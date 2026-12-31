@@ -3,10 +3,10 @@
 //! the thresholds it judges them with.
 mod sent_and_shown;
 
-use runique::sea_orm::TransactionTrait;
 use runique::{
     aliases::ADb,
     prelude::{serde_json::json, *},
+    sea_orm::TransactionTrait,
     translation::t,
 };
 
@@ -108,12 +108,12 @@ pub async fn configure(
         None => None,
         Some(sent) => Some(channels_in(sent).ok_or_else(|| {
             let why = t("api.channel_health_excluded_invalid");
-            Failure::refused(StatusCode::BAD_REQUEST, &why)
+            Failure::wrong_saying(&why)
         })?),
     };
     let changes = Changes::sent(&body, excluded).map_err(|()| {
         let why = t("api.channel_health_invalid");
-        Failure::refused(StatusCode::BAD_REQUEST, &why)
+        Failure::wrong_saying(&why)
     })?;
 
     let transaction = db.begin().await?;

@@ -1,7 +1,9 @@
 //! Dates as the views of Analytics write them, where the server is.
-use runique::chrono::{DateTime, Utc};
-use runique::chrono_tz::Tz;
-use runique::translation::current_lang;
+use runique::{
+    chrono::{DateTime, Utc},
+    chrono_tz::Tz,
+    translation::current_lang,
+};
 
 use super::chart_card::day_and_month;
 

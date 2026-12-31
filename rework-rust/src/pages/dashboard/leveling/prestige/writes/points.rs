@@ -10,7 +10,10 @@ use runique::{
 
 use super::{tab::show_page_again, told};
 use crate::{Asked, Tab};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_core::access::Own;
 use guild_prestige::{formulaires::MemberPoints, inactivity_decay, member_points};
@@ -61,7 +64,7 @@ pub async fn adjust_points(
 ) -> Result<Response, Failure> {
     let Query(asked) = asked.unwrap_or_default();
     let here = Tab::Leaderboard.address(visit.guild_id());
-    let member = request.get_path("user_id").unwrap_or_default().to_string();
+    let member = request.part("user_id").to_string();
     let form = request.form::<MemberPoints>(MemberPoints::NAME);
     let form = match ValidationForm::try_form(form, &request).await {
         Ok(form) => form.into_form(),

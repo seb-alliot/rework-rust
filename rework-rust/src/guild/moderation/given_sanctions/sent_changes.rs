@@ -1,11 +1,8 @@
 //! The changes to the sanctions already given, as the dashboard's API sends them.
 // Bot: modules/sanctions.ts.
-use runique::{
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
 };
 
 use super::{
@@ -14,17 +11,16 @@ use super::{
     },
     sanction_import,
 };
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use guild_core::access::{InGuild, Own};
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
-}
 
 /// Refuses who doesn't moderate, in the words of the route.
 async fn moderating(engine: &AEngine, member: &InGuild, why: &str) -> Result<(), Failure> {
     if !member.access.can_moderate() {
-        return Err(refused(StatusCode::FORBIDDEN, why));
+        return Err(Failure::because(StatusCode::FORBIDDEN, why));
     }
     check_moderation(&engine.db, member).await
 }
@@ -37,8 +33,7 @@ pub async fn send_bulk(
 ) -> Result<Response, Failure> {
     moderating(&engine, &member, "api.sanctions_change_refused").await?;
     let change = sent["action"].as_str().and_then(Change::named);
-    let change =
-        change.ok_or_else(|| refused(StatusCode::BAD_REQUEST, "api.sanctions_action_invalid"))?;
+    let change = change.ok_or_else(|| Failure::wrong("api.sanctions_action_invalid"))?;
     check_change(&engine.db, &member, change).await?;
     let ids = sent["sanctionIds"].as_array().into_iter().flatten();
     let ids: Vec<&str> = ids
@@ -57,7 +52,7 @@ pub async fn send_removal(
 ) -> Result<Response, Failure> {
     check_removal(&engine.db, &member).await?;
     delete_one(&engine, &member, &sanction_id).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `POST /sanctions/deleted/{deletion_id}/restore`

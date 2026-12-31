@@ -1,7 +1,5 @@
 //! The coins of the day (`claimDaily`, and `rpgDailyBonusPolicy.ts`).
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::Condition};
 use sea_query::ExprTrait;
 
 use super::Purse;

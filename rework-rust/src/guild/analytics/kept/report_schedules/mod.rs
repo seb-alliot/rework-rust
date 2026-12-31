@@ -7,24 +7,32 @@ mod figures;
 pub mod sent_report;
 
 pub use answers::{SchedulesAnswer, ShownSchedule};
-use runique::chrono_tz::Tz;
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::TransactionTrait;
 use runique::{
+    chrono_tz::Tz,
     http::request::Request as Page,
-    prelude::*,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::TransactionTrait,
     translation::{t, tf},
 };
 
 use crate::{
     discord_id, discord_ids, enter, enter_to_configure,
     formulaires::{Frequency, ReportSchedule, Schedule, Time},
-    is_on_free_plan, paid_plan_only, rounded,
+    is_on_free_plan, paid_plan_only,
 };
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_scheduling::calendar::Rhythm;
-use base_web::{request::JsonBody, response::Failure};
-use base_writing::{format::iso_date, sent_values::number};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
+use base_writing::{
+    format::{iso_date, rounded},
+    sent_values::number,
+};
 use entities_measures::analytics_report_schedule::{ActiveModel, Column, Entity, Model};
 use form_shared::why_refused;
 use guild_core::{
@@ -241,7 +249,7 @@ pub async fn change(
     enter_to_configure(&engine.db, &member).await?;
     let sent = schedule_in(&body).map_err(wrong_field)?;
     update(&engine, &member, &id, sent).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `DELETE /analytics/reports/{id}`
@@ -261,5 +269,5 @@ pub async fn remove(
         return Err(not_found());
     }
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

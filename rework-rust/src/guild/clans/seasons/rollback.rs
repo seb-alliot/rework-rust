@@ -1,14 +1,17 @@
 //! `POST /clans/rollback-season`: the last end is called off. What was earned
 //! since goes away, and the debts are again what they were.
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+    translation::t,
+};
 
 use super::{
     leaders::{self, Results},
     season_answer, unknown_server,
 };
 use crate::{bets::refunds::refund_open_bets, enter, record_write};
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_scheduling::background::run_in_background;
 use base_web::response::Failure;
 use entities_community_life::{
@@ -96,9 +99,9 @@ pub async fn roll_back(
     let data_id = enter(db, &member, |rights| rights.can_configure).await?;
     let first_season = || {
         let why = t("api.clan_first_season");
-        Failure::refused(StatusCode::BAD_REQUEST, &why)
+        Failure::wrong_saying(&why)
     };
-    let state = super::SeasonState::read(db, &guild_id).await?;
+    let state = super::SeasonState::of_server(db, &guild_id).await?;
     let asked = state.ok_or_else(unknown_server)?.current_clan_season;
     if asked <= 1 {
         return Err(first_season());

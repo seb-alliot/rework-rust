@@ -1,8 +1,7 @@
 //! What a vote brings to who received it: the roles of the tiers, their announcement, XP
 //! and coins. Nothing here takes the vote back: a failure is only told to the log.
 // Bot: reputationTierService.ts, `applyReputationGain`, and reputationRewards.ts.
-use runique::prelude::*;
-use runique::translation::Lang;
+use runique::{prelude::*, translation::Lang};
 
 use super::{Thanks, vote::Written};
 use crate::{kept_settings::KeptSettings, tier_roles};

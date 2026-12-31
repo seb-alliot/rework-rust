@@ -1,6 +1,6 @@
 //! `POST /leveling/level-up-channel`: the channel the levels are announced in, made
 //! and picked in one click.
-use runique::{prelude::*, translation::t};
+use runique::prelude::*;
 
 use super::{LEVELING, settings::usual_settings};
 use base_database::db::create_or_change;
@@ -28,10 +28,6 @@ pub struct ChannelAnswer {
     pub level_up_message: String,
 }
 
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
-}
-
 pub async fn make(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
@@ -42,18 +38,21 @@ pub async fn make(
     Sections::of(db, &member, LEVELING).await?;
     // The rules of the section aren't enough here: it makes a channel.
     if !member.access.can_manage_settings() {
-        return Err(refused(
+        return Err(Failure::because(
             StatusCode::FORBIDDEN,
             "api.level_channel_forbidden",
         ));
     }
     if server::server(guild_id).await?.is_none() {
         let why = "api.ticket_setup_server_not_found";
-        return Err(refused(StatusCode::NOT_FOUND, why));
+        return Err(Failure::unknown(why));
     }
     let key = format!("leveling-channel:{guild_id}");
     let Some(_under_way) = UnderWay::start(&key) else {
-        return Err(refused(StatusCode::CONFLICT, "api.channel_being_made"));
+        return Err(Failure::because(
+            StatusCode::CONFLICT,
+            "api.channel_being_made",
+        ));
     };
 
     let settings = search!(Entity => GuildId eq guild_id)

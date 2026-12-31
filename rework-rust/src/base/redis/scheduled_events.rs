@@ -1,6 +1,5 @@
 //! The events planned on a Discord server.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 use crate::shared_with_bot::{keep, kept_as};
 use base_discord::requests::api::as_bot;

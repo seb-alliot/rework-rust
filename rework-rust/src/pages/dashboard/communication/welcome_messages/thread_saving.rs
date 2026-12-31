@@ -1,7 +1,6 @@
 //! Writes the thread opened for a newcomer: its settings, its messages and the choices
 //! of its menu, all of them or none.
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 
 use super::MODULE;
 use base_database::db::create_or_change;

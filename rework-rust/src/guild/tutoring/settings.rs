@@ -1,7 +1,9 @@
 //! `/tutoring/config`: how often a tutor reports, how long a trial lasts at
 //! least and what the tutor sees of the newcomer's activity.
-use runique::prelude::serde_json::Value;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::Value, *},
+    translation::t,
+};
 
 use super::{Doing, enter, note};
 use base_database::db::now;
@@ -138,7 +140,7 @@ pub async fn configure(
         };
         let Some(days) = days(name, value) else {
             let why = t("api.tutoring_days_invalid");
-            return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+            return Err(Failure::wrong_saying(&why));
         };
         write(&mut changes, days);
         changed.push(format!("{name}: {days}"));

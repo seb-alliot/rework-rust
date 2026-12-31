@@ -2,9 +2,10 @@
 //! import. The same for every visitor, so each is written once.
 use std::{
     collections::{BTreeMap, HashMap},
-    sync::{LazyLock, PoisonError, RwLock},
+    sync::{LazyLock, RwLock},
 };
 
+use base_locks::ReadAnyway;
 use runique::{
     prelude::{is_dev, serde_json},
     tera::{Error, Kwargs, State, Tera, TeraResult, Value},
@@ -61,13 +62,13 @@ fn import_map(kwargs: Kwargs, state: &State) -> TeraResult<Value> {
     if is_dev() {
         return written(&asked, state);
     }
-    let known = WRITTEN.read().unwrap_or_else(PoisonError::into_inner);
+    let known = WRITTEN.read_anyway();
     if let Some(map) = known.get(&asked) {
         return Ok(map.clone());
     }
     drop(known);
     let map = written(&asked, state)?;
-    let mut known = WRITTEN.write().unwrap_or_else(PoisonError::into_inner);
+    let mut known = WRITTEN.write_anyway();
     known.insert(asked, map.clone());
     Ok(map)
 }

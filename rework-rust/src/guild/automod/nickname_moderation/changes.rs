@@ -1,20 +1,23 @@
 //! `PATCH /nickname-moderation`: changes the settings sent, and leaves the others.
 // Bot: modules/nickname-moderation.ts.
-use runique::sea_orm::ActiveValue;
 use runique::{
     aliases::ADb,
     prelude::{
-        serde_json::{Map, Value, json},
+        serde_json::{Map, Value},
         *,
     },
-    translation::{t, tf},
+    sea_orm::ActiveValue,
+    translation::tf,
 };
 
 use super::check_write;
 use base_bot::told::after_write::{NICKNAME_MODERATION, tell_bot};
 use base_database::db::set_if_present;
 use base_redis::{native_rules, shared_with_bot::forget_server_at_once};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::format::is_discord_id;
 use entities_protection::banned_word;
 use entities_servers::guild;
@@ -44,24 +47,20 @@ const COLUMNS: [(&str, &str); 9] = [
 const WHITELIST: &str = "whitelist";
 const BYPASS: &str = "bypass";
 
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
 pub async fn send(
     Extension(engine): Extension<AEngine>,
     Own(member): Own,
     JsonBody(sent): JsonBody,
 ) -> Result<Response, Failure> {
     save(&engine, &member, &sent).await?;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 pub async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<(), Failure> {
     let (db, guild_id) = (&engine.db, member.guild_id.as_str());
     check_write(db, member).await?;
     let sent = sent.as_object();
-    let sent = sent.ok_or_else(|| refused(&t("api.payload_invalid")))?;
+    let sent = sent.ok_or_else(|| Failure::wrong("api.payload_invalid"))?;
     let is_known = |name: &String| COLUMNS.iter().any(|(known, _)| known == name);
     let unknown: Vec<&str> = sent
         .keys()
@@ -69,10 +68,13 @@ pub async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<()
         .map(String::as_str)
         .collect();
     if !unknown.is_empty() {
-        return Err(refused(&tf("api.fields_unknown", &[unknown.join(", ")])));
+        return Err(Failure::wrong_saying(&tf(
+            "api.fields_unknown",
+            &[unknown.join(", ")],
+        )));
     }
     if sent.is_empty() {
-        return Err(refused(&t("api.nothing_to_update")));
+        return Err(Failure::wrong("api.nothing_to_update"));
     }
     let whitelist = listed(sent, WHITELIST, |name| name.trim().to_lowercase())?;
     if let Some(nicknames) = &whitelist {
@@ -81,10 +83,10 @@ pub async fn save(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<()
     let bypass = listed(sent, BYPASS, |id| id.trim().to_string())?;
     if let Some(members) = &bypass {
         if members.len() > MOST {
-            return Err(refused(&t("api.nicknames_bypass_too_many")));
+            return Err(Failure::wrong("api.nicknames_bypass_too_many"));
         }
         if !members.iter().all(|id| is_discord_id(id)) {
-            return Err(refused(&t("api.nicknames_bypass_invalid")));
+            return Err(Failure::wrong("api.nicknames_bypass_invalid"));
         }
     }
     let changes = guild::ActiveModel {
@@ -118,7 +120,7 @@ fn switch(sent: &Map<String, Value>, name: &str) -> Result<ActiveValue<bool>, Fa
     match sent.get(name) {
         None => Ok(ActiveValue::NotSet),
         Some(Value::Bool(is_on)) => Ok(Set(*is_on)),
-        Some(_) => Err(refused(&tf("api.field_not_switch", &[name]))),
+        Some(_) => Err(Failure::wrong_saying(&tf("api.field_not_switch", &[name]))),
     }
 }
 
@@ -131,7 +133,7 @@ fn listed(
     let Some(items) = sent.get(name) else {
         return Ok(None);
     };
-    let malformed = || refused(&tf("api.field_not_texts", &[name]));
+    let malformed = || Failure::wrong_saying(&tf("api.field_not_texts", &[name]));
     let mut kept: Vec<String> = Vec::new();
     for item in items.as_array().ok_or_else(malformed)? {
         let item = cleaned(item.as_str().ok_or_else(malformed)?);
@@ -145,11 +147,11 @@ fn listed(
 /// Refuses a nickname the server bans as a word.
 async fn check_nicknames(db: &ADb, guild_id: &str, nicknames: &[String]) -> Result<(), Failure> {
     if nicknames.len() > MOST {
-        return Err(refused(&t("api.nicknames_allowed_too_many")));
+        return Err(Failure::wrong("api.nicknames_allowed_too_many"));
     }
     let is_long = |name: &String| name.encode_utf16().count() > LONGEST_NICKNAME;
     if nicknames.iter().any(is_long) {
-        return Err(refused(&t("api.nicknames_allowed_too_long")));
+        return Err(Failure::wrong("api.nicknames_allowed_too_long"));
     }
     let data_id = data_server(db, guild_id).await;
     let banned: Vec<String> = search!(banned_word::Entity => GuildId eq data_id, Enabled eq true)
@@ -168,7 +170,7 @@ async fn check_nicknames(db: &ADb, guild_id: &str, nicknames: &[String]) -> Resu
     if both.is_empty() {
         return Ok(());
     }
-    Err(refused(&tf(
+    Err(Failure::wrong_saying(&tf(
         "api.nicknames_allowed_banned",
         &[both.join(", ")],
     )))

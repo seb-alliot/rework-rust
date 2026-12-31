@@ -1,11 +1,9 @@
 //! Waiting for the arrivals and the departures of a server to stop: Discord lets a channel
 //! change its name twice in ten minutes, so they are counted together. A restart forgets
 //! the wait; the next round of all the servers makes up for it.
-use std::{
-    sync::{Mutex, PoisonError},
-    time::Instant,
-};
+use std::{sync::Mutex, time::Instant};
 
+use base_locks::LockAnyway;
 use runique::prelude::{AEngine, Duration, HashMap, LazyLock, tokio};
 
 const CALM: Duration = Duration::from_secs(15);
@@ -15,7 +13,7 @@ static CALM_AT: LazyLock<Mutex<HashMap<String, Instant>>> = LazyLock::new(Mutex:
 
 /// Renames the channels of the server fifteen seconds after the last call.
 pub fn wait_for(engine: &AEngine, guild_id: &str) {
-    let mut calm_at = CALM_AT.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut calm_at = CALM_AT.lock_anyway();
     let before = calm_at.insert(guild_id.to_string(), Instant::now() + CALM);
     if before.is_some() {
         // The wait under way sees that it lasts longer.
@@ -32,7 +30,7 @@ pub fn wait_for(engine: &AEngine, guild_id: &str) {
 
 /// `None` once the wait is over: the next arrival starts another.
 fn time_left(guild_id: &str) -> Option<Duration> {
-    let mut calm_at = CALM_AT.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut calm_at = CALM_AT.lock_anyway();
     let left = calm_at
         .get(guild_id)?
         .checked_duration_since(Instant::now());

@@ -7,7 +7,7 @@ use runique::{
 };
 
 use super::{address_of, answer::Match, event_in, read_tournament};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::{Visit, render_page};
 use guild_events::formulaires::MatchScore;
 use tools::writing::{
@@ -94,7 +94,7 @@ pub async fn open_match(visit: Visit, request: Page) -> Result<Response, Failure
     let Some(tournament) = read_tournament(&visit, &event_id).await else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let named = |name: &str| request.get_path(name).unwrap_or_default();
+    let named = |name: &str| request.part(name);
     let is_asked = |played: &&Match| {
         played.stage == named("stage")
             && played.round.to_string() == named("round")

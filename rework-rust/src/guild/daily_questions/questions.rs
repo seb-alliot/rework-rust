@@ -7,7 +7,7 @@ use runique::{
     sea_orm::{QuerySelect, QueryTrait, sea_query::SelectStatement},
 };
 
-use super::{EVENTS, SavedRow, note, refused, series, series_changes::SeriesInPath, series_of};
+use super::{EVENTS, SavedRow, note, series, series_changes::SeriesInPath, series_of};
 use crate::{formulaires::NewQuestion, written_question::WrittenQuestion};
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
@@ -30,7 +30,7 @@ pub struct QuestionInPath {
 }
 
 fn unknown_question() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.qotd_question_not_found")
+    Failure::unknown("api.qotd_question_not_found")
 }
 
 async fn check_has_room(db: &ADb, series_id: &str) -> Result<(), Failure> {
@@ -39,7 +39,7 @@ async fn check_has_room(db: &ADb, series_id: &str) -> Result<(), Failure> {
         .count(db)
         .await?;
     if queued >= MOST_QUEUED {
-        return Err(refused(StatusCode::BAD_REQUEST, "api.qotd_queue_full"));
+        return Err(Failure::wrong("api.qotd_queue_full"));
     }
     Ok(())
 }
@@ -92,7 +92,7 @@ pub async fn add(
         strings_in(list("choices")),
         strings_in(list("answers")),
     );
-    let written = written.map_err(|fault| refused(StatusCode::BAD_REQUEST, fault.text()))?;
+    let written = written.map_err(|fault| Failure::wrong(fault.text()))?;
     let known = series_of(db, &member.guild_id, &series_id).await?;
     check_has_room(db, &series_id).await?;
     let saved = ActiveModel {

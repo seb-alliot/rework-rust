@@ -1,7 +1,9 @@
 //! What the server is: its card, what is set up and what its protection holds.
-use runique::chrono::DateTime;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, Select};
+use runique::{
+    chrono::DateTime,
+    prelude::*,
+    sea_orm::{Condition, Select},
+};
 
 use super::{Reading, Section, count};
 use base_database::{data_server::data_server_of, db::read_column};

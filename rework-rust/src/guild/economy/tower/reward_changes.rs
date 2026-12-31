@@ -1,19 +1,24 @@
 //! `POST /economy/tower/rewards` and `DELETE
 //! /economy/tower/rewards/{reward_id}`: what the Tower sells for shards, and
 //! what it gives at a floor.
-use runique::prelude::serde_json::Value;
-use runique::sea_orm::ActiveValue::Unchanged;
-use runique::{prelude::*, translation::tf};
+use runique::{
+    prelude::{serde_json::Value, *},
+    sea_orm::ActiveValue::Unchanged,
+    translation::tf,
+};
 
 use super::MOST_REWARDS;
 use crate::{
-    answer_of, enter,
+    enter,
     formulaires::TowerReward,
-    record_write, refused,
+    record_write,
     rewards::reward_checks::{check_items, check_role, check_titles},
 };
 use base_database::whole_row::whole_row;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, answer_of},
+};
 use base_writing::sent_values::text;
 use entities_games::rpg_tower_reward::{ActiveModel, Column, Entity};
 use guild_core::{access::InGuild, network::data_server_of};
@@ -34,7 +39,7 @@ async fn find(db: &ADb, data_id: &str, reward_id: &str) -> Result<String, Failur
         .into_tuple()
         .one(db)
         .await?;
-    reward.ok_or_else(|| refused(StatusCode::NOT_FOUND, "api.tower_reward_not_found"))
+    reward.ok_or_else(|| Failure::unknown("api.tower_reward_not_found"))
 }
 
 /// `POST /economy/tower/rewards`: adds a reward, or writes the one whose `id`
@@ -47,7 +52,7 @@ pub async fn save_reward(
     let db = &engine.db;
     enter(db, &member).await?;
     if body.is_null() {
-        return Err(refused(WRONG, "api.body_missing"));
+        return Err(Failure::because(WRONG, "api.body_missing"));
     }
     let columns = TowerReward::read(&body)?;
     let data_id = data_server_of(db, &member.guild_id, Entity).await;

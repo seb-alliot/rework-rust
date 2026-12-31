@@ -40,10 +40,6 @@ pub struct Preview {
     settings: Settings,
 }
 
-pub(super) fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, why)
-}
-
 /// The statuses aimed at: the inactive members when none is right.
 fn statuses_in(sent: &Value) -> Vec<Status> {
     let named = sent["statuses"].as_array().map(Vec::as_slice);
@@ -144,18 +140,21 @@ pub async fn send_prune(
 pub async fn prune(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<Pruned, Failure> {
     enter(&engine.db, member, Doing::Writing).await?;
     let Some(asked) = sent["userIds"].as_array() else {
-        return Err(refused(&t("api.ghost_prune_list_missing")));
+        return Err(Failure::wrong("api.ghost_prune_list_missing"));
     };
     let mut seen = HashSet::new();
     let mut asked: Vec<&str> = asked.iter().filter_map(Value::as_str).collect();
     asked.retain(|user_id| seen.insert(*user_id));
     if asked.is_empty() {
-        return Err(refused(&t("api.ghost_prune_nobody")));
+        return Err(Failure::wrong("api.ghost_prune_nobody"));
     }
     let confirmed = sent["confirmCount"].as_f64().unwrap_or(-1.0);
     if confirmed != asked.len() as f64 {
         let values = [confirmed.to_string(), asked.len().to_string()];
-        return Err(refused(&tf("api.ghost_prune_miscounted", &values)));
+        return Err(Failure::wrong_saying(&tf(
+            "api.ghost_prune_miscounted",
+            &values,
+        )));
     }
 
     let statuses = statuses_in(sent);
@@ -163,7 +162,7 @@ pub async fn prune(engine: &AEngine, member: &InGuild, sent: &Value) -> Result<P
     let mut targets = found.candidates;
     targets.retain(|row| asked.contains(&row.user_id.as_str()));
     if targets.is_empty() {
-        return Err(refused(&t("api.ghost_prune_outdated")));
+        return Err(Failure::wrong("api.ghost_prune_outdated"));
     }
     let written = sent["reason"].as_str().unwrap_or_default().trim();
     let reason = if written.is_empty() {

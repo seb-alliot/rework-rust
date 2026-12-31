@@ -1,9 +1,13 @@
 //! `POST /staff-server`: ties the server the staff works on to the community's. The
 //! grades find their role there, made when it is missing, and the members get them.
 // Bot: routes/dashboard/staffServer.ts and staffServerService.ts, `createStaffServerLink`.
-use runique::prelude::serde_json::{Value, json};
-use runique::sea_orm::{Condition, TransactionTrait};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{Condition, TransactionTrait},
+};
 
 use super::{
     enter_to_configure,
@@ -37,10 +41,10 @@ pub async fn add(
             .filter(|said| !said.is_empty())
     };
     let (Some(staff_id), Some(mode)) = (named("staffGuildId"), named("syncMode")) else {
-        return Err(refused("api.staff_link_incomplete"));
+        return Err(Failure::wrong("api.staff_link_incomplete"));
     };
     let Ok(sync_mode) = mode.parse::<StaffServerSyncMode>() else {
-        return Err(refused("api.payload_invalid"));
+        return Err(Failure::wrong("api.payload_invalid"));
     };
     let main_id = member.guild_id.as_str();
     let hierarchy_id = named("hierarchyId");
@@ -72,9 +76,9 @@ pub async fn add(
     let done = tokio::spawn(async move { pair_and_copy(&engine, &tied).await });
     let answer = done.await.map_err(|cause| {
         tracing::error!(%cause, "mise en place d'un serveur staff interrompue");
-        Failure::refused(
+        Failure::because(
             StatusCode::INTERNAL_SERVER_ERROR,
-            &t("api.staff_link_setup_failed"),
+            "api.staff_link_setup_failed",
         )
     })??;
     Ok((StatusCode::CREATED, Json(answer)).into_response())
@@ -102,10 +106,10 @@ async fn check(
 ) -> Result<(), Failure> {
     let staff_server = server(staff_id).await?;
     let Some(staff_server) = (*staff_server).as_ref() else {
-        return Err(refused("api.staff_link_bot_missing"));
+        return Err(Failure::wrong("api.staff_link_bot_missing"));
     };
     let lang = language::spoken_on(db, main_id).await;
-    let because = |key: &str| Failure::refused(StatusCode::BAD_REQUEST, &lang.get(key));
+    let because = |key: &str| Failure::wrong_saying(&lang.get(key));
     if main_id == staff_id {
         return Err(because("bot.x9_ss_err_same"));
     }
@@ -150,8 +154,4 @@ async fn check(
         return Err(because("bot.x9_ss_err_exists"));
     }
     Ok(())
-}
-
-fn refused(key: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(key))
 }

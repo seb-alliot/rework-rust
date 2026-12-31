@@ -1,8 +1,7 @@
 //! The member who opened the ticket: their roles, sanctions and other tickets.
 use std::borrow::Cow;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     DISCORD_IMAGES, Reader,
@@ -10,11 +9,13 @@ use super::{
     wording::{default_avatar, full_day, status_label},
 };
 use base_settings::SETTINGS;
-use tools::writing::clock::short_day;
 use tools::{
     page::page_links::{link_to, server_sheet},
     people::boost_badges::BoostBadge,
-    writing::translated_texts::{text, text_with},
+    writing::{
+        clock::short_day,
+        translated_texts::{text, text_with},
+    },
 };
 
 const ROLES_SHOWN: usize = 12;

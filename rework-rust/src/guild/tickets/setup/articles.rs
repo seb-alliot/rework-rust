@@ -1,19 +1,17 @@
 //! `/tickets/articles`: the knowledge base of the support. The staff posts an article with
 //! `/kb`, and the bot offers them to who is about to open a ticket.
-use runique::sea_orm::ActiveValue::Unchanged;
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        Serialize,
-        serde_json::{Value, json},
-        *,
-    },
-    translation::t,
+    prelude::{Serialize, serde_json::Value, *},
+    sea_orm::ActiveValue::Unchanged,
 };
 
 use crate::{enter, formulaires::ArticleDetails};
 use base_database::db::now;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use base_writing::{
     format::{IsoDate, strings_in},
     sent_values::{number, text},
@@ -27,12 +25,8 @@ pub struct ArticleInPath {
     article_id: String,
 }
 
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
-}
-
 fn not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.ticket_article_not_found")
+    Failure::unknown("api.ticket_article_not_found")
 }
 
 /// The article `sent`, each field that isn't there being that of `saved`, or its usual one.
@@ -43,9 +37,9 @@ fn read_article(sent: &Value, saved: Option<&Model>) -> Result<ActiveModel, Fail
     };
     let own = |read: fn(&Model) -> &str| saved.map(read);
     let title = text_of("title", own(|saved| &saved.title))
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, ArticleDetails::NEEDS_TITLE))?;
+        .ok_or_else(|| Failure::wrong(ArticleDetails::NEEDS_TITLE))?;
     let content = text_of("content", own(|saved| &saved.content))
-        .ok_or_else(|| refused(StatusCode::BAD_REQUEST, ArticleDetails::NEEDS_CONTENT))?;
+        .ok_or_else(|| Failure::wrong(ArticleDetails::NEEDS_CONTENT))?;
     let list = |name: &str| sent.get(name).filter(|list| list.is_array());
     let keywords = list("keywords").map(|list| ArticleDetails::keywords_among(strings_in(list)));
     let types = list("ticketTypeIds").map(|list| ArticleDetails::types_among(strings_in(list)));
@@ -169,7 +163,7 @@ pub async fn save_sent(
     if let Err(form) = Box::pin(form.save(db)).await {
         return Err(why_refused(form.forms()));
     }
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// `POST /tickets/articles`.
@@ -228,5 +222,5 @@ pub async fn remove(
     if deleted.rows_affected == 0 {
         return Err(not_found());
     }
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }

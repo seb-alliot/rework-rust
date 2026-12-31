@@ -1,8 +1,10 @@
 //! `GET /suggestions/{suggestion_id}/voters`: who voted for a suggestion and
 //! who against, where the server lets its administrators see it, and its
 //! moderators too if it says so.
-use runique::prelude::Serialize;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, *},
+    translation::t,
+};
 
 use super::{PICTURE, SUGGESTIONS};
 use base_discord_people::identities;
@@ -27,12 +29,12 @@ impl SuggestionInPath {
             return Ok(self.suggestion_id);
         }
         let why = t("api.suggestion_identifier_invalid");
-        Err(Failure::refused(StatusCode::BAD_REQUEST, &why))
+        Err(Failure::wrong_saying(&why))
     }
 }
 
 pub(crate) fn not_found() -> Failure {
-    Failure::refused(StatusCode::NOT_FOUND, &t("api.suggestion_not_found"))
+    Failure::unknown("api.suggestion_not_found")
 }
 
 fn is_suggestion_id(id: &str) -> bool {
@@ -63,7 +65,7 @@ pub async fn read(
     let rights = Sections::to_see(db, &member, SUGGESTIONS)
         .await?
         .rights(SUGGESTIONS);
-    let refused = |status, why: &str| Failure::refused(status, &t(why));
+    let refused = |status, why: &str| Failure::because(status, why);
     let suggestion_id = asked.checked()?;
     // Without this setting, the votes are anonymous for everybody. It is the
     // server's own, even inside a network.

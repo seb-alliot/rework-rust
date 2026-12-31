@@ -4,8 +4,7 @@
 //! Every write goes in the caller's transaction and holds the debt until its
 //! end: two gains at once would otherwise repay the same points. The caller
 //! tells of it once committed, with [`tell_changed`].
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 use sea_query::{ExprTrait, OnConflict};
 
 use crate::as_column;

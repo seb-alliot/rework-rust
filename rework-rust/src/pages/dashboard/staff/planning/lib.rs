@@ -16,9 +16,9 @@ mod toolbar;
 mod views;
 mod writes;
 
-use runique::chrono::{NaiveDate, SecondsFormat, TimeDelta};
 use runique::{
     axum::{extract::rejection::QueryRejection, http::Uri},
+    chrono::{NaiveDate, SecondsFormat, TimeDelta},
     http::request::Request as Page,
     prelude::*,
 };

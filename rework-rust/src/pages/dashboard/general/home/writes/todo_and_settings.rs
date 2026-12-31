@@ -10,7 +10,10 @@ use runique::{
 use super::{PATH, accepted, block_again, failure_with_text, layouts::Panels};
 use crate::{Opened, PutAside, Saved, TodoPart, texts::TEXTS};
 use base_auth::signed_in::SignedIn;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     communication::answers::{ask_bot, written_by},
     visit::{
@@ -39,7 +42,7 @@ pub async fn put_task_aside(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let deed = request.get_path("deed").unwrap_or_default().to_string();
+    let deed = request.part("deed").to_string();
     let asked = |name: &str| {
         let value = request.get_query(name);
         value.map(|value| value.to_string()).unwrap_or_default()
@@ -87,7 +90,7 @@ pub async fn read_notification(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let id = request.get_path("notification_id").unwrap_or_default();
+    let id = request.part("notification_id");
     let written = async {
         check_action(&request).await?;
         let read = notifications::update(

@@ -4,13 +4,11 @@
 mod bot_answers;
 mod insights;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use bot_answers::{Activity, Day, InsightsAnswer, Inviter, Kpis, Legacy, Recent, Totals};
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};
-use guild_analytics::activity::activity_by_day;
-use guild_analytics::headcount::growth_sources;
+use guild_analytics::{activity::activity_by_day, headcount::growth_sources};
 use insights::{Insights, insights_shown};
 use server_analytics_frame::{
     drawing::{

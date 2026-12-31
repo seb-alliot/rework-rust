@@ -1,7 +1,9 @@
 //! What the bot answers about an event, and the settings it keeps in its
 //! `config`, read as the Svelte dashboard completes them.
-use runique::prelude::serde_json::{self, Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{self, Value, json},
+    *,
+};
 
 use guild_events::formulaires::Edited;
 use tools::forms::form_choices::Choice;

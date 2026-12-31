@@ -3,9 +3,12 @@
 //! in the staff and hasn't renewed it.
 mod calendar_file;
 
-use runique::chrono::TimeDelta;
-use runique::sea_orm::{Condition, QueryTrait};
-use runique::{prelude::*, translation::t};
+use runique::{
+    chrono::TimeDelta,
+    prelude::*,
+    sea_orm::{Condition, QueryTrait},
+    translation::t,
+};
 
 use super::ical_link::{Named, named_by};
 use base_database::db::now;

@@ -13,7 +13,10 @@ use super::{
     followed, shown_notes,
 };
 use base_bot::relay::Refusal;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
 use guild_core::access::Own;
 use guild_wellbeing::{
@@ -110,7 +113,7 @@ pub async fn open_case(
     if !is_from_htmx(&request.headers) {
         return Ok(Redirect::to(&here).into_response());
     }
-    let id = request.get_path("case_id").unwrap_or_default().to_string();
+    let id = request.part("case_id").to_string();
     let (zone, opened) = tokio::join!(
         visit.timezone(&engine),
         read_answer_or_why::<Opened>(async {

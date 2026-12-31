@@ -1,7 +1,9 @@
 //! `…/recruitment/tutors`: the members of the staff a newcomer can be
 //! entrusted to.
-use runique::prelude::*;
-use runique::sea_orm::{Condition, QueryTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, QueryTrait},
+};
 
 use base_web::response::Failure;
 use entities_team::{staff_member, staff_role as grade};

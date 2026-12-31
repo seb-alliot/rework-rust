@@ -1,12 +1,12 @@
 //! What the monsters leave, scaled with their difficulty.
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{prelude::*, sea_orm::Condition};
 
 use crate::{
     formulaires::{DroppedItem, drops_in},
-    game_settings::difficulty_scale::{COINS, DROP_CHANCE, Move, rounded},
+    game_settings::difficulty_scale::{COINS, DROP_CHANCE, Move},
     rewards::reward_checks::items_of,
 };
+use base_writing::format::rounded;
 use entities_games::{rpg_item as item, rpg_monster::Model};
 
 /// A drop never disappears, and never hides those after it: a victory draws a

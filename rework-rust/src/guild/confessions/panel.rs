@@ -1,8 +1,9 @@
 //! `POST /confessions/panel`: the message whose button opens the form where the
 //! members confide. The bot answers the button.
-use runique::prelude::{serde_json::json, *};
+use runique::prelude::*;
 
 use super::{CONFESSIONS, refused, settings::Settings, unknown_server};
+use base_database::server_part::ServerPart;
 use base_discord::{
     requests::messages::{
         self, Mentions, Message,
@@ -10,7 +11,10 @@ use base_discord::{
     },
     server_content::channels,
 };
-use base_web::{limits::rate_limiter, response::Failure};
+use base_web::{
+    limits::rate_limiter,
+    response::{Failure, done},
+};
 use guild_core::{access::InGuild, features::sections::Sections, journal, language};
 
 const PANEL_BUTTON: &str = "confess:new";
@@ -29,7 +33,7 @@ pub async fn post_panel(
     if !PANELS.is_allowed(guild_id) {
         return Err(refused(StatusCode::TOO_MANY_REQUESTS, "conf_rate_limited"));
     }
-    let saved = Settings::read(db, guild_id).await?;
+    let saved = Settings::of_server(db, guild_id).await?;
     let saved = saved.ok_or_else(unknown_server)?;
     let channel = match &saved.channel_id {
         Some(channel_id) => channels::to_write_in(guild_id, channel_id).await?,
@@ -62,5 +66,5 @@ pub async fn post_panel(
         channel_id: Some(&channel.id),
     };
     journal::note(db, &member, entry).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

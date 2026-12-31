@@ -4,9 +4,14 @@ use crate::{
     board::{Board, draw::Draw},
     whole::{Player, Whole, picture, whole},
 };
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        Serialize,
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use super::{TOURNAMENTS, TournamentInPath, shown_tournament};
 use base_web::response::Failure;

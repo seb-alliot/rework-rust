@@ -1,7 +1,7 @@
 //! The lists of phishing domains the community around Discord keeps, downloaded now and then.
 // Bot: phishingFeedService.ts, `refreshPhishingFeeds`, `checkDomainAgainstFeeds`.
 use std::{
-    sync::{Mutex, PoisonError, RwLock, RwLockReadGuard},
+    sync::{Mutex, RwLock, RwLockReadGuard},
     time::Instant,
 };
 
@@ -12,6 +12,7 @@ use super::{
     addresses::ascii_of,
     domains::{is_harmless, is_under, with_parents},
 };
+use base_locks::{LockAnyway, ReadAnyway};
 
 const CONFIRMED: [&str; 2] = [
     "https://raw.githubusercontent.com/Discord-Anti-Scam/scam-links/main/list.json",
@@ -50,7 +51,7 @@ static HTTP: LazyLock<Client> = LazyLock::new(|| {
 });
 
 fn all_listed() -> RwLockReadGuard<'static, HashSet<String>> {
-    LISTED.read().unwrap_or_else(PoisonError::into_inner)
+    LISTED.read_anyway()
 }
 
 /// Whether nothing under it is ever a scam.
@@ -72,7 +73,7 @@ pub fn keep_fresh() {
     } else {
         REFRESHED_EVERY
     };
-    let mut asked_at = ASKED_AT.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut asked_at = ASKED_AT.lock_anyway();
     if asked_at.is_some_and(|at| at.elapsed() < wait) {
         return;
     }
@@ -95,7 +96,7 @@ async fn refresh() {
     listed.extend(suspect);
     let count = listed.len();
     tracing::info!(count, "listes de domaines d'hameçonnage à jour");
-    *LISTED.write().unwrap_or_else(PoisonError::into_inner) = listed;
+    *LISTED.write_anyway() = listed;
 }
 
 /// What a list is sent as: its domains alone, or under their name.

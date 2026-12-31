@@ -10,7 +10,7 @@ use runique::{
 };
 
 use super::{OVER, RUNNING, described, place, shortened};
-use crate::{bad_request, public_quiz::options_of};
+use crate::public_quiz::options_of;
 use base_discord::{
     DiscordError,
     requests::messages::{
@@ -22,6 +22,7 @@ use base_discord::{
 };
 use base_settings::SETTINGS;
 use base_web::response::Failure;
+use base_writing::{format::letter_of, sent_values::Filled};
 use entities_community_life::{
     event, event_participant as participant, event_quiz_question as question,
 };
@@ -49,11 +50,6 @@ fn label(option: &Value) -> &str {
 fn right_answer(question: &question::Model) -> Option<&str> {
     let place = usize::try_from(question.correct_option_index).ok()?;
     options_of(question).get(place).map(label)
-}
-
-/// The letter an option goes by: A for the first.
-fn letter(place: usize) -> char {
-    ('A'..='Z').nth(place).unwrap_or('?')
 }
 
 /// What the messages of a server are written with.
@@ -130,13 +126,13 @@ impl Words {
         if options.len() <= MOST_BUTTONS {
             let buttons = (0..options.len()).map(|place| {
                 let name = format!("event-quiz-answer:{}:{place}", question.id);
-                Button::new(Style::Primary, name, letter(place))
+                Button::new(Style::Primary, name, letter_of(place))
             });
             return Component::buttons(buttons.collect());
         }
         let choices = options.iter().take(MOST_CHOICES).enumerate();
         let choices = choices.map(|(place, option)| {
-            let named = format!("{}. {}", letter(place), label(option));
+            let named = format!("{}. {}", letter_of(place), label(option));
             Choice {
                 label: shortened(&named, LONGEST_ANSWER),
                 value: place.to_string(),
@@ -190,7 +186,7 @@ fn question_message(
     let options = options_of(asked).iter().enumerate();
     let options = options.map(|(place, option)| {
         let option = shortened(label(option), LONGEST_ANSWER);
-        format!("**{}** {arrow} {option}", letter(place))
+        format!("**{}** {arrow} {option}", letter_of(place))
     });
     parts.push(Component::text(options.collect::<Vec<_>>().join("\n")));
     parts.push(words.answers(asked));
@@ -217,18 +213,18 @@ pub(crate) async fn show(
 ) -> Result<(), Failure> {
     let written = async {
         let channel_id = place(guild_id, event.channel_id.as_deref()).await?;
-        let channel_id = channel_id.ok_or_else(|| bad_request("api.quiz_channel_gone"))?;
+        let channel_id = channel_id.ok_or_else(|| Failure::wrong("api.quiz_channel_gone"))?;
         let words = Words::of(db, guild_id).await;
         let message = question_message(&words, event, questions, asked, answered);
         let message_id = event.message_id.as_deref().unwrap_or_default();
         match messages::edit(&channel_id, message_id, &message).await {
-            Err(DiscordError::Refused(404)) => Err(bad_request("api.quiz_message_gone")),
+            Err(DiscordError::Refused(404)) => Err(Failure::wrong("api.quiz_message_gone")),
             written => written.map_err(Failure::from),
         }
     };
     tokio::time::timeout(PATIENCE, written)
         .await
-        .unwrap_or_else(|_| Err(bad_request("api.quiz_discord_silent")))
+        .unwrap_or_else(|_| Err(Failure::wrong("api.quiz_discord_silent")))
 }
 
 /// The end of a quiz: the answer to its `last` question and its first players.
@@ -246,7 +242,7 @@ pub(crate) async fn results(
             1..=3 => words.emoji(&format!("rank{rank}")),
             _ => format!("**{rank}.**"),
         };
-        let tag = player.user_tag.as_deref().filter(|tag| !tag.is_empty());
+        let tag = player.user_tag.filled();
         let name = shortened(tag.unwrap_or(&player.user_id), LONGEST_NAME);
         let points = words
             .say("points")

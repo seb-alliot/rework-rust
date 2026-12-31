@@ -3,8 +3,13 @@
 mod routes;
 
 pub use routes::routes;
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use base_database::db::read_column;
 use base_discord::{
@@ -59,7 +64,7 @@ pub async fn save_channel(
 ) -> Result<Response, Failure> {
     let sent = body.get("channelId").and_then(Value::as_str);
     let Some(channel_id) = sent.filter(|id| is_discord_id(id)) else {
-        return Err(refused("api.channel_invalid"));
+        return Err(Failure::wrong("api.channel_invalid"));
     };
     let moved = move_to(&engine.db, &member.guild_id, channel_id).await;
     forget_server_at_once(&engine, &member.guild_id).await;
@@ -102,7 +107,7 @@ async fn move_to(db: &ADb, guild_id: &str, channel_id: &str) -> Result<bool, Fai
         .as_ref()
         .is_some_and(|source| source.guild_id == guild_id)
     {
-        return Err(refused("api.updates_source_server"));
+        return Err(Failure::wrong("api.updates_source_server"));
     }
     let source_id = source.map(|source| source.channel_id);
     check_channel(guild_id, channel_id, source_id.as_deref()).await?;
@@ -130,7 +135,7 @@ async fn move_to(db: &ADb, guild_id: &str, channel_id: &str) -> Result<bool, Fai
                 channel_id,
                 "abonnement aux annonces refusé"
             );
-            refused("api.updates_follow_refused")
+            Failure::wrong("api.updates_follow_refused")
         }
         error => error.into(),
     })?;
@@ -220,10 +225,6 @@ async fn check_channel(
     if is_usable {
         Ok(())
     } else {
-        Err(refused("api.updates_channel_permissions"))
+        Err(Failure::wrong("api.updates_channel_permissions"))
     }
-}
-
-fn refused(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &t(why))
 }

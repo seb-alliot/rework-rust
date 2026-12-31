@@ -8,7 +8,7 @@ use runique::{
 };
 
 use super::{InAddress, PATH, show, texts::WARNING_TEXTS};
-use base_web::response::Failure;
+use base_web::{request::InAddress as _, response::Failure};
 use dashboard_frame::visit::{
     member_visit::{OwnVisit, render_page},
     opened_page::OpenedPage,
@@ -79,9 +79,9 @@ pub async fn change_workflow(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let id = request.get_path("workflow_id").unwrap_or_default();
+    let id = request.part("workflow_id");
     let member = &visit.member;
-    let (written, said) = match request.get_path("deed").unwrap_or_default() {
+    let (written, said) = match request.part("deed") {
         "activate" => (
             workflows::switch_workflow(&engine, member, id, true).await,
             None,

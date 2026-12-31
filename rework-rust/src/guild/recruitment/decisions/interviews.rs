@@ -1,9 +1,8 @@
 //! The interviews: the first one an application accepted leads to, the next ones, and
 //! the ticket they are arranged in.
-use runique::chrono::Months;
-use runique::prelude::*;
+use runique::{chrono::Months, prelude::*};
 
-use super::{Decision, steps::Step, wrong};
+use super::{Decision, steps::Step};
 use base_database::db::now;
 use base_discord::{
     requests::messages::{Embed, Mentions, Message, post},
@@ -85,7 +84,9 @@ impl Decision<'_> {
         };
         let account = self.candidature.discord_id.as_deref();
         let ticket = match (account, &self.candidature.ticket_channel_id) {
-            (None, _) if next.has_ticket => return Err(wrong("api.candidature_no_account")),
+            (None, _) if next.has_ticket => {
+                return Err(Failure::wrong("api.candidature_no_account"));
+            }
             (Some(account), None) if next.has_ticket => {
                 Some(self.open_ticket(account, next).await?)
             }
@@ -224,7 +225,7 @@ impl Decision<'_> {
 
     fn not_opened(&self, why: NotDone) -> Failure {
         match why {
-            NotDone::Refused(why) => Failure::refused(StatusCode::BAD_REQUEST, &why),
+            NotDone::Refused(why) => Failure::wrong_saying(&why),
             NotDone::Failed(why) => {
                 tracing::error!(%why, guild_id = self.guild_id, "ticket de recrutement non ouvert");
                 guild_staff_file::stopped("api.candidature_ticket_not_opened")

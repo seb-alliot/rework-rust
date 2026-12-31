@@ -1,7 +1,6 @@
 //! The week of the clan tower, followed every minute: opened, announced, then closed and
 //! told (`runClanTowerCycle` of `rpgClanTowerService.ts`).
-use runique::prelude::*;
-use runique::translation::Lang;
+use runique::{prelude::*, translation::Lang};
 
 use base_discord::{
     requests::messages::{self, Message},

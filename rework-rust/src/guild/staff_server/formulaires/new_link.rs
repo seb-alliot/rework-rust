@@ -1,7 +1,12 @@
 //! `POST /dashboard/{guild_id}/staff-server`: ties the server of the staff. The bot
 //! writes it, then gives the roles on Discord.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use entities_team::staff_server_link;
 use form_shared::{

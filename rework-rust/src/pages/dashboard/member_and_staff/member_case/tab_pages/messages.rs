@@ -1,7 +1,6 @@
 //! The tab « Messages »: what the bot recorded of the member, searched in the
 //! address.
-use runique::prelude::serde_json;
-use runique::prelude::*;
+use runique::prelude::{serde_json, *};
 
 use crate::member_case::{Asked, Case};
 use base_web::response::Failure;

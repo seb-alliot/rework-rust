@@ -3,7 +3,7 @@
 use twilight_model::user::User;
 
 use super::{EVENT, bypasses};
-use crate::refused;
+
 use base_discord::{
     requests::messages::{Embed, Message},
     server_content::server,
@@ -21,7 +21,7 @@ pub async fn bypass(call: &CommandCall) -> Result<(), Failed> {
         return Ok(());
     };
     call.answer_later_privately().await?;
-    let server = server::server(guild_id).await.map_err(refused)?;
+    let server = server::server(guild_id).await?;
     let is_owner = (*server)
         .as_ref()
         .is_some_and(|server| server.belongs_to(&call.user_id));

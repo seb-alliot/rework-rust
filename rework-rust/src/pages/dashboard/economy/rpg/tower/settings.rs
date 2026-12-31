@@ -1,8 +1,7 @@
 //! The settings of the tower, as the bot keeps them. It takes them whole: what a
 //! form leaves out would go back to its usual value, so `writes.rs` puts what is sent
 //! over those that are saved.
-use runique::prelude::serde_json::Value;
-use runique::prelude::*;
+use runique::prelude::{serde_json::Value, *};
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]

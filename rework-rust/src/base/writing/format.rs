@@ -1,6 +1,8 @@
 //! Writing and reading values as the dashboard does.
-use runique::chrono::{DateTime, NaiveDateTime, SecondsFormat};
-use runique::prelude::serde_json::{Map, Value};
+use runique::{
+    chrono::{DateTime, NaiveDate, NaiveDateTime, SecondsFormat},
+    prelude::serde_json::{Map, Value},
+};
 use serde::{Serialize, Serializer};
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
@@ -177,4 +179,67 @@ pub fn filled(mut said: String, key: &str, value: &str) -> String {
         };
     }
     said
+}
+
+/// What a browser takes for a space.
+pub fn is_script_space(letter: char) -> bool {
+    letter == '\u{feff}' || letter.is_whitespace() && letter != '\u{85}'
+}
+
+/// Whether it may be a Discord id, however old or long: [`is_discord_id`] is stricter.
+pub fn is_loose_id(text: &str) -> bool {
+    (5..=25).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// The words of `text` alone: neither accents nor signs.
+pub fn plain_words(text: &str) -> String {
+    let text = without_accents(text);
+    let words = text.split(|letter: char| !letter.is_ascii_alphanumeric());
+    let words: Vec<&str> = words.filter(|word| !word.is_empty()).collect();
+    words.join(" ")
+}
+
+/// `text` with a capital first.
+pub fn capitalized(text: &str) -> String {
+    let mut letters = text.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
+}
+
+/// The capital a name starts with, for who has no picture.
+pub fn initial(name: &str) -> String {
+    name.chars()
+        .next()
+        .map_or_else(|| "?".to_string(), |first| first.to_uppercase().collect())
+}
+
+pub fn on_one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The letter of an answer: A for the first.
+pub fn letter_of(place: usize) -> char {
+    ('A'..='Z').nth(place).unwrap_or('?')
+}
+
+/// Each member as Discord shows a mention.
+pub fn mentions(member_ids: &[String]) -> String {
+    let mentions: Vec<String> = member_ids.iter().map(|id| format!("<@{id}>")).collect();
+    mentions.join(", ")
+}
+
+/// A day as the tables keep it: `2026-12-31`.
+pub fn day_key(day: NaiveDate) -> String {
+    day.format("%Y-%m-%d").to_string()
+}
+
+/// The day [`day_key`] wrote.
+pub fn day_of(key: &str) -> Option<NaiveDate> {
+    NaiveDate::parse_from_str(key, "%Y-%m-%d").ok()
+}
+
+/// Rounded as a browser does: a half goes up.
+pub fn rounded(number: f64) -> f64 {
+    (number + 0.5).floor()
 }

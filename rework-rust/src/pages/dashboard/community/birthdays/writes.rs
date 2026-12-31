@@ -2,7 +2,10 @@
 use runique::{http::request::Request as Page, prelude::*, serde::de::IgnoredAny};
 
 use super::{ExtraMessage, Mark, PATH, member_marks, show};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     community::bot_deeds::{done_by, refused_by},
     visit::{
@@ -38,7 +41,7 @@ pub async fn save(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let tab = request.get_path("tab").unwrap_or_default();
+    let tab = request.part("tab");
     let Some(form) = form_of(&request, tab) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
@@ -138,7 +141,7 @@ pub async fn create_role(
 }
 
 fn missing(why: &str) -> Failure {
-    Failure::refused(StatusCode::BAD_REQUEST, &text(why))
+    Failure::wrong_saying(&text(why))
 }
 
 /// The page keeps what is written in it, and says `said`; or why it was refused.

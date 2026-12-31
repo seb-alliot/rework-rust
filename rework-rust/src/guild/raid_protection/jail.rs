@@ -75,7 +75,7 @@ pub async fn set_up(
     let reach = BotReach::on(guild_id).await?;
     if !(reach.has(MANAGE_ROLES) && reach.has(MANAGE_CHANNELS)) {
         let why = t("api.jail_bot_rights_missing");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
     let made = setup::set_up(db, guild_id, with_channel).await?;
     forget_server_at_once(engine, guild_id).await;

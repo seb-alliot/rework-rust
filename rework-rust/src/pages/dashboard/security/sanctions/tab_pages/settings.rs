@@ -2,8 +2,10 @@
 //! sanction asks of its author, and the progressive scales, as the settings
 //! part of `Sanctions.svelte`. The scales are drawn and edited by the page's
 //! script, from the list the bot keeps.
-use runique::prelude::serde_json::{self, Map, Value};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{self, Map, Value},
+    *,
+};
 
 use crate::saved::Saved;
 use dashboard_frame::visit::{member_visit::Visit, server_choices};

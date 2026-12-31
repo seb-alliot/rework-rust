@@ -12,8 +12,7 @@ mod scoring;
 mod signals;
 pub mod suspects;
 
-use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::Lang};
+use runique::{prelude::*, sea_orm::DerivePartialModel, translation::Lang};
 
 pub(super) use self::learned_model::forget;
 use self::{

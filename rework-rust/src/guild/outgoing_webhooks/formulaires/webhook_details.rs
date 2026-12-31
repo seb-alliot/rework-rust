@@ -1,7 +1,12 @@
 //! `POST /dashboard/{guild_id}/webhooks` and `…/webhooks/{webhook_id}`: a webhook, new
 //! or not. `guild::outgoing_webhooks` checks the address further and writes it.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use form_shared::settings_parts::{field_text, ids_sent, several_ids};
 

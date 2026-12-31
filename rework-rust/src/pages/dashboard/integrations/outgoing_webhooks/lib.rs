@@ -155,7 +155,7 @@ async fn asked_window(
             return Err(Failure::refused(StatusCode::NOT_FOUND, &why));
         }
         (None, _) => match answer.full() {
-            Some(why) => return Err(Failure::refused(StatusCode::BAD_REQUEST, &why)),
+            Some(why) => return Err(Failure::wrong_saying(&why)),
             None => Window::of_form(Form::of(None, &answer.catalog, page)),
         },
     };

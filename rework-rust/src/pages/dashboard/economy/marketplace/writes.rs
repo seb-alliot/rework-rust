@@ -8,7 +8,10 @@ use runique::{
 };
 
 use super::{Asked, PATH, show};
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     community::bot_deeds::done_by,
     economy::page_writes::sent_form_values,
@@ -38,7 +41,7 @@ pub async fn withdraw(
     request: Page,
 ) -> Result<Response, Failure> {
     check_action(&request).await?;
-    let listing = request.get_path("listing_id").unwrap_or_default();
+    let listing = request.part("listing_id");
     let named = path_of(json!({ "listing_id": listing }))?;
     let sent = JsonBody(json!({ "reason": sent_field(&request, "reason") }));
     let member = Own(visit.member.clone());

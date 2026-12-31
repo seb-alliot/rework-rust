@@ -3,12 +3,14 @@
 //!
 //! They are planned in `season_planning`, opened in `season_opening` and closed in
 //! `season_closing`. The bot opens and closes by itself those whose date has come.
-use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::json, *},
+    translation::t,
+};
 
 use base_bot::told::live_updates;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_progression::{leveling_season as season, leveling_season::SeasonStatus};
 use guild_core::{
     access::Own,
@@ -54,5 +56,5 @@ pub async fn remove(
         return Err(Failure::Refused(StatusCode::NOT_FOUND, why));
     }
     tell(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

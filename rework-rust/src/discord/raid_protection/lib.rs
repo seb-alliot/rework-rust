@@ -28,10 +28,9 @@ mod spam;
 mod tag_role;
 mod voice_captcha;
 
-use runique::prelude::{DbErr, Serialize, StatusCode, serde_json, tracing};
+use runique::prelude::{StatusCode, tracing};
 use twilight_model::gateway::{Intents, event::EventType};
 
-use base_discord::{DiscordError, Refusal, server_content::server::Member};
 use base_web::response::Failure;
 use discord_shared::{
     failures::Failed,
@@ -175,23 +174,6 @@ pub static MODULE: Module = Module {
     ..Module::of(Some(RAID_PROTECTION))
 };
 
-/// The member an event tells of, as described everywhere else.
-fn described(member: &impl Serialize) -> Option<Member> {
-    serde_json::from_value(serde_json::to_value(member).ok()?).ok()
-}
-
-fn refused(error: DiscordError) -> Failed {
-    Refusal::from(error).into()
-}
-
-fn failed(failure: Failure) -> Failed {
-    match failure {
-        Failure::Db(error) => error.into(),
-        Failure::Discord(error) => refused(error),
-        Failure::Refused(status, why) => DbErr::Custom(format!("{status} : {why}")).into(),
-    }
-}
-
 /// What a refusal says to who asked; what broke is told as for any other command.
 fn told(failure: Failure) -> Result<String, Failed> {
     if let Failure::Refused(status, said) = &failure
@@ -201,5 +183,5 @@ fn told(failure: Failure) -> Result<String, Failed> {
         return Ok(said.to_string());
     }
     tracing::warn!(?failure, "protection non changée");
-    Err(failed(failure))
+    Err(failure.into())
 }

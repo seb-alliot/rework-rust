@@ -1,10 +1,10 @@
 //! `/staff/{staff_user_id}/notes`: what the managers wrote about a member
 //! of the staff. Only administrators read them, as only they write them.
-use runique::prelude::serde_json::json;
+
 use runique::prelude::*;
 
-use crate::{account_in, enter, line_named, record_write, refused, section_closed};
-use base_web::response::Failure;
+use crate::{account_in, enter, line_named, record_write, section_closed};
+use base_web::response::{Failure, done};
 use base_writing::format::IsoDate;
 use entities_team::{staff_manager_note as note, staff_member};
 use guild_core::{
@@ -137,10 +137,10 @@ pub async fn remove(
         .exec(db)
         .await?;
     if removed.rows_affected == 0 {
-        return Err(refused(StatusCode::NOT_FOUND, "api.annotation_not_found"));
+        return Err(Failure::unknown("api.annotation_not_found"));
     }
 
     let details = format!("Note supprimée: {note_id}");
     record_write(&engine, &member, "Suppression note manager", &details).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }

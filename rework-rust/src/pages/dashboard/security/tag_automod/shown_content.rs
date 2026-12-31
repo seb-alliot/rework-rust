@@ -1,8 +1,10 @@
 //! The settings, the rules and the journal of the tags, as the page shows them.
-use runique::chrono_tz::Tz;
-use runique::prelude::{
-    serde_json::{Map, Value},
-    *,
+use runique::{
+    chrono_tz::Tz,
+    prelude::{
+        serde_json::{Map, Value},
+        *,
+    },
 };
 
 use super::{

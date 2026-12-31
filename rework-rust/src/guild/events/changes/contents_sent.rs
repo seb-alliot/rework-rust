@@ -1,10 +1,12 @@
 //! The questions of a quiz and the challenges of a flag hunt, sent as a whole. They
 //! replace the former ones; under way, those the players are on are corrected in place.
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::{ActiveValue, DatabaseTransaction},
 };
-use runique::sea_orm::{ActiveValue, DatabaseTransaction};
 
 use super::unreadable;
 use base_database::db::{now, short_id};

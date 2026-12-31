@@ -7,7 +7,10 @@ use runique::{
 
 use super::{PATH, WIDGET, preferences::FamilyRow, show};
 use base_auth::signed_in::SignedIn;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::{InAddress, JsonBody},
+    response::Failure,
+};
 use dashboard_frame::{
     communication::answers::written_by,
     visit::{
@@ -109,7 +112,7 @@ pub async fn act_on_widget(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let deed = request.get_path("deed").unwrap_or_default().to_string();
+    let deed = request.part("deed").to_string();
     let failed = match deed.as_str() {
         "activate" => "pwp_activate_failed",
         "deactivate" => "pwp_disable_failed",

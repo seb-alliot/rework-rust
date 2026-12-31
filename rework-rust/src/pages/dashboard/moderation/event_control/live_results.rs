@@ -1,7 +1,6 @@
 //! What a flag hunt or a seasonal event shows while it is played: who solved each
 //! challenge, and the ranking of those who play.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::answer::{Event, Stats};
 use dashboard_frame::people::shown_members::{MemberFiles, ShownMember};

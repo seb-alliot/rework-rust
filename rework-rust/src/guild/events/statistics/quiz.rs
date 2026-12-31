@@ -1,10 +1,10 @@
 //! How the answers to a question of a quiz are spread.
 use std::collections::BTreeMap;
 
-use runique::sea_orm::{DerivePartialModel, JoinType, QueryTrait, RelationDef};
 use runique::{
     aliases::ADb,
     prelude::{serde_json::Value, *},
+    sea_orm::{DerivePartialModel, JoinType, QueryTrait, RelationDef},
 };
 
 use entities_community_life::{

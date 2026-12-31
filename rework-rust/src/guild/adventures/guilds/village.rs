@@ -1,7 +1,6 @@
 //! The village of a guild: what its leader builds with the treasury, for all its members.
 //! What the buildings give is in `guild_rpg`.
-use runique::prelude::*;
-use runique::{sea_orm::TransactionTrait, translation::Lang};
+use runique::{prelude::*, sea_orm::TransactionTrait, translation::Lang};
 
 use super::{Fellow, missing};
 use base_bot::told::business_events::{BusinessEvent, announce};

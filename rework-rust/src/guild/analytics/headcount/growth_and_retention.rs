@@ -1,14 +1,13 @@
 //! `GET /analytics/growth-retention`: day by day, the members who came minus
 //! those who left, and the share of the server that was active.
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{prelude::*, sea_orm::DerivePartialModel};
 
 use crate::{
     Asked, enter_paid_analysis,
     reading::periods::{day_of_instant, key, leading_whole_number, moved, text_asked, today},
-    rounded,
 };
 use base_web::response::Failure;
+use base_writing::format::rounded;
 use entities_measures::guild_daily_stat::Entity;
 use guild_core::access::InGuild;
 

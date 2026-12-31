@@ -1,7 +1,5 @@
 //! When the drops fall: each kind of each server has its own time, and waits for its turn.
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{chrono::TimeDelta, prelude::*, sea_orm::Condition};
 
 use super::{
     super::{

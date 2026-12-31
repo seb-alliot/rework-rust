@@ -10,5 +10,6 @@ path = "lib.rs"
 doctest = false
 
 [dependencies]
+form_shared.workspace = true
 runique.workspace = true
 serde.workspace = true

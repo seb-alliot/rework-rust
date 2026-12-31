@@ -3,17 +3,17 @@
 // Bot: spam/learning.ts, `recordSpamDecision`, `recalibrateSpamWeights`.
 use runique::{
     aliases::ADb,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
     translation::t,
 };
 use sea_query::{OnConflict, extension::postgres::PgExpr};
 
 use super::spam_settings::{JUDGED_SAMPLES_TO_TUNE, check_write};
 use base_database::db::now;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, succeeded},
+};
 use entities_protection::{spam_detection_sample as sample, spam_signal_weight as weight};
 use guild_core::{
     access::{InGuild, Own},
@@ -40,10 +40,10 @@ pub async fn send(
     check_write(&engine.db, &member).await?;
     let is_spam = sent["truePositive"].as_bool().ok_or_else(|| {
         let why = t("api.spam_verdict_missing");
-        Failure::refused(StatusCode::BAD_REQUEST, &why)
+        Failure::wrong_saying(&why)
     })?;
     judge(&engine, &member, &sample_id, is_spam).await?;
-    Ok(Json(json!({ "success": true })).into_response())
+    Ok(succeeded())
 }
 
 /// Says what a message was. After `check_write`.

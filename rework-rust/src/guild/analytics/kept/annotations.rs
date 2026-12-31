@@ -1,12 +1,12 @@
 //! `/analytics/annotations`: dated notes put on the curves ("tournament",
 //! "ad on X"). Whoever reads the statistics writes them.
-use runique::chrono::NaiveDate;
-use runique::sea_orm::TransactionTrait;
 use runique::{
+    chrono::NaiveDate,
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::TransactionTrait,
     translation::{t, tf},
 };
 
@@ -16,7 +16,10 @@ use crate::{
 };
 use base_discord_people::identities;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use base_writing::{format::iso_date, sent_values::length};
 use entities_measures::analytics_annotation::{ActiveModel, Column, Entity};
 use entities_servers::member_profile as profile;
@@ -57,7 +60,7 @@ pub async fn add(
     enter_to_write(db, &member).await?;
     let Some(day) = day_in(body.get("dateKey")) else {
         let why = t("api.annotation_date_invalid");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     // Runs of spaces and line breaks count for one space.
     let label = body
@@ -67,7 +70,7 @@ pub async fn add(
     let label = label.split_whitespace().collect::<Vec<_>>().join(" ");
     if label.is_empty() || length(&label) > LONGEST_LABEL {
         let why = tf("api.annotation_label_invalid", &[LONGEST_LABEL]);
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     }
 
     let guild_id = member.guild_id.as_str();
@@ -122,7 +125,7 @@ pub async fn remove(
     }
     Entity::delete_by_id(id).exec(db).await?;
     forget_server_at_once(&engine, &member.guild_id).await;
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 #[derive(Serialize)]

@@ -1,8 +1,13 @@
 //! `POST /dashboard/{guild_id}/channel-links/{link_id}/members/{member_id}/{setting}`:
 //! which way a linked channel works, or how its messages are written; each is sent
 //! alone, as soon as it changes.
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    translation::t,
+};
 
 use entities_channels::channel_link_group_member;
 use form_shared::{leave_labels_to_page, sent_in_camel_case, settings_parts::field_text};

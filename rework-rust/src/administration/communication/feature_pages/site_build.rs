@@ -2,8 +2,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use reqwest::header::{ACCEPT, AUTHORIZATION, USER_AGENT};
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
+use runique::prelude::{serde_json::json, *};
 use tokio::time::Duration;
 
 use base_discord::requests::api::HTTP;

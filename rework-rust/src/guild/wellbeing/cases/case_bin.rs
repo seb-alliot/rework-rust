@@ -1,8 +1,7 @@
 //! `DELETE /wellbeing/cases/{case_id}`, and `/restore`: a case doesn't disappear in a
 //! click. It goes to the bin, which the bot empties of those left there for 30 days.
-use runique::prelude::serde_json::json;
-use runique::prelude::*;
-use runique::sea_orm::TransactionTrait;
+
+use runique::{prelude::*, sea_orm::TransactionTrait};
 
 use super::{
     CaseInPath,
@@ -11,7 +10,7 @@ use super::{
 };
 use crate::{Cell, Place};
 use base_database::db::now;
-use base_web::response::Failure;
+use base_web::response::{Failure, done};
 use entities_support::wellbeing_case as case;
 use guild_core::access::Own;
 
@@ -43,7 +42,7 @@ pub async fn throw_away(
     let action = "Suppression Cellule de suivi";
     cell.noted(&engine, "Manuel", action, &details).await;
     cell.tell_case_change(db, "mis à la corbeille", Vec::new());
-    Ok(Json(json!({ "ok": true })).into_response())
+    Ok(done())
 }
 
 /// `POST /wellbeing/cases/{case_id}/restore`.

@@ -8,8 +8,10 @@ mod just_linked;
 mod lifted;
 mod settings;
 
-use runique::prelude::*;
-use runique::sea_orm::{Condition, ConnectionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Condition, ConnectionTrait},
+};
 
 use entities_sanctions::{
     linked_account::{Column, Entity, LinkedAccountStatus},

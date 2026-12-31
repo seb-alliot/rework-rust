@@ -1,7 +1,9 @@
 //! The customer portal of Stripe: invoices, means of payment, change of plan, end of the
 //! subscription. Its address alone is made here.
-use runique::prelude::serde_json::json;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{serde_json::json, *},
+    translation::t,
+};
 
 use super::{
     billing_member::{BillingMember, Manager},
@@ -50,7 +52,7 @@ pub async fn open_owned(
 ) -> Result<Response, Failure> {
     if !is_from_dashboard(&headers) {
         let status = StatusCode::FORBIDDEN;
-        return Err(Failure::refused(status, &t("api.forbidden_origin")));
+        return Err(Failure::because(status, "api.forbidden_origin"));
     }
     let guild_id = path.guild_id.unwrap_or_default();
     let url = address_of_owned(&engine, &session, &guild_id).await?;

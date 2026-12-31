@@ -12,8 +12,7 @@ use super::{
     Doing, enter,
     ladder::{self, Ladder, Tier},
 };
-use base_database::ranked_settings;
-use base_database::whole_row::whole_row;
+use base_database::{ranked_settings, whole_row::whole_row};
 use base_discord_people::identities::{self, Identity};
 use base_web::response::Failure;
 use base_writing::sent_values::number_in;

@@ -1,6 +1,8 @@
 //! Giving coins and XP to a member, and taking coins back.
-use runique::prelude::*;
-use runique::sea_orm::{Select, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{Select, TransactionTrait},
+};
 
 use super::{amount, input, target};
 use crate::effects::{Around, Refused};

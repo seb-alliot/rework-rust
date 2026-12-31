@@ -7,7 +7,7 @@ use runique::{
 };
 
 use super::{PATH, actions::answer, saved_settings::Saved, settings};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
 use guild_raid_protection::{
     self as raid_protection,
@@ -69,7 +69,7 @@ pub async fn create_public_channel(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let target = request.get_path("target").unwrap_or_default();
+    let target = request.part("target");
     let Some(purpose) = Purpose::named(target) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };

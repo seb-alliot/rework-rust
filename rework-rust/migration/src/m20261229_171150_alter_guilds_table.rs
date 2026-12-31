@@ -7,11 +7,14 @@ pub struct Migration;
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        runique_cli::migration::runtime::drop_column(manager, "guilds", "translationEnabled").await?;
+        runique_cli::migration::runtime::drop_column(manager, "guilds", "translationEnabled")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "guilds", "defaultTranslateTo").await?;
+        runique_cli::migration::runtime::drop_column(manager, "guilds", "defaultTranslateTo")
+            .await?;
 
-        runique_cli::migration::runtime::drop_column(manager, "guilds", "codePoliceEnabled").await?;
+        runique_cli::migration::runtime::drop_column(manager, "guilds", "codePoliceEnabled")
+            .await?;
         Ok(())
     }
 
@@ -20,7 +23,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("guilds"))
-                    .add_column(ColumnDef::new(Alias::new("codePoliceEnabled")).boolean().not_null().default(false))
+                    .add_column(
+                        ColumnDef::new(Alias::new("codePoliceEnabled"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -29,7 +37,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("guilds"))
-                    .add_column(ColumnDef::new(Alias::new("defaultTranslateTo")).string().not_null().default("FR"))
+                    .add_column(
+                        ColumnDef::new(Alias::new("defaultTranslateTo"))
+                            .string()
+                            .not_null()
+                            .default("FR"),
+                    )
                     .to_owned(),
             )
             .await?;
@@ -38,7 +51,12 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Alias::new("guilds"))
-                    .add_column(ColumnDef::new(Alias::new("translationEnabled")).boolean().not_null().default(false))
+                    .add_column(
+                        ColumnDef::new(Alias::new("translationEnabled"))
+                            .boolean()
+                            .not_null()
+                            .default(false),
+                    )
                     .to_owned(),
             )
             .await?;

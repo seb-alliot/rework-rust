@@ -1,19 +1,19 @@
 //! Drawing the seeds, swapping them, and the scores.
 use std::collections::HashMap;
 
-use runique::sea_orm::TransactionTrait;
 use runique::{
     prelude::{
         serde_json::{Value, json},
         *,
     },
+    sea_orm::TransactionTrait,
     translation::Lang,
 };
 
 use super::{
     bracket, changed,
     computed_board::{computed, own_tournament},
-    language, refused, scores,
+    language, scores,
 };
 use crate::{EventInPath, kind_of};
 use base_database::{db::now, places::numbered};
@@ -54,7 +54,9 @@ fn match_key(path: &MatchInPath, lang: &Lang) -> Result<(i32, i32), Failure> {
     };
     match (whole(&path.round, 1.0), whole(&path.position, 0.0)) {
         (Some(round), Some(position)) if is_stage(&path.stage) => Ok((round, position)),
-        _ => Err(refused(&lang.get("bot.x6_tourn_match_not_found"))),
+        _ => Err(Failure::wrong_saying(
+            &lang.get("bot.x6_tourn_match_not_found"),
+        )),
     }
 }
 
@@ -72,7 +74,7 @@ pub async fn generate(
 
     if loaded.registrations.len() < 2 {
         let lang = language(&engine, &loaded.event.guild_id).await;
-        return Err(refused(&lang.get("bot.x6_tourn_need_two")));
+        return Err(Failure::wrong_saying(&lang.get("bot.x6_tourn_need_two")));
     }
     let order = if shuffle {
         shuffled(loaded.registrations)
@@ -157,7 +159,9 @@ pub async fn swap(
     };
 
     let (Some(first), Some(second)) = (seeded("seedA"), seeded("seedB")) else {
-        return Err(refused(&lang.get("bot.x6_tourn_seeds_not_found")));
+        return Err(Failure::wrong_saying(
+            &lang.get("bot.x6_tourn_seeds_not_found"),
+        ));
     };
 
     let (first_seed, second_seed) = (first.seed, second.seed);
@@ -194,13 +198,17 @@ pub async fn report(
     let found = place
         .and_then(|(round, position)| bracket::find_match(&board, &path.stage, round, position));
     let Some(found) = found else {
-        return Err(refused(&lang.get("bot.x6_tourn_match_not_found")));
+        return Err(Failure::wrong_saying(
+            &lang.get("bot.x6_tourn_match_not_found"),
+        ));
     };
     let score = scores::checked(found, &sent, board.settings.set_detail, &lang)
-        .map_err(|why| refused(&why))?;
+        .map_err(|why| Failure::wrong_saying(&why))?;
     // A match that can be scored has its two players.
     let (Some(one), Some(two)) = (&found.player1, &found.player2) else {
-        return Err(refused(&lang.get("bot.x6_bracket_match_not_playable")));
+        return Err(Failure::wrong_saying(
+            &lang.get("bot.x6_bracket_match_not_playable"),
+        ));
     };
     // Without the detail of the sets, the bot writes a JSON `null`.
     let sets = Some(score.sets.map_or(Value::Null, |sets| json!(sets)));

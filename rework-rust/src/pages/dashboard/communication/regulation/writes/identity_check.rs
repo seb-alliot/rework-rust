@@ -9,7 +9,7 @@ use runique::{
 
 use super::{answer, answer_to_field, save_setting};
 use crate::{PATH, identity_writes};
-use base_web::response::Failure;
+use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::visit::{
     member_visit::{OwnVisit, Visit},
     opened_page::OpenedPage,
@@ -100,7 +100,7 @@ pub async fn switch_acceptance(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let (name, is_on, said) = match request.get_path("state").unwrap_or_default() {
+    let (name, is_on, said) = match request.part("state") {
         "on" => (
             "regulationVerificationEnabled",
             true,

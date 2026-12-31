@@ -1,6 +1,5 @@
 //! A ticket to open, whatever it lives in.
-use runique::sea_orm::IntoActiveModel;
-use runique::{prelude::*, translation::Lang};
+use runique::{prelude::*, sea_orm::IntoActiveModel, translation::Lang};
 
 use super::{capacity::NotMade, in_channel, in_private, in_thread, queue};
 use crate::{

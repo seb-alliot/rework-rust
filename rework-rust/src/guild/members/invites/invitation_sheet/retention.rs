@@ -1,6 +1,8 @@
 //! Who stayed among those a link brought, and for how long.
-use runique::chrono::TimeDelta;
-use runique::prelude::serde_json::{Value, json};
+use runique::{
+    chrono::TimeDelta,
+    prelude::serde_json::{Value, json},
+};
 
 use super::{Join, one_decimal, percent};
 use base_database::db::now;

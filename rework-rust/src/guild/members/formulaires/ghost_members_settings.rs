@@ -5,7 +5,10 @@
 use runique::prelude::{serde_json::Value, *};
 
 use base_database::db::set_if_present;
-use base_writing::sent_values::{cut_text, text};
+use base_writing::{
+    format::is_loose_id,
+    sent_values::{cut_text, text},
+};
 use entities_measures::ghost_analyzer_config::{self, ActiveModel};
 use form_shared::{
     page_form::{
@@ -49,11 +52,6 @@ impl RuniqueForm for GhostMembersSettings {
     }
 }
 
-/// A role's identifier, as the bot accepts one here.
-fn is_role_id(id: &str) -> bool {
-    (5..=25).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_digit())
-}
-
 impl GhostMembersSettings {
     /// `2.5` days are 2. After `request.form`.
     pub fn with_whole_numbers(&mut self) {
@@ -78,7 +76,7 @@ impl GhostMembersSettings {
         let roles = sent.get("protectedRoleIds").and_then(Value::as_array);
         let roles = roles.map(|roles| {
             let ids = roles.iter().filter_map(Value::as_str);
-            let ids = ids.filter(|id| is_role_id(id)).take(MOST_PROTECTED_ROLES);
+            let ids = ids.filter(|id| is_loose_id(id)).take(MOST_PROTECTED_ROLES);
             Some(ids.map(str::to_string).collect::<Vec<_>>())
         });
         let reason = cut_text(text(sent.get("pruneReason")), LONGEST_REASON);

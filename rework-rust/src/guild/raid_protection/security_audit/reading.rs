@@ -1,11 +1,16 @@
 //! What the audit reads: Discord and the database, all asked together.
-use runique::chrono::{NaiveDateTime, TimeDelta};
-use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, serde::de::DeserializeOwned};
+use runique::{
+    chrono::{NaiveDateTime, TimeDelta},
+    prelude::*,
+    sea_orm::DerivePartialModel,
+    serde::de::DeserializeOwned,
+};
 
-use super::known_members::{Members, members_of};
-use super::waiting::{Waiting, waiting};
-use base_database::db::now;
+use super::{
+    known_members::{Members, members_of},
+    waiting::{Waiting, waiting},
+};
+use base_database::{db::now, server_part::ServerPart};
 use base_discord::{
     DiscordError,
     requests::api::as_bot,
@@ -146,9 +151,7 @@ impl Read {
         };
         let of_database = async {
             tokio::try_join!(
-                guild::Entity::find_by_id(id)
-                    .into_partial_model::<Settings>()
-                    .one(db),
+                Settings::of_server(db, id),
                 protection::Entity::find_by_id(id)
                     .into_partial_model::<Protection>()
                     .one(db),

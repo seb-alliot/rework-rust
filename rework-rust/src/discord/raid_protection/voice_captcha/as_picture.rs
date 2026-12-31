@@ -2,10 +2,7 @@
 // Bot: captchaService.ts, `deliverImageCaptcha`.
 use runique::prelude::{Set, tracing};
 
-use crate::{
-    captcha::{Captcha, challenge, outcome, sessions},
-    refused,
-};
+use crate::captcha::{Captcha, challenge, outcome, sessions};
 use base_discord::server_content::server;
 use discord_shared::failures::Failed;
 use entities_protection::captcha_session::{ActiveModel, Model as Session};
@@ -41,7 +38,7 @@ pub(super) async fn show_to(captcha: &Captcha<'_>, user_id: &str) {
             return Ok(());
         };
         let member = server::ask_member(guild_id, user_id).await;
-        if member.map_err(refused)?.is_some() {
+        if member?.is_some() {
             show(captcha, &session).await?;
         }
         Ok::<_, Failed>(())

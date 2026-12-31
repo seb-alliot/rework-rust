@@ -2,10 +2,11 @@
 //! directors read them too.
 use std::collections::BTreeMap;
 
-use runique::chrono::{Datelike, Months, NaiveDate, TimeDelta};
-use runique::prelude::Serialize;
-use runique::prelude::*;
-use runique::sea_orm::{Condition, DerivePartialModel, QueryTrait};
+use runique::{
+    chrono::{Datelike, Months, NaiveDate, TimeDelta},
+    prelude::{Serialize, *},
+    sea_orm::{Condition, DerivePartialModel, QueryTrait},
+};
 use sea_query::Func;
 
 use crate::{
@@ -15,6 +16,7 @@ use crate::{
 };
 use base_database::db::now;
 use base_web::response::Failure;
+use base_writing::sent_values::Filled;
 use entities_support::{
     wellbeing_case as case, wellbeing_case_event as event, wellbeing_profile as profile,
     wellbeing_profile_note as note,
@@ -45,7 +47,7 @@ impl Case {
     }
 
     fn assignee(&self) -> Option<&str> {
-        self.assignee_id.as_deref().filter(|id| !id.is_empty())
+        self.assignee_id.filled()
     }
 }
 

@@ -3,7 +3,6 @@
 // Bot: aegisButtons.ts; interactionHandler.ts, `canModerate`.
 use runique::{prelude::tracing, translation::with_lang};
 
-use crate::failed;
 use base_discord::requests::messages::Message;
 use base_web::response::Failure;
 use discord_shared::{
@@ -58,5 +57,5 @@ fn why(failure: Failure) -> Result<String, Failed> {
         return Ok(said.to_string());
     }
     tracing::warn!(?failure, "décision AegisAI non prise");
-    Err(failed(failure))
+    Err(failure.into())
 }

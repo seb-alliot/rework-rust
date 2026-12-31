@@ -1,10 +1,9 @@
 //! `POST /api/auth/migrate`: opens a session for a browser that still holds
 //! the token of the former sign-in, until the date set in
 //! `AUTH_LEGACY_BEARER_UNTIL`.
-use runique::prelude::serde_json::{Value, json};
 use runique::{
     axum::http::{HeaderMap, header},
-    prelude::*,
+    prelude::{serde_json::Value, *},
     tower_sessions::Session as BrowserSession,
     translation::t,
 };
@@ -13,7 +12,10 @@ use super::session::open_session;
 use base_discord::requests::oauth::{Tokens, User};
 use base_security::json_web_token;
 use base_settings::{SETTINGS, text};
-use base_web::{request::is_from_dashboard, response::json_error};
+use base_web::{
+    request::is_from_dashboard,
+    response::{json_error, succeeded},
+};
 use base_writing::sent_values::date_in;
 
 /// How long the Discord token of a former session without an end is trusted.
@@ -83,7 +85,7 @@ pub async fn migrate(
     };
 
     match open_session(&engine, &browser, user, &tokens).await {
-        Ok(()) => Json(json!({ "success": true })).into_response(),
+        Ok(()) => succeeded(),
         Err(error) => {
             tracing::error!(%error, "ancienne session non reprise");
             invalid()

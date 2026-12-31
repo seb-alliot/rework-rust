@@ -1,12 +1,14 @@
 //! `GET /staff/hierarchies/schema`: the poles in use as the organisation chart
 //! draws them, with their grades and members, and who leads the whole staff.
-use runique::prelude::Serialize;
-use runique::prelude::*;
-use runique::sea_orm::DerivePartialModel;
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::DerivePartialModel,
+};
 
 use super::grades_from_discord;
 use crate::enter;
 use base_web::response::Failure;
+use base_writing::sent_values::Filled;
 use entities_servers::guild;
 use entities_team::{
     staff_hierarchy as pole, staff_member, staff_member_hierarchy_grade as pole_grade,
@@ -257,7 +259,7 @@ async fn staff_leader(
     let Some((role_id, user_id)) = set else {
         return Ok(None);
     };
-    let name = match user_id.as_deref().filter(|id| !id.is_empty()) {
+    let name = match user_id.filled() {
         Some(user_id) => {
             search!(staff_member::Entity => GuildId eq data_id, UserId eq user_id, asc CreatedAt)
                 .into_select()

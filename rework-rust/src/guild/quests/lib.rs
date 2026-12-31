@@ -6,15 +6,20 @@ pub mod rules;
 pub mod storage;
 
 pub use routes::routes;
-use runique::prelude::serde_json::{Value, json};
-use runique::{prelude::*, translation::t};
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use self::{
     definition::Definition,
     storage::{ShownQuest, quest_as_json},
 };
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::{request::JsonBody, response::Failure};
+use base_web::{
+    request::JsonBody,
+    response::{Failure, done},
+};
 use guild_core::{
     access::{InGuild, Own},
     features::{
@@ -64,7 +69,10 @@ impl QuestRights {
         }
         self.check_economy_shown()?;
         if !self.economy.can_configure {
-            return Err(refused(StatusCode::FORBIDDEN, "api.quests_write_closed"));
+            return Err(Failure::because(
+                StatusCode::FORBIDDEN,
+                "api.quests_write_closed",
+            ));
         }
         Ok(())
     }
@@ -75,14 +83,17 @@ impl QuestRights {
         }
         self.check_economy_shown()?;
         if !self.economy.can_delete {
-            return Err(refused(StatusCode::FORBIDDEN, "api.quests_delete_closed"));
+            return Err(Failure::because(
+                StatusCode::FORBIDDEN,
+                "api.quests_delete_closed",
+            ));
         }
         Ok(())
     }
 
     fn check_economy_shown(&self) -> Result<(), Failure> {
         if !self.economy.can_view {
-            return Err(refused(StatusCode::FORBIDDEN, "api.quests_closed"));
+            return Err(Failure::because(StatusCode::FORBIDDEN, "api.quests_closed"));
         }
         Ok(())
     }
@@ -179,9 +190,5 @@ pub async fn remove(
     let removed = storage::remove(&engine.db, &member.guild_id, &quest_id).await;
     forget_server_at_once(&engine, &member.guild_id).await;
     removed?;
-    Ok(Json(json!({ "ok": true })).into_response())
-}
-
-fn refused(status: StatusCode, why: &str) -> Failure {
-    Failure::refused(status, &t(why))
+    Ok(done())
 }

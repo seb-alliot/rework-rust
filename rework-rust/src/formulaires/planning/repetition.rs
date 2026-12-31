@@ -1,8 +1,10 @@
 //! A meeting or a call planned several times: the hour stays the same.
-use runique::chrono::{Datelike, Months, NaiveDateTime, TimeDelta};
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    chrono::{Datelike, Months, NaiveDateTime, TimeDelta},
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
 
 use form_shared::settings_parts::field_text;

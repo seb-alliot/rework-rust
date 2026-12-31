@@ -4,8 +4,7 @@ mod actions;
 mod board_tab;
 mod standings;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     Asked, Tab,

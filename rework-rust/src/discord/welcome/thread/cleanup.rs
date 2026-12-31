@@ -1,6 +1,5 @@
 //! The threads nobody writes in any more are removed: archived, Discord keeps them all.
-use runique::prelude::*;
-use runique::urlencoding::encode;
+use runique::{prelude::*, urlencoding::encode};
 
 use base_discord::{
     DiscordError, Refusal,

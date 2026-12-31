@@ -862,6 +862,7 @@ dependencies = [
 name = "base_bot"
 version = "0.1.0"
 dependencies = [
+ "base_locks",
  "base_security",
  "base_settings",
  "reqwest 0.13.6",
@@ -873,10 +874,12 @@ dependencies = [
 name = "base_database"
 version = "0.1.0"
 dependencies = [
+ "base_locks",
  "base_settings",
  "base_web",
  "base_writing",
  "entities_progression",
+ "entities_servers",
  "entities_support",
  "runique",
  "serde",
@@ -886,6 +889,7 @@ dependencies = [
 name = "base_discord"
 version = "0.1.0"
 dependencies = [
+ "base_locks",
  "base_settings",
  "base_writing",
  "reqwest 0.13.6",
@@ -916,11 +920,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "base_locks"
+version = "0.1.0"
+dependencies = [
+ "runique",
+]
+
+[[package]]
 name = "base_memory"
 version = "0.1.0"
 dependencies = [
  "base_discord",
  "base_discord_people",
+ "base_locks",
  "runique",
  "serde",
 ]
@@ -933,6 +945,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
  "base_settings",
  "base_writing",
  "entities_servers",
@@ -977,6 +990,7 @@ version = "0.1.0"
 dependencies = [
  "base_bot",
  "base_discord",
+ "base_locks",
  "base_settings",
  "base_writing",
  "reqwest 0.13.6",
@@ -2094,6 +2108,8 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
+ "base_memory",
  "base_redis",
  "base_scheduling",
  "base_security",
@@ -2146,6 +2162,8 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
+ "base_memory",
  "base_redis",
  "base_security",
  "base_settings",
@@ -2262,7 +2280,7 @@ version = "0.1.0"
 dependencies = [
  "base_bot",
  "base_discord",
- "base_web",
+ "base_locks",
  "base_writing",
  "discord_shared",
  "guild_channels",
@@ -2276,7 +2294,6 @@ name = "discord_confessions"
 version = "0.1.0"
 dependencies = [
  "base_discord",
- "base_web",
  "base_writing",
  "discord_shared",
  "guild_confessions",
@@ -2301,7 +2318,8 @@ dependencies = [
  "base_bot",
  "base_database",
  "base_discord",
- "base_discord_people",
+ "base_locks",
+ "base_memory",
  "base_redis",
  "base_writing",
  "discord_game_screens",
@@ -2358,7 +2376,8 @@ dependencies = [
  "base_bot",
  "base_database",
  "base_discord",
- "base_discord_people",
+ "base_locks",
+ "base_memory",
  "base_redis",
  "base_security",
  "base_settings",
@@ -2383,6 +2402,8 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
+ "base_memory",
  "base_redis",
  "base_settings",
  "base_writing",
@@ -2426,6 +2447,8 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
+ "base_memory",
  "base_redis",
  "base_scheduling",
  "base_web",
@@ -2458,6 +2481,7 @@ version = "0.1.0"
 dependencies = [
  "base_database",
  "base_discord",
+ "base_locks",
  "base_redis",
  "base_settings",
  "discord_shared",
@@ -2494,7 +2518,6 @@ name = "discord_reputation"
 version = "0.1.0"
 dependencies = [
  "base_discord",
- "base_discord_people",
  "discord_shared",
  "guild_core",
  "guild_reputation",
@@ -2508,7 +2531,7 @@ version = "0.1.0"
 dependencies = [
  "base_database",
  "base_discord",
- "base_discord_people",
+ "base_locks",
  "base_writing",
  "discord_game_screens",
  "discord_shared",
@@ -2531,6 +2554,8 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
+ "base_memory",
  "base_redis",
  "base_settings",
  "base_web",
@@ -2557,8 +2582,12 @@ dependencies = [
  "base_bot",
  "base_database",
  "base_discord",
+ "base_discord_people",
+ "base_locks",
+ "base_memory",
  "base_redis",
  "base_scheduling",
+ "base_web",
  "base_writing",
  "entities_kotbo_admin",
  "entities_measures",
@@ -2578,7 +2607,7 @@ name = "discord_starboard"
 version = "0.1.0"
 dependencies = [
  "base_discord",
- "base_discord_people",
+ "base_locks",
  "discord_shared",
  "guild_starboard",
  "runique",
@@ -2602,6 +2631,7 @@ dependencies = [
  "base_bot",
  "base_database",
  "base_discord",
+ "base_locks",
  "base_settings",
  "base_writing",
  "discord_shared",
@@ -2623,6 +2653,7 @@ dependencies = [
  "base_bot",
  "base_database",
  "base_discord",
+ "base_locks",
  "base_redis",
  "base_security",
  "base_web",
@@ -2648,6 +2679,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
  "base_writing",
  "discord_game_screens",
  "discord_shared",
@@ -2667,6 +2699,7 @@ dependencies = [
  "base_bot",
  "base_database",
  "base_discord",
+ "base_locks",
  "base_redis",
  "base_security",
  "base_writing",
@@ -2692,6 +2725,8 @@ dependencies = [
  "base_bot",
  "base_database",
  "base_discord",
+ "base_locks",
+ "base_memory",
  "base_redis",
  "base_scheduling",
  "base_settings",
@@ -3370,6 +3405,7 @@ dependencies = [
  "base_database",
  "base_writing",
  "entities_settings",
+ "form_shared",
  "runique",
  "serde",
 ]
@@ -3488,6 +3524,7 @@ dependencies = [
 name = "forms_server_backups"
 version = "0.1.0"
 dependencies = [
+ "form_shared",
  "runique",
  "serde",
 ]
@@ -3517,6 +3554,7 @@ dependencies = [
 name = "forms_settings_cards"
 version = "0.1.0"
 dependencies = [
+ "form_shared",
  "runique",
  "serde",
 ]
@@ -3870,6 +3908,7 @@ name = "guild_ai_features"
 version = "0.1.0"
 dependencies = [
  "base_database",
+ "base_locks",
  "base_redis",
  "base_security",
  "base_settings",
@@ -3889,10 +3928,10 @@ dependencies = [
 name = "guild_analytics"
 version = "0.1.0"
 dependencies = [
- "base_bot",
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
  "base_redis",
  "base_scheduling",
  "base_security",
@@ -3928,6 +3967,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
  "base_redis",
  "base_scheduling",
  "base_settings",
@@ -4077,6 +4117,8 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
+ "base_memory",
  "base_redis",
  "base_security",
  "base_web",
@@ -4137,7 +4179,6 @@ dependencies = [
  "base_writing",
  "entities_measures",
  "entities_questionnaires",
- "entities_servers",
  "entities_support",
  "entities_websites",
  "form_shared",
@@ -4182,6 +4223,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
  "base_redis",
  "base_scheduling",
  "base_settings",
@@ -4256,7 +4298,6 @@ dependencies = [
  "base_web",
  "base_writing",
  "entities_community_life",
- "entities_servers",
  "form_shared",
  "guild_core",
  "runique",
@@ -4271,6 +4312,7 @@ dependencies = [
  "base_bot",
  "base_database",
  "base_discord",
+ "base_memory",
  "base_redis",
  "base_web",
  "base_writing",
@@ -4295,7 +4337,6 @@ dependencies = [
  "base_web",
  "base_writing",
  "entities_community_life",
- "entities_servers",
  "entities_support",
  "entities_team",
  "form_shared",
@@ -4314,6 +4355,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
  "base_redis",
  "base_security",
  "base_web",
@@ -4336,6 +4378,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
  "base_redis",
  "base_scheduling",
  "base_web",
@@ -4438,6 +4481,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
  "base_redis",
  "base_scheduling",
  "base_settings",
@@ -4498,6 +4542,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
  "base_memory",
  "base_redis",
  "base_web",
@@ -4618,6 +4663,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
  "base_redis",
  "base_scheduling",
  "base_security",
@@ -4668,6 +4714,7 @@ version = "0.1.0"
 dependencies = [
  "base_bot",
  "base_database",
+ "base_locks",
  "base_redis",
  "base_scheduling",
  "base_security",
@@ -4749,6 +4796,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
  "base_redis",
  "base_web",
  "base_writing",
@@ -4766,6 +4814,7 @@ dependencies = [
  "base_bot",
  "base_database",
  "base_discord",
+ "base_locks",
  "base_redis",
  "base_scheduling",
  "base_settings",
@@ -4805,6 +4854,7 @@ dependencies = [
  "entities_servers",
  "entities_support",
  "entities_wrapped_recaps",
+ "form_shared",
  "guild_core",
  "guild_custom_forms",
  "guild_moderation",
@@ -4839,6 +4889,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_images",
+ "base_locks",
  "base_memory",
  "base_redis",
  "base_scheduling",
@@ -4918,7 +4969,6 @@ dependencies = [
  "base_web",
  "base_writing",
  "entities_questionnaires",
- "entities_servers",
  "entities_team",
  "guild_core",
  "runique",
@@ -4933,6 +4983,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_memory",
  "base_redis",
  "base_scheduling",
  "base_web",
@@ -4962,6 +5013,7 @@ version = "0.1.0"
 dependencies = [
  "base_discord",
  "base_images",
+ "base_locks",
  "base_writing",
  "cosmic-text",
  "guild_rpg",
@@ -4998,6 +5050,7 @@ dependencies = [
  "base_writing",
  "entities_automations",
  "entities_community_life",
+ "form_shared",
  "guild_core",
  "runique",
  "serde",
@@ -5051,6 +5104,7 @@ dependencies = [
 name = "guild_setup"
 version = "0.1.0"
 dependencies = [
+ "base_database",
  "base_web",
  "entities_servers",
  "entities_settings",
@@ -5078,7 +5132,6 @@ dependencies = [
 name = "guild_social_follows"
 version = "0.1.0"
 dependencies = [
- "base_bot",
  "base_database",
  "base_redis",
  "base_settings",
@@ -5116,6 +5169,7 @@ dependencies = [
  "guild_core",
  "guild_doing_lists",
  "guild_members",
+ "guild_progression",
  "guild_staff_file",
  "guild_tutoring",
  "member_notifications",
@@ -5131,6 +5185,7 @@ dependencies = [
  "base_discord",
  "base_discord_people",
  "base_web",
+ "base_writing",
  "entities_protection",
  "entities_servers",
  "entities_team",
@@ -5171,6 +5226,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_memory",
  "base_redis",
  "base_scheduling",
  "base_web",
@@ -5239,6 +5295,7 @@ version = "0.1.0"
 dependencies = [
  "base_database",
  "base_discord",
+ "base_locks",
  "base_redis",
  "base_writing",
  "entities_channels",
@@ -5380,6 +5437,7 @@ dependencies = [
  "base_database",
  "base_discord",
  "base_discord_people",
+ "base_locks",
  "base_memory",
  "base_redis",
  "base_security",
@@ -5403,6 +5461,8 @@ dependencies = [
  "base_bot",
  "base_database",
  "base_discord",
+ "base_locks",
+ "base_memory",
  "base_redis",
  "base_scheduling",
  "base_security",
@@ -6226,6 +6286,7 @@ checksum = "6e44b0a4eaa4c82f441d50a963f2d5f05a787240aeee097597033e72accfd22f"
 name = "import_maps"
 version = "0.1.0"
 dependencies = [
+ "base_locks",
  "runique",
  "serde",
 ]
@@ -7592,6 +7653,7 @@ dependencies = [
  "administration_communication",
  "administration_frame",
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "form_shared",
  "forms_administration",
@@ -7610,6 +7672,7 @@ dependencies = [
  "administration_moderation",
  "base_settings",
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "form_shared",
  "forms_administration",
@@ -7660,6 +7723,7 @@ dependencies = [
  "administration_frame",
  "administration_supervision",
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "forms_administration",
  "runique",
@@ -8031,6 +8095,7 @@ name = "page_doing_lists"
 version = "0.1.0"
 dependencies = [
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "guild_core",
  "guild_doing_lists",
@@ -8107,6 +8172,7 @@ version = "0.1.0"
 dependencies = [
  "base_bot",
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "guild_events",
  "runique",
@@ -8205,6 +8271,7 @@ name = "page_giveaways"
 version = "0.1.0"
 dependencies = [
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "guild_core",
  "guild_giveaways",
@@ -8245,6 +8312,7 @@ version = "0.1.0"
 dependencies = [
  "base_discord",
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "guild_analytics",
  "guild_core",
@@ -8300,6 +8368,7 @@ version = "0.1.0"
 dependencies = [
  "base_discord",
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "guild_core",
  "guild_discord_logs",
@@ -8398,6 +8467,7 @@ version = "0.1.0"
 dependencies = [
  "base_bot",
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "form_shared",
  "guild_core",
@@ -8637,6 +8707,7 @@ name = "page_planning"
 version = "0.1.0"
 dependencies = [
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "forms_planning",
  "guild_absences",
@@ -8743,6 +8814,7 @@ dependencies = [
  "base_bot",
  "base_discord",
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "guild_reaction_roles",
  "runique",
@@ -8756,6 +8828,7 @@ version = "0.1.0"
 dependencies = [
  "base_discord",
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "guild_core",
  "guild_custom_forms",
@@ -8836,6 +8909,7 @@ name = "page_rpg"
 version = "0.1.0"
 dependencies = [
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "form_shared",
  "guild_core",
@@ -9302,6 +9376,7 @@ name = "page_tutoring"
 version = "0.1.0"
 dependencies = [
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "guild_core",
  "guild_doing_lists",
@@ -9354,6 +9429,7 @@ version = "0.1.0"
 dependencies = [
  "base_bot",
  "base_web",
+ "base_writing",
  "dashboard_frame",
  "form_shared",
  "guild_core",
@@ -11598,6 +11674,7 @@ dependencies = [
 name = "server_analytics_exchanges"
 version = "0.1.0"
 dependencies = [
+ "base_writing",
  "dashboard_frame",
  "guild_analytics",
  "guild_automod",
@@ -11613,6 +11690,7 @@ dependencies = [
 name = "server_analytics_frame"
 version = "0.1.0"
 dependencies = [
+ "base_writing",
  "dashboard_frame",
  "guild_analytics",
  "named_members",
@@ -11625,6 +11703,7 @@ dependencies = [
 name = "server_analytics_members"
 version = "0.1.0"
 dependencies = [
+ "base_writing",
  "dashboard_frame",
  "guild_analytics",
  "guild_core",
@@ -11655,6 +11734,7 @@ dependencies = [
 name = "server_analytics_staff"
 version = "0.1.0"
 dependencies = [
+ "base_writing",
  "dashboard_frame",
  "guild_analytics",
  "page_discord_logs",
@@ -11668,6 +11748,7 @@ dependencies = [
 name = "server_analytics_tools"
 version = "0.1.0"
 dependencies = [
+ "base_writing",
  "dashboard_frame",
  "guild_analytics",
  "guild_staff",
@@ -11740,6 +11821,7 @@ dependencies = [
 name = "shared_ui"
 version = "0.1.0"
 dependencies = [
+ "base_writing",
  "runique",
  "tools",
 ]
@@ -12486,6 +12568,7 @@ version = "0.1.0"
 dependencies = [
  "base_auth",
  "base_database",
+ "base_locks",
  "base_redis",
  "base_security",
  "base_web",
@@ -12925,6 +13008,7 @@ version = "0.1.0"
 dependencies = [
  "base_bot",
  "base_discord_people",
+ "base_locks",
  "base_web",
  "base_writing",
  "form_shared",

@@ -1,8 +1,10 @@
 //! `POST /dashboard/{guild_id}/staff-server/{link_id}/{setting}`: one setting of the
 //! link between a community's server and its staff's, written as soon as it changes
 //! (`guild::staff_server::links::change`).
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
+use runique::prelude::{
+    serde_json::{Value, json},
+    *,
+};
 
 use entities_team::staff_server_link;
 use form_shared::{

@@ -1,6 +1,6 @@
 //! The numbers members write in the channel while they play `/guess`, in memory only: a
 //! game under way is lost when the bot stops.
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use runique::{
     prelude::{Duration, LazyLock},
@@ -11,6 +11,7 @@ use runique::{
 };
 use twilight_model::gateway::event::Event;
 
+use base_locks::LockAnyway;
 use discord_shared::{failures::Failed, module::Heard};
 
 /// For the whole game.
@@ -31,7 +32,7 @@ struct Waiting {
 static WAITING: LazyLock<Mutex<Vec<Waiting>>> = LazyLock::new(Mutex::default);
 
 fn waiting() -> MutexGuard<'static, Vec<Waiting>> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+    WAITING.lock_anyway()
 }
 
 /// What a member proposes, in the order they wrote it.

@@ -1,9 +1,11 @@
 //! `GET /analytics/members?userId=` and `GET /analytics/correlation`: the
 //! messages and the voice minutes of the members, day by day for one of them,
 //! and summed for each one to set the two against each other.
-use runique::prelude::Serialize;
-use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::DerivePartialModel,
+    translation::t,
+};
 
 use crate::{
     Asked, enter_paid_analysis, enter_to_read,
@@ -54,7 +56,7 @@ pub async fn read_one(
     enter_to_read(db, &member, &mut asked).await?;
     let Some(user_id) = text_asked(&asked, "userId") else {
         let why = t("api.analytics_user_required");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let period = days_asked(&asked, "period", USUAL_PERIOD, 7, 90);
 

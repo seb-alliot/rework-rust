@@ -11,7 +11,7 @@ use crate::{
     cycle::{NotDone, said},
     setup::settings::TicketSettings,
 };
-use base_database::db::now;
+use base_database::{db::now, server_part::ServerPart};
 use base_discord::{
     requests::changes::Target,
     rights::permissions::{MANAGE_CHANNELS, READ_MESSAGE_HISTORY, SEND_MESSAGES, VIEW_CHANNEL},
@@ -93,7 +93,7 @@ impl Making<'_> {
         items: &mut Vec<Item>,
         changes: &mut ActiveModel,
     ) -> Result<(), NotDone> {
-        let Some(settings) = TicketSettings::of(self.db, self.guild_id).await? else {
+        let Some(settings) = TicketSettings::of_server(self.db, self.guild_id).await? else {
             return Err(NotDone::Failed("serveur sans réglages".to_string()));
         };
         self.write_texts(&settings, changes);

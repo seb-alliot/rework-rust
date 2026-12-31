@@ -1,6 +1,5 @@
 //! The members found.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{PATH, asked::Search};
 use tools::{

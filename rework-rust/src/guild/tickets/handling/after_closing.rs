@@ -3,10 +3,8 @@
 // Bot: modules/tickets.ts.
 use std::time::Duration;
 
-use runique::prelude::Serialize;
-use runique::prelude::serde_json::json;
 use runique::{
-    prelude::*,
+    prelude::{Serialize, serde_json::json, *},
     translation::{current_lang, t, tf},
 };
 
@@ -26,8 +24,9 @@ use crate::{
     setup::settings::TicketSettings,
 };
 use base_bot::told::live_updates::{self, tell_pages};
+use base_database::server_part::ServerPart;
 use base_redis::shared_with_bot::forget_server_at_once;
-use base_web::response::Failure;
+use base_web::response::{Failure, succeeded};
 use base_writing::format::IsoDate;
 use entities_support::ticket::Model;
 use guild_core::{
@@ -62,7 +61,7 @@ pub async fn archive(
     let ticket = archived.map_err(|why| {
         // The bot hides why: its own reasons aren't written for the member.
         tracing::warn!(%why, "ticket non archivé");
-        Failure::refused(StatusCode::BAD_REQUEST, &t("api.unexpected_error"))
+        Failure::wrong("api.unexpected_error")
     })?;
     forget_server_at_once(&engine, &member.guild_id).await;
     Ok(Json(Archived {
@@ -81,7 +80,7 @@ pub async fn restore(
     Path(TicketInPath { ticket_id }): Path<TicketInPath>,
 ) -> Result<Response, Failure> {
     let ticket = ticket_to_change(&engine, &member, ticket_id).await?;
-    let settings = TicketSettings::of(&engine.db, home_of(&ticket)).await?;
+    let settings = TicketSettings::of_server(&engine.db, home_of(&ticket)).await?;
     let settings = settings.ok_or_else(|| {
         let why = t("api.server_not_found");
         Failure::refused(StatusCode::NOT_FOUND, &why)
@@ -137,7 +136,7 @@ pub async fn delete(
             forget_server_at_once(&engine, &member.guild_id).await;
             tell_pages(&member.guild_id, live_updates::TICKETS);
         }
-        return Ok(Json(json!({ "success": true })).into_response());
+        return Ok(succeeded());
     };
     let leaving = Leaving {
         wait: Duration::from_secs(1),

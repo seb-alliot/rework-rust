@@ -1,6 +1,9 @@
 //! `/wellbeing/cases/{case_id}/tasks`: what the cell plans to do about a case.
-use runique::sea_orm::{DatabaseTransaction, TransactionTrait};
-use runique::{http::request::Request as Page, prelude::*};
+use runique::{
+    http::request::Request as Page,
+    prelude::*,
+    sea_orm::{DatabaseTransaction, TransactionTrait},
+};
 
 use super::{
     CaseInPath,
@@ -8,7 +11,7 @@ use super::{
     case_record::{LockedCase, add_events, context, locked, mark_case_active},
     whole_case::case_answer,
 };
-use crate::{Cell, formulaires::CaseTask, refused, sealed};
+use crate::{Cell, formulaires::CaseTask, sealed};
 use base_database::db::now;
 use base_web::{request::JsonBody, response::Failure};
 use base_writing::{
@@ -23,10 +26,6 @@ use guild_core::access::{InGuild, Own};
 pub struct TaskInPath {
     case_id: String,
     task_id: String,
-}
-
-fn bad_request(why: &str) -> Failure {
-    refused(StatusCode::BAD_REQUEST, why)
 }
 
 /// `POST /wellbeing/cases/{case_id}/tasks`: `{ label, assigneeId?, dueAt? }`.
@@ -49,13 +48,13 @@ pub async fn add(
     let transaction = db.begin().await?;
     let case = with_room(&transaction, &cell, &case_id).await?;
     if label.is_empty() {
-        return Err(bad_request(CaseTask::NEEDS_LABEL));
+        return Err(Failure::wrong(CaseTask::NEEDS_LABEL));
     }
     if !is_follower {
-        return Err(bad_request("api.wellbeing_task_assignee_not_in_cell"));
+        return Err(Failure::wrong("api.wellbeing_task_assignee_not_in_cell"));
     }
     if !assignee.is_empty() && case.subject_user_id.as_deref() == Some(assignee) {
-        return Err(bad_request("api.wellbeing_task_assignee_is_subject"));
+        return Err(Failure::wrong("api.wellbeing_task_assignee_is_subject"));
     }
     let task = ActiveModel {
         label: Set(sealed(label, &context(&case_id))?),
@@ -125,7 +124,7 @@ async fn plan(
 }
 
 fn task_not_found() -> Failure {
-    refused(StatusCode::NOT_FOUND, "api.wellbeing_task_not_found")
+    Failure::unknown("api.wellbeing_task_not_found")
 }
 
 /// `PATCH /wellbeing/cases/{case_id}/tasks/{task_id}`: `{ done }`.
@@ -152,7 +151,7 @@ pub async fn change(
         .await?
         .ok_or_else(task_not_found)?;
     let done = sent.get("done").and_then(|done| done.as_bool());
-    let done = done.ok_or_else(|| bad_request("api.wellbeing_task_state_required"))?;
+    let done = done.ok_or_else(|| Failure::wrong("api.wellbeing_task_state_required"))?;
     if done != done_at.is_some() {
         let task = ActiveModel {
             id: Set(task_id),

@@ -142,10 +142,6 @@ impl EventSettings {
         Some(self.value(name)).filter(|id| !id.is_empty())
     }
 
-    fn is_on(&self, name: &str) -> bool {
-        self.cleaned(name).unwrap_or_default()
-    }
-
     fn register_list(form: &mut Forms, name: &str, none: &str) {
         form.field(&ChoiceField::new(name));
         form.field_attr(name, "class", "event-editor__wide");

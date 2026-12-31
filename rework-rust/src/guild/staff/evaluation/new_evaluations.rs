@@ -1,14 +1,18 @@
 //! `POST /evaluations/generate`: works out how the members of the staff did over the
 //! last days, from what the database holds; and the note a manager adds to one.
-use runique::prelude::serde_json::{Value, json};
-use runique::prelude::*;
-use runique::sea_orm::Condition;
+use runique::{
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
+    sea_orm::Condition,
+};
 
 use super::{
     done_over_period::{Done, Period, done_by},
     evaluations::ShownEvaluation,
 };
-use crate::refused;
+
 use base_database::db::now;
 use base_redis::shared_with_bot::forget_server_at_once;
 use base_web::{request::JsonBody, response::Failure};
@@ -146,7 +150,7 @@ pub async fn add_note(
         Some(Value::Null) => None,
         _ => {
             let why = "api.evaluation_note_missing";
-            return Err(refused(StatusCode::BAD_REQUEST, why));
+            return Err(Failure::wrong(why));
         }
     };
     let published = evaluation::Entity::update_many()

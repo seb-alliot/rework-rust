@@ -3,9 +3,11 @@
 mod bot_answers;
 mod member_sheet;
 
-use runique::chrono::{TimeDelta, Timelike};
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{
+    chrono::{TimeDelta, Timelike},
+    chrono_tz::Tz,
+    prelude::*,
+};
 use std::hash::Hash;
 
 use super::{answer::Lottery, labels::Labels};

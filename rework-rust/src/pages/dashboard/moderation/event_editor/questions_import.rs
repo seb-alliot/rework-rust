@@ -72,7 +72,7 @@ fn questions_in(content: &str) -> Result<Vec<WrittenQuestion>, Failure> {
         (question_at, answer_at, options_at.is_empty())
     else {
         let why = text("eve_csv_format_error");
-        return Err(Failure::refused(StatusCode::BAD_REQUEST, &why));
+        return Err(Failure::wrong_saying(&why));
     };
     let read = lines.map(|line| {
         let cells: Vec<&str> = line.split(separator).map(str::trim).collect();

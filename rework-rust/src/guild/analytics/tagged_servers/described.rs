@@ -1,8 +1,7 @@
 //! What is known of a server, whether the bot is in it or not: what Discord
 //! shows of it to anyone, else what was kept of it
 //! (`resolveExternalGuild` of the bot).
-use runique::chrono::TimeDelta;
-use runique::prelude::*;
+use runique::{chrono::TimeDelta, prelude::*};
 
 use super::kept_sheets::keep;
 use base_database::db::now;

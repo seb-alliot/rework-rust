@@ -4,7 +4,7 @@
 //! Discord counts includes its questions.
 use std::{
     collections::HashMap,
-    sync::{LazyLock, Mutex, PoisonError},
+    sync::{LazyLock, Mutex},
     time::{Duration, Instant},
 };
 
@@ -15,6 +15,7 @@ use reqwest::{
 use runique::prelude::tokio::{self, time::sleep};
 
 use crate::DiscordError;
+use base_locks::LockAnyway;
 
 /// Added to what Discord says, for the work nobody waits for.
 const MARGIN: Duration = Duration::from_secs(1);
@@ -142,7 +143,7 @@ pub async fn patiently<F: Future>(work: F) -> F::Output {
 pub(super) async fn wait_turn(path: &str, longest: Duration) -> Result<(), DiscordError> {
     let is_patient = PATIENT.try_with(|()| ()).is_ok();
     let wait = || {
-        let paces = PACES.lock().unwrap_or_else(PoisonError::into_inner);
+        let paces = PACES.lock_anyway();
         paces.wait(path, is_patient)
     };
     while let Some(wait) = wait() {
@@ -160,9 +161,7 @@ pub(super) async fn wait_turn(path: &str, longest: Duration) -> Result<(), Disco
 
 /// Remembers what Discord says of its limits in the answer it gave at `path`.
 pub(super) fn learn(path: &str, response: &Response) {
-    PACES.lock().unwrap_or_else(PoisonError::into_inner).learn(
-        path,
-        response.status(),
-        response.headers(),
-    );
+    PACES
+        .lock_anyway()
+        .learn(path, response.status(), response.headers());
 }

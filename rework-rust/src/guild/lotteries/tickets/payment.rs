@@ -1,6 +1,5 @@
 //! Paying tickets with what a member has in the game.
-use runique::prelude::*;
-use runique::sea_orm::DatabaseTransaction;
+use runique::{prelude::*, sea_orm::DatabaseTransaction};
 
 use super::{Refusal, Stopped};
 use crate::stored::Terms;

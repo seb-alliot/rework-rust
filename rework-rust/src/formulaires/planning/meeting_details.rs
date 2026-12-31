@@ -1,14 +1,18 @@
 //! `POST /dashboard/{guild_id}/planning/new/meeting` and
 //! `POST /dashboard/{guild_id}/planning/meetings/{item_id}`: a meeting, new or changed.
-use runique::chrono::NaiveDateTime;
-use runique::prelude::{
-    serde_json::{Value, json},
-    *,
+use runique::{
+    chrono::NaiveDateTime,
+    prelude::{
+        serde_json::{Value, json},
+        *,
+    },
 };
 
 use super::repetition::{self, time_sent, times};
-use form_shared::sent_columns::as_typed;
-use form_shared::settings_parts::{field_text, id_sent};
+use form_shared::{
+    sent_columns::as_typed,
+    settings_parts::{field_text, id_sent},
+};
 
 const FIELDS: [&str; 5] = ["title", "description", "scheduledAt", "endedAt", "timezone"];
 

@@ -1,14 +1,14 @@
 //! Who leaves, who is about to, and how the newcomers settle in.
-use runique::chrono::{NaiveTime, TimeDelta};
-use runique::prelude::*;
-use runique::sea_orm::{Condition, ExprTrait, QueryTrait};
+use runique::{
+    chrono::{NaiveTime, TimeDelta},
+    prelude::*,
+    sea_orm::{Condition, ExprTrait, QueryTrait},
+};
 use sea_query::{Asterisk, Func, JoinType, Query as Statement};
 
 use super::{Reading, days_ago, key_days_ago, median, percent, profiles};
-use crate::{
-    reading::periods::{day_of_key, days_long},
-    rounded,
-};
+use crate::reading::periods::{day_of_key, days_long};
+use base_writing::format::rounded;
 use entities_measures::member_daily_stat as stat;
 use entities_servers::member_profile as profile;
 

@@ -11,9 +11,9 @@ pub mod lotteries;
 pub mod news;
 pub mod prestige;
 
-use runique::chrono_tz::Tz;
 use runique::{
     axum::{extract::Request, response::Redirect},
+    chrono_tz::Tz,
     prelude::*,
 };
 

@@ -9,10 +9,13 @@ mod routes;
 pub mod settings_changes;
 
 pub use routes::routes;
-use runique::prelude::Serialize;
-use runique::sea_orm::DerivePartialModel;
-use runique::{prelude::*, translation::t};
+use runique::{
+    prelude::{Serialize, *},
+    sea_orm::DerivePartialModel,
+    translation::t,
+};
 
+use base_database::server_part::ServerPart;
 use base_web::response::Failure;
 use entities_community_life::fun_game_state::{ActiveModel, Entity, Model};
 use entities_servers::guild;
@@ -115,10 +118,7 @@ struct ServerGames {
 impl ServerGames {
     /// Reads them; `None` for a server the database doesn't know.
     async fn read<C: ConnectionTrait>(db: &C, guild_id: &str) -> Result<Option<Self>, DbErr> {
-        guild::Entity::find_by_id(guild_id)
-            .into_partial_model()
-            .one(db)
-            .await
+        Self::of_server(db, guild_id).await
     }
 }
 

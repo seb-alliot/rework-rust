@@ -1,6 +1,5 @@
 //! A transcript read in place, and the messages a search found in it.
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::bot_answers::{Hits, Summary};
 use base_writing::format::is_discord_id;

@@ -1,8 +1,11 @@
 //! What a template must respect before it is written.
-use runique::sea_orm::{ActiveValue, Condition, DatabaseTransaction, DerivePartialModel};
-use runique::{db::sql_dialect::like_pattern, prelude::*};
+use runique::{
+    db::sql_dialect::like_pattern,
+    prelude::*,
+    sea_orm::{ActiveValue, Condition, DatabaseTransaction, DerivePartialModel},
+};
 
-use super::{not_written, refused};
+use super::not_written;
 use base_web::response::Failure;
 use entities_community_life::{
     giveaway_config_preset as preset,
@@ -42,7 +45,7 @@ pub(super) async fn check(
             .await
             .map_err(not_written)?;
         if known == 0 {
-            return Err(refused("api.giveaway_template_item_unknown"));
+            return Err(Failure::wrong("api.giveaway_template_item_unknown"));
         }
     }
     let preset_id = chosen(&template.preset_id);
@@ -55,7 +58,7 @@ pub(super) async fn check(
             .await
             .map_err(not_written)?;
         if known == 0 {
-            return Err(refused("api.giveaway_template_preset_unknown"));
+            return Err(Failure::wrong("api.giveaway_template_preset_unknown"));
         }
     }
     let name: &String = template.name.as_ref();
@@ -70,7 +73,7 @@ pub(super) async fn check(
         .await
         .map_err(not_written)?;
     if same_name > 0 {
-        return Err(refused("api.giveaway_template_name_taken"));
+        return Err(Failure::wrong("api.giveaway_template_name_taken"));
     }
     Ok(())
 }

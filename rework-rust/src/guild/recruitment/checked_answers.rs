@@ -1,8 +1,10 @@
 //! What an application says of who sent it, and whether the rules of the server refuse it
 //! at once.
 // Bot: recruitmentService.ts, `createCandidature` and `checkAutoReject`.
-use runique::prelude::serde_json::{Map, Value};
-use runique::translation::Lang;
+use runique::{
+    prelude::serde_json::{Map, Value},
+    translation::Lang,
+};
 
 use crate::auto_refusal::AutoRefusal;
 use base_writing::format::{is_discord_id, without_accents};

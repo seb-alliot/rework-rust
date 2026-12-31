@@ -1,7 +1,9 @@
 //! The skill tree of a character: a rank bought with points, all of them given back for
 //! coins.
-use runique::prelude::*;
-use runique::sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait};
+use runique::{
+    prelude::*,
+    sea_orm::{ActiveValue::Unchanged, DatabaseTransaction, TransactionTrait},
+};
 use sea_query::OnConflict;
 
 use super::tree_nodes::{Node, find};

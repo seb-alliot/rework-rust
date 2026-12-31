@@ -9,7 +9,7 @@ mod recent;
 use runique::prelude::{DbErr, tokio, tracing};
 use twilight_model::gateway::event::Event;
 
-use crate::{refused, settings};
+use crate::settings;
 use base_discord::{DiscordError, rights::permissions::ADMINISTRATOR, server_content::server};
 use created::Created;
 use discord_shared::{failures::Failed, module::Heard};
@@ -33,7 +33,7 @@ pub async fn on_creation(heard: &Heard) -> Result<(), Failed> {
     let creator_id = invite.inviter.as_ref().map(|user| user.id.to_string());
     if settings.invite_guard_enabled
         && let Some(creator_id) = creator_id
-        && creator_id != server::bot_id().await.map_err(refused)?
+        && creator_id != server::bot_id().await?
     {
         let created = Created {
             db,

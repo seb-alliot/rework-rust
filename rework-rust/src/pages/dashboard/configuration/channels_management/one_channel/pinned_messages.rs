@@ -1,6 +1,5 @@
 //! The messages the bot posts again to keep them the last of a channel.
-use runique::prelude::serde_json;
-use runique::prelude::*;
+use runique::prelude::{serde_json, *};
 
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use forms_channels_management::{PINNED_LIMITS, PinnedLimits};

@@ -11,7 +11,7 @@ use super::{
     settings::Settings,
     trust::{Trust, trust_in},
 };
-use crate::refused;
+
 use base_discord::{
     DiscordError,
     members::roles,
@@ -86,7 +86,7 @@ pub async fn undo(
     actor_id: &str,
     mut grant: Grant,
 ) -> Result<(), Failed> {
-    let server = server_for(guild_id, &grant).await.map_err(refused)?;
+    let server = server_for(guild_id, &grant).await?;
     let Some(server) = (*server).as_ref() else {
         return Ok(());
     };

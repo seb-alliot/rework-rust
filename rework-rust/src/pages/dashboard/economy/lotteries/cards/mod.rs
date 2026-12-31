@@ -3,8 +3,7 @@ mod facts;
 mod prizes;
 mod questions;
 
-use runique::chrono_tz::Tz;
-use runique::prelude::*;
+use runique::{chrono_tz::Tz, prelude::*};
 
 use super::{
     answer::{Lottery, Prize, SHORTEST, Status, Winner},
