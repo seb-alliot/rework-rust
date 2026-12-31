@@ -6,10 +6,7 @@ use runique::{
 };
 
 use super::{Entity, Finding, Work};
-use crate::{
-    Site,
-    patterns::{LOGS, OPEN_TICKET, ROLES, RULES, TICKET_PANEL, TICKETS, WELCOME},
-};
+use crate::patterns::{LOGS, OPEN_TICKET, ROLES, RULES, TICKET_PANEL, TICKETS, WELCOME};
 use base_discord::server_content::{
     automod_rules,
     server::{Channel, Server, kind},
@@ -106,8 +103,7 @@ fn text(key: &str) -> String {
     t(key).into_owned()
 }
 
-pub async fn find(site: Site<'_>) -> Vec<Finding> {
-    let server = site.server;
+pub async fn find(server: &Server) -> Vec<Finding> {
     let mut found = Vec::new();
 
     let category = AboutChannels {

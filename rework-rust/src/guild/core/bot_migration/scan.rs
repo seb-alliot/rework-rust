@@ -44,7 +44,13 @@ pub(crate) async fn scan(
 ) -> Result<(Vec<DetectedBot>, Vec<Finding>), Failure> {
     let guild_id = server.id();
     let own_id = server::bot_id().await?;
-    let members = match server::all_members(guild_id).await {
+    // Asked together: each answer takes as long as the others to come back from Discord.
+    let (members, named, in_messages) = tokio::join!(
+        server::all_members(guild_id),
+        by_name::find(server),
+        messages::find(db, server, &own_id, by_name::to_read(server)),
+    );
+    let members = match members {
         Ok(members) => members,
         // The channels and the roles still say something.
         Err(error) => {
@@ -59,8 +65,8 @@ pub(crate) async fn scan(
     };
     let bots = bots::detected(site);
     let mut findings = of_bots::find(&bots);
-    findings.extend(by_name::find(site).await);
-    findings.extend(messages::find(db, site, by_name::to_read(server)).await);
+    findings.extend(named);
+    findings.extend(in_messages);
     findings.extend(roles::find(db, site).await?);
     Ok((bots, findings))
 }

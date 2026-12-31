@@ -9,10 +9,7 @@ mod wording;
 
 use runique::{prelude::*, tokio::task::JoinSet, translation::Lang};
 
-use crate::{
-    Site,
-    findings::{Finding, by_name::ToRead},
-};
+use crate::findings::{Finding, by_name::ToRead};
 use base_discord::{
     requests::messages::{Page, Posted, history},
     rights::permissions::{READ_MESSAGE_HISTORY, VIEW_CHANNEL},
@@ -56,7 +53,7 @@ impl Reading<'_> {
 
 /// One finding for each question at the most: two for the same one would have the staff
 /// choose between two approximate readings.
-pub async fn find(db: &ADb, site: Site<'_>, to_read: ToRead<'_>) -> Vec<Finding> {
+pub async fn find(db: &ADb, server: &Server, own_id: &str, to_read: ToRead<'_>) -> Vec<Finding> {
     let ToRead {
         mut welcome,
         mut rules,
@@ -68,15 +65,22 @@ pub async fn find(db: &ADb, site: Site<'_>, to_read: ToRead<'_>) -> Vec<Finding>
         asked.truncate(MOST_CHANNELS);
         channels.extend(asked.iter().copied());
     }
-    let histories = histories(site, &channels).await;
+    if channels.is_empty() {
+        return Vec::new();
+    }
+    let (histories, emojis, lang) = tokio::join!(
+        histories(server, own_id, &channels),
+        emojis_of(server.id()),
+        spoken_on(db, server.id()),
+    );
     if histories.is_empty() {
         return Vec::new();
     }
     let reading = Reading {
-        server: site.server,
-        own_id: site.own_id,
-        emojis: emojis_of(site.server.id()).await,
-        lang: spoken_on(db, site.server.id()).await,
+        server,
+        own_id,
+        emojis,
+        lang,
     };
     let read = |channel: &&Channel| histories.get(&channel.id).map(Vec::as_slice);
     let found = [
@@ -109,9 +113,9 @@ async fn emojis_of(guild_id: &str) -> HashSet<String> {
 }
 
 /// Only the channels the bot may read and where somebody wrote, each once.
-async fn histories(site: Site<'_>, channels: &[&Channel]) -> Histories {
-    let guild_id = site.server.id();
-    let kept = match server::member(guild_id, site.own_id).await {
+async fn histories(server: &Server, own_id: &str, channels: &[&Channel]) -> Histories {
+    let guild_id = server.id();
+    let kept = match server::member(guild_id, own_id).await {
         Ok(kept) => kept,
         Err(error) => {
             tracing::warn!(%error, guild_id, "droits du bot illisibles");
@@ -123,7 +127,7 @@ async fn histories(site: Site<'_>, channels: &[&Channel]) -> Histories {
     };
     let readable: HashSet<String> = channels
         .iter()
-        .filter(|channel| is_readable(site.server, bot, channel))
+        .filter(|channel| is_readable(server, bot, channel))
         .map(|channel| channel.id.clone())
         .collect();
 

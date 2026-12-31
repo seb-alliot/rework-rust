@@ -5,6 +5,7 @@ use runique::{prelude::*, translation::t};
 
 use crate::{Doing, enter};
 use base_discord::{
+    DiscordError,
     rights::{
         permissions::{BAN_MEMBERS, KICK_MEMBERS, MANAGE_ROLES, MODERATE_MEMBERS},
         reach::top_role,
@@ -17,6 +18,8 @@ use guild_core::access::{InGuild, Own};
 
 /// Discord gives a thousand members at a time: beyond, they are counted by role only.
 const MOST_MEMBERS: i64 = 25_000;
+
+type Seen = (Server, Option<Arc<Vec<Member>>>);
 
 /// Why the bot can't handle a role.
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
@@ -86,16 +89,31 @@ pub async fn of_server(engine: &AEngine, member: &InGuild) -> Result<Hierarchy, 
     enter(&engine.db, member, Doing::Reading).await?;
     let guild_id = member.guild_id.as_str();
     // As they are now: the roles are moved on Discord, then the page is read again.
-    let (server, bot_id) = tokio::try_join!(server::ask_server(guild_id), server::bot_id())?;
-    let server = server.ok_or_else(|| {
+    // Asked together: each answer takes as long as the others to come back from Discord.
+    let bot_id = server::bot_id().await?;
+    let (seen, bot, sizes) = tokio::join!(
+        server_and_members(guild_id),
+        server::ask_member(guild_id, &bot_id),
+        // Discord answers this one rarely: a count of a moment ago does.
+        role_sizes::of_server(engine, guild_id),
+    );
+    let (server, members) = seen?.ok_or_else(|| {
         let why = t("api.audit_server_not_found");
         Failure::refused(StatusCode::NOT_FOUND, &why)
     })?;
-    let Some(bot) = server::ask_member(guild_id, &bot_id).await? else {
+    let Some(bot) = bot? else {
         return Ok(Hierarchy::unknown());
     };
-    // Discord answers this one rarely: a count of a moment ago does.
-    let sizes = role_sizes::of_server(engine, guild_id).await?;
+    let members = members.as_deref().map(Vec::as_slice);
+    Ok(Hierarchy::of(&server, &bot, &sizes?, members))
+}
+
+/// The server, and its members when they are few enough and could be read; `None` when
+/// the bot isn't in it.
+async fn server_and_members(guild_id: &str) -> Result<Option<Seen>, DiscordError> {
+    let Some(server) = server::ask_server(guild_id).await? else {
+        return Ok(None);
+    };
     let members = if server.member_count.unwrap_or_default() > MOST_MEMBERS {
         None
     } else {
@@ -104,8 +122,7 @@ pub async fn of_server(engine: &AEngine, member: &InGuild) -> Result<Hierarchy, 
             .inspect_err(|error| tracing::warn!(%error, guild_id, "membres illisibles"))
             .ok()
     };
-    let members = members.as_deref().map(Vec::as_slice);
-    Ok(Hierarchy::of(&server, &bot, &sizes, members))
+    Ok(Some((server, members)))
 }
 
 impl Hierarchy {
