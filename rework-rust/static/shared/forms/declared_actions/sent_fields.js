@@ -109,9 +109,9 @@ export function bodyOf(form) {
   return nested(body);
 }
 
-/** The dates and times of `within`, where the browser is. */
+/** The dates and times of `within`, where the browser is. One with none stays empty. */
 export function fillInstants(within) {
-  for (const field of within.querySelectorAll('[data-instant]')) {
+  for (const field of within.querySelectorAll('[data-instant]:not([data-instant=""])')) {
     const date = new Date(field.dataset.instant);
     // These fields hold the browser's own time, with no zone.
     const local = new Date(date - date.getTimezoneOffset() * 60_000).toISOString();
