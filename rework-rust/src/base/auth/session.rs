@@ -4,10 +4,7 @@
 //! `sessionStore.ts` too.
 use redis::{AsyncCommands, ExistenceCheck, SetExpiry, SetOptions, aio::ConnectionManager};
 use runique::{
-    auth,
-    axum::http::Extensions,
-    prelude::*,
-    tower_sessions::{Session as BrowserSession, cookie::time},
+    auth, axum::http::Extensions, prelude::*, tower_sessions::Session as BrowserSession,
 };
 
 use super::{
@@ -25,12 +22,9 @@ use base_redis::connection;
 use base_security::crypto::{random_text, sha256_hex};
 use base_settings::DEFAULT_INSTANCE;
 
-/// How long Runique's session lasts after the member's last visit.
-pub const LIFETIME: time::Duration = time::Duration::hours(24);
-
-/// What Redis keeps lasts as long, and an hour more: a visit puts its end off once
-/// that hour is used, instead of writing it again at each request.
-const KEPT_FOR: time::Duration = time::Duration::hours(25);
+/// What Redis keeps outlasts Runique's session by an hour: a visit puts its end off
+/// once that hour is used, instead of writing it again at each request.
+const SPARE_MS: i64 = 60 * 60 * 1000;
 
 /// A Discord token this close to its end is renewed.
 const RENEWAL_MARGIN_MS: i64 = 60_000;
@@ -68,7 +62,8 @@ pub async fn session_of(request: &Extensions) -> Result<Option<Session>, Session
     let Some(id) = visitor_session::key_of_member(request).await? else {
         return Ok(None);
     };
-    let session = load_session(&mut session_store(request.get())?, &id).await?;
+    let engine = request.get::<AEngine>().ok_or(SessionError::NoRedis)?;
+    let session = load_session(&mut session_store(engine)?, &id, lifetime(engine)).await?;
     if session.is_none()
         && let Some(browser) = request.get::<BrowserSession>()
     {
@@ -98,12 +93,12 @@ pub async fn open_session(
         discord_refresh_token: tokens.refresh_token.as_deref().map(encrypt).transpose()?,
         discord_token_expires_at: tokens.expires_at(now),
         created_at: now,
-        expires_at: end_from(now),
+        expires_at: now + lifetime(engine) + SPARE_MS,
     };
     // Someone signing in again leaves nothing behind in Redis. The new session also
     // gets another id: a request still under way can only close the former one.
     close_session(engine, browser).await?;
-    let redis = &mut session_store(Some(engine))?;
+    let redis = &mut session_store(engine)?;
     save_session(redis, &id, &session, now, ExistenceCheck::NX).await?;
     auth::login(browser, &account, None, false).await?;
     visitor_session::keep_key(browser, &id).await?;
@@ -116,30 +111,30 @@ pub async fn close_session(engine: &AEngine, browser: &BrowserSession) -> Result
     // First, so that the browser is signed out even when Redis doesn't answer.
     auth::logout(browser, None).await?;
     if let Some(id) = id {
-        delete_session(&mut session_store(Some(engine))?, &id).await?;
+        delete_session(&mut session_store(engine)?, &id).await?;
     }
     Ok(())
 }
 
-fn session_store(engine: Option<&AEngine>) -> Result<ConnectionManager, SessionError> {
-    engine
-        .and_then(connection::shared_redis)
-        .ok_or(SessionError::NoRedis)
+fn session_store(engine: &AEngine) -> Result<ConnectionManager, SessionError> {
+    connection::shared_redis(engine).ok_or(SessionError::NoRedis)
+}
+
+/// How long Runique's session lasts after the member's last visit, in milliseconds:
+/// `with_session_duration` of `main.rs`.
+fn lifetime(engine: &AEngine) -> i64 {
+    let session = &engine.config.server.session;
+    session.signed_in_duration.whole_seconds() * 1000
 }
 
 /// One renewal at a time: Discord ends a refresh token at its first use, and a
 /// page sends many requests at once.
 static RENEWING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-/// When what Redis keeps ends for a visit at `now`, in milliseconds.
-fn end_from(now: i64) -> i64 {
-    now + KEPT_FOR.whole_seconds() * 1000
-}
-
 impl Session {
     /// Whether Runique's session, put off by this visit, would outlive it.
-    fn ends_too_soon(&self, now: i64) -> bool {
-        self.expires_at < now + LIFETIME.whole_seconds() * 1000
+    fn ends_too_soon(&self, now: i64, lifetime: i64) -> bool {
+        self.expires_at < now + lifetime
     }
 
     fn needs_renewal(&self, now: i64) -> bool {
@@ -150,16 +145,18 @@ impl Session {
 
 /// The session behind a key; `None` when it doesn't exist, has
 /// expired or can't be read. Its Discord token is renewed when it is about to
-/// expire, and its end put off as Runique's is. An error says nothing about the session, which stays open.
+/// expire, and its end put off as Runique's is. An error says nothing about the
+/// session, which stays open.
 async fn load_session(
     redis: &mut ConnectionManager,
     id: &str,
+    lifetime: i64,
 ) -> Result<Option<Session>, SessionError> {
     let now = Utc::now().timestamp_millis();
     let session = stored_session(redis, id, now).await?;
     if !session
         .as_ref()
-        .is_some_and(|session| session.needs_renewal(now) || session.ends_too_soon(now))
+        .is_some_and(|session| session.needs_renewal(now) || session.ends_too_soon(now, lifetime))
     {
         return Ok(session);
     }
@@ -168,9 +165,9 @@ async fn load_session(
     let Some(mut session) = stored_session(redis, id, now).await? else {
         return Ok(None);
     };
-    let is_put_off = session.ends_too_soon(now);
+    let is_put_off = session.ends_too_soon(now, lifetime);
     if is_put_off {
-        session.expires_at = end_from(now);
+        session.expires_at = now + lifetime + SPARE_MS;
     }
     let Some(refresh_token) = session
         .discord_refresh_token

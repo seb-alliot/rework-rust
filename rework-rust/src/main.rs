@@ -15,6 +15,7 @@ use runique::{
     app::builder::RuniqueAppBuilder as builder,
     axum::middleware::{from_fn, map_response},
     tower_http::CompressionLevel,
+    tower_sessions::cookie::time::Duration,
 };
 use startup::{bot as typescript_bot, seed};
 
@@ -93,7 +94,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 // every new visitor was then refused.
                 .with_session_memory_limit(128 * 1024 * 1024, 256 * 1024 * 1024)
                 .with_session_cleanup_interval(5)
-                .with_session_duration(base_auth::session::LIFETIME)
+                // What Redis keeps of a member follows it (`base_auth::session`).
+                .with_session_duration(Duration::hours(24))
                 // Members come back from Discord and Stripe signed in.
                 .with_session_from_links(true)
                 // Checked by `check_host`, which knows the servers' own domains too.
