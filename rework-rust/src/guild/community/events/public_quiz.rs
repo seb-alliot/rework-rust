@@ -1,7 +1,10 @@
 //! `GET /api/public/guilds/{guild_id}/quizzes/{event_id}`: a running quiz as
 //! its players' page and its big screen show it, with the visitor's own
 //! answer when they are signed in.
-use runique::prelude::{Serialize, serde_json::Value, *};
+use runique::{
+    axum::http::Extensions,
+    prelude::{Serialize, serde_json::Value, *},
+};
 
 use super::EVENTS;
 use base_auth::session::session_of;
@@ -181,13 +184,13 @@ async fn answer_of(
 pub async fn read(
     Extension(engine): Extension<AEngine>,
     visitor: VisitorIp,
-    browser: Session,
+    request: Extensions,
     Path(QuizInPath { guild_id, event_id }): Path<QuizInPath>,
 ) -> Result<Response, Failure> {
     let db = &engine.db;
     let event = running_quiz(db, &visitor, &guild_id, &event_id).await?;
     // A session that can't be read is a visitor who isn't signed in.
-    let viewer = session_of(Some(&engine), Some(&browser))
+    let viewer = session_of(&request)
         .await
         .ok()
         .flatten()

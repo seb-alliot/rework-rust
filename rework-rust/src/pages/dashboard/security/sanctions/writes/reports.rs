@@ -1,20 +1,26 @@
 //! The reports of the sanctions.
 use runique::{http::request::Request as Page, prelude::*};
 
-use super::{Place, answer, in_path, sent_field};
+use super::{Place, answer, in_path};
 use crate::{
     rules::{self, ShownRule},
     saved::{Report, Saved},
 };
 use base_web::response::Failure;
 use base_writing::sent_values::date_in;
-use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
-use guild_moderation::written_reports::{
-    new_report::{self, Written},
-    report_changes,
+use dashboard_frame::{
+    staff::answers::sent_form_and_values,
+    visit::member_visit::{OwnVisit, Visit},
+};
+use guild_moderation::{
+    formulaires::WrittenReport,
+    written_reports::{
+        new_report::{self, Written},
+        report_changes,
+    },
 };
 use state_answer::read_state;
-use tools::{forms::htmx_forms::check_token, writing::translated_texts::text};
+use tools::writing::translated_texts::text;
 
 /// `POST /security/sanctions/list/{sanction_id}/report`
 pub async fn create_report(
@@ -35,24 +41,17 @@ async fn create(
     request: &Page,
     sanction: &str,
 ) -> Result<(), Failure> {
-    check_token(request)?;
+    let (form, _) = sent_form_and_values::<WrittenReport>(request).await?;
     let state = state(visit).await?;
-    let mut picked = picked_rules(
-        request,
-        None,
-        &rules::enabled_rules(&state.regulation_rules),
-    );
+    let mut picked = picked_rules(&form, None, &rules::enabled_rules(&state.regulation_rules));
     keep_whole(&mut picked);
-    let notes = sent_field(request, "additionalNotes").trim();
     let written = Written {
-        incident_at: date_in(sent_field(request, "incidentAt")),
-        duration_label: sent_field(request, "sanctionDurationLabel")
-            .trim()
-            .to_string(),
+        incident_at: date_in(&form.written("incidentAt")),
+        duration_label: form.written("sanctionDurationLabel"),
         broken_rules: rules_text(&picked),
-        detailed_reason: sent_field(request, "detailedReason").trim().to_string(),
-        evidence_links: links(request),
-        additional_notes: (!notes.is_empty()).then(|| notes.to_string()),
+        detailed_reason: form.written("detailedReason"),
+        evidence_links: form.links(),
+        additional_notes: form.notes(),
     };
     new_report::write(engine, &visit.member, sanction, written).await?;
     Ok(())
@@ -80,19 +79,18 @@ pub async fn change_report(
     visit: &Visit,
     request: &Page,
 ) -> Result<Option<String>, Failure> {
-    check_token(request)?;
+    let (form, _) = sent_form_and_values::<WrittenReport>(request).await?;
     let id = in_path(request, "report_id");
     let state = state(visit).await?;
     let report = state.sanction_reports.iter().find(|report| report.id == id);
     let offered = rules::enabled_rules(&state.regulation_rules);
-    let mut picked = picked_rules(request, report, &offered);
+    let mut picked = picked_rules(&form, report, &offered);
     keep_whole(&mut picked);
-    let notes = sent_field(request, "additionalNotes").trim();
     let changes = report_changes::Changes {
         broken_rules: rules_text(&picked),
-        detailed_reason: sent_field(request, "detailedReason").trim().to_string(),
-        evidence_links: links(request),
-        additional_notes: (!notes.is_empty()).then(|| notes.to_string()),
+        detailed_reason: form.written("detailedReason"),
+        evidence_links: form.links(),
+        additional_notes: form.notes(),
     };
     report_changes::change(engine, &visit.member, &id, changes).await?;
     Ok(report.and_then(|report| report.sanction_id.clone()))
@@ -112,14 +110,17 @@ async fn state(visit: &Visit) -> Result<Saved, Failure> {
 }
 
 /// The articles ticked, among those `offered` and those `report` already names.
-fn picked_rules(request: &Page, report: Option<&Report>, offered: &[ShownRule]) -> Vec<ShownRule> {
-    let ticked: Vec<&str> = sent_field(request, "rules").split(',').collect();
+fn picked_rules(
+    form: &WrittenReport,
+    report: Option<&Report>,
+    offered: &[ShownRule],
+) -> Vec<ShownRule> {
+    let ticked = form.rules();
     let named = report.map(|report| rules::named(&report.broken_rules, offered));
     let named = named.unwrap_or_default().into_iter();
     let gone = named.filter(|rule| !offered.iter().any(|other| other.id == rule.id));
     let all = offered.iter().cloned().chain(gone);
-    all.filter(|rule| ticked.contains(&rule.id.as_str()))
-        .collect()
+    all.filter(|rule| ticked.contains(&rule.id)).collect()
 }
 
 /// `rules`, as a report keeps them; empty without any.
@@ -129,14 +130,4 @@ fn rules_text(rules: &[ShownRule]) -> String {
     }
     let rules: Vec<&str> = rules.iter().map(|rule| rule.kept.as_str()).collect();
     format!("[{}]", rules.join(","))
-}
-
-/// The proofs, one by line: `report_form.js` writes them so.
-fn links(request: &Page) -> Vec<String> {
-    let links = sent_field(request, "evidenceLinks").lines().map(str::trim);
-    let is_web = |link: &&str| {
-        let link = link.to_lowercase();
-        link.starts_with("http://") || link.starts_with("https://")
-    };
-    links.filter(is_web).map(str::to_string).collect()
 }

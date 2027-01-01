@@ -15,7 +15,7 @@
               hx-target="#other-servers"
               hx-select="#other-servers"
               hx-swap="outerHTML show:none"
-              data-asks-bot>{% csrf %}</form>
+              data-asks-bot>{% csrf %}<input type="hidden" name="runique_form" value="listed_server"></form>
         {{ <action_form id="file-rule-removal" address={filters.here ~ "/file-rules"} target="#file-rules" select="#file-rules" swap="outerHTML show:none" hidden={true} /> }}
     {% endif %}
     <form class="stack"

@@ -1,10 +1,6 @@
 //! What the page writes. Its buttons send the tab they are in and what it is
 //! filtered by (`Place`): the page comes back as it was.
-use runique::{
-    http::request::Request as Page,
-    prelude::{serde_json::json, *},
-    success,
-};
+use runique::{http::request::Request as Page, prelude::*, success};
 
 use super::{
     Asked, Tab,
@@ -14,17 +10,21 @@ use super::{
 use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     security::answers::show_page_again,
+    staff::answers::sent_form_and_values,
     visit::member_visit::{OwnVisit, Visit},
 };
 use forms_settings_cards::{Kind, Setting};
-use guild_members::double_accounts::{self, young_accounts};
+use guild_members::{
+    double_accounts::{self, young_accounts},
+    formulaires::MemberScan,
+};
 use page_regulation::identity_writes;
 use page_settings_cards::read_sent;
 use tools::{
     answers::route_answers::query_in,
     forms::htmx_forms::{
-        check_action, check_token, is_from_htmx, leaving_for, moved_to, refused, saved_form,
-        sent_field, with_failure_message,
+        check_action, is_from_htmx, leaving_for, moved_to, refused, saved_form, sent_field,
+        with_failure_message,
     },
     writing::translated_texts::{text, text_with},
 };
@@ -97,9 +97,10 @@ pub async fn scan_members(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let days = json!(sent_field(&request, "thresholdDays"));
-    let scanned = match check_token(&request) {
-        Ok(()) => young_accounts::scan(&engine, &visit.member, Some(&days)).await,
+    let scanned = match sent_form_and_values::<MemberScan>(&request).await {
+        Ok((_, sent)) => {
+            young_accounts::scan(&engine, &visit.member, sent.get("thresholdDays")).await
+        }
         Err(why) => Err(why),
     };
     let said = scanned.map(|scanned| {

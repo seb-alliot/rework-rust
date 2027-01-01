@@ -133,7 +133,11 @@ async fn relayed(
     } else {
         message.content.clone()
     };
-    let files: Vec<_> = message.attachments.iter().map(DescribedFile::distant).collect();
+    let files: Vec<_> = message
+        .attachments
+        .iter()
+        .map(DescribedFile::distant)
+        .collect();
     let files = downloaded(&files).await.map_err(Refusal::from)?;
     Ok(Message {
         // Bot: turned into containers, which name no file: Discord didn't show them.

@@ -11,6 +11,9 @@ pub use handling::{
     inbox_forms::{StaffAnswer, TicketAssignee, TicketRejection, TicketTags, TicketTransfer},
     priority::{KnownPriority, Priority},
     ticket_closing::TicketClosing,
+    transcript_forms::{
+        TranscriptCopy, TranscriptDetails, TranscriptPeriod, TranscriptPlace, TranscriptShare,
+    },
     web_ticket::WebTicket,
 };
 pub use setup::{

@@ -70,6 +70,7 @@
       hx-disabled-elt="#log-view-dialog button[type=submit]"
       data-closes-saved>
     {{ token }}
+    <input type="hidden" name="runique_form" value="log_view">
     {% for field in view.state %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
     {% <field id="log-view-name" label={text.lgj_view_name} required={true}> %}<input class="input" id="log-view-name" name="name" maxlength="60" pattern=".*\S.*" placeholder="{{ text.lgj_view_name_ph }}" autocomplete="off" required>{% </field> %}
     {% if view.is_shareable %}

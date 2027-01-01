@@ -19,6 +19,7 @@
           hx-disabled-elt="find button[type=submit]"
           data-asks-bot>
         {{ token }}
+        <input type="hidden" name="runique_form" value="cleaning_pace">
         {{ <callout text={text.chd_clean_warning} level="warning" /> }}
         <label class="auto-clean__pace">
             <span>{{ text.chd_clean_frequency }}</span>

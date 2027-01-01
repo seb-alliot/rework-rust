@@ -11,7 +11,7 @@ use base_discord::rights::permissions::ADMINISTRATOR;
 use base_settings::SETTINGS;
 use base_web::{
     request::{non_empty, valid_discord_id},
-    response::{json_error, redirect_with_cookies},
+    response::json_error,
 };
 
 #[derive(Deserialize)]
@@ -116,7 +116,7 @@ pub async fn invite(Query(asked): Query<InviteQuery>, request: http::Request<Bod
         query.push(("disable_guild_select", "true"));
     }
     match Url::parse_with_params(AUTHORIZE_URL, query) {
-        Ok(url) => redirect_with_cookies(url.as_str(), &[]),
+        Ok(url) => Redirect::to(url.as_str()).into_response(),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }

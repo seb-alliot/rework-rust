@@ -19,13 +19,18 @@ use base_web::{
     request::InAddress,
     response::{Failure, set_cookies},
 };
-use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use dashboard_frame::{
+    staff::answers::sent_form_and_values,
+    visit::member_visit::{OwnVisit, Visit},
+};
+use form_shared::settings_parts::CheckedFields;
 use guild_core::features::sections::Sections;
-use guild_discord_logs::journal::saved_views;
+use guild_discord_logs::{
+    formulaires::{KeptView, LogExpansion},
+    journal::saved_views,
+};
 use tools::{
-    forms::htmx_forms::{
-        check_token, is_from_htmx, moved_to, refused, saved_form, sent_field, telling_script,
-    },
+    forms::htmx_forms::{check_token, is_from_htmx, moved_to, refused, saved_form, telling_script},
     page::page_links::link_to,
     writing::translated_texts::text_with,
 };
@@ -38,7 +43,7 @@ pub async fn keep_view(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    check_token(&request)?;
+    let (form, _) = sent_form_and_values::<KeptView>(&request).await?;
     Sections::to_see(&engine.db, &visit.member, "logs").await?;
     let asked: Asked = request.query().unwrap_or_default();
     let Some((_, desk)) = Desk::open(&engine, &visit, &request).await? else {
@@ -47,9 +52,9 @@ pub async fn keep_view(
     let mut address = asked.address(None);
     let view = new_view(
         &address.view,
-        sent_field(&request, "name"),
-        sent_field(&request, "visibility"),
-        sent_field(&request, "keep_day") == "on",
+        &form.text_of("name"),
+        &form.text_of("visibility"),
+        form.is_on("keep_day"),
         &desk.clock,
     );
     let kept = match saved_views::create(desk.db, &visit.member, view).await {
@@ -116,8 +121,8 @@ async fn refuse(
 
 /// `POST /logs/expand`: whether this browser always unfolds everything.
 pub async fn pick_expansion(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
-    check_token(&request)?;
-    let is_on = sent_field(&request, "expand") == "on";
+    let (form, _) = sent_form_and_values::<LogExpansion>(&request).await?;
+    let is_on = form.is_on("expand");
     let mut answer = if is_from_htmx(&request.headers) {
         StatusCode::NO_CONTENT.into_response()
     } else {

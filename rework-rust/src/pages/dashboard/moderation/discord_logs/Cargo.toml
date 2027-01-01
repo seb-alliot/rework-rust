@@ -16,6 +16,7 @@ base_discord_people.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 dashboard_frame.workspace = true
+form_shared.workspace = true
 entities_measures.workspace = true
 entities_protection.workspace = true
 guild_automod.workspace = true

@@ -3,7 +3,6 @@ mod account;
 mod application;
 mod cipher;
 pub mod cookies;
-pub mod former_session;
 pub mod invite;
 pub mod session;
 mod session_error;

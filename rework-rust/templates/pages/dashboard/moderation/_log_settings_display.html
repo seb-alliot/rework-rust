@@ -18,6 +18,7 @@
               data-submits-on-change
               data-saved="{{ text.lg_display_saved }}">
             {{ token }}
+            <input type="hidden" name="runique_form" value="log_display">
             {% <settings_row label={text.lg_format_label} description={text.lgs_format_desc}> %}{{ <segmented name="format" label={text.lg_format_label} options={settings.formats} value={settings.format} /> }}{% </settings_row> %}
             <div class="logs-settings__part" aria-live="polite">{{ <log_discord_preview messages={settings.preview} text={text} /> }}</div>
             {% <settings_row label={text.lg_attachment_copy_label} description={text.lg_attachment_copy_desc}> %}{{ <toggle name="attachmentCopy" label={text.lg_attachment_copy_label} checked={settings.copies_files} /> }}{% </settings_row> %}

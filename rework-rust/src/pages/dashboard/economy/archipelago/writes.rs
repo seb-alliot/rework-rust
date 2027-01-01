@@ -11,10 +11,11 @@ use dashboard_frame::{
     communication::answers::from_bot,
     community::bot_deeds::done_by,
     layout::page_frame,
+    staff::answers::sent_form_and_values,
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
 use guild_core::access::Own;
-use guild_economy::archipelago::settings;
+use guild_economy::{archipelago::settings, formulaires::SeaSettings};
 use tools::{
     answers::refusal_texts::refusal_text,
     forms::htmx_forms::{
@@ -31,14 +32,10 @@ pub async fn save_settings(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    check_token(&request)?;
-    let channel = sent_field(&request, "channel");
-    let body = json!({
-        "seaSize": sent_field(&request, "size"),
-        "announceChannelId": Some(channel).filter(|id| !id.is_empty()),
-    });
+    let (form, _) = sent_form_and_values::<SeaSettings>(&request).await?;
     let member = Own(visit.member.clone());
-    let saved = done_by(settings::change(visit.engine(), member, JsonBody(body))).await;
+    let body = JsonBody(form.change());
+    let saved = done_by(settings::change(visit.engine(), member, body)).await;
     if let Err(failure) = saved {
         let back = link_to(visit.guild_id(), PATH);
         return Ok(refused(&request, failure, &back).await);

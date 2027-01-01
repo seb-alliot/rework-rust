@@ -81,6 +81,15 @@ pub fn is_from_dashboard(headers: &http::HeaderMap) -> bool {
                 .is_ok_and(|url| matches!(url.host_str(), Some("localhost" | "127.0.0.1")))
 }
 
+/// Whether `path` is a page of this site, for who is sent there. A browser reads
+/// `/\host` as `//host` and drops tabs and line breaks.
+pub fn is_own_path(path: &str) -> bool {
+    path.starts_with('/')
+        && !path.starts_with("//")
+        && !path.contains('\\')
+        && !path.contains(char::is_control)
+}
+
 /// Whether a page read this, with `fetch`: a tool that copies rankings in bulk
 /// sends neither header, nor does the address opened by hand. They can be
 /// forged, so this only stops the simple ones.

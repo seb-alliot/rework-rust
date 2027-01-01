@@ -23,9 +23,7 @@ use crate::{
     emoji_bans,
 };
 use base_discord::rights::permissions::MENTION_EVERYONE;
-use discord_shared::{
-    checks::failures::Failed, messages::described::DescribedFile, module::Heard,
-};
+use discord_shared::{checks::failures::Failed, messages::described::DescribedFile, module::Heard};
 use entities_protection::auto_mod_config::Model as Filters;
 use guild_automod::rule_simulation::matching::{EVERYONE, INVITATION, capitals, emojis};
 use guild_moderation::bot_texts::said;

@@ -1,7 +1,6 @@
 //! The boosts of XP the server plans: the bot applies them and announces them.
 use runique::{
     chrono::TimeDelta,
-    http::request::Request as Page,
     prelude::{
         serde_json::{Value, json},
         *,
@@ -10,11 +9,12 @@ use runique::{
 
 use base_web::response::Failure;
 use dashboard_frame::visit::{member_visit::Visit, server_choices, server_clock::clock_of};
+use form_shared::settings_parts::CheckedFields;
 use guild_core::access::Own;
-use guild_leveling::boosts;
+use guild_leveling::{boosts, formulaires::PlannedBoost};
 use tools::{
     answers::route_answers::read_answer,
-    forms::{form_choices::Choice, htmx_forms::sent_field},
+    forms::form_choices::Choice,
     writing::{
         clock::{Clock, read_field},
         local_dates::{DatedText, LocalDate, Written},
@@ -174,14 +174,13 @@ impl Draft {
         }
     }
 
-    pub fn sent(request: &Page) -> Self {
-        let sent = |name: &str| sent_field(request, name).trim().to_string();
+    pub fn sent(form: &PlannedBoost) -> Self {
         Self {
-            multiplier: sent("multiplier"),
-            label: sent("label"),
-            starts_at: sent("starts_at"),
-            ends_at: sent("ends_at"),
-            channel_id: sent("channel_id"),
+            multiplier: form.text_of("multiplier"),
+            label: form.text_of("label"),
+            starts_at: form.text_of("starts_at"),
+            ends_at: form.text_of("ends_at"),
+            channel_id: form.text_of("channel_id"),
         }
     }
 

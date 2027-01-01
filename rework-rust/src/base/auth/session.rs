@@ -5,6 +5,7 @@
 use redis::{AsyncCommands, aio::ConnectionManager};
 use runique::{
     auth,
+    axum::http::Extensions,
     prelude::*,
     tower_sessions::{Session as BrowserSession, cookie::time},
 };
@@ -62,17 +63,11 @@ impl Session {
 }
 
 /// The session of whoever sent the request; `None` when they aren't signed in.
-pub async fn session_of(
-    engine: Option<&AEngine>,
-    browser: Option<&BrowserSession>,
-) -> Result<Option<Session>, SessionError> {
-    let Some(browser) = browser else {
+pub async fn session_of(request: &Extensions) -> Result<Option<Session>, SessionError> {
+    let Some(id) = visitor_session::key_of_member(request).await? else {
         return Ok(None);
     };
-    let Some(id) = visitor_session::key_in(browser).await? else {
-        return Ok(None);
-    };
-    load_session(&mut session_store(engine)?, &id).await
+    load_session(&mut session_store(request.get())?, &id).await
 }
 
 /// Signs `user` in on this browser.
@@ -98,13 +93,7 @@ pub async fn open_session(
         expires_at: now + TTL_SECONDS * 1000,
     };
     save_session(&mut session_store(Some(engine))?, &id, &session, now).await?;
-    auth::login(
-        browser,
-        &account,
-        engine.sessions.database.as_deref(),
-        false,
-    )
-    .await?;
+    auth::login(browser, &account, None, false).await?;
     // After `login`, which empties the session of a member signed in before.
     visitor_session::keep_key(browser, &id).await?;
     Ok(())
@@ -115,7 +104,7 @@ pub async fn close_session(engine: &AEngine, browser: &BrowserSession) -> Result
     if let Some(id) = visitor_session::key_in(browser).await? {
         delete_session(&mut session_store(Some(engine))?, &id).await?;
     }
-    auth::logout(browser, engine.sessions.database.as_deref()).await?;
+    auth::logout(browser, None).await?;
     Ok(())
 }
 

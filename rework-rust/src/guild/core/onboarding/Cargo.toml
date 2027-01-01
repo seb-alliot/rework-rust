@@ -24,4 +24,3 @@ entities_servers.workspace = true
 guild_core.workspace = true
 
 runique.workspace = true
-serde.workspace = true

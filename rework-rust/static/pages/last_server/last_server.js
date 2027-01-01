@@ -26,15 +26,6 @@ if (isGuild(wanted)) {
   if (isGuild(added)) sessionStorage.setItem(PENDING_KEY, added);
 }
 
-/** Moves the token of the former sign-in to a session. Whether there was one. */
-async function migrate() {
-  const token = localStorage.getItem(FORMER_TOKEN_KEY);
-  localStorage.removeItem(FORMER_TOKEN_KEY);
-  if (!token) return false;
-  await fetch('/api/auth/migrate', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
-  return true;
-}
-
 async function guildsNow() {
   const answer = await read('/api/user/guilds');
   return (answer?.guilds ?? []).filter(({ botPresent }) => botPresent).map(({ id }) => id);
@@ -60,7 +51,8 @@ function open(id) {
 }
 
 async function go() {
-  if (await migrate()) return location.reload();
+  // The Discord token the former sign-in left in the browser: nothing reads it any more.
+  localStorage.removeItem(FORMER_TOKEN_KEY);
   if (page.dataset.signedIn !== 'true') return location.replace(rest ? `/login?returnTo=${encodeURIComponent(rest)}` : '/login');
   const pending = sessionStorage.getItem(PENDING_KEY);
   const guilds = await guildsWith(pending);

@@ -39,6 +39,7 @@
                   data-guards
                   data-asks-bot>
                 {% csrf %}
+                <input type="hidden" name="runique_form" value="sea_settings">
                 <fieldset class="archipelago__fields" {% if not archipelago.may_manage %}disabled{% endif %}>
                     {{ <choice_cards name="size" label={text.arcp_size_label} options={settings.sizes} value={settings.size} hint={text.arcp_size_hint} /> }}
                     <div class="archipelago__channel">

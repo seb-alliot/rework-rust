@@ -1,5 +1,4 @@
 //! The answers several routes give.
-use reqwest::Url;
 use runique::{axum::http, prelude::*, sea_orm::SqlErr, translation::t};
 
 use base_bot::presence;
@@ -37,22 +36,6 @@ pub fn missing_settings_response(missing: &[&str]) -> Response {
         missing,
     };
     (StatusCode::INTERNAL_SERVER_ERROR, Json(why)).into_response()
-}
-
-pub fn redirect_with_cookies(url: &str, cookies: &[String]) -> Response {
-    // `Url` encodes what a header can't hold, an accent in a path for one.
-    let Some(location) = Url::parse(url)
-        .ok()
-        .and_then(|url| http::HeaderValue::from_str(url.as_str()).ok())
-    else {
-        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-    };
-    let mut response = StatusCode::FOUND.into_response();
-    response
-        .headers_mut()
-        .insert(http::header::LOCATION, location);
-    set_cookies(&mut response, cookies);
-    response
 }
 
 pub fn set_cookies(response: &mut Response, cookies: &[String]) {

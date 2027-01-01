@@ -14,12 +14,14 @@ use super::{PATH, roles, texts::ACTIVITY};
 use base_bot::relay::Refusal;
 use base_discord::server_content::server;
 use base_web::{request::InAddress, response::Failure};
-use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
+use dashboard_frame::{
+    staff::answers::sent_form_and_values,
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
+use form_shared::settings_parts::CheckedFields;
+use guild_reaction_roles::formulaires::ActivityRule;
 use tools::{
-    forms::{
-        form_choices::Choice,
-        htmx_forms::{check_token, is_from_htmx, sent_field},
-    },
+    forms::{form_choices::Choice, htmx_forms::is_from_htmx},
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -131,15 +133,16 @@ impl Draft {
         }
     }
 
-    fn sent(request: &Page) -> Self {
-        let sent = |name: &str| sent_field(request, name).to_string();
-        Self {
-            role_id: sent("role_id"),
-            metric: sent("metric"),
-            threshold: sent("threshold"),
-            period_days: sent("period_days"),
-            removes_inactive: !sent_field(request, "removes_inactive").is_empty(),
-        }
+    /// Refused for an old token only: what is written is checked afterwards.
+    async fn sent(request: &Page) -> Result<Self, Failure> {
+        let (form, _) = sent_form_and_values::<ActivityRule>(request).await?;
+        Ok(Self {
+            role_id: form.text_of("role_id"),
+            metric: form.text_of("metric"),
+            threshold: form.text_of("threshold"),
+            period_days: form.text_of("period_days"),
+            removes_inactive: form.is_on("removes_inactive"),
+        })
     }
 
     /// The rule the bot is given, which checks it; `None` when a number can't be read.
@@ -183,8 +186,7 @@ fn address_of(visit: &Visit) -> String {
 
 /// `POST /reaction-roles/activity`: a rule, in the place of the one its role had.
 pub async fn save_rule(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
-    check_token(&request)?;
-    let draft = Draft::sent(&request);
+    let draft = Draft::sent(&request).await?;
     let written = match draft.rule() {
         Some(rule) => visit
             .send_to_bot_at(Method::PUT, &api_of(&visit), &rule)
@@ -197,8 +199,7 @@ pub async fn save_rule(OwnVisit(visit): OwnVisit, request: Page) -> Result<Respo
 
 /// `POST /reaction-roles/activity/preview`: how many members it would change.
 pub async fn preview_rule(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
-    check_token(&request)?;
-    let draft = Draft::sent(&request);
+    let draft = Draft::sent(&request).await?;
     let path = format!("{}/preview", api_of(&visit));
     let written = match draft.rule() {
         Some(rule) => visit
@@ -218,14 +219,13 @@ pub async fn preview_rule(OwnVisit(visit): OwnVisit, request: Page) -> Result<Re
 
 /// `POST /reaction-roles/activity/{rule_id}/remove`
 pub async fn remove_rule(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
-    check_token(&request)?;
+    let draft = Draft::sent(&request).await?;
     let id = runique::urlencoding::encode(request.part("rule_id"));
     let path = format!("{}/{id}", api_of(&visit));
     let written = visit
         .send_to_bot_at(Method::DELETE, &path, &json!({}))
         .await
         .map(|_| String::new());
-    let draft = Draft::sent(&request);
     answer(&visit, request, draft, written).await
 }
 

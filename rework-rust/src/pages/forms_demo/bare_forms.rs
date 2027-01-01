@@ -6,9 +6,8 @@ use runique::{
 };
 
 use forms_administration::{
-    AccessExtension, ActivationCode, BannedInstance, BroadcastPicture, BroadcastTemplate,
-    FeaturePageChanges, GlobalWord, HiddenTemplate, InstanceChanges, NewFeaturePage, NewInstance,
-    PlanGift, ReportDecision, SuspendedSite, WrappedLock,
+    ActivationCode, BannedInstance, BroadcastTemplate, GlobalWord, HiddenTemplate, NewInstance,
+    ReportDecision, SuspendedSite, WrappedLock,
 };
 use forms_channels_management::{ChannelHealthSettings, ResolvedAlert};
 use forms_file_filters::FileRule;
@@ -27,9 +26,9 @@ use guild_community_site::formulaires::{SiteReport, StaffCard};
 use guild_custom_forms::formulaires as custom_forms;
 use guild_doing_lists::formulaires::{CardDetails, CardLink, ListDetails, ListStep};
 use guild_economy::formulaires::{
-    AdventureEvent, Dungeon, Fish, FishBookReward, GameQuest, GameSettings, GivenItem, Item,
-    Monster, PlayerGuild, PlayerStatistics, PromoCode, RaidBoss, Recipe, Reset, ShopOffer,
-    ShopSettings, Title, TowerReward, TowerSettings,
+    AdventureEvent, Dungeon, Fish, FishBookReward, GameSettings, GivenItem, Item, Monster,
+    PlayerGuild, PlayerStatistics, PromoCode, RaidBoss, Recipe, Reset, ShopOffer, ShopSettings,
+    Title, TowerReward, TowerSettings,
 };
 use guild_events::formulaires::{MatchScore, NewEvent};
 use guild_fun::formulaires::{EmojiRiddle, FunSettings};
@@ -40,15 +39,13 @@ use guild_mcp_keys::formulaires::NewKey;
 use guild_members::formulaires::GhostMembersSettings;
 use guild_message_logs::formulaires::RecordingSettings;
 use guild_moderation::formulaires::{AppealSettings, EvidenceFile, RegulationArticle};
-use guild_onboarding::formulaires::VisitorStep;
 use guild_outgoing_webhooks::formulaires::{WebhookDetails, WebhookSwitch};
 use guild_planning_reminders::formulaires::NewReminder;
 use guild_preferences::formulaires::{DashboardLooks, ImportedLayout, LayoutPreset};
 use guild_prestige::formulaires::{RankingEvent, RankingSettings};
-use guild_quests::formulaires::ServerQuest;
-use guild_recruitment::{formulaires as recruitment, formulaires::FormChanges};
+use guild_recruitment::formulaires as recruitment;
 use guild_reputation::formulaires::ReputationSettings;
-use guild_simulation::formulaires::{Scenario, SimulatorSettings};
+use guild_simulation::formulaires::Scenario;
 use guild_social_follows::formulaires::HuggingFaceFollow;
 use guild_staff::formulaires::{
     CallRights, ClearanceLevel, DisciplineSettings, MemberClearances, NewApiKey, StaffGrade,
@@ -64,7 +61,6 @@ use guild_welcome_experiments::formulaires::ExperimentDetails;
 use guild_wellbeing::formulaires::{
     CaseTask, NoteExtension, ProfileNote, ProfileTags, ReporterReply,
 };
-use guild_workflows::formulaires::WorkflowDetails;
 
 /// `{% form.sample %}` reads `html` as it would on the form itself. `failure`:
 /// why the form could not be drawn, empty when it was.
@@ -102,18 +98,12 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
     (
         "administration",
         &[
-            ("AccessExtension", draw::<AccessExtension>),
             ("ActivationCode", draw::<ActivationCode>),
             ("BannedInstance", draw::<BannedInstance>),
-            ("BroadcastPicture", draw::<BroadcastPicture>),
             ("BroadcastTemplate", draw::<BroadcastTemplate>),
-            ("FeaturePageChanges", draw::<FeaturePageChanges>),
             ("GlobalWord", draw::<GlobalWord>),
             ("HiddenTemplate", draw::<HiddenTemplate>),
-            ("InstanceChanges", draw::<InstanceChanges>),
-            ("NewFeaturePage", draw::<NewFeaturePage>),
             ("NewInstance", draw::<NewInstance>),
-            ("PlanGift", draw::<PlanGift>),
             ("ReportDecision", draw::<ReportDecision>),
             ("SuspendedSite", draw::<SuspendedSite>),
             ("WrappedLock", draw::<WrappedLock>),
@@ -182,7 +172,6 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
             ("Dungeon", draw::<Dungeon>),
             ("Fish", draw::<Fish>),
             ("FishBookReward", draw::<FishBookReward>),
-            ("GameQuest", draw::<GameQuest>),
             ("GameSettings", draw::<GameSettings>),
             ("GivenItem", draw::<GivenItem>),
             ("Item", draw::<Item>),
@@ -248,7 +237,6 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
         "notifications",
         &[("NotificationPreference", draw::<NotificationPreference>)],
     ),
-    ("onboarding", &[("VisitorStep", draw::<VisitorStep>)]),
     (
         "outgoing_webhooks",
         &[
@@ -275,13 +263,9 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
             ("RankingSettings", draw::<RankingSettings>),
         ],
     ),
-    ("quests", &[("ServerQuest", draw::<ServerQuest>)]),
     (
         "recruitment",
-        &[
-            ("FormChanges", draw::<FormChanges>),
-            ("recruitment_NewForm", draw::<recruitment::NewForm>),
-        ],
+        &[("recruitment_NewForm", draw::<recruitment::NewForm>)],
     ),
     (
         "reputation",
@@ -292,13 +276,7 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
         "server_settings",
         &[("GeneralSettings", draw::<GeneralSettings>)],
     ),
-    (
-        "simulation",
-        &[
-            ("Scenario", draw::<Scenario>),
-            ("SimulatorSettings", draw::<SimulatorSettings>),
-        ],
-    ),
+    ("simulation", &[("Scenario", draw::<Scenario>)]),
     (
         "social_follows",
         &[("HuggingFaceFollow", draw::<HuggingFaceFollow>)],
@@ -362,7 +340,6 @@ const FORMS: &[(&str, &[(&str, Draw)])] = &[
             ("ReporterReply", draw::<ReporterReply>),
         ],
     ),
-    ("workflows", &[("WorkflowDetails", draw::<WorkflowDetails>)]),
 ];
 
 /// Every form, by theme. Drawn one after the other through `FORMS`: the stack

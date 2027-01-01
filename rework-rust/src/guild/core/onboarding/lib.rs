@@ -1,7 +1,6 @@
 //! `/api/dashboard/guilds/{guild_id}/onboarding`: the setup of a server, kept to
 //! resume it on another device, and its end.
 pub mod acquisition;
-pub mod formulaires;
 pub mod landing_funnel;
 mod routes;
 mod screens;

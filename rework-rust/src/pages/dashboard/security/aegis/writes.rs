@@ -16,6 +16,7 @@ use base_bot::presence;
 use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     security::answers::{from_bot, show_page_again},
+    staff::answers::sent_form_and_values,
     visit::member_visit::{OwnVisit, Visit},
 };
 use guild_automod::{
@@ -23,12 +24,10 @@ use guild_automod::{
         self,
         detections::{self, Verdict},
     },
-    formulaires::AegisSettings,
+    formulaires::{AegisSettings, TestedSentence},
 };
 use tools::{
-    forms::htmx_forms::{
-        check_action, check_token, is_from_htmx, refused, saved_form, with_failure_message,
-    },
+    forms::htmx_forms::{check_action, is_from_htmx, refused, saved_form, with_failure_message},
     page::page_links::link_to,
     writing::translated_texts::text,
 };
@@ -155,21 +154,20 @@ pub async fn test_sentence(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    let body = json!({ "text": sent_field(&request, "text") });
-    let answer = match check_token(&request) {
-        Ok(()) => tell_bot(&visit, "/aegis/test", &body).await,
-        Err(why) => Err(why),
+    let asked = async {
+        let (form, _) = sent_form_and_values::<TestedSentence>(&request).await?;
+        let body = json!({ "text": form.text() });
+        let answer = tell_bot(&visit, "/aegis/test", &body).await?;
+        Ok::<_, Failure>((answer, form.thresholds()))
     };
-    let answer = match answer {
+    let answer = asked.await;
+    let (answer, (review, auto)) = match answer {
         Ok(answer) => answer,
         Err(why) => {
             let page = link_to(visit.guild_id(), PATH);
             return Ok(refused(&request, why, &page).await);
         }
     };
-    let threshold = |name, usual| sent_field(&request, name).parse::<i64>().unwrap_or(usual);
-    let review = threshold("reviewThreshold", 80);
-    let auto = threshold("autoThreshold", 95);
     let tested = Tested::of(&answer, review, auto);
     let asked = Asked {
         sub: Some("settings".to_string()),

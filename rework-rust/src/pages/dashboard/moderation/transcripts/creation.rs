@@ -17,11 +17,16 @@ use super::{
 };
 use base_web::response::Failure;
 use base_writing::format::{is_discord_id, iso_date};
-use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use dashboard_frame::{
+    staff::answers::sent_form_and_values,
+    visit::member_visit::{OwnVisit, Visit},
+};
+use form_shared::settings_parts::{CheckedFields, field_text, ids_sent};
+use guild_tickets::formulaires::TranscriptPeriod;
 use tools::{
     forms::{
         form_choices::Choice,
-        htmx_forms::{check_token, is_from_htmx, refused, saved_form, sent_field},
+        htmx_forms::{is_from_htmx, refused, saved_form},
     },
     page::page_links::link_to,
 };
@@ -92,9 +97,9 @@ pub async fn create(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    check_token(&request)?;
+    let (form, _) = sent_form_and_values::<TranscriptPeriod>(&request).await?;
     let desk = Desk::open(&engine, &visit).await?;
-    let body = asked_transcript(&request, &desk);
+    let body = asked_transcript(&form, &desk);
     let made = visit
         .send_to_bot(Method::POST, "/transcripts/from-logs", &body)
         .await;
@@ -110,12 +115,8 @@ pub async fn create(
     }
 }
 
-fn asked_transcript(request: &Page, desk: &Desk<'_>) -> Value {
-    let sent = |name: &str| sent_field(request, name).trim();
-    let listed = |name: &str| -> Vec<&str> {
-        let values = sent(name).split(',').map(str::trim);
-        values.filter(|value| !value.is_empty()).collect()
-    };
+fn asked_transcript(form: &TranscriptPeriod, desk: &Desk<'_>) -> Value {
+    let sent = |name: &str| field_text(form.forms(), name);
     let instant = |name: &str| desk.instant(sent(name), sent("zone")).unwrap_or_default();
     let mut filters = Map::new();
     for (field, key) in [("channel", "channelId"), ("member", "memberId")] {
@@ -123,16 +124,16 @@ fn asked_transcript(request: &Page, desk: &Desk<'_>) -> Value {
             filters.insert(key.to_string(), sent(field).into());
         }
     }
-    let types = listed("event_types");
+    let types = ids_sent(form.forms(), "event_types");
     if !types.is_empty() {
         filters.insert("eventTypes".to_string(), json!(types));
     }
     let mut body = json!({
-        "sources": listed("sources"),
+        "sources": ids_sent(form.forms(), "sources"),
         "from": instant("from"),
         "to": instant("to"),
         "filters": filters,
-        "includeDeleted": !sent("include_deleted").is_empty(),
+        "includeDeleted": form.is_on("include_deleted"),
     });
     if !sent("title").is_empty() {
         body["title"] = sent("title").into();

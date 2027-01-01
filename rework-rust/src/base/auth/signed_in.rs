@@ -19,7 +19,7 @@ impl<S: Send + Sync> FromRequestParts<S> for SignedIn {
         parts: &mut http::request::Parts,
         _: &S,
     ) -> std::result::Result<Self, Response> {
-        session_of(parts.extensions.get(), parts.extensions.get())
+        session_of(&parts.extensions)
             .await
             .map_err(IntoResponse::into_response)?
             .map(|session| Self(Arc::new(session)))

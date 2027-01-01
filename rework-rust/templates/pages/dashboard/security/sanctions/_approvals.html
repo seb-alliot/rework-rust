@@ -59,6 +59,7 @@
                                       hx-post="{{ sanctions.here }}/{{ request.id }}"
                                       data-asks-bot>
                                     {% csrf %}
+                                    <input type="hidden" name="runique_form" value="action">
                                     <textarea class="input"
                                               name="reason"
                                               rows="2"

@@ -13,11 +13,14 @@ use super::SETTINGS;
 use base_discord::server_content::server;
 use base_web::{request::InAddress, response::Failure};
 use base_writing::format::is_discord_id;
-use dashboard_frame::visit::member_visit::{Visit, render_page};
+use dashboard_frame::{
+    staff::answers::sent_form_and_values,
+    visit::member_visit::{Visit, render_page},
+};
 use guild_core::features::sections;
 use guild_scheduled_tasks::{
     self as scheduled_tasks,
-    formulaires::{DAILY, PACES, RESET},
+    formulaires::{CleaningPace, DAILY, PACES, RESET},
 };
 use tools::{
     answers::{refusal_texts, route_answers::read_answer},
@@ -142,8 +145,9 @@ pub async fn save_pace(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
+    let (_, pace) = sent_form_and_values::<CleaningPace>(&request).await?;
     let (channel_id, task) = asked_for(&visit, &request).await?;
-    let cron = sent_field(&request, "cron");
+    let cron = &pace["cron"];
     let (method, path, body, said) = if let Some(task) = task {
         let body = json!({ "cron": cron });
         (
@@ -187,6 +191,7 @@ pub async fn change(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
+    check_token(&request)?;
     let (channel_id, task) = asked_for(&visit, &request).await?;
     let Some(task) = task else {
         return answer(&engine, &visit, request, &channel_id, Err(not_found())).await;
@@ -212,7 +217,6 @@ pub async fn change(
 
 /// The channel of the address and its task. Refuses who isn't an administrator.
 async fn asked_for(visit: &Visit, request: &Page) -> Result<(String, Option<Task>), Failure> {
-    check_token(request)?;
     if !visit.member.access.can_manage_settings() {
         return Err(sections::admins_only());
     }

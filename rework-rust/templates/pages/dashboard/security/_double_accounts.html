@@ -53,6 +53,7 @@
                           hx-post="{{ accounts.page }}/scan"
                           data-asks-bot>
                         {% csrf %}
+                        <input type="hidden" name="runique_form" value="member_scan">
                         <input type="hidden" name="tab" value="{{ accounts.tab }}">
                         <input type="hidden" name="asked" value="{{ accounts.query }}">
                         <label class="da-scan__days">

@@ -1,11 +1,5 @@
 //! A case or a file read in place, and a note added.
-use runique::{
-    http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-};
+use runique::{http::request::Request as Page, prelude::*};
 
 use super::{
     Followed, ShownNote, TEXTS,
@@ -17,10 +11,14 @@ use base_web::{
     request::{InAddress, JsonBody},
     response::Failure,
 };
-use dashboard_frame::visit::member_visit::{OwnVisit, Visit, render_page};
+use dashboard_frame::{
+    staff::answers::sent_form_and_values,
+    visit::member_visit::{OwnVisit, Visit, render_page},
+};
 use guild_core::access::Own;
 use guild_wellbeing::{
     cases::reading::opened_case,
+    formulaires::MemberNote,
     people::{person_file, profile_changes},
 };
 use tools::{
@@ -29,7 +27,7 @@ use tools::{
         route_answers::{path_with, query_in, read_answer_or_why},
     },
     forms::{
-        htmx_forms::{check_token, is_from_htmx, refused, with_failure_message},
+        htmx_forms::{is_from_htmx, refused, with_failure_message},
         htmx_places::filling,
     },
     writing::{
@@ -165,8 +163,7 @@ pub async fn open_notes(
 }
 
 /// `POST /members/{user_id}/case/wellbeing/notes`: a note on them. The page only
-/// takes it when it shows the others: `revealed` is sent with them. Sealing it needs
-/// the file it goes in, so the route checks and writes it, not a Runique form.
+/// takes it when it shows the others: `revealed` is sent with them.
 pub async fn add_note(
     Extension(engine): Extension<AEngine>,
     OwnVisit(visit): OwnVisit,
@@ -176,24 +173,14 @@ pub async fn add_note(
     struct Added {
         note: Note,
     }
-    check_token(&request)?;
+    let (form, _) = sent_form_and_values::<MemberNote>(&request).await?;
     let Some((id, here)) = followed(&visit, &request) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
-    let sent = |name: &str| {
-        let sent = request.prisme.checked_data()?.get(name)?;
-        Some(sent.trim().to_string())
-    };
-    let is_revealed = sent("revealed").is_some();
-    let body: Value = json!({
-        "content": sent("content"),
-        "subjectName": sent("subjectName"),
-        "sensitive": sent("sensitive").is_some(),
-    });
     let added = read_answer_or_why::<Added>(async {
         let member = Own(visit.member.clone());
         let subject = path_with("subject_user_id", &id)?;
-        profile_changes::add_note(visit.engine(), member, subject, JsonBody(body)).await
+        profile_changes::add_note(visit.engine(), member, subject, JsonBody(form.note())).await
     })
     .await;
     let is_from_htmx = is_from_htmx(&request.headers);
@@ -212,7 +199,7 @@ pub async fn add_note(
         success!(request.notices => said);
         return Ok(Redirect::to(&here).into_response());
     }
-    if !is_revealed {
+    if !form.shows_others() {
         return Ok(with_failure_message(
             StatusCode::NO_CONTENT.into_response(),
             &said,

@@ -34,6 +34,7 @@
                 {% <callout text={text.tl_original_readonly} icon="lock"> %}
                 <form method="post" action="{{ transcript.address }}/copy" hx-post="{{ transcript.address }}/copy" hx-target="#asked-dialog" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]" data-asks-bot data-saved="{{ text.tl_ok_copied }}">
                     {{ token }}
+                    <input type="hidden" name="runique_form" value="transcript_copy">
                     <button class="btn btn-primary btn-sm" type="submit">{{ <icon name="copy" size={15} /> }}{{ text.tl_make_editable_copy }}</button>
                 </form>
                 {% </callout> %}
@@ -76,6 +77,7 @@
       data-asks-bot
       data-transcript-edit="{{ text.tl_untitled }}">
     {{ token }}
+    <input type="hidden" name="runique_form" value="transcript_details">
     <h3>{{ text.tl_edit_panel }}</h3>
     {% <field id="transcript-edit-title" label={text.tl_title_label}> %}
     <input class="input" id="transcript-edit-title" name="title" maxlength="120" value="{{ transcript.title }}">
@@ -108,6 +110,7 @@
       data-transcript-copy
       {% if copy.purged_before %}data-purged-before="{{ copy.purged_before }}"{% endif %}>
     {{ token }}
+    <input type="hidden" name="runique_form" value="transcript_copy">
     <input type="hidden" name="zone">
     <h3>{{ text.tl_copy_panel }}</h3>
     {% if copy.gap %}{{ <callout text={copy.gap} level="warning" icon="clock" /> }}{% endif %}

@@ -5,15 +5,17 @@ use super::{TAB, filters_form, rules::targets, show};
 use base_web::{request::InAddress, response::Failure};
 use dashboard_frame::{
     security::{answers::show_page_again, filter_tabs::filter_page},
+    staff::answers::sent_form_and_values,
     visit::member_visit::{OwnVisit, Visit},
 };
-use forms_file_filters::{FileRule, ServerFilters};
+use form_shared::settings_parts::CheckedFields;
+use forms_file_filters::{FileRule, ListedServer, ServerFilters};
 use guild_raid_protection::{
     content::file_rules,
     settings::{self, other_servers},
 };
 use tools::forms::htmx_forms::{
-    check_action, check_token, is_from_htmx, refused, save_in_row_of_server, saved_form, sent_field,
+    check_action, is_from_htmx, refused, save_in_row_of_server, saved_form, sent_field,
 };
 
 /// A form refused, with its errors, or the one just saved.
@@ -63,12 +65,10 @@ pub async fn add_server(
     request: Page,
 ) -> Result<Response, Failure> {
     settings::check_write(&engine.db, &visit.member).await?;
-    let added = match check_token(&request) {
-        Ok(()) => {
-            let sent = request.prisme.checked_data();
-            let invite = sent.and_then(|sent| sent.get("invite"));
-            let invite = invite.map_or("", String::as_str);
-            let added = other_servers::add(&engine, &visit.member, invite).await;
+    let added = match sent_form_and_values::<ListedServer>(&request).await {
+        Ok((form, _)) => {
+            let invite = form.text_of("invite");
+            let added = other_servers::add(&engine, &visit.member, &invite).await;
             added.map(|_| ())
         }
         Err(why) => Err(why),

@@ -4,28 +4,26 @@
 mod reports;
 mod settings;
 
-use runique::{
-    http::request::Request as Page,
-    prelude::{
-        serde_json::{self, Value},
-        *,
-    },
-    success,
-};
+use runique::{http::request::Request as Page, prelude::*, success};
 
 use super::{show, tab_named};
 use crate::tab_pages::history::{Asked, DOSSIER};
 use base_web::{request::InAddress, response::Failure};
-use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
-use guild_moderation::given_sanctions::{
-    sanction_changes::{self, Change},
-    sanction_import,
+use dashboard_frame::{
+    staff::answers::sent_form_and_values,
+    visit::member_visit::{OwnVisit, Visit},
+};
+use guild_moderation::{
+    formulaires::ImportedSanctions,
+    given_sanctions::{
+        sanction_changes::{self, Change},
+        sanction_import,
+    },
 };
 use tools::{
     answers::route_answers::query_in,
     forms::htmx_forms::{
-        check_action, check_token, is_from_htmx, leaving_for, moved_to, refused,
-        with_failure_message,
+        check_action, is_from_htmx, leaving_for, moved_to, refused, with_failure_message,
     },
     writing::translated_texts::{text, text_with},
 };
@@ -104,11 +102,9 @@ pub async fn import(
 ) -> Result<Response, Failure> {
     let member = &visit.member;
     sanction_changes::check_moderation(&engine.db, member).await?;
-    let imported = if let Err(why) = check_token(&request) {
-        Err(why)
-    } else {
-        let rows = serde_json::from_str::<Value>(sent_field(&request, "rows")).unwrap_or_default();
-        sanction_import::add(&engine, member, &rows, sent_field(&request, "source")).await
+    let imported = match sent_form_and_values::<ImportedSanctions>(&request).await {
+        Ok((form, _)) => sanction_import::add(&engine, member, &form.rows(), form.source()).await,
+        Err(why) => Err(why),
     };
     let said = imported.map(|imported| {
         let counts = [

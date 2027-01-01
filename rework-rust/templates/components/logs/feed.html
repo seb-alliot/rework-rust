@@ -201,6 +201,7 @@
       hx-replace-url="false"
       data-submits-on-change>
     {{ token }}
+    <input type="hidden" name="runique_form" value="log_expansion">
     <span>{{ text.lgj_expand_always }}</span>
     {{ <toggle name="expand" label={text.lgj_expand_always} checked={expand.is_on} /> }}
 </form>

@@ -10,13 +10,14 @@ use super::{MODULE, PATH, page_texts::TEXTS};
 use base_web::{request::JsonBody, response::Failure};
 use dashboard_frame::{
     community::bot_deeds::done_by,
+    staff::answers::sent_form_and_values,
     visit::member_visit::{OwnVisit, Visit, render_page},
 };
 use guild_core::access::Own;
-use guild_economy::archipelago::purses;
+use guild_economy::{archipelago::purses, formulaires::PurseChange};
 use tools::{
     answers::route_answers::{path_with, read_answer},
-    forms::htmx_forms::{check_token, is_from_htmx, refused, saved_form, sent_field},
+    forms::htmx_forms::{is_from_htmx, refused, saved_form},
     page::page_links::link_to,
     writing::translated_texts::{Texts, number, text, text_with, texts},
 };
@@ -66,16 +67,10 @@ pub async fn show_balance(
 
 /// `POST /archipelago/purse`: `way` is `give` or `take`.
 pub async fn change_balance(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
-    check_token(&request)?;
-    let amount = sent_field(&request, "amount").parse::<i64>().unwrap_or(0);
-    let amount = if sent_field(&request, "way") == "take" {
-        -amount
-    } else {
-        amount
-    };
-    let sailor = path_with("user_id", sent_field(&request, "member"))?;
+    let (form, _) = sent_form_and_values::<PurseChange>(&request).await?;
+    let sailor = path_with("user_id", form.member())?;
     let member = Own(visit.member.clone());
-    let body = JsonBody(json!({ "amount": amount }));
+    let body = JsonBody(json!({ "amount": form.amount() }));
     let changed = done_by(purses::change(visit.engine(), member, sailor, body)).await;
     let back = link_to(visit.guild_id(), PATH);
     let answer = match changed {

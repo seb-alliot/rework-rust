@@ -1,60 +1,86 @@
-//! `POST /dashboard/{guild_id}/logs/config`: the usual channel of the logs, and
-//! the channels they leave out (`pages::dashboard::moderation::discord_logs`).
-//! `guild::settings::save_settings` checks and saves them.
+//! Where the logs go, `/dashboard/{guild_id}/logs/settings`: the usual channel, those left
+//! out, and one for each family.
 use runique::prelude::{
-    serde_json::{Value, json},
+    serde_json::{Map, Value, json},
     *,
 };
 
-use base_writing::format::discord_id_in;
+use super::FAMILIES;
 use entities_servers::guild;
-use form_shared::{dashboard_text, once_each};
+use form_shared::{
+    leave_labels_to_page, name_field_as,
+    page_form::{Sent::Several, page_form},
+    settings_parts::{field_text, ids_sent},
+};
 
 const CHANNEL: &str = "log_channel_id";
 
+/// `POST …/channel`: `guild::settings::save_settings` checks and saves it.
 #[form(schema = guild, fields = [log_channel_id])]
 pub struct LogPlaces;
 
 impl LogPlaces {
     pub const NAME: &'static str = "log_places";
-    /// The channels left out, picked in a list: no field picks several values for
-    /// an array column.
-    pub const IGNORED: &'static str = "ignored_channels";
 
-    /// Gives the lists their choices, as `(id, name)`.
-    pub fn offer(&mut self, channels: Vec<(String, String)>, ignorable: Vec<(String, String)>) {
-        let form = self.forms_mut();
-        form.field_choices(CHANNEL, "", channels);
-        form.field_choices(
-            Self::IGNORED,
-            &dashboard_text("lg_ignored_channels"),
-            ignorable,
-        );
-    }
-
-    /// What `guild::settings::save_settings` takes.
-    pub fn body(&self) -> Value {
-        let channel = self.cleaned::<String>(CHANNEL);
-        json!({
-            "logChannelId": channel.as_deref().and_then(discord_id_in),
-            "logIgnoredChannelIds": once_each(self.cleaned_enums::<String>(Self::IGNORED)),
-        })
+    pub fn change(&self) -> Value {
+        json!({ "logChannelId": field_text(&self.form, CHANNEL) })
     }
 }
 
-#[async_trait]
 impl RuniqueForm for LogPlaces {
     fn customize(form: &mut Forms) {
-        let placeholder = dashboard_text("lg_select_channel_ph");
-        form.field(&ChoiceField::new(CHANNEL));
-        form.field_placeholder(CHANNEL, &placeholder)
-            .field_attr(CHANNEL, "data-searchable-select", "")
-            .field_attr(CHANNEL, "data-clearable", "")
-            .field_attr(CHANNEL, "data-placeholder", &placeholder)
-            .field_attr(CHANNEL, "data-show-id", "false")
-            .field_attr(CHANNEL, "aria-describedby", "log-channel-help");
-        form.field(&ChoiceField::new(Self::IGNORED).multiple());
-        form.field_label(Self::IGNORED, &dashboard_text("lg_ignored_channels"))
-            .field_attr(Self::IGNORED, "aria-describedby", "log-ignored-help");
+        leave_labels_to_page(form);
+        form.field_required(CHANNEL, false);
+        name_field_as(form, CHANNEL, "channel");
     }
 }
+
+page_form!(
+    /// `POST …/ignored`: saved by the same route.
+    IgnoredChannels,
+    "log_ignored_channels",
+    &[("channels", Several)],
+);
+
+impl IgnoredChannels {
+    pub fn change(&self) -> Value {
+        json!({ "logIgnoredChannelIds": ids_sent(&self.form, "channels") })
+    }
+}
+
+/// `POST …/families`: a family without a channel of its own follows the usual one.
+#[derive(Serialize, Debug, Clone)]
+#[serde(transparent)]
+pub struct FamilyChannels {
+    pub form: Forms,
+}
+
+fn channel_of(family: &str) -> String {
+    format!("channel_{family}")
+}
+
+impl FamilyChannels {
+    pub const NAME: &'static str = "log_families";
+
+    pub fn change(&self) -> Value {
+        let channels: Map<String, Value> = FAMILIES
+            .into_iter()
+            .map(|family| (family, field_text(&self.form, &channel_of(family))))
+            .filter(|(_, channel)| !channel.is_empty())
+            .map(|(family, channel)| (family.to_string(), channel.into()))
+            .collect();
+        json!({ "categoryChannels": channels })
+    }
+}
+
+impl FormAccess for FamilyChannels {
+    impl_form_access!();
+
+    fn register_fields(form: &mut Forms) {
+        for family in FAMILIES {
+            form.field(&TextField::plaintext(&channel_of(family)));
+        }
+    }
+}
+
+impl RuniqueForm for FamilyChannels {}

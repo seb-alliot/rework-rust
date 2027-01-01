@@ -4,25 +4,29 @@
 //! the forms with a button keep what the member wrote.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
     success,
 };
 
-use super::{PATH, Part, capture, drawn, saved::settings_of, server_channels::ServerChannels};
+use super::{PATH, Part, drawn, saved::settings_of, server_channels::ServerChannels};
 use base_web::{request::JsonBody, response::Failure};
-use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use dashboard_frame::{
+    economy::page_writes::sent_form_values,
+    staff::answers::sent_form_and_values,
+    visit::member_visit::{OwnVisit, Visit},
+};
 use guild_core::features::sections;
 use guild_discord_logs::{
-    EVENT_TYPES, changes, formulaires::FAMILIES, publication_settings::PublicationSettings,
+    EVENT_TYPES, changes,
+    formulaires::{
+        ChangeRecording, EventRouting, FamilyChannels, IgnoredChannels, LogDisplay, LogPlaces,
+    },
 };
 use guild_settings as settings;
 use tools::{
     answers::route_answers::read_long_answer_or_say,
     forms::htmx_forms::{
-        check_token, is_from_htmx, refused, saved_form, saying_failed, sent_field,
+        accepted, check_token, is_from_htmx, refused, saved_form, saying_failed, sent_field,
         with_failure_message,
     },
     page::page_links::link_to,
@@ -35,9 +39,9 @@ pub async fn save_display(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    check_token(&request)?;
+    let (form, _) = sent_form_and_values::<LogDisplay>(&request).await?;
     let saved = settings_of(&engine, &visit).await;
-    let body = changed_display(&request, saved.as_ref());
+    let body = form.change(saved.as_ref());
     save_publication(&engine, &visit, request, &body, Part::Display).await
 }
 
@@ -47,36 +51,9 @@ pub async fn save_families(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    check_token(&request)?;
-    let mut channels = json!({});
-    for family in FAMILIES {
-        let channel = sent_field(&request, &format!("channel_{family}"));
-        if !channel.is_empty() {
-            channels[family] = json!(channel);
-        }
-    }
-    let body = json!({ "categoryChannels": channels });
+    let form = accepted::<FamilyChannels>(&request, FamilyChannels::NAME).await?;
+    let body = form.change();
     save_publication(&engine, &visit, request, &body, Part::Channels).await
-}
-
-/// Only what differs from what is `saved`: the journal names it.
-fn changed_display(request: &Page, saved: Option<&PublicationSettings>) -> Value {
-    let mut body = json!({});
-    let format = sent_field(request, "format");
-    if !format.is_empty() && saved.is_none_or(|saved| saved.format != format) {
-        body["format"] = json!(format);
-    }
-    let copies = !sent_field(request, "attachmentCopy").is_empty();
-    if saved.is_none_or(|saved| saved.attachment_copy != copies) {
-        body["attachmentCopy"] = json!(copies);
-    }
-    let hours = sent_field(request, "messageCacheHours").parse::<i32>().ok();
-    if let Some(hours) = hours
-        && saved.is_none_or(|saved| saved.message_cache_hours != hours)
-    {
-        body["messageCacheHours"] = json!(hours);
-    }
-    body
 }
 
 async fn save_publication(
@@ -107,14 +84,13 @@ pub async fn save_usual_channel(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    check_token(&request)?;
+    let form = accepted::<LogPlaces>(&request, LogPlaces::NAME).await?;
     let part = Part::Channels;
     if !visit.member.access.can_manage_settings() {
         let why = text("common_reason_no_permission");
         return put_back(&engine, &visit, request, part, &why).await;
     }
-    let body = json!({ "logChannelId": sent_field(&request, "channel") });
-    match save_server(&visit, body).await {
+    match save_server(&visit, form.change()).await {
         Ok(()) => answered(&engine, &visit, request, part, "lg_log_channel_updated").await,
         Err(why) => put_back(&engine, &visit, request, part, &why).await,
     }
@@ -126,14 +102,11 @@ pub async fn save_ignored_channels(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    check_token(&request)?;
+    let (form, _) = sent_form_and_values::<IgnoredChannels>(&request).await?;
     if !visit.member.access.can_manage_settings() {
         return Err(sections::admins_only());
     }
-    let channels = sent_field(&request, "channels").split(',');
-    let channels: Vec<&str> = channels.filter(|id| !id.is_empty()).collect();
-    let body = json!({ "logIgnoredChannelIds": channels });
-    match save_server(&visit, body).await {
+    match save_server(&visit, form.change()).await {
         Ok(()) => answered(&engine, &visit, request, Part::Channels, "lg_events_saved").await,
         Err(why) => Ok(kept_as_sent(&visit, &request, &why).await),
     }
@@ -150,22 +123,8 @@ pub async fn save_types(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    check_token(&request)?;
-    let sent: HashSet<&str> = sent_field(&request, "types").split(',').collect();
-    let configs: Vec<Value> = EVENT_TYPES
-        .iter()
-        .filter(|kind| sent.contains(*kind))
-        .map(|kind| {
-            let channel = sent_field(&request, &format!("channel_{kind}"));
-            json!({
-                "eventType": kind,
-                "enabled": !sent_field(&request, &format!("on_{kind}")).is_empty(),
-                "channelId": Some(channel).filter(|id| !id.is_empty()),
-            })
-        })
-        .collect();
-    let sent = json!({ "configs": configs });
-    match changes::events::save(&engine, &visit.member, &sent).await {
+    let form = accepted::<EventRouting>(&request, EventRouting::NAME).await?;
+    match changes::events::save(&engine, &visit.member, &form.change()).await {
         Ok(_) => answered(&engine, &visit, request, Part::Types, "lg_events_saved").await,
         Err(why) => {
             let back = link_to(visit.guild_id(), PATH);
@@ -208,11 +167,10 @@ pub async fn save_capture(
     OwnVisit(visit): OwnVisit,
     request: Page,
 ) -> Result<Response, Failure> {
-    check_token(&request)?;
+    let sent = sent_form_values::<ChangeRecording>(&request).await?;
     if !visit.member.access.can_manage_settings() {
         return Err(sections::admins_only());
     }
-    let sent = capture::body(&request);
     match changes::kept_changes::save(&engine.db, &visit.member, &sent).await {
         Ok(_) => answered(&engine, &visit, request, Part::Capture, "audit_saved").await,
         Err(why) => {

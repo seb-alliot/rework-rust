@@ -3,10 +3,7 @@
 //! the server of the page gives nothing there.
 use runique::{
     http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
+    prelude::{serde_json::Value, *},
 };
 
 use super::{PATH, TEXTS};
@@ -14,8 +11,10 @@ use base_web::{request::JsonBody, response::Failure};
 use base_writing::format::is_discord_id;
 use dashboard_frame::{
     communication::answers::written_by,
+    staff::answers::sent_form_and_values,
     visit::member_visit::{Visit, render_page},
 };
+use forms_network::MemberGrade;
 use guild_staff::{
     organisation::roles,
     team::{
@@ -25,7 +24,7 @@ use guild_staff::{
 };
 use tools::{
     answers::{refusal_texts::refusal_text, route_answers::read_answer_or_why},
-    forms::htmx_forms::{check_token, is_from_htmx, refused, saved_form, sent_field},
+    forms::htmx_forms::{is_from_htmx, refused, saved_form},
     page::page_links::link_to,
     writing::{
         kept_texts::kept_texts,
@@ -102,14 +101,13 @@ pub async fn network_team(visit: Visit, request: Page) -> Result<Response, Failu
 
 /// `POST /network/teams/{team_guild_id}/{user_id}`: the grade of a member there.
 pub async fn change_grade(visit: Visit, request: Page) -> Result<Response, Failure> {
-    check_token(&request)?;
+    let (_, grade) = sent_form_and_values::<MemberGrade>(&request).await?;
     let team_id = id_in(&request, "team_guild_id");
     let (Some(team_id), Some(user_id)) = (team_id, id_in(&request, "user_id")) else {
         return Ok(StatusCode::NOT_FOUND.into_response());
     };
     let here = link_to(visit.guild_id(), PATH);
-    let grade = json!({ "grade": sent_field(&request, "grade") });
-    if let Err(failure) = write_grade(&visit, &team_id, &user_id, grade).await {
+    if let Err(failure) = write_grade(&visit, &team_id, &user_id, Value::Object(grade)).await {
         return Ok(refused(&request, failure, &here).await);
     }
     if !is_from_htmx(&request.headers) {

@@ -1,4 +1,5 @@
 //! The settings of the economy and of the game.
+pub(super) mod archipelago;
 pub(super) mod game_settings;
 pub mod market_rules;
 pub(super) mod reset;

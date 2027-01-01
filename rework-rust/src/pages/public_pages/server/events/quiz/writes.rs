@@ -1,6 +1,7 @@
 //! `POST /{guild_id}/quiz/{event_id}/{question_id}/answer`: what a member answers. The
 //! page comes back with it.
 use runique::{
+    axum::http::Extensions,
     http::request::Request as Page,
     prelude::{serde_json::json, *},
 };
@@ -29,7 +30,7 @@ pub async fn answer(
     Extension(engine): Extension<AEngine>,
     visitor: VisitorIp,
     member: Result<SignedIn, Response>,
-    browser: Session,
+    carried: Extensions,
     request: Page,
 ) -> Result<Response, Failure> {
     let InPath {
@@ -59,6 +60,6 @@ pub async fn answer(
     )
     .await?;
     let who = Who::Player(name);
-    let page = read_page(guild_id, &event_id, engine, visitor, browser, who).await;
+    let page = read_page(guild_id, &event_id, engine, visitor, carried, who).await;
     Ok(render_page(request, TEMPLATE, None, "quiz", &page))
 }

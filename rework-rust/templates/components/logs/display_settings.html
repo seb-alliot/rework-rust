@@ -24,6 +24,7 @@
               data-guards
               data-saved="{{ text.audit_saved }}">
             {{ token }}
+            <input type="hidden" name="runique_form" value="change_recording">
             {% <settings_row label={text.audit_config_enabled}> %}{{ <toggle name="enabled" label={text.audit_config_enabled} checked={capture.is_on} /> }}{% </settings_row> %}
             {% for kind in capture.kinds %}
                 {% <settings_row label={kind.label}> %}{{ <toggle name={kind.name} label={kind.label} checked={kind.is_on} /> }}{% </settings_row> %}

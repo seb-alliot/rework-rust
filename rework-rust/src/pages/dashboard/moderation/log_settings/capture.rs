@@ -1,22 +1,13 @@
 //! What is kept of the changes of the server, its state before and after:
 //! `audit_capture_settings` of `components/logs/display_settings.html`.
-use runique::{
-    http::request::Request as Page,
-    prelude::{
-        serde_json::{Value, json},
-        *,
-    },
-};
+use runique::prelude::*;
 
 use super::address_of;
 use dashboard_frame::visit::{member_visit::Visit, server_choices};
 use guild_discord_logs::structural_changes;
 use tools::{
     answers::{refusal_texts, route_answers::read_answer_or_why},
-    forms::{
-        form_choices::{Choice, with_missing_ids},
-        htmx_forms::sent_field,
-    },
+    forms::form_choices::{Choice, with_missing_ids},
     writing::translated_texts::text,
 };
 
@@ -112,27 +103,4 @@ impl Capture {
             ignored_members: config.ignored_user_ids.unwrap_or_default().join("\n"),
         }
     }
-}
-
-fn listed<'a>(request: &'a Page, name: &str, between: char) -> Vec<&'a str> {
-    let ids = sent_field(request, name).split(between).map(str::trim);
-    ids.filter(|id| !id.is_empty()).collect()
-}
-
-/// What is saved.
-pub fn body(request: &Page) -> Value {
-    let is_on = |name: &str| !sent_field(request, name).is_empty();
-    let mut body = json!({
-        "enabled": is_on("enabled"),
-        "ignoredChannelIds": listed(request, "ignoredChannelIds", ','),
-        "ignoredUserIds": listed(request, "ignoredUserIds", '\n'),
-    });
-    for (name, _) in KINDS {
-        body[name] = json!(is_on(name));
-    }
-    // Left empty, it stays as it is.
-    if let Ok(days) = sent_field(request, "retentionDays").trim().parse::<i64>() {
-        body["retentionDays"] = json!(days);
-    }
-    body
 }

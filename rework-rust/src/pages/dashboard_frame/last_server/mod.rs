@@ -1,8 +1,7 @@
 //! `/`, and `/billing` as the bot writes it in its messages: the page of the server opened
 //! last. Only the browser knows which
 //! one it is, so the page is a script with the servers the member may open; a
-//! visitor goes on to the sign-in from there, once the session of the former
-//! sign-in is moved to the new one.
+//! visitor goes on to the sign-in from there.
 mod texts;
 
 use runique::{

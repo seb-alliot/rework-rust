@@ -14,6 +14,7 @@
           data-submits-on-change
           data-saved="{{ text.lg_log_channel_updated }}">
         {{ token }}
+        <input type="hidden" name="runique_form" value="log_places">
         {% <settings_row label={text.lg_default_channel} description={text.lgs_default_desc}> %}{{ <channel_select
             id="log-usual-channel"
             name="channel"
@@ -35,6 +36,7 @@
           data-keeps
           data-saved="{{ text.lg_events_saved }}">
         {{ token }}
+        <input type="hidden" name="runique_form" value="log_ignored_channels">
         {% <settings_row label={text.lg_ignored_channels} description={text.lgs_ignored_desc} stacked={true}> %}{{ <channel_select
             id="log-ignored-channels"
             name="channels"
@@ -63,6 +65,7 @@
               data-submits-on-change
               data-saved="{{ text.lg_display_saved }}">
             {{ token }}
+            <input type="hidden" name="runique_form" value="log_families">
             {% for family in channels.families %}
                 <div data-goes-to="{{ family.goes_to }}" data-of-family="{{ family.label }}">
                     {% <settings_row label={family.label}> %}{{ <channel_select

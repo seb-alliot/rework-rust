@@ -31,6 +31,7 @@
       data-saved="{{ text.tl_ok_created }}"
       data-transcript-window>
     {{ token }}
+    <input type="hidden" name="runique_form" value="transcript_period">
     <input type="hidden" name="zone">
     {% <field id="transcript-title" label={text.tl_title_label}> %}
     <input class="input" id="transcript-title" name="title" maxlength="120" value="{{ creation.title }}" placeholder="{{ text.tl_title_ph }}">

@@ -15,6 +15,7 @@ base_discord.workspace = true
 base_web.workspace = true
 base_writing.workspace = true
 dashboard_frame.workspace = true
+form_shared.workspace = true
 guild_core.workspace = true
 guild_tickets.workspace = true
 tools.workspace = true

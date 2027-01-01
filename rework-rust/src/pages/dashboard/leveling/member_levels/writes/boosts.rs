@@ -13,12 +13,16 @@ use base_web::{
     request::{InAddress, JsonBody},
     response::Failure,
 };
-use dashboard_frame::visit::{member_visit::Visit, server_clock::clock_of};
+use dashboard_frame::{
+    staff::answers::sent_form_and_values,
+    visit::{member_visit::Visit, server_clock::clock_of},
+};
+use form_shared::settings_parts::CheckedFields;
 use guild_core::access::Own;
-use guild_leveling::boosts;
+use guild_leveling::{boosts, formulaires::PlannedBoost};
 use tools::{
     answers::route_answers::{path_with, read_answer_or_why},
-    forms::htmx_forms::{check_token, is_from_htmx, refused, sent_field},
+    forms::htmx_forms::{check_token, is_from_htmx, refused},
 };
 
 const PART: &str = "pages/dashboard/leveling/_xp_boosts.html";
@@ -29,11 +33,11 @@ pub async fn plan_boost(
     visit: Visit,
     request: Page,
 ) -> Result<Response, Failure> {
-    check_token(&request)?;
+    let (form, _) = sent_form_and_values::<PlannedBoost>(&request).await?;
     let here = Tab::Gains.address(visit.guild_id());
-    let draft = Draft::sent(&request);
-    let zone = sent_field(&request, "zone");
-    let clock = clock_of(&engine, &visit).await?.elsewhere(Some(zone));
+    let draft = Draft::sent(&form);
+    let zone = form.text_of("zone");
+    let clock = clock_of(&engine, &visit).await?.elsewhere(Some(&zone));
     let boost = match draft.asked(&clock) {
         Ok(boost) => boost,
         Err(why) if is_from_htmx(&request.headers) => {

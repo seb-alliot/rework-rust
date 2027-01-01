@@ -19,6 +19,7 @@
               hx-disabled-elt="find button[type=submit]"
               data-resets>
             {% csrf %}
+            <input type="hidden" name="runique_form" value="followed_member_note">
             <input type="hidden" name="subjectName" value="{{ page.name }}">
             <label class="sr-only" for="wellbeing-note">{{ text.wb_panel_note_label }}</label>
             <textarea class="input case-note"

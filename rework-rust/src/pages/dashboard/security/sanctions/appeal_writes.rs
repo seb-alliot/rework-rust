@@ -7,23 +7,20 @@ use super::{
 };
 use crate::tab_pages::history::Asked;
 use base_web::response::Failure;
-use dashboard_frame::visit::member_visit::{OwnVisit, Visit};
+use dashboard_frame::{
+    staff::answers::sent_form_and_values,
+    visit::member_visit::{OwnVisit, Visit},
+};
 use form_shared::page_form::PageForm;
 use guild_moderation::{
     admin_lock,
     ban_appeals::{self, staff_changes},
-    formulaires::AppealSettings,
+    formulaires::{AppealReply, AppealSettings},
 };
 use tools::{
-    forms::htmx_forms::{check_action, check_token, why_refused},
+    forms::htmx_forms::{check_action, why_refused},
     writing::translated_texts::text,
 };
-
-/// What the member wrote for the one who appeals, if anything.
-fn reason(request: &Page) -> Option<&str> {
-    let reason = sent_field(request, "reason").trim();
-    (!reason.is_empty()).then_some(reason)
-}
 
 fn missing(why: &str) -> Failure {
     Failure::wrong_saying(&text(why))
@@ -39,9 +36,9 @@ pub async fn decide_item(
     let (appeal, item) = (in_path(&request, "appeal_id"), in_path(&request, "item_id"));
     let outcome = sent_field(&request, &format!("outcome-{item}"));
     let decided = async {
-        check_token(&request)?;
+        let (form, _) = sent_form_and_values::<AppealReply>(&request).await?;
         let place = (appeal.as_str(), item.as_str());
-        staff_changes::judge_item(&engine.db, &visit.member, place, outcome, reason(&request)).await
+        staff_changes::judge_item(&engine.db, &visit.member, place, outcome, form.reason()).await
     };
     let said = decided.await.map(|_| Some(text("ba_item_applied")));
     let place = Place::of(&request);
@@ -77,8 +74,8 @@ async fn ask_more(
     request: &Page,
     appeal: &str,
 ) -> Result<&'static str, Failure> {
-    check_token(request)?;
-    let question = reason(request).ok_or_else(|| missing("ba_ask_question"))?;
+    let (form, _) = sent_form_and_values::<AppealReply>(request).await?;
+    let question = form.reason().ok_or_else(|| missing("ba_ask_question"))?;
     staff_changes::ask_more(&engine.db, &visit.member, appeal, question).await?;
     Ok("ba_info_sent")
 }
@@ -89,10 +86,10 @@ async fn decide(
     request: &Page,
     appeal: &str,
 ) -> Result<&'static str, Failure> {
-    check_token(request)?;
-    let decision = sent_field(request, "decision");
+    let (form, _) = sent_form_and_values::<AppealReply>(request).await?;
+    let decision = form.decision();
     let is_accepted = decision == "ACCEPTED";
-    let reason = reason(request);
+    let reason = form.reason();
     if !is_accepted && reason.is_none() {
         return Err(missing("ba_reason_required"));
     }
@@ -136,9 +133,8 @@ pub async fn decide_approval(
 ) -> Result<Response, Failure> {
     let id = in_path(&request, "request_id");
     let decided = async {
-        check_token(&request)?;
-        let reason = reason(&request).unwrap_or_default();
-        let decision = sent_field(&request, "decision");
+        let (form, _) = sent_form_and_values::<AppealReply>(&request).await?;
+        let (decision, reason) = (form.decision(), form.reason().unwrap_or_default());
         admin_lock::decision::decide(&engine, &visit.member, &id, decision, reason).await
     };
     let decided = decided.await;

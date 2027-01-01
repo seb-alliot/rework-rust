@@ -17,6 +17,7 @@
     {% if may_write %}
         <form method="post" action="{{ share.address }}/post" hx-post="{{ share.address }}/post" hx-swap="none" hx-disabled-elt="find button[type=submit]" data-asks-bot data-saved="{{ text.tl_ok_posted }}" data-transcript-post>
             {{ token }}
+            <input type="hidden" name="runique_form" value="transcript_place">
             {% <list_group title={text.tl_post_title}> %}
             {% <list_row label={text.tl_post_channel} stacked={true}> %}
             <div class="transcript-post">
@@ -43,6 +44,7 @@
       data-asks-bot
       data-page-part>
     {{ token }}
+    <input type="hidden" name="runique_form" value="transcript_share">
     {% <list_group title={text.tl_share_link} footer={text.tl_share_link_hint}> %}
     {% if share.link %}
         {% <list_row label={share.link.url} description={share.link.expiry}> %}

@@ -38,6 +38,7 @@
       data-asks-bot
       data-submits-on-change>
     {{ token }}
+    <input type="hidden" name="runique_form" value="network_grade">
     <span>{{ member.name }}</span>
     <select class="input" name="grade" aria-label="{{ member.label }}">
         {% if member.grade not in grades %}<option value="{{ member.grade }}" selected>{{ member.grade }}</option>{% endif %}

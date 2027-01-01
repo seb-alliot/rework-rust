@@ -19,11 +19,11 @@ pub use adventure::{
         AdventureEvent, CHOICES, LONGEST_CHOICE, LONGEST_EVENT, LONGEST_EVENT_TITLE, MOST_CHOICES,
     },
     dungeon::{Dungeon, FLOORS, MOST_FLOORS},
-    game_quest::GameQuest,
     monster::{DroppedItem, LOOT, MOST_LOOT, Monster, SentMonster, drops_in},
     raid_boss::RaidBoss,
 };
 pub use general::{
+    archipelago::{PurseChange, SeaSettings},
     game_settings::{GameSettings, SentSettings, TEAM_MODES, WrongSettings},
     market_rules::{self, MarketRules, SentRules},
     reset::Reset,

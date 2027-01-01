@@ -47,7 +47,7 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 
 ## `hono/routes/auth.ts`
 
-7 routes, 2 tables.
+5 routes, 2 tables.
 
 | | Route | Needs |
 |---|---|---|
@@ -55,8 +55,6 @@ not to be disturbed or in voice, and how many bots there are (`src/guild/members
 | GET | `/api/auth/discord/widget-login` | in Rust only |
 | GET | `/api/auth/discord/callback` | in Rust |
 | GET | `/api/auth/session` | in Rust only |
-| POST | `/api/auth/migrate` | in Rust only |
-| POST | `/api/auth/logout` | in Rust only |
 | POST | `/api/auth/discord/token-exchange` | in Rust only |
 
 ## `hono/routes/billing.ts`

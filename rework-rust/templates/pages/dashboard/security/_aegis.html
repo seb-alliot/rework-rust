@@ -129,7 +129,7 @@
                   hx-target="#aegis-test-result"
                   hx-select="#aegis-test-result"
                   hx-swap="outerHTML show:none"
-                  data-asks-bot>{% csrf %}</form>
+                  data-asks-bot>{% csrf %}<input type="hidden" name="runique_form" value="aegis_test"></form>
         {% else %}
             <form id="aegis-modules"
               method="post"

@@ -13,17 +13,16 @@ use runique::{prelude::*, translation::t};
 pub use alert_limits::AlertLimits;
 pub use bot_settings::{BotStatusSettings, ShardSettings};
 pub use communication::{
-    AchievementGrant, Announcement, BroadcastChannel, BroadcastPicture, BroadcastSource,
-    BroadcastTemplate, FeaturePageChanges, FeedbackReply, FeedbackStatus, FeedbackStatuses,
-    NewFeaturePage, WebsitePageContent,
+    AchievementGrant, Announcement, BroadcastChannel, BroadcastSource, BroadcastTemplate,
+    FeedbackReply, FeedbackStatus, FeedbackStatuses, WebsitePageContent,
 };
 pub use moderation::{
     GlobalAdmin, GlobalBan, GlobalWord, HiddenTemplate, ImportedWords, ReportDecision,
     SuspendedSite,
 };
 pub use servers::{
-    AccessExtension, ActivationCode, BannedInstance, BrandServer, InstanceChanges, NewInstance,
-    PlanGift, ServerPlan, SubscriptionMove, WrappedAnnouncement, WrappedLock,
+    ActivationCode, BannedInstance, BrandServer, NewInstance, ServerPlan, SubscriptionMove,
+    WrappedAnnouncement, WrappedLock,
 };
 pub use support_server::SupportServer;
 

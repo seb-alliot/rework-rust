@@ -43,6 +43,7 @@
           data-guards
           data-saved="{{ text.lg_events_saved }}">
         {{ token }}
+        <input type="hidden" name="runique_form" value="event_routing">
         {% for family in types.families %}
             <section data-family aria-label="{{ family.label }}">
                 <h3 class="logs-types__family">{{ family.label }}</h3>

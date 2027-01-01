@@ -19,22 +19,24 @@ use base_bot::relay::Refusal;
 use base_web::response::Failure;
 use dashboard_frame::{
     communication::answers::written_by,
+    staff::answers::sent_form_and_values,
     visit::member_visit::{OwnVisit, Visit},
 };
+use form_shared::settings_parts::{CheckedFields, field_text};
 use guild_core::features::sections::admins_only;
-use guild_tickets::records::transcripts;
+use guild_tickets::{
+    formulaires::{TranscriptCopy, TranscriptDetails, TranscriptPlace, TranscriptShare},
+    records::transcripts,
+};
 use tools::{
     answers::{
         refusal_texts::{refused_by_bot, refused_saying},
         route_answers::path_with,
     },
-    forms::htmx_forms::{check_token, refused, saved_form, sent_field, with_failure_message},
+    forms::htmx_forms::{check_token, refused, saved_form, with_failure_message},
     page::page_links::link_to,
     writing::translated_texts::text,
 };
-
-const EXPIRIES: [&str; 4] = ["24h", "7d", "30d", "never"];
-const USUAL_EXPIRY: &str = "7d";
 
 pub fn failed(refusal: Refusal) -> Failure {
     refused_by_bot(refusal)
@@ -68,10 +70,8 @@ fn asked(request: &Page) -> Result<String, Failure> {
 /// `POST /logs/transcripts/{transcript_id}`: the title and the note of a copy.
 pub async fn edit(OwnVisit(visit): OwnVisit, request: Page) -> Result<Response, Failure> {
     let id = asked(&request)?;
-    let body = json!({
-        "title": sent_field(&request, "title").trim(),
-        "notes": sent_field(&request, "notes"),
-    });
+    let (_, body) = sent_form_and_values::<TranscriptDetails>(&request).await?;
+    let body = Value::Object(body);
     let edited = visit.send_to_bot(Method::PATCH, &path_of(&id), &body).await;
     let meta: Meta = match edited {
         Ok(answer) => serde_json::from_value(answer)?,
@@ -95,8 +95,9 @@ pub async fn copy(
     request: Page,
 ) -> Result<Response, Failure> {
     let id = asked(&request)?;
+    let (form, _) = sent_form_and_values::<TranscriptCopy>(&request).await?;
     let desk = Desk::open(&engine, &visit).await?;
-    let body = asked_copy(&request, &desk);
+    let body = asked_copy(&form, &desk);
     let path = format!("{}/copy", path_of(&id));
     let made = visit.send_to_bot(Method::POST, &path, &body).await;
     match made.and_then(|answer| created_id(&answer)) {
@@ -110,8 +111,8 @@ pub async fn copy(
 
 /// Over a period or around an entry; the whole of it for the button of an original, whose
 /// form has no field. The bot itself takes over what was edited in a copy.
-fn asked_copy(request: &Page, desk: &Desk<'_>) -> Value {
-    let sent = |name: &str| sent_field(request, name).trim();
+fn asked_copy(form: &TranscriptCopy, desk: &Desk<'_>) -> Value {
+    let sent = |name: &str| field_text(form.forms(), name);
     let mut body = match sent("mode") {
         "window" => {
             let instant = |name: &str| desk.instant(sent(name), sent("zone")).unwrap_or_default();
@@ -127,7 +128,7 @@ fn asked_copy(request: &Page, desk: &Desk<'_>) -> Value {
         }
         _ => return json!({}),
     };
-    body["includeDeleted"] = (!sent("include_deleted").is_empty()).into();
+    body["includeDeleted"] = form.is_on("include_deleted").into();
     if !sent("title").is_empty() {
         body["title"] = sent("title").into();
     }
@@ -180,15 +181,12 @@ pub async fn share(
     request: Page,
 ) -> Result<Response, Failure> {
     let id = asked(&request)?;
+    let (form, _) = sent_form_and_values::<TranscriptShare>(&request).await?;
     let desk = Desk::open(&engine, &visit).await?;
-    let expiry = sent_field(&request, "expires_in");
-    let expiry = EXPIRIES.into_iter().find(|known| *known == expiry);
-    let body = json!({
-        "expiresIn": expiry.unwrap_or(USUAL_EXPIRY),
-        "requireLogin": !sent_field(&request, "require_login").is_empty(),
-    });
     let path = format!("{}/share", path_of(&id));
-    let link: SharedLink = match visit.send_to_bot(Method::POST, &path, &body).await {
+    let change = form.change();
+    let made = visit.send_to_bot(Method::POST, &path, &change).await;
+    let link: SharedLink = match made {
         Ok(answer) => serde_json::from_value(answer)?,
         Err(refusal) => {
             tracing::warn!(status = %refusal.status, "lien de partage refusé par le bot");
@@ -226,9 +224,9 @@ pub async fn post_in_channel(
     request: Page,
 ) -> Result<Response, Failure> {
     let id = asked(&request)?;
-    let body = json!({ "channelId": sent_field(&request, "channel") });
+    let (form, _) = sent_form_and_values::<TranscriptPlace>(&request).await?;
     let path = format!("{}/post", path_of(&id));
-    match visit.send_to_bot(Method::POST, &path, &body).await {
+    match visit.send_to_bot(Method::POST, &path, &form.change()).await {
         Ok(_) => Ok(saved_form(StatusCode::NO_CONTENT.into_response())),
         Err(refusal) => Ok(say_why(&request, &visit, failed(refusal)).await),
     }
